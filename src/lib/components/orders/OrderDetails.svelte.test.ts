@@ -1,8 +1,11 @@
 import { render, screen, within } from '@testing-library/svelte';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { exchangeDetailsOf } from '$test/support/external-api';
 import { lineOf, MARKETPLACE, MARKETPLACE_NAME, orderDetailsOf, orderOf } from '$test/support/marketplaces';
+import { meta } from '$lib/stores/meta.svelte';
 import OrderDetails from './OrderDetails.svelte';
+
+afterEach(() => meta.reset());
 
 /** An order's details beside the list: every field, the marketplace's own words, and the history of its states. */
 describe('OrderDetails', () => {
@@ -147,6 +150,7 @@ describe('OrderDetails', () => {
     });
 
     it('draws the exchange with the fulfilment centre for an FBS order that has one, and not for an order that has none', () => {
+        meta.fulfilmentCentre = true;
         const { unmount } = render(OrderDetails, {
             props: {
                 lang: 'ru',
@@ -159,6 +163,15 @@ describe('OrderDetails', () => {
         unmount();
 
         render(OrderDetails, { props: { lang: 'ru', details: orderDetailsOf() } });
+        expect(screen.queryByTestId('order-exchange')).toBeNull();
+    });
+
+    it('draws no exchange, even for an order the database holds one of, while the connection is switched off', () => {
+        render(OrderDetails, {
+            props: { lang: 'ru', details: orderDetailsOf({ exchange: exchangeDetailsOf({ state: 'label_sent' }) }) }
+        });
+
+        expect(screen.getByTestId('order-details')).toBeInTheDocument();
         expect(screen.queryByTestId('order-exchange')).toBeNull();
     });
 

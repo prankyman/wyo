@@ -1327,6 +1327,8 @@ export interface components {
              * @enum {string}
              */
             mode: "release" | "development" | "test";
+            /** @description Whether the connection to a fulfilment centre («Внешний API», the exchange, the hand-overs) is on. It is `false` in every released wyo server: the connection is switched off and hidden there, its addresses answer `404`, and the wyo interface draws none of it. A build made with the `wyotest` tag answers `true` only when started with `--test-fulfilment-centre`. */
+            fulfilmentCentre: boolean;
         };
         Refusal: {
             error: {

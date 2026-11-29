@@ -1,22 +1,18 @@
 import { expect, test } from '../fixtures/test.js';
-import { visitScreen } from '../helpers/open-screen.js';
-import { openAllSections } from '../helpers/sections.js';
+import { expectEveryRequestToGoToTheWyoServer } from '../helpers/screen-checks.js';
 import { SCREENS } from '../support/screens.js';
 
 /**
  * Rule R3 (alone by default): on every page, no request leaves for any address but the wyo server's own. The pages come from the
  * screens table (`e2e/support/screens.ts`), so a new page is covered by adding its row; the pages of a signed-in owner are walked
  * signed in, with their folded sections open. The recorder sees the page's requests, its frames', its workers' and its web sockets
- * (`e2e/helpers/requests.ts`).
+ * (`e2e/helpers/requests.ts`). The two pages of the connection to a fulfilment centre, which exist only while it is switched on,
+ * are walked by `fulfilment-centre-pages.spec.ts` on a wyo server that switches it on; every other page here, on one that does not,
+ * as a release does not.
  */
-for (const row of SCREENS) {
-    test(`${row.route}: every request goes to the wyo server`, async ({ page, requests, baseURL, server }) => {
-        await visitScreen(page, server, row.route);
-        await openAllSections(page);
-
-        const asked = requests.all();
-        expect(asked.length, 'the page asked for at least its own files').toBeGreaterThan(0);
-        expect(requests.outside([baseURL!])).toEqual([]);
+for (const row of SCREENS.filter((screen) => !screen.fulfilmentCentre)) {
+    test(`${row.route}: every request goes to the wyo server`, async ({ page, requests, server }) => {
+        await expectEveryRequestToGoToTheWyoServer(page, server, requests, row.route);
     });
 }
 

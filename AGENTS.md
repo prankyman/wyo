@@ -57,8 +57,9 @@ The constitution holds all seven. Two bind every command you run:
   file loses every plan number, every date-and-name attribution and every comment that points at the other project; "the maintainer"
   stands where a name stood, and a dated reason is kept in neutral words. The report of every plan states that the check ran and found
   nothing.
-- **R3 — alone by default** and **R4 — a key never leaves the server and is shown only by its last four characters**: no test, no
-  development run and no pipeline run calls a real marketplace or a real fulfilment centre; the fakes answer instead.
+- **R3 — alone** (a release talks only to the marketplaces and the release address; the connection to a fulfilment centre is
+  switched off there since Plan 8a) and **R4 — a key never leaves the server and is shown only by its last four characters**: no
+  test, no development run and no pipeline run calls a real marketplace or a real fulfilment centre; the fakes answer instead.
 
 ## Testing
 

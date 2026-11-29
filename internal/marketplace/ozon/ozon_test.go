@@ -197,3 +197,14 @@ func TestTheRoutesSayWhichCallsWriteAndWhichOneIsTheLabelFileWithoutAKey(t *test
 		t.Error("Ozon has no confirmation of an order, and the adapter claims orders.confirm")
 	}
 }
+
+// The one level of a key that only the exchange's writing needs is «Posting FBS» (posting_fbs_write): the level whose absence
+// makes a key read-only (TestTheKeyCheckReadsTheEndTheSellerAndWhatTheKeyMayCall). While the connection to a fulfilment centre is switched off, a key without it lacks
+// nothing wyo uses.
+func TestTheLevelOnlyTheWritingNeedsIsPostingFBS(t *testing.T) {
+	t.Parallel()
+
+	if got := ozon.New(ozon.Options{}).Describe().WriteCategories; !slices.Equal(got, []string{"posting_fbs_write"}) {
+		t.Errorf("the levels only the writing needs: %v", got)
+	}
+}

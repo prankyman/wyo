@@ -4,10 +4,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/prankyman/wyo/internal/httpapi"
 	"github.com/prankyman/wyo/internal/httpapi/gen"
 	"github.com/prankyman/wyo/internal/journal"
 	"github.com/prankyman/wyo/internal/marketplace"
@@ -367,4 +369,49 @@ func insertOrder(t *testing.T, st *store.Store, o store.Order) int64 {
 	}
 
 	return id
+}
+
+// While the connection to a fulfilment centre is switched off (every release), an account's missing levels of its key leave out
+// the levels that only the exchange's writing needs (the adapter's WriteCategories): wyo does not write, so the key lacks nothing
+// it uses, and the card asks for nothing. With the connection on, every missing level is answered.
+func TestAnAccountsMissingLevelsLeaveOutTheOnesOnlyTheWritingNeedsWhileTheConnectionIsOff(t *testing.T) {
+	t.Parallel()
+
+	o := signedIn(t)
+	account := o.added(t, "Склад", "mem-seller")
+
+	if err := o.f.Store.Do(t.Context(), func(q *store.Queries) error {
+		return q.UpdateAccountKey(t.Context(), account.Id, store.AccountKey{
+			State: "working", KeyLast4: account.KeyLast4, KeyType: "personal", MissingCategories: []string{"statistics", "write"},
+			ReadOnly: true, CheckedAt: apikit.Noon(), CheckOutcome: "done",
+		})
+	}); err != nil {
+		t.Fatalf("UpdateAccountKey: %v", err)
+	}
+
+	deps := o.f.Deps
+	deps.Info.FulfilmentCentre = false
+
+	off, err := httpapi.New(deps)
+	if err != nil {
+		t.Fatalf("httpapi.New: %v", err)
+	}
+
+	one := fmt.Sprintf("/api/v1/accounts/%d", account.Id)
+
+	for _, tc := range []struct {
+		name string
+		h    http.Handler
+		want []string
+	}{
+		{name: "off", h: off, want: []string{"statistics"}},
+		{name: "on", h: o.f.Handler, want: []string{"statistics", "write"}},
+	} {
+		list := decodeAs[gen.AccountList](t, apikit.Do(t, tc.h, apikit.Request{Path: "/api/v1/accounts", Cookie: o.cookie}).Body)
+		single := decodeAs[gen.Account](t, apikit.Do(t, tc.h, apikit.Request{Path: one, Cookie: o.cookie}).Body)
+
+		if len(list.Accounts) != 1 || !slices.Equal(list.Accounts[0].MissingCategories, tc.want) || !slices.Equal(single.MissingCategories, tc.want) {
+			t.Errorf("%s: the list %+v, the account %v; want missing %v", tc.name, list.Accounts, single.MissingCategories, tc.want)
+		}
+	}
 }

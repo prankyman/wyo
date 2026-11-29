@@ -9,6 +9,9 @@ import { screenOf } from '../support/screens.js';
 import type { IWyoServer } from '../support/wyo-server.js';
 import { ruText } from '../support/texts.js';
 
+// The connection to a fulfilment centre is off in every release; this file switches it on (`--test-fulfilment-centre`).
+test.use({ fulfilmentCentre: true });
+
 /**
  * «Передачи» (`/handovers`): the fake fulfilment centre asks for the documents of a hand-over, the wyo server walks its steps with
  * the fake Wildberries, waits for the owner at the shipping point, and sends the documents. What each state, step and the picker

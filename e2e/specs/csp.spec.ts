@@ -1,8 +1,7 @@
 import { expect, test } from '../fixtures/test.js';
-import { openAllSections } from '../helpers/sections.js';
-import { visitScreen } from '../helpers/open-screen.js';
 import { policyViolations, watchPolicyViolations } from '../helpers/policy-violations.js';
-import { needsSignIn, SCREENS } from '../support/screens.js';
+import { expectThePolicyToRefuseNothing } from '../helpers/screen-checks.js';
+import { SCREENS } from '../support/screens.js';
 
 /**
  * The page's security policy (`svelte.config.js`, `kit.csp`): the wyo interface runs its own scripts and loads nothing from any other
@@ -35,16 +34,9 @@ test('the policy is in force: an inline script added to a page is refused, and t
     }
 });
 
-for (const row of SCREENS) {
+// The two pages of the connection to a fulfilment centre are walked by `fulfilment-centre-pages.spec.ts`, which switches it on.
+for (const row of SCREENS.filter((screen) => !screen.fulfilmentCentre)) {
     test(`${row.route}: the policy refuses nothing the page does`, async ({ page, server }) => {
-        await watchPolicyViolations(page);
-        await visitScreen(page, server, row.route);
-        await openAllSections(page);
-        if (needsSignIn(row.route)) {
-            await page.getByTestId('notification-bell').click();
-            await expect(page.getByTestId('notification-panel-body')).toBeVisible();
-        }
-
-        expect(await policyViolations(page)).toEqual([]);
+        await expectThePolicyToRefuseNothing(page, server, row.route);
     });
 }

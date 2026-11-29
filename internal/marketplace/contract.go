@@ -144,6 +144,10 @@ type Description struct {
 	// ProgramHeader names a header of the marketplace's own in which every request of the adapter names the program,
 	// wyo/<version>, beside User-Agent; empty when the marketplace asks for none.
 	ProgramHeader string
+	// WriteCategories are the levels of the key (KeyFacts.MissingCategories) that only the writing parts of the exchange need:
+	// while the connection to a fulfilment centre is switched off, which it is in every release, a key that lacks one lacks
+	// nothing wyo uses, and the owner is not asked to add it.
+	WriteCategories []string
 }
 
 // MessageKey is the family of the adapter's texts in messages/: <family>.name, <family>.help, <family>.key.<field>.*.

@@ -6,16 +6,18 @@ import (
 	"testing"
 
 	"github.com/prankyman/wyo/internal/buildinfo"
+	"github.com/prankyman/wyo/internal/config"
 	"github.com/prankyman/wyo/internal/server"
 )
 
-// Only a build for development and tests runs the exchange's jobs (POST /__test/exchange/run) and the readings of the
-// orders (POST /__test/orders/run, without the 5 minutes «Обновить» waits) on request; a released wyo server has no such
-// address, and the interface's fallback answers it with the start page's refusal, never with a run.
+// Only a build for development and tests runs the exchange's jobs (POST /__test/exchange/run, while the connection to a
+// fulfilment centre is switched on by its start flag) and the readings of the orders (POST /__test/orders/run, without the
+// 5 minutes «Обновить» waits) on request; a released wyo server has no such address, whatever the start flag says, and
+// the interface's fallback answers it with the start page's refusal, never with a run.
 func TestTheExchangeAndTheReadingsRunOnRequestOnlyInATestBuild(t *testing.T) {
 	t.Parallel()
 
-	app := openApp(t, server.Options{})
+	app := openApp(t, server.Options{Config: config.Config{Test: config.TestSettings{FulfilmentCentre: true}}})
 
 	for _, path := range []string{"/__test/exchange/run", "/__test/orders/run"} {
 		rec := httptest.NewRecorder()

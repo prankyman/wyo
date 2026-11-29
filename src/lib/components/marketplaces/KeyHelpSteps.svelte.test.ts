@@ -46,7 +46,8 @@ describe('KeyHelpSteps', () => {
         expect(steps[2]).toHaveTextContent('Создать новый токен');
         expect(steps[3]).toHaveTextContent('Просмотр информации о заказах');
         expect(steps[3]).toHaveTextContent('Просмотр товаров и карточек');
-        expect(steps[3]).toHaveTextContent('Обработка заказов и учёт товаров');
+        // wyo only reads, so the steps ask for no level that changes orders (Plan 8a).
+        expect(steps[3]).not.toHaveTextContent('Обработка заказов и учёт товаров');
         expect(steps[4]).toHaveTextContent('Api-Key-токен');
     });
 

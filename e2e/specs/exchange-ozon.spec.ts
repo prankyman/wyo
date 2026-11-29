@@ -29,6 +29,9 @@ import {
 import { screenOf } from '../support/screens.js';
 import { ruText } from '../support/texts.js';
 
+// The connection to a fulfilment centre is off in every release; this file switches it on (`--test-fulfilment-centre`).
+test.use({ fulfilmentCentre: true });
+
 /**
  * The exchange of an Ozon posting with the fake fulfilment centre, seen in the wyo interface (plan 6, section J): a posting made at
  * the fake Ozon is read and sent, then the fake fulfilment centre's control calls play its part (reserve, pack) and the wyo

@@ -75,8 +75,9 @@ func TestAMadeUpDayReachesOnlyTheMarketplacesOfTheAccounts(t *testing.T) {
 				}
 			}
 
-			// One party per job: the copy's, the engine's and the exchange's (which do nothing while «Внешний API» is empty).
-			day = daykit.New(clk, 1+len(app.Engine.Jobs())+len(app.Exchange.Jobs()), clk.Now().Add(24*time.Hour))
+			// One party per scheduled job: the copy's and the engine's (the exchange's are not scheduled while the connection to a
+			// fulfilment centre is switched off).
+			day = daykit.New(clk, len(app.Jobs()), clk.Now().Add(24*time.Hour))
 
 			if err := app.RunWith(t.Context(), func(ctx context.Context) error {
 				select {

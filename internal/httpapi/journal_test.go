@@ -116,3 +116,68 @@ func TestAListWhoseDatabaseFailsIsAnsweredInternal(t *testing.T) {
 		t.Fatalf("%d failed calls logged, want 4:\n%s", n, o.f.Logs.String())
 	}
 }
+
+// While the connection to a fulfilment centre is switched off (every release), the journal leaves out the rows of the connection
+// a database already holds from before: the requests to the fulfilment centre and the exchange's own requests to a marketplace
+// (its jobs exchange.* and external_api.*), so no row names what the owner cannot see. With the connection on, every row is listed.
+func TestTheJournalLeavesOutTheRowsOfTheConnectionWhileItIsSwitchedOff(t *testing.T) {
+	t.Parallel()
+
+	o := signedIn(t)
+	noon := apikit.Noon()
+
+	rows := []store.JournalEntry{
+		{At: noon.Add(-4 * time.Hour), Marketplace: "memory", Method: "GET", Path: "/api/v3/orders/new", Status: 200, Outcome: journal.Done, Job: "orders.new"},
+		{At: noon.Add(-3 * time.Hour), Marketplace: "fulfilment", Method: "GET", Path: "/events", Status: 200, Outcome: journal.Done, Job: "exchange.events"},
+		{At: noon.Add(-2 * time.Hour), Marketplace: "memory", Method: "PATCH", Path: "/api/v3/orders/1/confirm", Status: 204, Outcome: journal.Done, Job: "exchange.orders"},
+		{At: noon.Add(-time.Hour), Marketplace: "fulfilment", Method: "GET", Path: "/account", Status: 200, Outcome: journal.Done, Job: "external_api.check"},
+	}
+
+	if err := o.f.Store.Do(t.Context(), func(q *store.Queries) error {
+		for _, row := range rows {
+			if err := q.InsertJournalEntry(t.Context(), row); err != nil {
+				return err
+			}
+		}
+
+		return nil
+	}); err != nil {
+		t.Fatalf("InsertJournalEntry: %v", err)
+	}
+
+	deps := o.f.Deps
+	deps.Info.FulfilmentCentre = false
+
+	off, err := httpapi.New(deps)
+	if err != nil {
+		t.Fatalf("httpapi.New: %v", err)
+	}
+
+	cookie := o.f.SignIn(t)
+
+	tests := []struct {
+		name  string
+		h     http.Handler
+		query string
+		want  []string
+		total int
+	}{
+		{name: "off", h: off, want: []string{"orders.new"}, total: 1},
+		{name: "off, filtered by the fulfilment centre", h: off, query: "?target=fulfilment", want: []string{}, total: 0},
+		{name: "on", h: o.f.Handler, want: []string{"external_api.check", "exchange.orders", "exchange.events", "orders.new"}, total: 4},
+	}
+
+	for _, tc := range tests {
+		got := apikit.Do(t, tc.h, apikit.Request{Path: "/api/v1/journal" + tc.query, Cookie: cookie})
+		list := decodeAs[gen.JournalList](t, got.Body)
+
+		jobs := []string{}
+		for _, e := range list.Entries {
+			jobs = append(jobs, e.Job)
+		}
+
+		if got.Status != http.StatusOK || fmt.Sprint(jobs) != fmt.Sprint(tc.want) || list.Total != tc.total {
+			t.Errorf("%s: %d, jobs %v total %d; want %v total %d", tc.name, got.Status, jobs, list.Total, tc.want, tc.total)
+		}
+	}
+}

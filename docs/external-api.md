@@ -1,8 +1,14 @@
 # «Внешний API»: the exchange with a fulfilment centre, step by step
 
-This page is for a seller's engineer who wants to know exactly what the wyo server does once «Внешний API» is filled, and for a
-fulfilment centre's developer whose system will be called. The seller's own instructions are the README, section 12
-(«Работа с фулфилмент-центром»). The format on the fulfilment centre's side is `docs/fulfilment-centre-api.md`; the plans that built
+**Switched off since Plan 8a (2026-11-29).** The connection to a fulfilment centre is switched off in every release and hidden
+from the owner (`.agents/plans/wyo-plan-8a-fulfilment-centre-connection-switched-off-and-hidden-from-the-owner.md`; register item
+44): a released wyo server starts no exchange, lists no fulfilment centre on the outbound gate and answers every address of the
+connection with `404`, and the wyo interface draws none of it. This page describes the code, which stays and is tested: a build made
+with the tag `wyotest` switches the connection on when the wyo server is started with `--test-fulfilment-centre` (`docs/development.md`,
+«The connection to a fulfilment centre»).
+
+This page is for an engineer who wants to know exactly what the wyo server does once «Внешний API» is filled, and for a
+fulfilment centre's developer whose system would be called. The README no longer describes it. The format on the fulfilment centre's side is `docs/fulfilment-centre-api.md`; the plans that built
 this are `.agents/plans/wyo-external-api-wildberries-fbs-exchange-with-a-fulfilment-centre-orders-stickers-codes-hand-over.md` (Plan 4,
 the walk of a marketplace that confirms orders, Wildberries: steps 1 to 5 below) and
 `.agents/plans/wyo-ozon-fbs-exchange-with-a-fulfilment-centre-codes-packing-labels-shipment.md` (Plan 6, the walk of a marketplace whose

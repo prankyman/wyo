@@ -39,7 +39,9 @@ A smoke test that passed is not repeated without a reason.
 | any other page address | The interface (it decides what to draw)                                                       |
 
 Each plan that adds a screen adds its rows here and its steps to Phase 2, in the same plan. Plan 2 added sign-in and the three pages;
-Plan 3 adds the keys and the order list; Plan 4 «External API».
+Plan 3 adds the keys and the order list; Plan 4 «External API», which Plan 8a switched off in every release and hid: the smoke test
+of a release-like run (the wyo server started without `--test-fulfilment-centre`) finds none of it, and a run started with the flag
+finds it as before (`docs/development.md`, «The connection to a fulfilment centre»).
 
 The fakes (`cmd/wyofakes`): the fake Wildberries, the fake Ozon and the fake Яндекс Маркет on one address, `127.0.0.1:8791` (the fake Ozon under `/api-seller.ozon.ru/`, the fake Яндекс Маркет under `/api.partner.market.yandex.ru/`, which also sends its notifications to the address its control call `/__control/notifications` gives — the account card's address), the fake fulfilment centre on `127.0.0.1:8792`. Both answer
 `/__control/health` when up, `/__control/reset` empties their state, `/__control/calls` lists the calls they received (without keys).
@@ -133,10 +135,11 @@ Test the screens in this order — each step leaves the browser in the state the
    (`/api/does-not-exist`): `404` with `{"error":{"code":"not_found"}}`.
 5. **The showcase page** (`/showcase`) at 1280 × 800 and at 390 × 844: every component is drawn in each of its states; nothing is cut off,
    overlapping or unreachable; every tap target looks at least 44 × 44 pixels; take a screenshot of each width; run the four checks.
-6. **R3 — with «External API» empty no request leaves for anything but the fake marketplaces.** While you walk the screens above (and every
-   screen later plans add), read the list of requests the browser sent (`browser_network_requests`) and the fakes' call lists
-   (`/__control/calls`): the browser calls only the wyo server's own address; the wyo server calls only the fake Wildberries, and the fake
-   fulfilment centre receives nothing while «External API» is empty. Any other address — a font, a script, a statistics call — is a failure.
+6. **R3 — no request leaves for anything but the fake marketplaces.** While you walk the screens above (and every screen later plans
+   add), read the list of requests the browser sent (`browser_network_requests`) and the fakes' call lists (`/__control/calls`): the
+   browser calls only the wyo server's own address; the wyo server calls only the fake marketplaces, and the fake fulfilment centre
+   receives nothing — the connection to it is switched off in every release (Plan 8a), so a run without `--test-fulfilment-centre`
+   never reaches it. Any other address — a font, a script, a statistics call — is a failure.
    (The wyo server's own outgoing addresses are checked by its Go tests; this step checks the whole built program.)
 7. **R4 — a key shows only its last four characters.** From Plan 3 on, when a screen shows a saved marketplace key, check that the page
    shows at most its last four characters: the snapshot, the page source (`browser_evaluate` on `document.documentElement.outerHTML`,
@@ -199,7 +202,7 @@ Before reporting the smoke test as complete:
       showcase page checked
 - [ ] Every page seen at 390 × 844 first and at 1280 × 800, a screenshot of each
 - [ ] After every screen: no console error, no raw key, no sideways scroll at 390, no request to a foreign address
-- [ ] R3 checked: with «External API» empty, no request left for anything but the fake marketplaces
+- [ ] R3 checked: no request left for anything but the fake marketplaces; the fake fulfilment centre received nothing
 - [ ] R4 checked, or written as "not applicable" with the reason
 - [ ] No password, key or cookie appears in a tool call, a file, a screenshot name or the report
 - [ ] The wyo server, the fakes and the helpers you started are stopped; the browser is closed; no automation browser survived
@@ -239,7 +242,7 @@ Servers: reused / started and stopped (the wyo server, the fake Wildberries, the
 - Unknown page address and unknown API address: passed
 - Showcase page at 1280 and 390: passed
 - After every screen: console clean, no raw keys, no sideways scroll, no foreign request: passed
-- R3, with External API empty no request left for anything but the fake marketplaces: passed
+- R3, no request left for anything but the fake marketplaces, the fake fulfilment centre received nothing: passed
 - R4, a key shows only its last four characters: not applicable, no screen shows a key yet
 Waiting for the maintainer: <the human-only checks, or "none">
 Cleanup: completed successfully

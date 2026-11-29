@@ -165,6 +165,8 @@ func (a *Adapter) Describe() marketplace.Description {
 		HandoverSteps: []string{marketplace.StepBatch, marketplace.StepMove, marketplace.StepClose, marketplace.StepDocuments},
 		OrdersPeriod:  exchangePeriod,
 		StatesPeriod:  exchangePeriod,
+		// «Posting FBS» is the level only the writing half needs: a key without it reads all the same.
+		WriteCategories: []string{categoryPostingFBSWrite},
 	}
 }
 

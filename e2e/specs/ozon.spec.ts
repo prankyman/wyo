@@ -19,6 +19,9 @@ import {
 import { screenOf } from '../support/screens.js';
 import { ruText } from '../support/texts.js';
 
+// The connection to a fulfilment centre is off in every release; this file switches it on (`--test-fulfilment-centre`).
+test.use({ fulfilmentCentre: true });
+
 /**
  * An Ozon account on «Маркетплейсы» and its orders on «Заказы», against the fake Ozon (plan 5, section G): the account added with
  * a made-up Client ID and API key, its card showing the Client ID in full and the key only by its last four characters (rule

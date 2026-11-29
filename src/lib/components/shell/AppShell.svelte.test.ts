@@ -1,7 +1,8 @@
 import { render, screen, within } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { INotificationLine } from '$lib/notifications/types';
+import { meta } from '$lib/stores/meta.svelte';
 import AppShell from './AppShell.svelte';
 
 const children = createRawSnippet(() => ({ render: () => '<p data-test="page-body">страница</p>' }));
@@ -22,6 +23,8 @@ const props = (change: Partial<{ currentPath: string; lines: INotificationLine[]
     children,
     ...change
 });
+
+afterEach(() => meta.reset());
 
 describe('AppShell', () => {
     it('draws the top bar with the program’s name, the bell and the owner’s login, and the page between the menus', () => {
@@ -49,6 +52,21 @@ describe('AppShell', () => {
         );
         expect(screen.getByTestId('nav-version')).toHaveTextContent('Версия wyo: 1.2.3');
     });
+
+    it.each([false, true])(
+        'draws «Передачи» and «Внешний API» in the menu only while the connection to a fulfilment centre is on (on: %s)',
+        (on) => {
+            meta.fulfilmentCentre = on;
+            render(AppShell, { props: props() });
+
+            const sidebar = within(screen.getByTestId('app-sidebar'));
+            expect([
+                sidebar.queryByTestId('nav-handovers') !== null,
+                sidebar.queryByTestId('nav-external-api') !== null
+            ]).toEqual([on, on]);
+            expect(sidebar.getByTestId('nav-orders')).toBeInTheDocument();
+        }
+    );
 
     it('draws no version line before the version is known, and nothing of the language switch while one language exists', () => {
         render(AppShell, { props: props({ version: null }) });

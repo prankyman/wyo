@@ -44,6 +44,9 @@ const (
 type Info struct {
 	Version string
 	Mode    config.Mode
+	// FulfilmentCentre says whether the connection to a fulfilment centre is on (internal/fulfilment/fcswitch): off in
+	// every release, so its addresses answer as addresses that do not exist and the wyo interface hides it.
+	FulfilmentCentre bool
 }
 
 // Deps is what the API is made of.
@@ -181,6 +184,14 @@ func New(deps Deps) (http.Handler, error) {
 		})
 	}
 
+	handler := http.Handler(mux)
+
+	if !deps.Info.FulfilmentCentre {
+		if handler, err = hideConnection(mux, allowed); err != nil {
+			return nil, err
+		}
+	}
+
 	// Go's own protection against a write made on behalf of another site: it looks at Sec-Fetch-Site, or compares the
 	// host of Origin with the host asked for, and lets a request that has neither (not a browser) through.
 	protection := http.NewCrossOriginProtection()
@@ -188,7 +199,7 @@ func New(deps Deps) (http.Handler, error) {
 		refusal.Code(w, http.StatusForbidden, "cross_origin")
 	}))
 
-	return protection.Handler(mux), nil
+	return protection.Handler(handler), nil
 }
 
 type sessionKey struct{}
@@ -235,5 +246,7 @@ func sessionOf(r *http.Request) auth.Session {
 
 // GetMeta answers GET /api/v1/meta.
 func (a *api) GetMeta(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, gen.Meta{Name: "wyo", Version: a.deps.Info.Version, Mode: gen.MetaMode(a.deps.Info.Mode)})
+	writeJSON(w, http.StatusOK, gen.Meta{
+		Name: "wyo", Version: a.deps.Info.Version, Mode: gen.MetaMode(a.deps.Info.Mode), FulfilmentCentre: a.deps.Info.FulfilmentCentre,
+	})
 }

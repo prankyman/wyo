@@ -161,7 +161,9 @@ func New(t *testing.T) *Fixture {
 	})
 
 	deps := httpapi.Deps{
-		Info:         httpapi.Info{Version: "1.2.3", Mode: config.ModeRelease},
+		// The connection to a fulfilment centre is on, as the tests that walk it need; a test of the wyo server with it
+		// switched off, as every release is, sets it off in its own copy of Deps.
+		Info:         httpapi.Info{Version: "1.2.3", Mode: config.ModeRelease, FulfilmentCentre: true},
 		Auth:         signIn,
 		Settings:     prefs,
 		Backups:      copies,

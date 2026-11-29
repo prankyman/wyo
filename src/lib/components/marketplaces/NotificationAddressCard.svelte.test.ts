@@ -79,8 +79,7 @@ describe('NotificationAddressCard', () => {
 
         const note = screen.getByTestId('notifications-lost');
         expect(note).toHaveTextContent('18 нояб. 2026');
-        expect(note).toHaveTextContent('каждые 5 минут');
-        expect(note).toHaveTextContent('каждые 30 минут');
+        expect(note).toHaveTextContent('wyo читает заказы сама каждые 30 минут');
         expect(note).toHaveTextContent('API-уведомления');
         expect(screen.getByTestId('notifications-facts-seenAt')).toHaveTextContent('18 нояб. 2026');
     });

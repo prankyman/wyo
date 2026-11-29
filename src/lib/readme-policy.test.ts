@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { NAV_ITEM_DATA } from './nav/nav-items-data';
 
 /**
  * The seller's instructions name nothing that does not exist (constitution, «Help texts», «The seller's instructions»). A seller
@@ -70,6 +71,19 @@ const NOT_ON_A_SCREEN_YET: Record<string, string> = {};
 
 const COMMAND_GROUPS = ['owner'];
 
+/**
+ * The parts of a screen that the connection to a fulfilment centre draws, which is switched off in every release (Plan 8a): for
+ * the README they do not exist. The menu items come from the menu's own rule (`needs`); the others are named by their keys.
+ */
+const HIDDEN_BY_THE_SWITCH = [
+    ...NAV_ITEM_DATA.filter((item) => 'needs' in item && item.needs === 'fulfilmentCentre').map(
+        (item) => item.labelKey
+    ),
+    'orders.column.exchange',
+    'accounts.fact.access',
+    'journal.target.fulfilment'
+].map((key) => MESSAGES[key]);
+
 describe('the README names only what exists', () => {
     it('names only commands the wyo server has', () => {
         const commands = commandsOfTable(COMMANDS_TABLE);
@@ -90,6 +104,12 @@ describe('the README names only what exists', () => {
         const missing = screenNamesIn(README).filter((name) => !texts.has(name) && !(name in NOT_ON_A_SCREEN_YET));
 
         expect(missing).toEqual([]);
+    });
+
+    it('names no page, menu item or part of a screen that the switched-off connection to a fulfilment centre draws', () => {
+        expect(HIDDEN_BY_THE_SWITCH).toEqual(['Передачи', 'Внешний API', 'Обмен', 'Права ключа', 'Фулфилмент-центр']);
+        expect(HIDDEN_BY_THE_SWITCH.filter((name) => README.includes(`«${name}»`))).toEqual([]);
+        expect(README.match(/[^\n]*фулфилмент[^\n]*/giu) ?? []).toEqual([]);
     });
 
     it('spells the install address exactly as the installer downloads from', () => {

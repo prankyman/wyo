@@ -16,6 +16,7 @@
     import SchemeBadge from './SchemeBadge.svelte';
     import TestOrderBadge from './TestOrderBadge.svelte';
     import type { TOrderDetails } from './types';
+    import { fulfilmentCentreShown } from '$lib/stores/meta.svelte';
 
     /**
      * One order's details beside the order list (`GET /api/v1/orders/{id}`): the marketplace, the scheme, the mark of a test
@@ -118,7 +119,7 @@
             </ol>
         </div>
     {/if}
-    {#if details.exchange}
+    {#if details.exchange && fulfilmentCentreShown()}
         <OrderExchangeDetails
             {lang}
             orderId={order.id}

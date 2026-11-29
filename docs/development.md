@@ -111,6 +111,7 @@ internal/marketplace/wildberries/wbapi/    generated from api/wildberries/*.yaml
 internal/marketplace/ozon/ozonapi/         generated from api/ozon/seller-api.json (through a corrected temporary copy)
 internal/marketplace/yandex/yandexapi/     generated from api/yandex/ (through a joined temporary copy)
 internal/fulfilment/fcapi/    generated from api/fulfilment-centre.yaml
+internal/fulfilment/fcswitch/ the one switch of the connection to a fulfilment centre: off in every release (Plan 8a)
 internal/fakes/fakekit/, fulfilment/, ozon/, wildberries/, yandex/
 internal/archtest/            the architecture tests (they read the import graph)
 tools/covercheck/             the Go coverage floors
@@ -334,10 +335,30 @@ shows a signature and no secret), so the unit test takes the vector of the speci
 endpoint-verification extension publishes. Notifications are sent once each, in order; a failed one is not retried by the fake
 (the contract's eight attempts are not played), a test asks for it again with `POST /__control/resend`.
 
-**Driving the exchange with a fulfilment centre** (Plan 4, `docs/external-api.md`). A `wyotest` build accepts a plain `http://` address
-for «Внешний API», so the page takes the fake fulfilment centre, `http://127.0.0.1:8792`, with any key of your own. The exchange's jobs
-run every minute; a `wyotest` build also answers `POST /__test/exchange/run` (no sign-in) by running every job of the exchange at once,
-so a browser test or a person at `pnpm dev` plays the fulfilment centre's part with its control calls (reserve, pack with
+### The connection to a fulfilment centre
+
+The connection to a fulfilment centre («Внешний API», the exchange, the hand-overs, the fulfilment centre's notifications) is
+**switched off in every release and hidden from the owner** since Plan 8a
+(`.agents/plans/wyo-plan-8a-fulfilment-centre-connection-switched-off-and-hidden-from-the-owner.md`, the maintainer, 2026-11-29). Its
+code and tests stay. One function decides it, `fcswitch.On` (`internal/fulfilment/fcswitch`): always false in a build without the tag
+`wyotest`, and in a `wyotest` build true only when the wyo server is started with the flag `--test-fulfilment-centre`, which a release
+does not know at all (`internal/config`). The wyo interface learns it from `GET /api/v1/meta` (`fulfilmentCentre`) and asks one
+function, `fulfilmentCentreShown()` (`src/lib/stores/meta.svelte.ts`).
+
+- **Go tests** that walk the connection start the wyo server with `Config.Test.FulfilmentCentre = true` (the canaries of
+  `internal/server`); the API's test kit `internal/testkit/apikit` builds its handler with the connection on, and a test of the
+  switched-off API sets `Deps.Info.FulfilmentCentre = false` in its own copy.
+- **Browser specs** that walk the connection set `test.use({ fulfilmentCentre: true })` for their whole file (an option of the worker,
+  `e2e/fixtures/test.ts`): `external-api`, `handovers`, `exchange`, `exchange-ozon`, `exchange-yandex`, `ozon` and
+  `fulfilment-centre-pages` (the two pages of the connection under the checks every page passes). Every other spec runs the wyo server
+  without the flag, as a release; `fulfilment-centre-hidden.spec.ts` proves that nothing of the connection is on any screen then.
+- **A development run** (`pnpm dev`) has the connection off, as a release. To drive the exchange by hand, add
+  `--test-fulfilment-centre` to the line of `scripts/dev.sh` that starts `bin/wyo-dev`, and do not commit that change.
+
+**Driving the exchange with a fulfilment centre** (Plan 4, `docs/external-api.md`), with the connection switched on. A `wyotest` build
+accepts a plain `http://` address for «Внешний API», so the page takes the fake fulfilment centre, `http://127.0.0.1:8792`, with any key
+of your own. The exchange's jobs run every minute; a `wyotest` build also answers `POST /__test/exchange/run` (no sign-in) by running
+every job of the exchange at once, so a browser test or a person at a development run plays the fulfilment centre's part with its control calls (reserve, pack with
 `marking_code`s, request a hand-over's documents) and sees the result at once. The fake Wildberries changes an order's sticker on
 `POST /__control/orders/{id}/new-sticker`, takes an order out of an open supply on `POST /__control/supplies/{supplyId}/drop`
 (`{"order_id": …}`), and `/__control/setup` with `shipping_points` makes a shipping point disappear. A released wyo

@@ -36,6 +36,7 @@
     import { getLocale, localizePath, t } from '$lib/i18n/i18n';
     import { filtersInWords } from '$lib/lists/filter-words';
     import { addressWith, filterChips } from '$lib/lists/list-address';
+    import { fulfilmentCentreShown } from '$lib/stores/meta.svelte';
     import { accountNameOf, accountOptions } from '$lib/marketplaces/account-options';
     import { exchangeSupported } from '$lib/marketplaces/exchange-support';
     import {
@@ -56,8 +57,10 @@
      * again a few seconds later, when the first answers are in. Every empty list says why it is empty and what to do. The product
      * of an order is `ProductCell` (its first product and how many more it has), the details beside the list show every product
      * (`OrderDetails`), a test order is marked beside its scheme (`TestOrderBadge`) and the filter offers only the test orders or
-     * none of them, an order the seller packs with no warehouse says «Склад не определён» (`WarehouseCell`), and an FBS order of a marketplace whose adapter has no part of the exchange says «не передаётся» in the
-     * column «Обмен», with the reason behind a «?».
+     * none of them, an order the seller packs with no warehouse says «Склад не определён» (`WarehouseCell`), and an FBS order of a
+     * marketplace whose adapter has no part of the exchange says «не передаётся» in the column «Обмен», with the reason behind a
+     * «?». The column «Обмен» and the filter «Требуют внимания» belong to the connection to a fulfilment centre and are drawn only
+     * while it is on, which no release is (`fulfilmentCentreShown`).
      */
     let { data }: { data: PageData } = $props();
 
@@ -75,7 +78,7 @@
         order: TOrder;
     }
 
-    const columns: IDataListColumn<IOrderRow>[] = [
+    const ALL_COLUMNS: IDataListColumn<IOrderRow>[] = [
         { key: 'number', labelKey: 'orders.column.number', helpKey: 'orders.column.number.help', emphasis: 'primary' },
         {
             key: 'product',
@@ -102,6 +105,9 @@
         { key: 'state', labelKey: 'orders.column.state', helpKey: 'orders.column.state.help', custom: true },
         { key: 'exchange', labelKey: 'orders.column.exchange', helpKey: 'orders.column.exchange.help', custom: true }
     ];
+    const columns = $derived(
+        fulfilmentCentreShown() ? ALL_COLUMNS : ALL_COLUMNS.filter((column) => column.key !== 'exchange')
+    );
 
     const rows = $derived<IOrderRow[]>(
         (data.list?.orders ?? []).map((order) => ({
@@ -295,24 +301,27 @@
                                 dataTest="orders-filter-q"
                             />
                         </Field>
-                        <Field
-                            layout="inline"
-                            label={t('orders.filter.attention', lang)}
-                            help={t('orders.filter.attention.help', lang)}
-                            for="orders-filter-attention"
-                        >
-                            <input
-                                id="orders-filter-attention"
-                                type="checkbox"
-                                role="switch"
-                                name="attention"
-                                value="true"
-                                checked={$filters.attention === 'true'}
-                                onchange={(event) => ($filters.attention = event.currentTarget.checked ? 'true' : '')}
-                                class="size-5 shrink-0"
-                                data-test="orders-filter-attention"
-                            />
-                        </Field>
+                        {#if fulfilmentCentreShown()}
+                            <Field
+                                layout="inline"
+                                label={t('orders.filter.attention', lang)}
+                                help={t('orders.filter.attention.help', lang)}
+                                for="orders-filter-attention"
+                            >
+                                <input
+                                    id="orders-filter-attention"
+                                    type="checkbox"
+                                    role="switch"
+                                    name="attention"
+                                    value="true"
+                                    checked={$filters.attention === 'true'}
+                                    onchange={(event) =>
+                                        ($filters.attention = event.currentTarget.checked ? 'true' : '')}
+                                    class="size-5 shrink-0"
+                                    data-test="orders-filter-attention"
+                                />
+                            </Field>
+                        {/if}
                     </div>
                     <FormButtons>
                         <Button type="submit" variant="secondary" dataTest="orders-filter-apply">

@@ -174,6 +174,8 @@ func (a *Adapter) Describe() marketplace.Description {
 		GivesDeadline: true,
 		MaxInFlight:   maxInFlight,
 		ProgramHeader: programHeader,
+		// «Обработка заказов и учёт товаров» is the level only the writing half needs: a key without it reads all the same.
+		WriteCategories: []string{categoryOrdersWrite},
 	}
 }
 

@@ -7,7 +7,8 @@ import {
     NAV_ITEM_DATA,
     PHONE_TAB_LIMIT,
     phoneStrip,
-    sectionOfPath
+    sectionOfPath,
+    shownNavItems
 } from './nav-items';
 import type { INavItem, TNavSection } from './types';
 
@@ -81,6 +82,29 @@ describe('isNavItemActive', () => {
         expect(items.map((entry) => isNavItemActive(entry, '/stock/counts', items))).toEqual([false, true]);
         expect(items.map((entry) => isNavItemActive(entry, '/stock', items))).toEqual([true, false]);
     });
+});
+
+describe('shownNavItems', () => {
+    it.each([
+        [false, ['nav-overview', 'nav-orders', 'nav-marketplaces', 'nav-journal', 'nav-settings']],
+        [
+            true,
+            [
+                'nav-overview',
+                'nav-orders',
+                'nav-handovers',
+                'nav-marketplaces',
+                'nav-external-api',
+                'nav-journal',
+                'nav-settings'
+            ]
+        ]
+    ])(
+        'leaves «Передачи» and «Внешний API» out unless the connection to a fulfilment centre is on (on: %s)',
+        (on, testIds) => {
+            expect(shownNavItems(NAV_ITEMS, on).map((entry) => entry.testId)).toEqual(testIds);
+        }
+    );
 });
 
 describe('phoneStrip', () => {

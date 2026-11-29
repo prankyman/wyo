@@ -35,6 +35,16 @@ interface IWorkerFixtures {
     sharedWyo: () => Promise<IWyoServer>;
 }
 
+interface IWorkerOptions {
+    /**
+     * The connection to a fulfilment centre («Внешний API», the exchange, the hand-overs) is switched on: the wyo server is started
+     * with `--test-fulfilment-centre`. Off by default, as in every release; a spec of the connection sets it for its file with
+     * `test.use({ fulfilmentCentre: true })`. It is an option of the worker, so the files that set it run in workers of their own,
+     * each with its own wyo server (Playwright keys a worker by its worker options, `playwright/lib/common/index.js`).
+     */
+    fulfilmentCentre: boolean;
+}
+
 /**
  * The test every browser spec imports.
  *
@@ -51,15 +61,20 @@ interface IWorkerFixtures {
  *
  * A spec that needs no browser (a plain Node test) imports `test` from `@playwright/test` instead and so starts no server.
  */
-export const test = base.extend<ITestOptions & ITestFixtures, IWorkerFixtures>({
+export const test = base.extend<ITestOptions & ITestFixtures, IWorkerFixtures & IWorkerOptions>({
     serverKind: ['shared', { option: true }],
+    fulfilmentCentre: [false, { scope: 'worker', option: true }],
     sharedWyo: [
-        // eslint-disable-next-line no-empty-pattern
-        async ({}, use, workerInfo) => {
+        async ({ fulfilmentCentre }, use, workerInfo) => {
             const dataDir = path.join(workerInfo.project.outputDir, 'wyo-data', `worker-${workerInfo.parallelIndex}`);
             let started: Promise<IWyoServer> | undefined;
             try {
-                await use(() => (started ??= startWyoServer(FIRST_WORKER_PORT + workerInfo.parallelIndex, dataDir)));
+                await use(
+                    () =>
+                        (started ??= startWyoServer(FIRST_WORKER_PORT + workerInfo.parallelIndex, dataDir, {
+                            fulfilmentCentre
+                        }))
+                );
             } finally {
                 const server = await started?.catch(() => undefined);
                 await server?.program.stop();
@@ -67,14 +82,17 @@ export const test = base.extend<ITestOptions & ITestFixtures, IWorkerFixtures>({
         },
         { scope: 'worker' }
     ],
-    server: async ({ serverKind, sharedWyo }, use, testInfo) => {
+    server: async ({ serverKind, sharedWyo, fulfilmentCentre }, use, testInfo) => {
         if (serverKind === 'shared') {
             await use(await sharedWyo());
             return;
         }
         const own = await startWyoServer(
             FIRST_OWN_PORT + testInfo.parallelIndex,
-            path.join(testInfo.outputDir, 'wyo-data')
+            path.join(testInfo.outputDir, 'wyo-data'),
+            {
+                fulfilmentCentre
+            }
         );
         try {
             await use(own);

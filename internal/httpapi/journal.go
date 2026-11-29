@@ -3,6 +3,7 @@ package httpapi
 import (
 	"net/http"
 
+	"github.com/prankyman/wyo/internal/fulfilment"
 	"github.com/prankyman/wyo/internal/httpapi/gen"
 	"github.com/prankyman/wyo/internal/store"
 )
@@ -34,6 +35,12 @@ func (a *api) ListJournal(w http.ResponseWriter, r *http.Request, params gen.Lis
 	from, before := a.period(params.From, params.To)
 	filter := store.JournalFilter{
 		AccountID: valueOf(params.Account), Outcome: string(valueOf(params.Outcome)), Target: valueOf(params.Target), From: from, Before: before, Page: page,
+	}
+
+	// While the connection to a fulfilment centre is switched off the rows it left are not listed: no row names what the owner
+	// cannot see.
+	if !a.deps.Info.FulfilmentCentre {
+		filter.ConnectionPlace = fulfilment.Code
 	}
 
 	q := a.deps.Store.Read()
