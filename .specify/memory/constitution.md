@@ -1,6 +1,18 @@
 <!--
 Sync Impact Report:
-- Version change: 1.8.0 → 1.9.0 (MINOR) — Plan 8
+- Version change: 1.9.0 → 1.10.0 (MINOR) — Plan 8a
+  (`.agents/plans/wyo-plan-8a-fulfilment-centre-connection-switched-off-and-hidden-from-the-owner.md`; the maintainer,
+  2026-11-29: «there is no need to deal with the fulfillment center any longer. This feature will be, most probably - closed
+  completely, but for now - just disabled and hidden from the user»; «WYO -is only a window into the the marketplaces, a
+  dashboard, an analytics tool, helping to see the sales picture, and necessity to replenish the stock»; the description sentence
+  «can work with external fulfilment centres»: «No more, remove the sentence»). «The project» describes wyo so and loses the
+  exchange; R1 loses the description sentence; R2 binds the switched-off code; R3: a release talks only to the marketplaces and
+  the release address, its tests named; IX: the fulfilment centre's purpose is never filled in a release; XI: the faster
+  readings come only while the connection is on, which no release is; XII gains «Switched off (Plan 8a)» first (the one switch,
+  the start flag of a test build, the hidden addresses, screens and texts, an adapter's WriteCategories) with its tests, and
+  says that the rest of it binds the switched-off code; «Where code lives» gains `internal/fulfilment/fcswitch`; «The seller's
+  instructions» lose «External API». Nothing removed from the code's rules.
+- Earlier: 1.8.0 → 1.9.0 (MINOR) — Plan 8
   (`.agents/plans/wyo-yandex-market-fbs-and-express-exchange-with-a-fulfilment-centre-codes-labels-daily-shipment-courier-code.md`):
   rules widened, nothing removed. Principle XII: the codes inside the packing report (`CodesInPack`), the final «ready» write
   (`orders.ready`, one function that can write nothing else), a batch the marketplace makes alone (found, compared both ways,
@@ -88,9 +100,11 @@ Sync Impact Report:
 ## The project
 
 **wyo** is a free, open-source marketplace connector: a program a marketplace seller installs on a server the seller owns or rents.
-After the seller types the marketplaces' own keys, it periodically reads the seller's orders from the marketplaces, shows them in one
-list and, only when its setting «External API» is filled, exchanges orders, labels, statuses and marking codes with a fulfilment
-centre's system through a neutral, documented format. It is written in Go (the wyo server, one file) with a SvelteKit interface (the wyo
+After the seller types the marketplaces' own keys, it periodically reads the seller's orders from the marketplaces and shows them in
+one list: a window into the marketplaces, a dashboard and an analytics tool that helps to see the sales picture and when the stock
+must be replenished (the maintainer, 2026-11-29). It only reads. The connection to a fulfilment centre that Plans 4, 6, 6a and 8
+built («External API», the exchange, the hand-overs) is switched off in every release and hidden from the owner since Plan 8a; its
+code stays, and its complete removal is the maintainer's later decision (register item 44). It is written in Go (the wyo server, one file) with a SvelteKit interface (the wyo
 interface) carried inside that file. The marketplaces are Wildberries, Ozon and Яндекс Маркет; more follow (`.agents/plans/Marketplace_connector_plan.md`,
 «Stages»).
 
@@ -108,8 +122,8 @@ interface) carried inside that file. The marketplaces are Wildberries, Ozon and 
 
 No file, screen, text, example, test, commit message or package name of this repository names a fulfilment product, its website, its
 domains or its owner. It also names neither the maintainer's other repository nor the words of that repository's own business. The
-program's description says what it does and that it «can work with external fulfilment centres» (в том числе может работать с внешними
-фулфилмент-центрами).
+program's description says what it does; since 2026-11-29 it no longer says that it can work with external fulfilment centres (the
+maintainer: «No more, remove the sentence»).
 
 - **Test:** the check before every push (`AGENTS.md`, «The rules R1 to R7»): from outside the repository, every word of a list the
   maintainer keeps outside it is searched in every tracked file and in every commit message not yet on `origin/main`. The report of
@@ -120,22 +134,26 @@ program's description says what it does and that it «can work with external ful
 
 ### R2. The fulfilment-centre API is neutral (NON-NEGOTIABLE)
 
-The format the program speaks to a fulfilment centre's system is described in `docs/fulfilment-centre-api.md` and
+The connection to a fulfilment centre is switched off in every release (principle XII, «Switched off»); this rule binds its code,
+which stays. The format the program speaks to a fulfilment centre's system is described in `docs/fulfilment-centre-api.md` and
 `api/fulfilment-centre.yaml`, in this repository's own words, as a specification any fulfilment centre's system may implement. It names
 no product and no marketplace: a marketplace is a code inside the data. «External API» takes any address and any key.
 
 - **Test:** `reference-policy.test.ts` fails when the specification names a marketplace or a product.
 - Only the fulfilment-centre client (`internal/fulfilment/`) knows this format; an architecture test keeps it so (R6).
 
-### R3. Alone by default (NON-NEGOTIABLE)
+### R3. Alone (NON-NEGOTIABLE)
 
-With «External API» empty the program talks only to the marketplaces. It never sends anything anywhere else — no usage statistics, no
-update check that carries data about the installation, no font or script fetched from another site. A test, a development run and a
-pipeline run never call a real marketplace or a real fulfilment centre either: the fakes answer.
+A released wyo server talks only to the marketplaces and to the release address its updates come from: the connection to a
+fulfilment centre is switched off there (principle XII), so even a database that holds a filled «External API» reaches no fulfilment
+centre. It never sends anything anywhere else — no usage statistics, no update check that carries data about the installation, no
+font or script fetched from another site. A test, a development run and a pipeline run never call a real marketplace or a real
+fulfilment centre either: the fakes answer.
 
-- **Tests:** the browser test «no request leaves for any address but the wyo server's own» (Plan 1); a Go test of every outgoing call's
-  address (principle IX, `internal/outbound`); the smoke test's step «with External API empty no request leaves for anything but the
-  fake marketplaces» (`smoke-testing` skill).
+- **Tests:** the browser test «no request leaves for any address but the wyo server's own» (Plan 1; `no-outside-requests.spec.ts`,
+  and `fulfilment-centre-pages.spec.ts` for the two pages of the connection switched on); a Go test of every outgoing call's address
+  (principle IX, `internal/outbound`); `TestAReleasedServerWithAStoredExternalApiStartsNoExchangeAndListsNoFulfilmentCentre`
+  (`internal/server`); the smoke test's step «no request leaves for anything but the fake marketplaces» (`smoke-testing` skill).
 
 ### R4. The seller installs it and types the keys (NON-NEGOTIABLE)
 
@@ -374,7 +392,9 @@ with nobody there to repair it by hand.
 
 Every address the wyo server or the updater may call is listed in one place, `internal/outbound`, by purpose: the release address and the
 certificate authority (Plan 2), the marketplaces (Plan 3), the fulfilment centre's address only while «External API» is filled (Plan 4,
-`TestTheFulfilmentCentresAddressIsListedOnlyWhileTheSettingIsFilled`).
+`TestTheFulfilmentCentresAddressIsListedOnlyWhileTheSettingIsFilled`) and the connection to it is switched on, which in a release it
+never is: there the fulfilment centre's purpose lists nothing (Plan 8a,
+`TestAReleasedServerWithAStoredExternalApiStartsNoExchangeAndListsNoFulfilmentCentre`).
 The marketplaces' hosts are declared by the adapters (`marketplace.Adapter.Hosts`), and the wyo server gives the gate the hosts of the
 adapters it registers, so the one list is built in one place at start (`TestEveryHostOfEveryAdapterIsOnTheGatesListInARelease`).
 A marketplace's file host, from which labels and documents are fetched, is listed the same way, as one wildcard entry: `*.domain`
@@ -447,7 +467,8 @@ its deadline, its lines — so a reading that changed nothing writes nothing but
 **One limiter of requests at once** keeps an account within the requests in flight its adapter declares, for the readings, the
 exchange and the hand-over alike: a request waits for a place within its 30-second deadline and never goes over. **The safety
 read** reads an account read by changes every 15 minutes while its marketplace's notifications arrive, otherwise every 5 minutes
-while «Внешний API» is filled and every 30 minutes while it is empty, from 10 minutes before its last good reading; it finds
+while «Внешний API» is filled and the connection to a fulfilment centre is on (which no release is) and every 30 minutes otherwise,
+from 10 minutes before its last good reading; it finds
 what a lost notification named, and a change older than 10 minutes that no notification named makes the notifications «не
 доходят» until the next one arrives. A notification is stored before it is answered, and the orders it names are read at once
 afterwards (the one store-then-kick of `internal/notify`); it is accepted only from the networks the adapter declares, at an
@@ -464,6 +485,25 @@ address text the wyo server made for the account, and anything else is answered 
   (rule R3, `internal/server`) and the canary test of rule R4 in `internal/server`.
 
 ### XII. The exchange with a fulfilment centre (NON-NEGOTIABLE)
+
+- **Switched off (Plan 8a).** The connection to a fulfilment centre — «Внешний API», the exchange, the hand-overs, the fulfilment
+  centre's notifications — is switched off in every release and hidden from the owner (the maintainer, 2026-11-29). One function
+  decides it, `fcswitch.On` (`internal/fulfilment/fcswitch`): false in a build without the tag `wyotest` whatever it is given, and in a
+  test build true only when the wyo server was started with `--test-fulfilment-centre`, a flag a release does not know. While it is
+  off: the exchange is not started and none of its jobs is scheduled, the outbound gate lists no fulfilment centre, the bell takes no
+  notice of the exchange, the connection's addresses (`/api/v1/external-api*`, `/api/v1/handovers*`,
+  `/api/v1/orders/{id}/exchange/retry`, `/api/v1/overview/external-api`, `/hooks/fulfilment/{text}`) answer `404 not_found`, the
+  journal lists none of the connection's rows, an account's missing key levels leave out those only the writing needs (an adapter's
+  `WriteCategories`), `GET /api/v1/meta` says `fulfilmentCentre: false`, and the wyo interface draws none of it
+  (`fulfilmentCentreShown()`, `src/lib/stores/meta.svelte.ts`): no menu item, page, column, filter, step, card, fact or text names the
+  connection. Nothing stored is changed or deleted. **Tests:** `TestTheConnectionToAFulfilmentCentreIsOffInEveryReleaseBuild`,
+  `TestATestBuildSwitchesTheConnectionOnOnlyByItsStartFlag` (`internal/fulfilment/fcswitch`),
+  `TestAReleasedServerWithAStoredExternalApiStartsNoExchangeAndListsNoFulfilmentCentre` (`internal/server`),
+  `TestTheConnectionsAddressesAnswerNotFoundWhileTheSwitchIsOff`,
+  `TestTheJournalLeavesOutTheRowsOfTheConnectionWhileItIsSwitchedOff`,
+  `TestAnAccountsMissingLevelsLeaveOutTheOnesOnlyTheWritingNeedsWhileTheConnectionIsOff` (`internal/httpapi`), the browser spec
+  `fulfilment-centre-hidden.spec.ts`, and `readme-policy.test.ts` (the README names nothing the switch hides). Everything below binds
+  the switched-off code, which its tests keep proving with the switch on.
 
 The exchange (`internal/exchange`, `internal/handover`) works only while «Внешний API» is filled; it sends to the fulfilment centre
 only through the one fulfilment-centre client (`internal/fulfilment`) and the one caller of principle XI, and to a marketplace only
@@ -688,7 +728,7 @@ own and never with nothing to its left. The components that hold a «?» place i
 heading: `Field`, `PageHeading`, `HeadingWithHelp`, `CollapsibleSection`, `SectionForm`, `DisclosureWithHelp`.
 (`help-placement-policy.test.ts`, `page-help-policy.test.ts`)
 
-**The seller's instructions** (installing, updating, connecting a marketplace, «External API») are written by the plan that makes them
+**The seller's instructions** (installing, updating, connecting a marketplace) are written by the plan that makes them
 true — each time in full, step by step, for a person who is not an engineer, by the nine rules above — and name no command, address or
 menu item that does not exist (`readme-policy.test.ts`, from Plan 2 on).
 
@@ -717,7 +757,7 @@ internal/adapterkit/          the helpers every adapter shares      internal/spe
 internal/sync/                the synchronisation engine: the one caller, the budget, the jobs, the marks
 internal/journal/             the journal of every request sent to a marketplace
 internal/accounts/            the seller's marketplace accounts
-internal/fulfilment/          the one fulfilment-centre client; fcapi/ is generated from api/fulfilment-centre.yaml
+internal/fulfilment/          the one fulfilment-centre client; fcapi/ is generated from api/fulfilment-centre.yaml; fcswitch/ is the switch (XII)
 internal/exchange/, handover/ the exchange with a fulfilment centre and the hand-overs' steps (principle XII)
 internal/fakes/fakekit/, fulfilment/, wildberries/, ozon/, yandex/
 internal/archtest/            the architecture tests
@@ -857,4 +897,4 @@ file records every amendment with its version change and the request that caused
 pull request's description. The version follows semantic versioning of the rules: a principle added or a rule tightened raises the
 second number, a wording change the third; the first number is raised only by the maintainer.
 
-**Version**: 1.9.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-11-20
+**Version**: 1.10.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-11-29

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     accountOf,
     MARKETPLACE,
@@ -19,14 +19,21 @@ vi.mock('$lib/api/api', async (original) => ({
 }));
 
 import { api } from '$lib/api/api';
+import { meta } from '$lib/stores/meta.svelte';
 import AccountCard from './AccountCard.svelte';
 
 const post = vi.mocked(api.post);
 const del = vi.mocked(api.delete);
 
+// The connection to a fulfilment centre is switched on, as its browser specs start it; the case of the switch off, as in every
+// release, says so.
+beforeEach(() => {
+    meta.fulfilmentCentre = true;
+});
 afterEach(() => {
     post.mockReset();
     del.mockReset();
+    meta.reset();
 });
 
 const props = (change: Partial<Parameters<typeof accountOf>[0]> = {}) => ({
@@ -180,6 +187,14 @@ describe('AccountCard', () => {
         expect(screen.getByTestId('account-facts-key_client_id-help-button')).toBeInTheDocument();
         expect(screen.getByText('Client ID')).toBeInTheDocument();
         expect(screen.getByTestId('account-facts-key')).toHaveTextContent('заканчивается на zz99');
+    });
+
+    it('claims no right of the key while the connection is switched off, for a marketplace the exchange writes to too', () => {
+        meta.fulfilmentCentre = false;
+        render(AccountCard, { props: props() });
+
+        expect(screen.getByTestId('account-facts-key')).toBeInTheDocument();
+        expect(screen.queryByTestId('account-facts-access')).toBeNull();
     });
 
     it('claims no right of the key for a marketplace that is only read, whose key does not say whether it may write', () => {

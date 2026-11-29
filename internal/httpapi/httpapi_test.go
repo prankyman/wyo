@@ -49,6 +49,11 @@ func TestMeta(t *testing.T) {
 		{name: "a release", info: httpapi.Info{Version: "1.4.2", Mode: config.ModeRelease}, want: gen.Meta{Name: "wyo", Version: "1.4.2", Mode: gen.Release}},
 		{name: "an unstamped build for development", info: httpapi.Info{Version: "dev", Mode: config.ModeDevelopment}, want: gen.Meta{Name: "wyo", Version: "dev", Mode: gen.Development}},
 		{name: "a build for tests", info: httpapi.Info{Version: "dev", Mode: config.ModeTest}, want: gen.Meta{Name: "wyo", Version: "dev", Mode: gen.Test}},
+		{
+			name: "a build for tests with the connection to a fulfilment centre switched on",
+			info: httpapi.Info{Version: "dev", Mode: config.ModeTest, FulfilmentCentre: true},
+			want: gen.Meta{Name: "wyo", Version: "dev", Mode: gen.Test, FulfilmentCentre: true},
+		},
 	}
 
 	for _, tc := range tests {

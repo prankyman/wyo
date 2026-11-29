@@ -12,15 +12,17 @@
     import { externalApiCard, type TExternalApiOverview } from '$lib/overview/external-api-card';
     import { marketplaceCards, type TMarketplacesOverview } from '$lib/overview/marketplace-cards';
     import { currentStep, overviewSteps, type TOverviewStep } from '$lib/overview/steps';
+    import { fulfilmentCentreShown, meta } from '$lib/stores/meta.svelte';
     import { onMount } from 'svelte';
 
     /**
      * «Обзор»: where the seller stands (the strip of steps, «Сейчас: …» and one sentence on what to do next), how the installation
      * stands (a card each for the version, the certificate and the last copy of the database, from `GET /api/v1/installation`), and
      * how the marketplaces stand (the accounts, the orders waiting and past their deadline, the last successful reading, from
-     * `GET /api/v1/overview/marketplaces`), and how «Внешний API» stands (`GET /api/v1/overview/external-api`). Once an account is
-     * added the strip moves on to the orders, and once «Внешний API» is filled to its fourth step. The page adds nothing else:
-     * the cards are `InstallationStateCard`, the strip is `StepStrip`.
+     * `GET /api/v1/overview/marketplaces`), and, only while the connection to a fulfilment centre is on (no release has it), how
+     * «Внешний API» stands (`GET /api/v1/overview/external-api`). Once an account is added the strip moves on to the orders, and
+     * once «Внешний API» is filled to its fourth step, which the strip has only while the connection is on. The page adds nothing
+     * else: the cards are `InstallationStateCard`, the strip is `StepStrip`.
      */
     const lang = getLocale();
     /** What the line under the strip says at each step: the strip's steps with no text of their own say what the step before says. */
@@ -39,7 +41,7 @@
     let externalApiRefusal = $state<string | null>(null);
 
     const current = $derived(currentStep(marketplaces?.accounts ?? 0, externalApi?.state ?? 'empty'));
-    const strip = $derived(overviewSteps(lang, current));
+    const strip = $derived(overviewSteps(lang, current, fulfilmentCentreShown()));
     const allCards = $derived(
         cards
             ? [
@@ -54,15 +56,16 @@
         refusal = null;
         marketplacesRefusal = null;
         externalApiRefusal = null;
+        await meta.load();
         const [result, counts, external] = await Promise.all([
             api.get<TInstallation>('/api/v1/installation'),
             api.get<TMarketplacesOverview>('/api/v1/overview/marketplaces'),
-            api.get<TExternalApiOverview>('/api/v1/overview/external-api')
+            fulfilmentCentreShown() ? api.get<TExternalApiOverview>('/api/v1/overview/external-api') : null
         ]);
         if (counts.ok) marketplaces = counts.data;
         else marketplacesRefusal = t(refusalKey(counts.refusal.code), lang);
-        if (external.ok) externalApi = external.data;
-        else externalApiRefusal = t(refusalKey(external.refusal.code), lang);
+        if (external?.ok) externalApi = external.data;
+        else if (external) externalApiRefusal = t(refusalKey(external.refusal.code), lang);
         if (result.ok) cards = installationCards(result.data, lang);
         else refusal = t(refusalKey(result.refusal.code), lang);
     }

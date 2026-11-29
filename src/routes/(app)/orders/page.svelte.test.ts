@@ -15,6 +15,7 @@ import { resetPage, setPageUrl } from '$test/support/page-state.svelte';
 import type { TMarketplace } from '$lib/components/marketplaces/types';
 import type { TOrder, TOrderDetails } from '$lib/components/orders/types';
 import type { TOrderFilter } from '$lib/validation/list-filters';
+import { meta } from '$lib/stores/meta.svelte';
 
 vi.mock('$app/state', async () => {
     const state = await import('$test/support/page-state.svelte');
@@ -59,8 +60,16 @@ function pageData(
     };
 }
 
-beforeEach(() => setPageUrl('/orders'));
-afterEach(() => resetPage());
+// The connection to a fulfilment centre is switched on, as the browser specs of the exchange start it; the case of the switch off,
+// as in every release, says so.
+beforeEach(() => {
+    setPageUrl('/orders');
+    meta.fulfilmentCentre = true;
+});
+afterEach(() => {
+    resetPage();
+    meta.reset();
+});
 
 describe('«Заказы»', () => {
     it('draws its heading with one «?» and «Обновить», the filter folded, a row for each order linked to its details, and the pages', () => {
@@ -257,6 +266,17 @@ describe('«Заказы»', () => {
         expect(screen.getByTestId('orders-filter-chip-attention')).toHaveTextContent('Требуют внимания');
         expect(screen.getByTestId('orders-filter-chip-attention')).toHaveAttribute('href', '/orders?q=DRESS');
         expect(screen.getByTestId('orders-empty-filtered')).toHaveTextContent('«Требуют внимания»');
+    });
+
+    it('draws no column «Обмен» and no filter «Требуют внимания» while the connection is switched off', () => {
+        meta.fulfilmentCentre = false;
+        renderPageWith(Page, pageData({ orders: [orderOf({ exchange: { state: 'held', attention: 'held' } })] }));
+
+        const table = screen.getByTestId('orders-list-table');
+        expect(within(table).getAllByTestId('orders-list-row')).toHaveLength(1);
+        expect(within(table).queryByTestId('orders-list-exchange-help-button')).toBeNull();
+        expect(within(table).queryByTestId('orders-list-exchange-state')).toBeNull();
+        expect(screen.queryByTestId('orders-filter-attention')).toBeNull();
     });
 
     it('opens the details of the order the address names beside the list', () => {

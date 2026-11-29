@@ -13,6 +13,9 @@ import { fcOrderStep, fcOrders, flushFc, MARKING_CODE, setFcProducts } from '../
 import { makeFakeOrder, setFakeVerdict } from '../support/fake-wildberries.js';
 import { ruText } from '../support/texts.js';
 
+// The connection to a fulfilment centre is off in every release; this file switches it on (`--test-fulfilment-centre`).
+test.use({ fulfilmentCentre: true });
+
 /**
  * The exchange of an order with the fake fulfilment centre, seen in the wyo interface: an order made at the fake Wildberries is read
  * and sent, then the fake fulfilment centre's control calls play its part (reserve, pack) and the wyo server's jobs are run at once

@@ -31,6 +31,11 @@ export interface INavItemData {
     exact?: true;
     /** Other addresses on which the item is the open page too. */
     alsoActive?: readonly string[];
+    /**
+     * The item is drawn only while the connection to a fulfilment centre is on (`shownNavItems`): switched off in every release
+     * (Plan 8a). Its menu token still names its place, for the texts of its own hidden pages.
+     */
+    needs?: 'fulfilmentCentre';
 }
 
 /** One destination of the menu as drawn: the data and its icon. */

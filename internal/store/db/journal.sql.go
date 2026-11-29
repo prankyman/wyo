@@ -15,16 +15,21 @@ SELECT count(*) FROM request_journal j
 WHERE (?1 IS NULL OR j.account_id = ?1)
   AND (?2 IS NULL OR j.outcome = ?2)
   AND (?3 IS NULL OR j.marketplace = ?3)
-  AND (?4 IS NULL OR j.at >= ?4)
-  AND (?5 IS NULL OR j.at < ?5)
+  -- The rows of the connection to a fulfilment centre, left out while it is switched off: the requests to its place, and the
+  -- exchange's own requests to a marketplace (its jobs are named exchange.* and external_api.*).
+  AND (?4 IS NULL OR (
+      j.marketplace <> ?4 AND j.job NOT GLOB 'exchange.*' AND j.job NOT GLOB 'external_api.*'))
+  AND (?5 IS NULL OR j.at >= ?5)
+  AND (?6 IS NULL OR j.at < ?6)
 `
 
 type CountJournalEntriesParams struct {
-	AccountID interface{}
-	Outcome   interface{}
-	Target    interface{}
-	AtFrom    interface{}
-	AtBefore  interface{}
+	AccountID       interface{}
+	Outcome         interface{}
+	Target          interface{}
+	ConnectionPlace interface{}
+	AtFrom          interface{}
+	AtBefore        interface{}
 }
 
 func (q *Queries) CountJournalEntries(ctx context.Context, arg CountJournalEntriesParams) (int64, error) {
@@ -32,6 +37,7 @@ func (q *Queries) CountJournalEntries(ctx context.Context, arg CountJournalEntri
 		arg.AccountID,
 		arg.Outcome,
 		arg.Target,
+		arg.ConnectionPlace,
 		arg.AtFrom,
 		arg.AtBefore,
 	)
@@ -96,20 +102,25 @@ LEFT JOIN marketplace_accounts a ON a.id = j.account_id
 WHERE (?1 IS NULL OR j.account_id = ?1)
   AND (?2 IS NULL OR j.outcome = ?2)
   AND (?3 IS NULL OR j.marketplace = ?3)
-  AND (?4 IS NULL OR j.at >= ?4)
-  AND (?5 IS NULL OR j.at < ?5)
+  -- The rows of the connection to a fulfilment centre, left out while it is switched off: the requests to its place, and the
+  -- exchange's own requests to a marketplace (its jobs are named exchange.* and external_api.*).
+  AND (?4 IS NULL OR (
+      j.marketplace <> ?4 AND j.job NOT GLOB 'exchange.*' AND j.job NOT GLOB 'external_api.*'))
+  AND (?5 IS NULL OR j.at >= ?5)
+  AND (?6 IS NULL OR j.at < ?6)
 ORDER BY j.at DESC, j.id DESC
-LIMIT ?7 OFFSET ?6
+LIMIT ?8 OFFSET ?7
 `
 
 type ListJournalEntriesParams struct {
-	AccountID  interface{}
-	Outcome    interface{}
-	Target     interface{}
-	AtFrom     interface{}
-	AtBefore   interface{}
-	PageOffset int64
-	PageSize   int64
+	AccountID       interface{}
+	Outcome         interface{}
+	Target          interface{}
+	ConnectionPlace interface{}
+	AtFrom          interface{}
+	AtBefore        interface{}
+	PageOffset      int64
+	PageSize        int64
 }
 
 type ListJournalEntriesRow struct {
@@ -133,6 +144,7 @@ func (q *Queries) ListJournalEntries(ctx context.Context, arg ListJournalEntries
 		arg.AccountID,
 		arg.Outcome,
 		arg.Target,
+		arg.ConnectionPlace,
 		arg.AtFrom,
 		arg.AtBefore,
 		arg.PageOffset,

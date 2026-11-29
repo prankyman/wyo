@@ -8,6 +8,7 @@ import {
     warehouseMatchesOf
 } from '$test/support/external-api';
 import { MARKETPLACE, SECOND_MARKETPLACE, SECOND_MARKETPLACE_CODE } from '$test/support/marketplaces';
+import { metaAnswer } from '$test/support/meta';
 import { flushTicks, sendForm } from '$test/support/superform-answer';
 import type { TExternalApi } from '$lib/components/external-api/types';
 
@@ -32,7 +33,7 @@ function answers(
     change: Record<string, TApiResult<unknown>> = {},
     mode: 'release' | 'test' = 'release'
 ): void {
-    getMeta.mockResolvedValue({ ok: true, data: { name: 'wyo', version: '1.2.3', mode } });
+    getMeta.mockResolvedValue(metaAnswer(true, { version: '1.2.3', mode }));
     const data: Record<string, TApiResult<unknown>> = {
         '/api/v1/external-api': { ok: true, data: connection },
         '/api/v1/external-api/warehouses': { ok: true, data: warehouseMatchesOf() },

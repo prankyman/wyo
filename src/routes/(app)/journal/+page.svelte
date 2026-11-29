@@ -28,7 +28,13 @@
     import { filtersInWords } from '$lib/lists/filter-words';
     import { addressWith, filterChips } from '$lib/lists/list-address';
     import { accountNameOf, accountOptions } from '$lib/marketplaces/account-options';
-    import { JOURNAL_FILTER_ID, JOURNAL_OUTCOMES, journalFilterSchema } from '$lib/validation/list-filters';
+    import { fulfilmentCentreShown } from '$lib/stores/meta.svelte';
+    import {
+        FULFILMENT_TARGET,
+        JOURNAL_FILTER_ID,
+        JOURNAL_OUTCOMES,
+        journalFilterSchema
+    } from '$lib/validation/list-filters';
     import type { PageData } from './$types';
 
     /**
@@ -86,17 +92,16 @@
         }))
     );
 
-    /** The place a request went to that is no marketplace: the fulfilment centre (`GET /api/v1/journal?target=fulfilment`). */
-    const FULFILMENT = 'fulfilment';
     const targetName = (code: string) =>
-        code === FULFILMENT
+        code === FULFILMENT_TARGET
             ? t('journal.target.fulfilment', lang)
             : hasMessage(`marketplace.${code}.name`, lang)
               ? t(`marketplace.${code}.name`, lang)
               : code;
+    // The fulfilment centre is a place to choose only while the connection to it is on, which no release is.
     const targetOptions = $derived([
         ...data.marketplaces.map((marketplace) => ({ value: marketplace.code, label: targetName(marketplace.code) })),
-        { value: FULFILMENT, label: targetName(FULFILMENT) }
+        ...(fulfilmentCentreShown() ? [{ value: FULFILMENT_TARGET, label: targetName(FULFILMENT_TARGET) }] : [])
     ]);
 
     const markOf = (code: string) => data.marketplaces.find((marketplace) => marketplace.code === code)?.mark;
@@ -274,8 +279,8 @@
                 {#snippet cell(row: IEntryRow, column: IDataListColumn<IEntryRow>)}
                     {#if column.key === 'account'}
                         <span class="inline-flex flex-col">
-                            {#if row.entry.marketplace === FULFILMENT}
-                                <span data-test="journal-list-target">{targetName(FULFILMENT)}</span>
+                            {#if row.entry.marketplace === FULFILMENT_TARGET}
+                                <span data-test="journal-list-target">{targetName(FULFILMENT_TARGET)}</span>
                             {:else if row.entry.marketplace}
                                 <MarketplaceMark
                                     {lang}

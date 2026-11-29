@@ -92,6 +92,19 @@ func TestLoad(t *testing.T) {
 			want:  config.Config{Listen: "127.0.0.1:8790", Mode: config.ModeRelease, DataDir: "."},
 		},
 		{
+			name:  "the start flag of the connection to a fulfilment centre in a tagged build",
+			args:  []string{"--test-fulfilment-centre"},
+			allow: true,
+			want: config.Config{
+				Listen: "127.0.0.1:8790", Mode: config.ModeDevelopment, DataDir: ".", Test: config.TestSettings{FulfilmentCentre: true},
+			},
+		},
+		{
+			name:     "the start flag of the connection to a fulfilment centre is unknown to a release build",
+			args:     []string{"--test-fulfilment-centre"},
+			wantFail: "test-fulfilment-centre",
+		},
+		{
 			name:     "an unknown mode",
 			args:     []string{"--mode", "staging"},
 			allow:    true,

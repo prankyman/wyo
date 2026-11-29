@@ -86,6 +86,9 @@ type TestSettings struct {
 	HTTPSPort int
 	// MarketplaceURL is the address of a fake marketplace; the adapters put each host's name after it.
 	MarketplaceURL string
+	// FulfilmentCentre is the start flag --test-fulfilment-centre: it switches on the connection to a fulfilment centre,
+	// switched off in every release (internal/fulfilment/fcswitch), for the connection's own tests.
+	FulfilmentCentre bool
 }
 
 // LookupFunc reads one environment variable, like os.LookupEnv.
@@ -124,7 +127,7 @@ func Load(src Source) (Config, error) {
 	mode := fromEnvironment(lookup, EnvMode, string(defaultMode))
 	dataDir := fromEnvironment(lookup, EnvDataDir, defaultDataDir)
 
-	var showVersion bool
+	var showVersion, fulfilmentCentre bool
 
 	flags := flag.NewFlagSet("wyo", flag.ContinueOnError)
 	flags.SetOutput(usageWriter(src.Usage))
@@ -132,6 +135,11 @@ func Load(src Source) (Config, error) {
 	flags.StringVar(&mode, "mode", mode, "release, or development and test in a build made for them ("+EnvMode+")")
 	flags.StringVar(&dataDir, "data", dataDir, "folder of the database, the key file, the certificates and the copies ("+EnvDataDir+")")
 	flags.BoolVar(&showVersion, "version", false, "print the version and exit")
+
+	// A released wyo server does not know the flag at all, so it is not in its --help and is refused as unknown.
+	if src.AllowTestModes {
+		flags.BoolVar(&fulfilmentCentre, "test-fulfilment-centre", false, "switch the connection to a fulfilment centre on, for its tests")
+	}
 
 	if err := flags.Parse(src.Args); err != nil {
 		return Config{}, fmt.Errorf("flags: %w", err)
@@ -155,6 +163,8 @@ func Load(src Source) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+
+	test.FulfilmentCentre = fulfilmentCentre
 
 	automatic := listen == "" && domain != "" && !behindProxy
 

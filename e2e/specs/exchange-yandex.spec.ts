@@ -37,6 +37,9 @@ import { screenOf } from '../support/screens.js';
 import { ruText } from '../support/texts.js';
 import type { IWyoServer } from '../support/wyo-server.js';
 
+// The connection to a fulfilment centre is off in every release; this file switches it on (`--test-fulfilment-centre`).
+test.use({ fulfilmentCentre: true });
+
 /**
  * The exchange of a Яндекс Маркет order with the fake fulfilment centre, seen in the wyo interface (plan 8, section J): an order
  * made at the fake Яндекс Маркет is read and sent, then the fake fulfilment centre's control calls play its part (reserve, pack,

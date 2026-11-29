@@ -19,14 +19,17 @@ export function currentStep(accounts: number, externalApiState: TExternalApiStat
 
 /**
  * The strip of steps of «Обзор» and the line «Сейчас: …» under it. A person who is signed in has finished the installation, so the
- * step they stand at is the next one; a later plan, which builds the screen of that step, moves `current` on when its work is done.
+ * step they stand at is the next one. The fourth step, «Внешний API», is a step only while the connection to a fulfilment centre is
+ * on (`fulfilmentCentre`), which no release is: then the strip has three.
  */
 export function overviewSteps(
     lang: TLocale,
-    current: TOverviewStep = 'keys'
+    current: TOverviewStep,
+    fulfilmentCentre: boolean
 ): { steps: IStepStripStep[]; now: string } {
+    const keys = fulfilmentCentre ? OVERVIEW_STEP_KEYS : OVERVIEW_STEP_KEYS.filter((key) => key !== 'api');
     return {
-        steps: stageSteps(OVERVIEW_STEP_KEYS, current, (key) => t(`overview.step.${key}`, lang)),
+        steps: stageSteps(keys, current, (key) => t(`overview.step.${key}`, lang)),
         now: t(`overview.now.${current}`, lang)
     };
 }

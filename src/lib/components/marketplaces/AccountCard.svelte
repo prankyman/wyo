@@ -14,6 +14,7 @@
     import type { TLocale } from '$lib/i18n/types';
     import { exchangeSupported } from '$lib/marketplaces/exchange-support';
     import { accountRefusalLookup, accountTextKey } from '$lib/marketplaces/refusals';
+    import { fulfilmentCentreShown } from '$lib/stores/meta.svelte';
     import AccountChangeForm from './AccountChangeForm.svelte';
     import AccountStateBadge from './AccountStateBadge.svelte';
     import KeyForm from './KeyForm.svelte';
@@ -101,9 +102,9 @@
             });
         }
         fact('key', t('accounts.fact.key.value', lang, { last4: account.keyLast4 }));
-        // Whether a key may write matters only to a marketplace the exchange writes to; a marketplace that is only read says
-        // nothing of it, so the card claims nothing.
-        if (exchangeSupported(marketplace))
+        // Whether a key may write matters only to a marketplace the exchange writes to, and only while the connection to a
+        // fulfilment centre is on, which no release is; otherwise the card claims nothing.
+        if (fulfilmentCentreShown() && exchangeSupported(marketplace))
             fact(
                 'access',
                 t(account.readOnly ? 'accounts.fact.access.readOnly' : 'accounts.fact.access.readWrite', lang)

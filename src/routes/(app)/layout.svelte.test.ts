@@ -12,7 +12,9 @@ vi.mock('$lib/api/api', async (original) => ({
 }));
 
 import { api } from '$lib/api/api';
+import { meta } from '$lib/stores/meta.svelte';
 import { session } from '$lib/stores/session.svelte';
+import { metaAnswer } from '$test/support/meta';
 import { resetPage, setPageUrl } from '$test/support/page-state.svelte';
 import Layout from './+layout.svelte';
 
@@ -27,11 +29,12 @@ const NOTICES = {
 /** Answers each path of the wyo server's API with what the case gives it. */
 function answer(person: Awaited<ReturnType<typeof api.get>>) {
     get.mockImplementation(async (path: string) => (path === '/api/v1/session' ? person : { ok: true, data: NOTICES }));
-    getMeta.mockResolvedValue({ ok: true, data: { name: 'wyo', version: '1.2.3', mode: 'release' } });
+    getMeta.mockResolvedValue(metaAnswer(false, { version: '1.2.3', mode: 'release' }));
 }
 
 beforeEach(() => {
     session.reset();
+    meta.reset();
     setPageUrl('/settings');
 });
 afterEach(() => {

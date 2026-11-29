@@ -3,7 +3,7 @@ import { currentStep, overviewSteps } from './steps';
 
 describe('overviewSteps', () => {
     it('lists the four steps of the seller in order, the installation done and the keys of the marketplaces current', () => {
-        const { steps, now } = overviewSteps('ru');
+        const { steps, now } = overviewSteps('ru', 'keys', true);
 
         expect(steps.map((step) => [step.key, step.label, step.state])).toEqual([
             ['install', 'Установка', 'done'],
@@ -12,6 +12,17 @@ describe('overviewSteps', () => {
             ['api', 'Внешний API (по желанию)', 'todo']
         ]);
         expect(now).toBe('Сейчас: шаг 2 — ключи маркетплейсов.');
+    });
+
+    it('lists three steps, without «Внешний API», while the connection to a fulfilment centre is switched off', () => {
+        const { steps, now } = overviewSteps('ru', 'orders', false);
+
+        expect(steps.map((step) => [step.key, step.label, step.state])).toEqual([
+            ['install', 'Установка', 'done'],
+            ['keys', 'Ключи маркетплейсов', 'done'],
+            ['orders', 'Заказы', 'current']
+        ]);
+        expect(now).toBe('Сейчас: шаг 3 — заказы.');
     });
 });
 

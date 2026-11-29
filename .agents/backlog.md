@@ -28,6 +28,12 @@ off and hides it: «Внешний API», the exchange of Plans 4, 6, 6a and 8 a
 wyo server calls no fulfilment centre. Its code and tests stay. Still open after Plan 8a: whether the code is removed completely — the
 maintainer's decision («most probably - closed completely»).
 
+**Built by Plan 8a** (branch `feat/fulfilment-centre-connection-switched-off`; report
+`.agents/reports/wyo-plan-8a-fulfilment-centre-connection-switched-off-report.md`): the connection is switched off in every release
+(`internal/fulfilment/fcswitch`; a test build switches it on only with `--test-fulfilment-centre`) and hidden from every screen and
+text; the journal and an account's missing key levels leave out what only the connection needs; README section 12 is removed. This
+item stays open for the one decision left: the complete removal of the connection's code.
+
 ### 43. Pallets and the waybill of a collected Яндекс Маркет shipment (2026-11-20)
 
 **On hold since 2026-11-29:** the connection to a fulfilment centre is switched off and hidden (item 44); the maintainer, that day:

@@ -1,18 +1,21 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { metaAnswer } from '$test/support/meta';
 
 vi.mock('$lib/api/api', async (original) => ({
     ...(await original<typeof import('$lib/api/api')>()),
-    api: { get: vi.fn() }
+    api: { get: vi.fn(), getMeta: vi.fn() }
 }));
 
 import { api, type TApiResult } from '$lib/api/api';
 import type { TInstallation } from '$lib/overview/installation-cards';
 import type { TExternalApiOverview } from '$lib/overview/external-api-card';
 import type { TMarketplacesOverview } from '$lib/overview/marketplace-cards';
+import { meta } from '$lib/stores/meta.svelte';
 import Page from './+page.svelte';
 
 const get = vi.mocked(api.get);
+const getMeta = vi.mocked(api.getMeta);
 const INSTALLATION: TInstallation = {
     version: '1.2.3',
     updates: { auto: true, requested: false },
@@ -44,8 +47,16 @@ function answers(
     });
 }
 
+// The cases below draw «Обзор» with the connection to a fulfilment centre switched on, as its browser specs start it; the case
+// of the switch off, as in every release, says so.
+beforeEach(() => {
+    meta.reset();
+    meta.fulfilmentCentre = true;
+    getMeta.mockResolvedValue(metaAnswer(true));
+});
 afterEach(() => {
     get.mockReset();
+    getMeta.mockReset();
 });
 
 describe('«Обзор»', () => {
@@ -92,6 +103,21 @@ describe('«Обзор»', () => {
             expect(screen.getByTestId('overview-steps-now')).toHaveTextContent('Сейчас: шаг 3 — заказы.')
         );
         expect(screen.getByTestId('overview-next')).toHaveTextContent('следить за заказами в разделе «Заказы»');
+    });
+
+    it('draws three steps, no card of «Внешний API» and never asks for it while the connection is switched off', async () => {
+        meta.reset();
+        getMeta.mockResolvedValue(metaAnswer(false));
+        answers(undefined, { ok: true, data: { ...NO_ACCOUNTS, accounts: 1 } });
+
+        render(Page);
+
+        expect(await screen.findByTestId('overview-card-accounts')).toBeInTheDocument();
+        expect(within(screen.getByTestId('overview-steps')).getAllByRole('listitem')).toHaveLength(3);
+        expect(screen.getByTestId('overview-steps-now')).toHaveTextContent('Сейчас: шаг 3 — заказы.');
+        expect(screen.queryByTestId('overview-card-externalApi')).toBeNull();
+        expect(get).not.toHaveBeenCalledWith('/api/v1/overview/external-api');
+        expect(screen.getByTestId('overview-next')).not.toHaveTextContent(/фулфилмент|Внешний API/);
     });
 
     it('moves the strip of steps on to the external API once it is filled, and says what to do next', async () => {

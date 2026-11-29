@@ -40,6 +40,14 @@ export function phoneStrip(items: readonly INavItem[]): { strip: INavItem[]; sec
     return { strip, secondary: items.filter((item) => !strip.includes(item)) };
 }
 
+/**
+ * The items the menu draws: an item that needs the connection to a fulfilment centre («Передачи», «Внешний API») only while it is
+ * on (`fulfilmentCentreShown()`, `src/lib/stores/meta.svelte.ts`), which no release is.
+ */
+export function shownNavItems(items: readonly INavItem[], fulfilmentCentre: boolean): INavItem[] {
+    return items.filter((item) => item.needs !== 'fulfilmentCentre' || fulfilmentCentre);
+}
+
 /** One group of the menu as drawn: its items in the list's order. */
 export interface INavGroup {
     section: TNavSection;

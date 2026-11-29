@@ -44,8 +44,11 @@ export const orderFilterSchema = z
     })
     .superRefine(periodInOrder);
 
+/** The place a request went to that is no marketplace: the fulfilment centre (`GET /api/v1/journal?target=fulfilment`). */
+export const FULFILMENT_TARGET = 'fulfilment';
+
 /**
- * The filter of «Журнал запросов»: account, outcome, where the request went (a marketplace's code, or `fulfilment` for the
+ * The filter of «Журнал запросов»: account, outcome, where the request went (a marketplace's code, or `FULFILMENT_TARGET` for the
  * fulfilment centre) and the period.
  */
 export const journalFilterSchema = z

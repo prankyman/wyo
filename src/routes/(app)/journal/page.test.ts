@@ -1,15 +1,18 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { accountOf, journalEntryOf, MARKETPLACE } from '$test/support/marketplaces';
+import { metaAnswer } from '$test/support/meta';
 
 vi.mock('$lib/api/api', async (original) => ({
     ...(await original<typeof import('$lib/api/api')>()),
-    api: { get: vi.fn() }
+    api: { get: vi.fn(), getMeta: vi.fn() }
 }));
 
 import { api } from '$lib/api/api';
+import { meta } from '$lib/stores/meta.svelte';
 import { load } from './+page';
 
 const get = vi.mocked(api.get);
+const getMeta = vi.mocked(api.getMeta);
 const ENTRIES = [journalEntryOf(), journalEntryOf({ id: 502, outcome: 'server_error', status: 503 })];
 const LIST = { entries: ENTRIES, total: 2, page: 1, pageSize: 50 };
 
@@ -26,7 +29,16 @@ const loadAt = (address: string) =>
         Record<string, unknown>
     >;
 
-afterEach(() => get.mockReset());
+// The connection to a fulfilment centre is switched on, as its browser specs start it; the case of the switch off, as in every
+// release, says so.
+beforeEach(() => {
+    meta.reset();
+    getMeta.mockResolvedValue(metaAnswer(true));
+});
+afterEach(() => {
+    get.mockReset();
+    getMeta.mockReset();
+});
 
 describe('the load of «Журнал запросов»', () => {
     it('reads the page of the journal the address names, with its filters, the accounts and the adapters', async () => {
@@ -52,6 +64,16 @@ describe('the load of «Журнал запросов»', () => {
 
         expect(get).toHaveBeenCalledWith('/api/v1/journal?target=fulfilment');
         expect(data.filter).toMatchObject({ target: 'fulfilment' });
+    });
+
+    it('leaves the fulfilment centre of the address out while the connection is switched off, and keeps a marketplace', async () => {
+        getMeta.mockResolvedValue(metaAnswer(false));
+        answers();
+
+        const data = await loadAt('/journal?target=fulfilment&outcome=done');
+
+        expect(get).toHaveBeenCalledWith('/api/v1/journal?outcome=done');
+        expect(data.filter).toMatchObject({ target: '', outcome: 'done' });
     });
 
     it('opens the row the address names from the page it read, and nothing for a row not on it', async () => {

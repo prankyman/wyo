@@ -21,7 +21,19 @@ export interface IWyoServer {
     dataDir: string;
     /** The person who can sign in to it. */
     owner: IOwner;
+    /**
+     * Started with `--test-fulfilment-centre`: the connection to a fulfilment centre («Внешний API», the exchange, the hand-overs)
+     * is switched on, for the connection's own specs. Every other spec runs the wyo server without it, as a release is.
+     */
+    fulfilmentCentre: boolean;
     program: IProgram;
+}
+
+/** How a wyo server of a spec is started. */
+export interface IStartOptions {
+    owner?: IOwner;
+    /** Switches the connection to a fulfilment centre on (`--test-fulfilment-centre`); off by default, as in a release. */
+    fulfilmentCentre?: boolean;
 }
 
 /** The wyo server's own environment: nothing a developer has set reaches it, so a run is the same on every machine. */
@@ -60,22 +72,41 @@ async function createOwner(dataDir: string, owner: IOwner): Promise<void> {
  * `GET /api/v1/meta` answers. The server is given no settings but its flags and the address of the fake marketplaces
  * (`WYO_MARKETPLACE_URL`), so it asks the fakes and never a real marketplace.
  */
-export async function startWyoServer(port: number, dataDir: string, owner: IOwner = TEST_OWNER): Promise<IWyoServer> {
+export async function startWyoServer(port: number, dataDir: string, options: IStartOptions = {}): Promise<IWyoServer> {
+    const { owner = TEST_OWNER, fulfilmentCentre = false } = options;
     rmSync(dataDir, { recursive: true, force: true });
     mkdirSync(dataDir, { recursive: true });
     await createOwner(dataDir, owner);
     const origin = `http://${HOST}:${port}`;
-    return { origin, port, dataDir, owner, program: await runWyoServer(port, dataDir) };
+    return {
+        origin,
+        port,
+        dataDir,
+        owner,
+        fulfilmentCentre,
+        program: await runWyoServer(port, dataDir, fulfilmentCentre)
+    };
 }
 
 const HOST = '127.0.0.1';
 
-/** Runs the wyo server on `port` in `dataDir` as the folder stands, and returns when `GET /api/v1/meta` answers. */
-async function runWyoServer(port: number, dataDir: string): Promise<IProgram> {
+/**
+ * Runs the wyo server on `port` in `dataDir` as the folder stands, with the connection to a fulfilment centre switched on when
+ * `fulfilmentCentre` says so, and returns when `GET /api/v1/meta` answers.
+ */
+async function runWyoServer(port: number, dataDir: string, fulfilmentCentre: boolean): Promise<IProgram> {
     const program = startProgram(
         `the wyo server of port ${port}`,
         WYO_TEST_BINARY,
-        ['--listen', `${HOST}:${port}`, '--mode', 'test', '--data', dataDir],
+        [
+            '--listen',
+            `${HOST}:${port}`,
+            '--mode',
+            'test',
+            '--data',
+            dataDir,
+            ...(fulfilmentCentre ? ['--test-fulfilment-centre'] : [])
+        ],
         { cwd: dataDir, env: { ...cleanEnvironment(), WYO_MARKETPLACE_URL: `http://${FAKE_MARKETPLACES_ADDRESS}` } }
     );
     await waitForAnswer(program, `http://${HOST}:${port}/api/v1/meta`);
@@ -90,5 +121,5 @@ async function runWyoServer(port: number, dataDir: string): Promise<IProgram> {
  */
 export async function restartWyoServer(server: IWyoServer): Promise<void> {
     await server.program.stop();
-    server.program = await runWyoServer(server.port, server.dataDir);
+    server.program = await runWyoServer(server.port, server.dataDir, server.fulfilmentCentre);
 }

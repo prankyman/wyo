@@ -1,5 +1,12 @@
 # The fulfilment-centre API
 
+**Switched off since Plan 8a (2026-11-29).** The connection to a fulfilment centre is switched off in every release and hidden
+from the owner (`.agents/plans/wyo-plan-8a-fulfilment-centre-connection-switched-off-and-hidden-from-the-owner.md`; register item
+44): a released wyo server starts no exchange, lists no fulfilment centre on the outbound gate and answers every address of the
+connection with `404`, and the wyo interface draws none of it. This page describes the code, which stays and is tested: a build made
+with the tag `wyotest` switches the connection on when the wyo server is started with `--test-fulfilment-centre` (`docs/development.md`,
+«The connection to a fulfilment centre»).
+
 The data format between a seller's own system and a **fulfilment centre**: the system that stores the seller's goods, picks and
 packs the seller's orders and hands the parcels to a carrier. Orders go in, labels go in, statuses and marking codes come back,
 and at the end the documents of the hand-over go in. Either side can be any program that keeps this format.

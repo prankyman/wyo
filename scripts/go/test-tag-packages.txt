@@ -7,6 +7,7 @@
 ./cmd/wyofakes
 ./internal/buildinfo
 ./internal/cli
+./internal/fulfilment/fcswitch
 ./internal/outbound
 ./internal/release
 ./internal/server

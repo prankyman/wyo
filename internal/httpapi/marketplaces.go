@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/prankyman/wyo/internal/accounts"
@@ -73,8 +74,15 @@ func marketplaceBody(d marketplace.Description) gen.Marketplace {
 	return body
 }
 
-// accountBody is an account as the description shows it: of its key, only the last four characters.
-func accountBody(v accounts.View) gen.Account {
+// accountBody is an account as the description shows it: of its key, only the last four characters. While the connection to
+// a fulfilment centre is switched off, the missing levels of the key leave out those only the exchange's writing needs
+// (the adapter's WriteCategories): wyo does not write then, so the owner is not asked to add them.
+func (a *api) accountBody(v accounts.View) gen.Account {
+	if adapter, ok := a.deps.Marketplaces.Get(v.Marketplace); ok && !a.deps.Info.FulfilmentCentre {
+		writing := adapter.Describe().WriteCategories
+		v.MissingCategories = slices.DeleteFunc(slices.Clone(v.MissingCategories), func(c string) bool { return slices.Contains(writing, c) })
+	}
+
 	failures := v.FailuresInRow
 
 	body := gen.Account{
@@ -135,7 +143,7 @@ func (a *api) answerAccount(w http.ResponseWriter, r *http.Request, status int, 
 		return
 	}
 
-	writeJSON(w, status, accountBody(v))
+	writeJSON(w, status, a.accountBody(v))
 }
 
 // ListMarketplaces answers GET /api/v1/marketplaces.
@@ -160,7 +168,7 @@ func (a *api) ListAccounts(w http.ResponseWriter, r *http.Request) {
 
 	body := gen.AccountList{Accounts: make([]gen.Account, 0, len(list))}
 	for _, v := range list {
-		body.Accounts = append(body.Accounts, accountBody(v))
+		body.Accounts = append(body.Accounts, a.accountBody(v))
 	}
 
 	writeJSON(w, http.StatusOK, body)

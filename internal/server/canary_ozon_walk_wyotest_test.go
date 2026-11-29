@@ -85,6 +85,8 @@ func TestNeitherKeyNorAMarkingCodeLeavesItsOwnSideOnTheWalkOfAnOzonPosting(t *te
 		Wait: func(ctx context.Context, d time.Duration) error { clk.Advance(d); return ctx.Err() },
 	}
 	cfg.Config.Test.MarketplaceURL = fake.URL
+	// The walk goes through the connection to a fulfilment centre, switched off in every release: its start flag is on.
+	cfg.Config.Test.FulfilmentCentre = true
 
 	app := openApp(t, cfg)
 	ctx := t.Context()

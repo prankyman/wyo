@@ -28,6 +28,9 @@ import { screenOf } from '../support/screens.js';
 import { ruText } from '../support/texts.js';
 import type { IWyoServer } from '../support/wyo-server.js';
 
+// The connection to a fulfilment centre is off in every release; this file switches it on (`--test-fulfilment-centre`).
+test.use({ fulfilmentCentre: true });
+
 /**
  * «Внешний API» (`/external-api`): the address and the key of the fake fulfilment centre filled, checked and emptied, a key that
  * may only read refused with its sentence, the warehouses and the marketplace's code matched, the hand-over settings saved, and

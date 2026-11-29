@@ -15,6 +15,8 @@ import path from 'node:path';
  *   outside-requests test wait for it, never for a fixed time.
  * - `sweptBy`: the spec file in `e2e/specs/` that measures the page with `sweepScreen(page, screenOf('<route>'))`
  *   (`e2e/helpers/sweep.ts`).
+ * - `fulfilmentCentre`: the page exists only while the connection to a fulfilment centre is switched on, which no release is
+ *   (`--test-fulfilment-centre`, `e2e/fixtures/test.ts`); with it off the page answers «page not found».
  *
  * To add a page: add its row here (copy a neighbour), measure it in the spec the row names, then run
  * `pnpm test:e2e e2e/specs/screens-table.spec.ts` and that spec.
@@ -23,14 +25,20 @@ export interface IScreen {
     route: string;
     ready: string;
     sweptBy: string;
+    fulfilmentCentre?: true;
 }
 
 export const SCREENS: readonly IScreen[] = [
     { route: '/', ready: 'overview-cards', sweptBy: 'overview.spec.ts' },
     { route: '/orders', ready: 'orders', sweptBy: 'orders.spec.ts' },
-    { route: '/handovers', ready: 'handovers', sweptBy: 'handovers.spec.ts' },
+    { route: '/handovers', ready: 'handovers', sweptBy: 'handovers.spec.ts', fulfilmentCentre: true },
     { route: '/marketplaces', ready: 'marketplaces-loaded', sweptBy: 'marketplaces.spec.ts' },
-    { route: '/external-api', ready: 'external-api-connection', sweptBy: 'external-api.spec.ts' },
+    {
+        route: '/external-api',
+        ready: 'external-api-connection',
+        sweptBy: 'external-api.spec.ts',
+        fulfilmentCentre: true
+    },
     { route: '/journal', ready: 'journal', sweptBy: 'journal.spec.ts' },
     { route: '/settings', ready: 'settings-sections', sweptBy: 'settings.spec.ts' },
     { route: '/account', ready: 'account-login', sweptBy: 'account.spec.ts' },

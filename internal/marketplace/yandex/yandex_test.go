@@ -222,3 +222,14 @@ func contains(networks []netip.Prefix, ip netip.Addr) bool {
 
 	return false
 }
+
+// The one level of a key that only the exchange's writing needs is «Обработка заказов и учёт товаров» (orders_write): the level
+// whose absence makes a key read-only (the key check's tests). While the connection to a fulfilment centre is switched off, a
+// key without it lacks nothing wyo uses.
+func TestTheLevelOnlyTheWritingNeedsIsTheProcessingOfOrders(t *testing.T) {
+	t.Parallel()
+
+	if got := yandex.New(yandex.Options{}).Describe().WriteCategories; !slices.Equal(got, []string{"orders_write"}) {
+		t.Errorf("the levels only the writing needs: %v", got)
+	}
+}

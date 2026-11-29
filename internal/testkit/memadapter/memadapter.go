@@ -58,6 +58,8 @@ func (a *Adapter) Describe() marketplace.Description {
 		Capabilities: []marketplace.Capability{
 			marketplace.KeyCheck, marketplace.WarehousesRead, marketplace.OrdersNew, marketplace.OrdersStates, marketplace.OrdersFeed,
 		},
+		// A level of the key that only the exchange's writing needs, for the tests of the switched-off connection.
+		WriteCategories: []string{"write"},
 	}
 }
 

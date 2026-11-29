@@ -1,15 +1,18 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { accountOf, MARKETPLACE, orderDetailsOf, orderOf } from '$test/support/marketplaces';
+import { metaAnswer } from '$test/support/meta';
 
 vi.mock('$lib/api/api', async (original) => ({
     ...(await original<typeof import('$lib/api/api')>()),
-    api: { get: vi.fn() }
+    api: { get: vi.fn(), getMeta: vi.fn() }
 }));
 
 import { api } from '$lib/api/api';
+import { meta } from '$lib/stores/meta.svelte';
 import { load } from './+page';
 
 const get = vi.mocked(api.get);
+const getMeta = vi.mocked(api.getMeta);
 const LIST = { orders: [orderOf()], total: 1, page: 2, pageSize: 50 };
 const DETAILS = orderDetailsOf();
 
@@ -29,7 +32,16 @@ const loadAt = (address: string) =>
         Record<string, unknown>
     >;
 
-afterEach(() => get.mockReset());
+// The connection to a fulfilment centre is switched on, as the browser specs of the exchange start it; the case of the switch off,
+// as in every release, says so.
+beforeEach(() => {
+    meta.reset();
+    getMeta.mockResolvedValue(metaAnswer(true));
+});
+afterEach(() => {
+    get.mockReset();
+    getMeta.mockReset();
+});
 
 describe('the load of «Заказы»', () => {
     it('reads the page of orders the address names, with its filters, and what the page draws beside them', async () => {
@@ -57,6 +69,16 @@ describe('the load of «Заказы»', () => {
 
         expect(get).toHaveBeenCalledWith('/api/v1/orders?attention=true');
         expect(data.filter).toMatchObject({ attention: 'true' });
+    });
+
+    it('leaves «Требуют внимания» of the address out while the connection is switched off: it counts only the exchange', async () => {
+        getMeta.mockResolvedValue(metaAnswer(false));
+        answers();
+
+        const data = await loadAt('/orders?attention=true&q=DRESS');
+
+        expect(get).toHaveBeenCalledWith('/api/v1/orders?q=DRESS');
+        expect(data.filter).toMatchObject({ attention: '', q: 'DRESS' });
     });
 
     it('asks only for the test orders, or for none of them, when the address says so', async () => {

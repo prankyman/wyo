@@ -22,6 +22,7 @@ import (
 	"github.com/prankyman/wyo/internal/datalock"
 	"github.com/prankyman/wyo/internal/exchange"
 	"github.com/prankyman/wyo/internal/fulfilment"
+	"github.com/prankyman/wyo/internal/fulfilment/fcswitch"
 	"github.com/prankyman/wyo/internal/httpapi"
 	"github.com/prankyman/wyo/internal/journal"
 	"github.com/prankyman/wyo/internal/marketplace"
@@ -69,8 +70,12 @@ type App struct {
 	// Engine reads the marketplaces; Accounts are the seller's accounts on them.
 	Engine   *sync.Engine
 	Accounts *accounts.Service
-	// Exchange is the exchange with the fulfilment centre of «Внешний API».
+	// Exchange is the exchange with the fulfilment centre of «Внешний API». While the connection is switched off
+	// (fulfilmentCentre, every release) it is never started and none of its jobs is scheduled: the order list only reads
+	// through it the exchange states a database already holds.
 	Exchange *exchange.Service
+	// fulfilmentCentre says whether the connection to a fulfilment centre is on (internal/fulfilment/fcswitch).
+	fulfilmentCentre bool
 	// Notifications receives the marketplaces' notifications; notified wakes the reading of the orders they name.
 	Notifications *notify.Marketplace
 	notified      *notify.Kicker
@@ -119,7 +124,10 @@ func Open(ctx context.Context, opts Options) (*App, error) {
 		return nil, fmt.Errorf("use the data folder %s: %w", cfg.DataDir, err)
 	}
 
-	app := &App{Services: services, log: log, clock: clk, wait: opts.Wait, random: opts.Random, location: opts.Location, lock: lock}
+	app := &App{
+		Services: services, log: log, clock: clk, wait: opts.Wait, random: opts.Random, location: opts.Location, lock: lock,
+		fulfilmentCentre: fcswitch.On(cfg.Test.FulfilmentCentre),
+	}
 	if app.location == nil {
 		app.location = time.Local
 	}
@@ -158,15 +166,19 @@ func (a *App) assemble(ctx context.Context, opts Options) error {
 		certificates = defaultCertificate(cfg)
 	}
 
+	sources := []notices.Source{updatestate.Source{Dir: a.Layout.Dir}, a.Backups, a.Accounts}
+	if a.fulfilmentCentre {
+		sources = append(sources, a.Exchange)
+	}
+
 	api, err := httpapi.New(httpapi.Deps{
-		Info:         httpapi.Info{Version: opts.Version, Mode: cfg.Mode},
+		Info:         httpapi.Info{Version: opts.Version, Mode: cfg.Mode, FulfilmentCentre: a.fulfilmentCentre},
 		Auth:         a.Auth,
 		Settings:     a.Settings,
 		Backups:      a.Backups,
 		DataDir:      a.Layout.Dir,
 		Certificates: certificates,
-		Notices: append([]notices.Source{updatestate.Source{Dir: a.Layout.Dir}, a.Backups, a.Accounts, a.Exchange},
-			opts.Notices...),
+		Notices:      append(sources, opts.Notices...),
 		Store:        a.Store,
 		Marketplaces: registry,
 		Accounts:     a.Accounts,
@@ -227,7 +239,7 @@ func (a *App) assembleMarketplaces(opts Options) (*marketplace.Registry, error) 
 
 	a.Engine = sync.NewEngine(sync.EngineOptions{
 		Store: a.Store, Caller: caller, Registry: registry, Journal: logbook, Clock: a.clock, Log: a.log, Location: a.location,
-		ExchangeOn: func() bool { return a.Exchange != nil && a.Exchange.Filled() },
+		ExchangeOn: func() bool { return a.fulfilmentCentre && a.Exchange != nil && a.Exchange.Filled() },
 	})
 	a.notified = notify.NewKicker()
 	a.Notifications = notify.NewMarketplace(notify.Options{
@@ -291,9 +303,10 @@ func (a *App) routes(api, web http.Handler) http.Handler {
 		_, _ = io.WriteString(w, "ok\n")
 	})
 
-	if buildinfo.TestBuild {
-		// A build for development and tests runs the exchange's jobs at once on request: a browser test drives the exchange
-		// through the fakes without waiting for the jobs' periods. A released wyo server has no such address.
+	if buildinfo.TestBuild && a.fulfilmentCentre {
+		// A build for development and tests runs the exchange's jobs at once on request, while the connection is switched
+		// on: a browser test drives the exchange through the fakes without waiting for the jobs' periods. A released wyo
+		// server has no such address.
 		mux.HandleFunc("POST /__test/exchange/run", func(w http.ResponseWriter, r *http.Request) {
 			if err := a.Exchange.RunNow(r.Context()); err != nil {
 				a.log.Warn("the exchange's jobs run on request failed", "err", err)
@@ -301,9 +314,11 @@ func (a *App) routes(api, web http.Handler) http.Handler {
 
 			w.WriteHeader(http.StatusNoContent)
 		})
+	}
 
-		// The same for the readings of the orders, without the 5 minutes «Обновить» waits between two presses: a browser test
-		// reads again what it changed in a fake marketplace.
+	if buildinfo.TestBuild {
+		// A build for development and tests also runs the readings of the orders on request, without the 5 minutes
+		// «Обновить» waits between two presses: a browser test reads again what it changed in a fake marketplace.
 		mux.HandleFunc("POST /__test/orders/run", func(w http.ResponseWriter, r *http.Request) {
 			if err := a.Engine.RunOrders(r.Context()); err != nil {
 				a.log.Warn("the readings of the orders run on request failed", "err", err)
@@ -338,8 +353,12 @@ func (a *App) RunWith(ctx context.Context, serve func(ctx context.Context) error
 	jobs, stop := context.WithCancel(ctx)
 	defer stop()
 
-	if err := a.Exchange.Start(jobs); err != nil {
-		return err
+	// While the connection is switched off the exchange is not started: the fulfilment centre's address of a filled
+	// «Внешний API» never joins the outbound gate's list, and the notifications it announced are never read.
+	if a.fulfilmentCentre {
+		if err := a.Exchange.Start(jobs); err != nil {
+			return err
+		}
 	}
 
 	// The orders a marketplace's notification names are read a moment after it arrives, so that the notifications sent
@@ -353,7 +372,7 @@ func (a *App) RunWith(ctx context.Context, serve func(ctx context.Context) error
 	go func() {
 		defer group.Done()
 
-		_ = schedule.New(a.clock, a.random, a.wait, a.log).Run(jobs, a.jobs()...)
+		_ = schedule.New(a.clock, a.random, a.wait, a.log).Run(jobs, a.Jobs()...)
 	}()
 
 	err := serve(ctx)
@@ -367,9 +386,15 @@ func (a *App) RunWith(ctx context.Context, serve func(ctx context.Context) error
 // notifiedGather is how long the reading of notified orders waits after the first notification, for the ones sent with it.
 const notifiedGather = 2 * time.Second
 
-// jobs are every scheduled job: the daily copy, the readings of the marketplaces and the exchange.
-func (a *App) jobs() []schedule.Job {
-	return append(append([]schedule.Job{a.Backups.Job(a.location)}, a.Engine.Jobs()...), a.Exchange.Jobs()...)
+// Jobs are every scheduled job: the daily copy, the readings of the marketplaces and, only while the connection to a
+// fulfilment centre is on, the exchange.
+func (a *App) Jobs() []schedule.Job {
+	jobs := append([]schedule.Job{a.Backups.Job(a.location)}, a.Engine.Jobs()...)
+	if a.fulfilmentCentre {
+		jobs = append(jobs, a.Exchange.Jobs()...)
+	}
+
+	return jobs
 }
 
 // Close ends the readings «Обновить» started, closes the database and lets the data folder's lock go; closing twice is

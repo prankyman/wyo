@@ -2,8 +2,9 @@
     import { localizePath, t } from '$lib/i18n/i18n';
     import type { TLocale } from '$lib/i18n/types';
     import { NavGroupsState } from '$lib/nav/nav-groups.svelte';
-    import { NAV_ITEMS, type INavCounter } from '$lib/nav/nav-items';
+    import { NAV_ITEMS, shownNavItems, type INavCounter } from '$lib/nav/nav-items';
     import type { INotificationLine } from '$lib/notifications/types';
+    import { fulfilmentCentreShown } from '$lib/stores/meta.svelte';
     import { untrack, type Snippet } from 'svelte';
     import AppNav from './AppNav.svelte';
     import LanguageSwitcher from './LanguageSwitcher.svelte';
@@ -15,8 +16,9 @@
      * The frame of every page of a signed-in owner: the top bar in the brand colour — the program's name at the left, the language
      * switch (drawn only while more than one language exists), the bell and the owner's login at the right — the menu, and the
      * page between them. The menu is ONE list (`src/lib/nav/nav-items.ts`) drawn twice: a column at the left from 1024 pixels, a
-     * strip along the bottom of a phone below it; the same state of its groups is shared by both. The page keeps room under it for the strip,
-     * so a fixed element never covers the page.
+     * strip along the bottom of a phone below it; the same state of its groups is shared by both. The items that need the connection
+     * to a fulfilment centre are drawn only while it is on (`shownNavItems`). The page keeps room under it for the strip, so a fixed
+     * element never covers the page.
      */
     interface IProps {
         lang: TLocale;
@@ -35,8 +37,9 @@
 
     let { lang, login, currentPath, lines, version, counters = {}, children }: IProps = $props();
 
+    const items = $derived(shownNavItems(NAV_ITEMS, fulfilmentCentreShown()));
     // One state of the menu's groups for both layouts of it: the left column and the «Ещё» sheet.
-    const groups = untrack(() => new NavGroupsState(currentPath, NAV_ITEMS));
+    const groups = untrack(() => new NavGroupsState(currentPath, items));
 </script>
 
 <header class="sticky top-0 z-40 bg-brand-600 text-white" data-test="app-header">
@@ -55,9 +58,9 @@
 </header>
 
 <div class="px-4 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-6">
-    <AppNav {lang} {currentPath} variant="sidebar" {version} {counters} {groups} />
+    <AppNav {lang} {currentPath} {items} variant="sidebar" {version} {counters} {groups} />
     <main class="min-w-0 py-4 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-6" data-test="app-main">
         {@render children()}
     </main>
 </div>
-<AppNav {lang} {currentPath} variant="tabstrip" {version} {counters} {groups} />
+<AppNav {lang} {currentPath} {items} variant="tabstrip" {version} {counters} {groups} />

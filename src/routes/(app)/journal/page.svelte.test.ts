@@ -12,6 +12,7 @@ vi.mock('$app/state', async () => {
 });
 vi.mock('$app/navigation', async () => (await import('$test/support/navigation')).navigationModule);
 
+import { meta } from '$lib/stores/meta.svelte';
 import Page from './+page.svelte';
 
 const NO_FILTER: TJournalFilter = { account: '', outcome: '', target: '', from: '', to: '' };
@@ -37,8 +38,16 @@ function pageData(
     };
 }
 
-beforeEach(() => setPageUrl('/journal'));
-afterEach(() => resetPage());
+// The connection to a fulfilment centre is switched on, as its browser specs start it; the case of the switch off, as in every
+// release, says so.
+beforeEach(() => {
+    setPageUrl('/journal');
+    meta.fulfilmentCentre = true;
+});
+afterEach(() => {
+    resetPage();
+    meta.reset();
+});
 
 describe('«Журнал запросов»', () => {
     it('draws its heading with one «?» saying it holds no key, and a row for each request, newest first as read', () => {
@@ -108,6 +117,14 @@ describe('«Журнал запросов»', () => {
         expect(screen.getByTestId('journal-filter-target')).toHaveValue('fulfilment');
         expect(screen.getByTestId('journal-filter-chip-target')).toHaveTextContent('Куда: Фулфилмент-центр');
         expect(screen.getByTestId('journal-filter-chip-target')).toHaveAttribute('href', '/journal');
+    });
+
+    it('offers only the marketplaces in «Куда» while the connection is switched off', () => {
+        meta.fulfilmentCentre = false;
+        renderPageWith(Page, pageData());
+
+        const options = within(screen.getByTestId('journal-filter-target')).getAllByRole('option');
+        expect(options.map((option) => option.textContent)).toEqual(['Все', MARKETPLACE_NAME]);
     });
 
     it('opens the whole row the address names beside the list, its error text with it', () => {
