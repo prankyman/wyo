@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.0.14](https://github.com/prankyman/wyo/compare/v0.0.13...v0.0.14) (2026-11-29)
+
+### Features
+
+* the connection to a fulfilment centre switched off and hidden (Plan 8a) ([8c27067](https://github.com/prankyman/wyo/commit/8c27067a3ff5b82f24f069379b63cd685b08953b))
+
 ## [0.0.13](https://github.com/prankyman/wyo/compare/v0.0.12...v0.0.13) (2026-11-20)
 
 ### Features
