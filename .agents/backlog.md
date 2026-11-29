@@ -12,7 +12,26 @@ This file exists because a request the maintainer makes while testing one plan m
 
 ## Open
 
+### 44. The connection to a fulfilment centre switched off and hidden (2026-11-29)
+
+The maintainer, 2026-11-29: «there is no need to deal with the fulfillment center any longer. This feature will be, most probably -
+closed completely, but for now - just disabled and hidden from the user. In other words, this software (WYO) will be everything as
+planned in the grand plan, but not the connector to [the fulfilment software], as it is no longer needed.» Then: «WYO now only reads
+and analyzes and based on that does the ordering of new stock»; «WYO no longer will work with them. FOs work with marketplaces
+directly. WYO -is only a window into the the marketplaces, a dashboard, an analytics tool, helping to see the sales picture, and
+necessity to replenish the stock.» The description loses «can work with external fulfilment centres»; stock is only read and shown
+(«Yes»); Stage 5, supplies through a fulfilment centre, is dropped («Yes»); the items about a fulfilment centre stay open, marked on
+hold («Yes, keep them open and mark them»).
+
+Plan 8a (`.agents/plans/wyo-plan-8a-fulfilment-centre-connection-switched-off-and-hidden-from-the-owner.md`) switches the connection
+off and hides it: «Внешний API», the exchange of Plans 4, 6, 6a and 8 and the hand-overs disappear from every screen and text, and the
+wyo server calls no fulfilment centre. Its code and tests stay. Still open after Plan 8a: whether the code is removed completely — the
+maintainer's decision («most probably - closed completely»).
+
 ### 43. Pallets and the waybill of a collected Яндекс Маркет shipment (2026-11-20)
+
+**On hold since 2026-11-29:** the connection to a fulfilment centre is switched off and hidden (item 44); the maintainer, that day:
+«keep them open and mark them». Taken up again only if he switches the connection back on.
 
 Left out of Plan 8 (`.agents/plans/wyo-yandex-market-fbs-and-express-exchange-with-a-fulfilment-centre-codes-labels-daily-shipment-courier-code.md`,
 «Not in this plan»): `setShipmentPalletsCount`, `downloadShipmentPalletLabels` and `…/transportation-waybill`. The neutral
@@ -21,6 +40,9 @@ pallets and downloads the waybill in the Яндекс Маркет cabinet; the 
 neutral API carries them.
 
 ### 42. The checks of Plan 8 on the first real Яндекс Маркет cabinet and the first real fulfilment centre (2026-11-20)
+
+**On hold since 2026-11-29:** the connection to a fulfilment centre is switched off and hidden (item 44); the maintainer, that day:
+«keep them open and mark them». Taken up again only if he switches the connection back on.
 
 Plan 8 is built against the fake Яндекс Маркет and the fake fulfilment centre only (the plan's «After the release»). Test orders made
 in the cabinet first (they change nothing for the shop, YMC §9): the box layout with codes and its verdict (whether a code is ever left
@@ -69,6 +91,9 @@ created: the token may not (HTTP 403); the maintainer can add it, or give the to
 
 ### 38. What the final review of Plan 6 left (2026-11-19)
 
+**On hold since 2026-11-29:** the connection to a fulfilment centre is switched off and hidden (item 44); the maintainer, that day:
+«keep them open and mark them». Taken up again only if he switches the connection back on.
+
 Plan 6a (`.agents/plans/wyo-plan-6a-ozon-exchange-review-fixes-endless-retries-shipment-recheck-split-original-docs.md`) fixed what the
 final review of Plan 6 found and left nine items here. The maintainer, 2026-11-19: «Fix all issues you left hanging now!» — the branch
 `fix/ozon-exchange-open-items-of-review` (one commit, pull request #12) fixed seven of them:
@@ -112,15 +137,21 @@ Found by the smoke test of Plan 6 on the built wyo server with the fakes; none o
 - **The order of an Ozon order's exchange states with the fake fulfilment centre** is «упакован» before «этикетка передана»
   (the plan, section D point 7, lists the label first): the fake closes the parcels at the same moment it finishes the packing, so its
   event `order.packed` comes before the labels; a real fulfilment centre is expected to close the parcels after the labels are attached.
-  To be checked in the first real run (item 34).
+  To be checked in the first real run (item 34). On hold since 2026-11-29 with the connection to a fulfilment centre (item 44).
 
 ### 36. Splitting a posting before packing at Ozon (2026-11-18)
+
+**On hold since 2026-11-29:** the connection to a fulfilment centre is switched off and hidden (item 44); the maintainer, that day:
+«keep them open and mark them». Taken up again only if he switches the connection back on.
 
 Left out of Plan 6 (`.agents/plans/wyo-ozon-fbs-exchange-with-a-fulfilment-centre-codes-packing-labels-shipment.md`, «Not in this
 plan»): `/v1/posting/fbs/split` and `/v4/posting/fbs/ship/package`. The packing report splits the posting by the fulfilment centre's
 parcels; the other two methods are taken up only if the check on a real account (item 34) shows the report cannot split.
 
 ### 35. Where Plan 6's code does less than its plan says (2026-11-18)
+
+**On hold since 2026-11-29:** the connection to a fulfilment centre is switched off and hidden (item 44); the maintainer, that day:
+«keep them open and mark them». Taken up again only if he switches the connection back on.
 
 Found while implementing Plan 6; each is built in the cautious way and waits for a decision or a check on a real account:
 
@@ -139,6 +170,9 @@ Found while implementing Plan 6; each is built in the cautious way and waits for
   and not shown.
 
 ### 34. The checks of Plan 6 on the first real Ozon account and the first real fulfilment centre (2026-11-18)
+
+**On hold since 2026-11-29:** the connection to a fulfilment centre is switched off and hidden (item 44); the maintainer, that day:
+«keep them open and mark them». Taken up again only if he switches the connection back on.
 
 Plan 6 is built against the fake Ozon and the fake fulfilment centre only (Ozon has no sandbox). The plan's «After the release»: a real
 posting packed in one parcel and in two (the numbers of the parts and how the original posting shows); the words of
@@ -198,20 +232,28 @@ before:
 - Plan 11 `.agents/plans/wyo-stock-part-3-of-3-own-warehouses-and-own-count-without-a-fulfilment-centre-lowered-by-orders-written-to-the-marketplaces.md`
   — «Мои склады», wyo's own count lowered by orders and raised by cancellations, every change recorded, written to the chosen warehouses.
 
-This item and item 1's stock half close at Plan 11's merge.
+**2026-11-29 — rewritten as one plan** (item 44; the maintainer: wyo only reads and shows stock and never writes a number to a
+marketplace — «Yes»). Plans 10 and 11 above are dropped and their files deleted; the answers about writing (the modes, «Let's make a
+switch», own warehouses, the first count, «Writing 0») no longer apply. Plan 9 is now
+`.agents/plans/wyo-stock-products-and-stock-read-from-the-marketplaces-stock-page-that-only-shows-wildberries-product-names.md` —
+products and stock read from the three marketplaces, the page «Остатки» that only shows, Wildberries names in order lines (item 20); no
+fulfilment centre and no matching. It starts after Plan 8a is released.
+
+This item and item 1's stock half close at Plan 9's merge.
 
 ### 27. Several fulfilment centres at once (2026-11-18)
+
+**On hold since 2026-11-29:** the connection to a fulfilment centre is switched off and hidden (item 44); the maintainer, that day:
+«keep them open and mark them». Taken up again only if he switches the connection back on.
 
 Left out of Plan 4 (`.agents/plans/wyo-external-api-wildberries-fbs-exchange-with-a-fulfilment-centre-orders-stickers-codes-hand-over.md`,
 «Not in this plan»): «Внешний API» holds one fulfilment centre, because the high-level plan names one setting. To be taken up if a
 seller works with two.
 
-### 26. Packing without a fulfilment centre (2026-11-18)
-
-Left out of Plan 4: printing the marketplace's stickers from wyo itself for a seller who packs alone. The high-level plan
-(`.agents/plans/Marketplace_connector_plan.md`, «Not in this plan») leaves it out; to be taken up if sellers ask.
-
 ### 25. What the owner still does in the Wildberries cabinet (2026-11-18)
+
+**On hold since 2026-11-29:** the connection to a fulfilment centre is switched off and hidden (item 44); the maintainer, that day:
+«keep them open and mark them». Taken up again only if he switches the connection back on.
 
 Widened by Plan 8 (2026-11-20) to Яндекс Маркет: moving or cancelling an order the fulfilment centre did not pack in time (the wyo
 server never moves or cancels; a day's shipment that holds such an order is a problem it names), removing goods from an order, the
@@ -228,6 +270,9 @@ Wildberries' warehouses, days off. The README (section 11) names each; to be tak
 
 ### 24. Identifiers other than marking codes (2026-11-18)
 
+**On hold since 2026-11-29:** the connection to a fulfilment centre is switched off and hidden (item 44); the maintainer, that day:
+«keep them open and mark them». Taken up again only if he switches the connection back on.
+
 Widened by Plan 8 (2026-11-20) to Яндекс Маркет: a jewellery item's number (УИН), an import registration number (РНПТ) and a customs
 declaration (ГТД), and a product split over several boxes (`partialCount`). The order gets a problem that names the identifier; the
 owner enters it in the Яндекс Маркет cabinet.
@@ -241,6 +286,9 @@ Wildberries may require for an order. The order gets a problem that names the id
 Wildberries cabinet. A later plan sends them, once the neutral fulfilment-centre API carries them.
 
 ### 23. The checks of Plan 4 on the first real Wildberries account and the first real fulfilment centre (2026-11-18)
+
+**On hold since 2026-11-29:** the connection to a fulfilment centre is switched off and hidden (item 44); the maintainer, that day:
+«keep them open and mark them». Taken up again only if he switches the connection back on.
 
 Plan 4 is built against the two fakes only. To check (the plan's «After the release»): a real order printed at 58 × 40 mm from the
 sticker the wyo server attached, and the text its code gives to a scanner (then the scan text can be sent with the label); whether a
@@ -260,7 +308,8 @@ items, a label cut to its width), so Plan 3 did not change it. To decide: a shor
 
 ### 20. Wildberries' product cards, prices of orders, old orders (2026-11-18)
 
-Taken into Plan 9 (2026-11-21, the maintainer: «Yes, include the names»): a Wildberries order line gets its product's name from the
+Taken into Plan 9 (2026-11-21, the maintainer: «Yes, include the names»; the plan rewritten on 2026-11-29 keeps it, item 29): a
+Wildberries order line gets its product's name from the
 product cards (the contract part `products.read`). Prices of orders and orders older than 90 days stay open here.
 
 Widened by Plan 7 (2026-11-19): Яндекс Маркет's product cards and prices; an order's lines show the article, the name and the
@@ -378,6 +427,9 @@ Set aside; to be taken up if the maintainer asks, before the first public announ
 
 ### 5. The checks of the first real Wildberries account or test token (2026-11-17)
 
+**Points 2, 4, 5, 6, 8 and 9 are on hold since 2026-11-29:** they concern the exchange with a fulfilment centre, switched off (item
+44). Points 1, 3 and 7 still concern the reading of orders.
+
 Nine facts that no official description file settles (`.agents/research/wildberries-official-description-files-check-2026-11-17.md`,
 section 7). The maintainer holds no Wildberries key yet («Right now you'll have to do all work pretty much blindly»); every plan is built
 against the fake Wildberries, and these are checked on the first real account or on Wildberries' test token, which works against its sandbox
@@ -402,13 +454,11 @@ for the FBS steps (`docs/marketplaces/` holds its API descriptions). Авито 
 exists, and Лемана ПРО issues keys only after an application; the advice given to the maintainer is to leave both out of the first
 stages. A plan of its own, written when Stage 5 is released.
 
-### 3. Stage 5 — supplies to marketplace warehouses through the fulfilment centre (2026-11-17)
-
-A supply request sent, the packed boxes' contents received, the marketplace's box file and labels produced. Needs the supply parts of the
-neutral fulfilment-centre API (`docs/fulfilment-centre-api.md`), which Plan 1 does not write. A plan of its own, written when Stage 4 is
-released.
-
 ### 2. Stages 3 and 4 — sales and money; planning (2026-11-17)
+
+**2026-11-29:** «the fulfilment centre's charges where its API gives them» is dropped with the connection (item 44); Stage 4's planning
+— what to buy and when — is the replenishment the maintainer named that day («helping to see the sales picture, and necessity to
+replenish the stock»).
 
 Stage 3: sales and returns, the marketplaces' commissions, logistics and advertising spend read in; the cost price typed per product; profit
 per product and per marketplace; the fulfilment centre's charges where its API gives them. Stage 4: how many days each product's stock will
@@ -417,6 +467,9 @@ before it is released. Left out on purpose (other products do them, each adds a 
 advertising bid management, automatic answers to reviews, competitor tracking.
 
 ### 1. Stage 2 — Ozon and Яндекс Маркет; stock (2026-11-17)
+
+**2026-11-29:** the exchange with a fulfilment centre built for Ozon and Яндекс Маркет (Plans 6, 6a, 8) is switched off with the
+connection (item 44); the stock half is only read and shown (item 29, Plan 9).
 
 Keys, the order list and the same exchange with a fulfilment centre for Ozon and Яндекс Маркет. Stock: what lies in each marketplace's
 warehouses, and the fulfilment centre's free stock sent to every marketplace that sells from it, so a sale on one lowers what the others
@@ -439,6 +492,23 @@ maintainer's other repository). Research: `.agents/research/yandex-market-offici
 here after both.
 
 ## Closed
+
+### 3. Stage 5 — supplies to marketplace warehouses through the fulfilment centre (2026-11-17)
+
+Dropped by the maintainer on 2026-11-29 (item 44): asked whether Stage 5 is dropped completely — «Yes»; «Is WYO supposed to do any
+supplies? … What supplies? What for?». The text it had, kept as it was:
+
+A supply request sent, the packed boxes' contents received, the marketplace's box file and labels produced. Needs the supply parts of the
+neutral fulfilment-centre API (`docs/fulfilment-centre-api.md`), which Plan 1 does not write. A plan of its own, written when Stage 4 is
+released.
+
+### 26. Packing without a fulfilment centre (2026-11-18)
+
+Dropped by the maintainer on 2026-11-29 (item 44): «WYO now only reads and analyzes» — wyo never packs an order, prints a marketplace's
+sticker or confirms an order itself. The text it had, kept as it was:
+
+Left out of Plan 4: printing the marketplace's stickers from wyo itself for a seller who packs alone. The high-level plan
+(`.agents/plans/Marketplace_connector_plan.md`, «Not in this plan») leaves it out; to be taken up if sellers ask.
 
 ### 33. The fulfilment-centre client ignores the neutral API's `Retry-After` (2026-11-18)
 
