@@ -27,6 +27,9 @@ func TestTheAdapterKeepsTheContractAgainstTheFake(t *testing.T) {
 	// Every order of the suite is a posting of the fake with a number of its own; the suite makes several for one seller.
 	var seq atomic.Int64
 
+	// The orders of the sales are postings of numbers of their own.
+	salesNumber := func() string { return fmt.Sprintf("%08d-0001-1", 33333333+seq.Add(1)) }
+
 	newPosting := func(t *testing.T, key map[string]string, products ...map[string]any) string {
 		number := fmt.Sprintf("%08d-0001-1", 11111111+seq.Add(1))
 		r.posting(t, key, number, warehouseFBS, products...)
@@ -117,6 +120,39 @@ func TestTheAdapterKeepsTheContractAgainstTheFake(t *testing.T) {
 			})
 
 			return "22222222-0001-1"
+		},
+		Sales: contracttest.SalesFixture{
+			Sell: func(t *testing.T, key map[string]string) string {
+				number := salesNumber()
+				r.sold(t, key, number, time.Hour, time.Hour, []map[string]any{finance(2001, "850.50")}, product(2001, "SHIRT", 1))
+
+				return number
+			},
+			Return: func(t *testing.T, key map[string]string, order string) {
+				r.returned(t, key, order, "ClientReturn", 1, time.Minute, time.Minute)
+			},
+			// Ozon lists an order the buyer refused before receiving it as a return of the type Cancellation.
+			Refuse: func(t *testing.T, key map[string]string) string {
+				number := salesNumber()
+				r.posting(t, key, number, warehouseFBS, product(2001, "SHIRT", 1))
+				r.control(t, key, "/__control/postings/status", map[string]any{"posting_number": number, "status": "cancelled", "cancellation_type": "client"})
+				r.returned(t, key, number, "Cancellation", 1, time.Minute, time.Minute)
+
+				return number
+			},
+			SellWithoutPayout: func(t *testing.T, key map[string]string) string {
+				number := salesNumber()
+				r.sold(t, key, number, time.Hour, time.Hour, []map[string]any{finance(2001, "")}, product(2001, "SHIRT", 1))
+
+				return number
+			},
+			// A posting of Ozon's own warehouse delivered on its 40th day: the quick reading does not see it, the daily one does.
+			SellOwn: func(t *testing.T, key map[string]string) string {
+				number := salesNumber()
+				r.fboSold(t, key, number, "delivered", 40*24*time.Hour, []map[string]any{finance(2001, "850.50")}, product(2001, "SHIRT", 1))
+
+				return number
+			},
 		},
 	})
 }

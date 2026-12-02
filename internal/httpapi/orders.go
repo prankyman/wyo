@@ -8,6 +8,7 @@ import (
 
 	"github.com/prankyman/wyo/internal/httpapi/gen"
 	"github.com/prankyman/wyo/internal/marketplace"
+	"github.com/prankyman/wyo/internal/sales"
 	"github.com/prankyman/wyo/internal/store"
 )
 
@@ -99,7 +100,8 @@ func linesBody(lines []store.OrderLine) []gen.OrderLine {
 	for _, l := range lines {
 		out = append(out, gen.OrderLine{
 			ProductId: text(l.ProductID), Article: text(l.Article), Name: text(l.Name), Barcodes: words(l.Barcodes), Kind: text(l.Kind),
-			Brand: text(l.Brand), Size: text(l.Size), Quantity: l.Quantity,
+			Brand: text(l.Brand), Size: text(l.Size), Quantity: l.Quantity, BuyerPrice: l.BuyerPrice, SellerPrice: l.SellerPrice,
+			Currency: text(l.Currency),
 		})
 	}
 
@@ -149,11 +151,26 @@ func (a *api) ListOrders(w http.ResponseWriter, r *http.Request, params gen.List
 		return
 	}
 
+	products, err := q.AllProducts(r.Context())
+	if err != nil {
+		a.fail(w, r, err)
+
+		return
+	}
+
+	c := sales.NewCatalogue(products)
 	body := gen.OrderList{Orders: make([]gen.Order, 0, len(list)), Total: int(total), Page: page, PageSize: store.DefaultPageSize}
+
 	for _, v := range list {
 		order := orderBody(v)
 		if view, ok := views[v.ID]; ok {
 			order.Exchange = exchangeBody(view)
+		}
+
+		if order.Payout, err = a.orderPayout(r.Context(), v, c); err != nil {
+			a.fail(w, r, err)
+
+			return
 		}
 
 		body.Orders = append(body.Orders, order)
@@ -204,6 +221,21 @@ func (a *api) writeOrder(w http.ResponseWriter, r *http.Request, id int64, statu
 		body.Order.Exchange = exchangeBody(details.View)
 		body.Exchange = exchangeDetailsBody(details, parcels)
 	}
+	products, err := q.AllProducts(r.Context())
+	if err != nil {
+		a.fail(w, r, err)
+
+		return
+	}
+
+	if body.Order.Payout, err = a.orderPayout(r.Context(), v, sales.NewCatalogue(products)); err != nil {
+		a.fail(w, r, err)
+
+		return
+	}
+
+	body.OwnWindowDays = a.ownWindowDays(v)
+
 	for _, e := range events {
 		body.Events = append(body.Events, gen.OrderEvent{
 			At: e.At, State: gen.OrderState(e.State), CancelledBy: cancelledBy(e.CancelledBy),
@@ -212,6 +244,26 @@ func (a *api) writeOrder(w http.ResponseWriter, r *http.Request, id int64, statu
 	}
 
 	writeJSON(w, status, body)
+}
+
+// ownWindowDays is how many days back the marketplace's daily reading of its own warehouse reaches, when this order of
+// that warehouse is older and its state is not final: the marketplace no longer tells the wyo server its state.
+func (a *api) ownWindowDays(v store.OrderView) *int {
+	adapter, ok := a.deps.Marketplaces.Get(v.Marketplace)
+	if !ok || v.Scheme != string(marketplace.SchemeFBO) {
+		return nil
+	}
+
+	window := adapter.Describe().OwnOrdersWindow
+	final := v.State == string(marketplace.StateReceived) || v.State == string(marketplace.StateCancelled)
+
+	if window <= 0 || final || !v.CreatedAt.Before(a.deps.Clock.Now().Add(-window)) {
+		return nil
+	}
+
+	days := int(window / (24 * time.Hour))
+
+	return &days
 }
 
 // GetMarketplacesOverview answers GET /api/v1/overview/marketplaces: the accounts that are not switched off, those of

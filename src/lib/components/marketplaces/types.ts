@@ -8,6 +8,8 @@ export type TKeyField = components['schemas']['KeyField'];
 
 /** One seller account on one marketplace, with its key's health (`GET /api/v1/accounts`). The key itself never comes. */
 export type TAccount = components['schemas']['Account'];
+/** How far an account's sales have been read (`Account.sales`). */
+export type TSalesReading = components['schemas']['SalesReading'];
 export type TAccountList = components['schemas']['AccountList'];
 export type TAccountState = components['schemas']['AccountState'];
 

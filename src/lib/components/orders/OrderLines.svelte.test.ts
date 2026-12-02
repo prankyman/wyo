@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
-import { lineOf } from '$test/support/marketplaces';
+import { lineOf, SECOND_MARKETPLACE_CODE } from '$test/support/marketplaces';
 import OrderLines from './OrderLines.svelte';
 
 /** An order's products with how many units of each, for the details beside the order list. */
@@ -64,5 +64,22 @@ describe('OrderLines', () => {
         for (const fact of ['name', 'article', 'barcodes', 'productId', 'kind', 'brand', 'size']) {
             expect(screen.queryByTestId(`order-lines-1-${fact}`), fact).toBeNull();
         }
+    });
+
+    it('draws each product’s prices under its facts, in the words of the order’s marketplace', () => {
+        render(OrderLines, {
+            props: {
+                lang: 'ru',
+                marketplace: SECOND_MARKETPLACE_CODE,
+                lines: [lineOf({ buyerPrice: 120000 }), lineOf({ article: 'HAT-GREY', sellerPrice: 50000 })]
+            }
+        });
+
+        expect(screen.getByTestId('order-lines-1-prices-buyer')).toHaveTextContent('1 200,00');
+        expect(screen.getByTestId('order-lines-1-prices-seller')).toHaveTextContent('—');
+        expect(screen.getByTestId('order-lines-2-prices-seller')).toHaveTextContent('500,00');
+        expect(screen.getByTestId('order-lines-2-prices-seller-help-button').getAttribute('aria-label')).toContain(
+            'Цена товара с учётом акций, кроме акций за счёт'
+        );
     });
 });

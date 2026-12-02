@@ -1,6 +1,7 @@
 package sync_test
 
 import (
+	"fmt"
 	"net/http"
 	"testing"
 	"time"
@@ -8,6 +9,7 @@ import (
 	"github.com/prankyman/wyo/internal/clock"
 	"github.com/prankyman/wyo/internal/fakes/fakekit"
 	fakeozon "github.com/prankyman/wyo/internal/fakes/ozon"
+	"github.com/prankyman/wyo/internal/marketplace"
 	"github.com/prankyman/wyo/internal/marketplace/ozon"
 	"github.com/prankyman/wyo/internal/store"
 	"github.com/prankyman/wyo/internal/testkit/synckit"
@@ -22,6 +24,13 @@ import (
 // warehouse of Ozon's, and the engine reads the catalogue every hour and the stock of both places every 30 minutes beside the
 // orders: 10 pages of 1000 numbers and 10 of 1000 details for the catalogue, and for each reading of the stock 10 pages of the
 // seller's warehouse and 10 of Ozon's, still inside the 50 requests a second.
+//
+// Widened by plan 10 (section H): at each reading the engine's sales job also runs, beside the orders and the stock. The fake
+// holds, for each reading, 120 FBS postings delivered, 120 FBO postings delivered and 120 returns made since the one before, and,
+// from 10 days before the hour, 5 of each. The job reads the quick lists (the FBS postings, the FBO postings of the last 30 days
+// and the returns, in pages of a hundred postings), one window of the history, and, at the first reading only, the FBO postings of
+// the last 90 days: the daily reading. The fake never answers 429, the sales job asks each list as often as the readings make
+// it, and every record is stored once.
 func TestAnHourOfReadingsOf500OzonPostingsNeverExceedsOzonsLimit(t *testing.T) {
 	t.Parallel()
 
@@ -34,6 +43,7 @@ func TestAnHourOfReadingsOf500OzonPostingsNeverExceedsOzonsLimit(t *testing.T) {
 	account, key := ozonAccount(t, kit, adapter, "budget")
 	ozonPostings(t, kit, key, 500)
 	ozonCatalogue(t, fakekit.NewControl(kit.URL+"/api-seller.ozon.ru", key["api_key"], kit.HTTP), hourProducts)
+	ozonSold(t, kit, key, "30000000", 5, kit.Clock.Now().Add(-10*24*time.Hour))
 
 	if err := engine.RunWarehouses(t.Context()); err != nil {
 		t.Fatalf("RunWarehouses: %v", err)
@@ -43,8 +53,11 @@ func TestAnHourOfReadingsOf500OzonPostingsNeverExceedsOzonsLimit(t *testing.T) {
 	nextProducts := kit.Clock.Now()
 
 	readings := 0
+	salesAsked := map[string]int{}
 
 	for kit.Clock.Now().Before(end) {
+		ozonSold(t, kit, key, fmt.Sprintf("4000000%d", readings), 120, kit.Clock.Now())
+
 		if !kit.Clock.Now().Before(nextProducts) {
 			if err := engine.RunProducts(t.Context()); err != nil {
 				t.Fatalf("RunProducts: %v", err)
@@ -59,6 +72,17 @@ func TestAnHourOfReadingsOf500OzonPostingsNeverExceedsOzonsLimit(t *testing.T) {
 
 		if err := engine.RunStock(t.Context()); err != nil {
 			t.Fatalf("RunStock: %v", err)
+		}
+
+		before := soldCalls(t, kit, key)
+
+		if err := engine.RunSales(t.Context()); err != nil {
+			t.Fatalf("RunSales: %v", err)
+		}
+
+		after := soldCalls(t, kit, key)
+		for path, n := range after {
+			salesAsked[path] += n - before[path]
 		}
 
 		readings++
@@ -100,4 +124,43 @@ func TestAnHourOfReadingsOf500OzonPostingsNeverExceedsOzonsLimit(t *testing.T) {
 	}
 
 	storedStock(t, kit, account.ID, hourProducts, map[string]int{"seller 1001": hourProducts, "own 2001": hourProducts})
+
+	// What the sales job alone asked, counted around each of its runs (the orders' reading asks the FBO list too). The first run
+	// began the history at the moment it started, after the orders' 500 requests had moved the made-up clock on, so the 120 postings
+	// and 120 returns made before it lie before that moment: the quick lists find none of them (one empty page of each), and the
+	// history's first window finds them, the postings in two pages of a hundred. The second run's quick lists find the 120 made
+	// since: two pages of FBS postings, three of FBO postings (the 245 delivered of the last 30 days) and one of returns, and its
+	// window, the month before, is empty (one page). The daily reading of the FBO postings of 90 days, at the first run only,
+	// is two pages of the 125.
+	for path, want := range map[string]int{
+		"/v4/posting/fbs/list": (1 + 2) + (2 + 1), "/v3/posting/fbo/list": (2 + 2 + 2) + (3 + 1), "/v1/returns/list": (1 + 1) + (1 + 1),
+	} {
+		if got := salesAsked[path]; got != want {
+			t.Errorf("the sales job asked %s %d times in the hour, want %d", path, got, want)
+		}
+	}
+
+	// Each posting delivered and each return is one record: 5 and 120 and 120 of each of the three kinds, 735 in all, none twice
+	// (the postings the quick list and the daily reading find again are the same records).
+	if stored, err := kit.Store.Read().CountSalesOfAccount(t.Context(), account.ID); err != nil || stored != 3*(5+120+120) {
+		t.Fatalf("%d sales stored (%v), want %d: the FBS postings, the FBO postings and the returns, each once", stored, err, 3*(5+120+120))
+	}
+}
+
+// soldCalls counts the calls of the fake Ozon at the three lists the sales are read from: the FBS postings, the FBO postings and
+// the returns.
+func soldCalls(t *testing.T, kit *synckit.Kit, key marketplace.Key) map[string]int {
+	t.Helper()
+
+	calls, err := fakekit.NewControl(kit.URL+"/api-seller.ozon.ru", key["api_key"], kit.HTTP).Calls(t.Context())
+	if err != nil {
+		t.Fatalf("Calls: %v", err)
+	}
+
+	out := map[string]int{}
+	for _, path := range []string{"/v4/posting/fbs/list", "/v3/posting/fbo/list", "/v1/returns/list"} {
+		out[path] = callsTo(calls, path)
+	}
+
+	return out
 }

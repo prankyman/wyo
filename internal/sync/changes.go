@@ -209,8 +209,8 @@ func (e *Engine) orderChanges(ctx context.Context, accountID int64, list []marke
 }
 
 // ReadNotified reads, for every running account whose adapter claims orders.named, the orders its stored notifications
-// name and that were not read yet: each order once, at most MaxNamed a call, under the account's lock. The notifications
-// are marked read with the writes.
+// name and that were not read yet: each order once, at most MaxNamed a call, and each sales record they name once, at most
+// MaxNamedSales a call (sales.named), under the account's lock. The notifications are marked read with the writes.
 func (e *Engine) ReadNotified(ctx context.Context) error {
 	ids, err := e.opts.Store.Read().AccountsWithUnreadNotifications(ctx)
 	if err != nil || len(ids) == 0 {
@@ -222,7 +222,18 @@ func (e *Engine) ReadNotified(ctx context.Context) error {
 	})
 }
 
-// takeNamed reads the orders of an account's unread notifications.
+// appendNew adds to list each of more that it does not hold yet, in order.
+func appendNew(list []string, more ...string) []string {
+	for _, m := range more {
+		if !slices.Contains(list, m) {
+			list = append(list, m)
+		}
+	}
+
+	return list
+}
+
+// takeNamed reads the orders and the sales records of an account's unread notifications.
 func (e *Engine) takeNamed(ctx context.Context, a account) error {
 	reader, ok := a.adapter.(marketplace.NamedReader)
 	if !ok {
@@ -237,11 +248,7 @@ func (e *Engine) takeNamed(ctx context.Context, a account) error {
 	var numbers []string
 
 	for _, n := range unread {
-		for _, number := range n.Numbers {
-			if !slices.Contains(numbers, number) {
-				numbers = append(numbers, number)
-			}
-		}
+		numbers = appendNew(numbers, n.Numbers...)
 	}
 
 	var list []marketplace.Order
@@ -260,6 +267,12 @@ func (e *Engine) takeNamed(ctx context.Context, a account) error {
 		return err
 	}
 
+	sales, err := e.namedSales(ctx, a, unread)
+	if err != nil {
+		return err
+	}
+
+	changes = append(changes, sales...)
 	upTo, now := unread[len(unread)-1].ID, e.opts.Clock.Now()
 
 	changes = append(changes, func(ctx context.Context, q *store.Queries) error {

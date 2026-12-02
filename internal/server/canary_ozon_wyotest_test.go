@@ -65,6 +65,7 @@ func TestAnOzonKeyStaysInTheApiKeyHeaderAndTheBuyerNowhere(t *testing.T) {
 	})
 
 	seedOzonStock(t, control)
+	seedOzonSales(t, control)
 
 	if err := app.Auth.CreateOwner(ctx, "anna", "a long enough password"); err != nil {
 		t.Fatalf("CreateOwner: %v", err)
@@ -107,6 +108,7 @@ func TestAnOzonKeyStaysInTheApiKeyHeaderAndTheBuyerNowhere(t *testing.T) {
 		run("warehouses", app.Engine.RunWarehouses)
 		run("products", app.Engine.RunProducts)
 		run("stock", app.Engine.RunStock)
+		run("sales", app.Engine.RunSales)
 		run("key checks", app.Engine.RunKeyChecks)
 	}
 	fault := func(f fakekit.Fault) {
@@ -167,6 +169,9 @@ func TestAnOzonKeyStaysInTheApiKeyHeaderAndTheBuyerNowhere(t *testing.T) {
 	// The stock page's calls of the wyo server's own API, over the stock the readings kept: the seller's two warehouses (the
 	// FBS and the rFBS one) and one of Ozon's own.
 	walkTheStockAPI(t, call, 3)
+
+	// The page «Прибыль»'s calls over the sale and the return the readings of the sales kept (Plan 10, section J).
+	walkTheSalesAPI(t, call, 2)
 
 	app.Engine.Wait()
 

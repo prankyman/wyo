@@ -304,6 +304,8 @@ var ozonMethods = []string{
 	"PostingAPI_ActPostingList", "PostingAPI_PostingFBSGetAct", "PostingAPI_PostingFBSGetBarcode", "PostingAPI_PostingFBSGetBarcodeText",
 	// Plan 9: the catalogue and the stock, only read.
 	"ProductAPI_GetProductList", "ProductInfoWarehouseStocks", "GetProductInfoStocksByWarehouseFbo", "WarehouseOZONList",
+	// Plan 10: the FBS postings of a period with their money, and the returns, only read.
+	"PostingFbsList", "returnsList",
 }
 
 func TestTheGeneratorsListOfOzonMethodsNamesExactlyTheMethodsThePlansNeed(t *testing.T) {
@@ -327,6 +329,8 @@ var yandexMethods = []string{
 	"getShipment", "confirmShipment", "downloadShipmentAct",
 	// Plan 9: the catalogue and the stock, only read, and the list of warehouses with their groups.
 	"getStocksOnPartnerWarehouses", "getStocks", "getFulfillmentWarehouses", "getPagedWarehouses",
+	// Plan 10: the orders' money and fees, the returns and one return, only read.
+	"getOrdersStats", "getReturns", "getReturn",
 }
 
 // yandexStatus are the fragments of the names of the generated method that changes an order's status, which can cancel an order
@@ -423,7 +427,11 @@ type generator struct {
 }
 
 var (
-	ozon   = generator{config: "ozon", client: "ozon/ozonapi/ozonapi", goName: func(op string) string { return strings.ReplaceAll(op, "_", "") }}
+	// Ozon's operation ids lose their underscores, and the generator writes the first letter in capitals (returnsList is
+	// ReturnsList).
+	ozon = generator{config: "ozon", client: "ozon/ozonapi/ozonapi", goName: func(op string) string {
+		return capitalFirst(strings.ReplaceAll(op, "_", ""))
+	}}
 	yandex = generator{config: "yandex", client: "yandex/yandexapi/yandexapi", goName: func(op string) string {
 		return strings.ToUpper(op[:1]) + op[1:]
 	}}

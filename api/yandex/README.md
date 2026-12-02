@@ -16,6 +16,13 @@ address) and `components/{schemas,parameters,responses}/*.yaml` — 1 087 files.
 - **Compared on 2026-11-19 with the repository's newest commit** `4ca8b761cd5a99d8bf36cacf626e4b768ac5a4cd` (2026-11-19 10:02:57
   +0300): it adds five methods of size tables (`/v2/businesses/{businessId}/size-tables…`) and their 30 schemas, and changes nothing
   else. None of them is a method the wyo server calls, so the commit of the research is kept.
+- **Compared again on 2026-12-02 (Plan 10) with the repository's newest commit** `020b6a69c99acba64c4970f1b76ca114190d7516`
+  (2026-12-02 15:18:47 +0300): against the commit the research of sales read that day (`dc4cadb881585f1b450096bfe32d754a3cea9200`)
+  it adds two writing methods of prices and stock (`/v3/businesses/{businessId}/offer-prices/update`,
+  `/v4/businesses/{businessId}/offers/stocks/update`) and their schemas and rewrites the descriptions that point to them; none
+  is a method the wyo server calls, and `getOrdersStats`, `getReturns` and `getReturn` are unchanged
+  (`.agents/research/yandex-market-sales-and-money-check-2026-12-02.md`, «Differences in the newest commit»), so the committed
+  commit stays.
 - **Compared again on 2026-11-20 with the repository's newest commit** `b71cd4391c4e3a1e0819ace67806a4ec35b970ba` (2026-11-20 14:05:17
   +0300): besides the methods of the size tables it removes one value, `COURIER_DELIVERY_POSTPAID_FAILED`, from `OrderSubstatusType`, and
   changes none of the methods the wyo server calls, so the committed commit stays.
@@ -41,6 +48,13 @@ file: `scripts/generate.sh` runs `tools/specfix join` (the rule «join» of `int
 - writes every reference to a component file (`../components/<kind>/<Name>.yaml`, `./<Name>.yaml`, `../<kind>/<Name>.yaml`) as
   `#/components/<kind>/<Name>`.
 
+One parameter correction is made (Plan 10, 2026-12-02): a parameter written in a method's own file that is marked `deprecated: true`
+and names its replacement in `x-deprecation-config.replacement-field` is left out of the copy when the method has that replacement.
+The generator gives both the same Go name and stops: `getReturns` keeps `from_date` and `to_date` beside `fromDate` and `toDate`, each
+saying «Параметр устарел и будет отключен 12.10.2026. Вместо него используйте `fromDate`» (`paths/v2_campaigns_campaignId_returns.yaml`),
+and the wyo server sends the replacements. On 2026-12-02 it leaves out exactly those two
+(`TestADeprecatedParameterWhoseReplacementTheMethodHasIsLeftOutOfTheJoinedCopy`, `internal/specfix/join_test.go`).
+
 Nothing else is changed, and a reference that is neither a component file nor, in the paths of `openapi.yaml`, a path file stops
 the generation, so a new kind of reference is read by a person before a rule is added for it. The generator reads the joined copy,
 and the copy is deleted. The tests are `TestATreeOfFilesIsJoinedIntoOneWithEveryFileReferenceMadeInternal` and
@@ -49,8 +63,10 @@ and the copy is deleted. The tests are `TestATreeOfFilesIsJoinedIntoOneWithEvery
 
 ## The methods the wyo server calls and the ones it never calls
 
-The generated client holds only the fourteen methods `api/codegen/yandex.cfg.yaml` lists: the five that read, `getAuthTokenInfo`,
-`getCampaigns`, `getBusinessOrders`, `getPartnerWarehouses` and `getOfferMappings`, and the nine of the exchange with a fulfilment
+The generated client holds only the twenty-one methods `api/codegen/yandex.cfg.yaml` lists: the five that read, `getAuthTokenInfo`,
+`getCampaigns`, `getBusinessOrders`, `getPartnerWarehouses` and `getOfferMappings`; the four of the stock (Plan 9), which only read:
+`getStocksOnPartnerWarehouses`, `getStocks`, `getFulfillmentWarehouses` and `getPagedWarehouses`; the three of the sales (Plan 10),
+which only read: `getOrdersStats` (the orders' money and fees), `getReturns` and `getReturn`; and the nine of the exchange with a fulfilment
 centre (Plan 8) — the ones that write: `setOrderBoxLayout` (the boxes of an order with its marking codes), `updateOrderStatus` (only
 `PROCESSING` / `READY_TO_SHIP`: it can also cancel an order, so one function calls it and a test of `internal/archtest`,
 `TestTheStatusMethodOfYandexMarketIsCalledOnlyByItsOneReadyFunction`, lets nothing else), `verifyOrderEac` (the Express courier's code)
@@ -58,4 +74,5 @@ and `confirmShipment` (the daily shipment); and the ones that read or give a fil
 `searchShipments`, `getShipment` and `downloadShipmentAct`. Three methods are never generated, because each removes goods from an
 order, accepts a cancellation or moves orders out of a shipment, which lowers the shop's quality index or cannot be undone (the
 research, section 5): `updateOrderItems`, `acceptOrderCancellation` and `transferOrdersFromShipment`. A test of `internal/archtest`
-reads the configuration and fails when one of them is listed, and another fails when the list names other methods than the fourteen.
+reads the configuration and fails when one of them is listed, and another fails when the list names other methods than these. The
+methods that decide a return or change a price are never generated either (Plan 10).

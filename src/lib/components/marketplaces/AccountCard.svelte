@@ -13,7 +13,8 @@
     import { tPlural } from '$lib/i18n/plural';
     import type { TLocale } from '$lib/i18n/types';
     import { exchangeSupported } from '$lib/marketplaces/exchange-support';
-    import { accountRefusalLookup, accountTextKey } from '$lib/marketplaces/refusals';
+    import { accountRefusalLookup, accountTextKey, missingCategoryText } from '$lib/marketplaces/refusals';
+    import { historyMonthOf, salesStateOf } from '$lib/marketplaces/sales-state';
     import { fulfilmentCentreShown } from '$lib/stores/meta.svelte';
     import AccountChangeForm from './AccountChangeForm.svelte';
     import AccountStateBadge from './AccountStateBadge.svelte';
@@ -26,10 +27,10 @@
     /**
      * One marketplace account on «Маркетплейсы»: the marketplace's mark, the account's own name and state, and what its key and
      * its readings say — the seller, the fields of the key that are not secret in full (an account number), the key's last four
-     * characters (never more), what the key allows, the day it ends, the last successful reading, the last refusal in words, the
+     * characters (never more), what the key allows, the day it ends, the last successful reading, whether its sales and returns are read and how far (the line «Продажи» from `Account.sales`, `salesStateOf`; a history the marketplace refused to give is a note), the last refusal in words, the
      * hours to hand an order over (only for a marketplace that does not give each order its own deadline), and how many warehouses
-     * a courier takes orders from within hours (Express). A test key, a missing
-     * category and the warehouses the seller delivers from itself each say in a note what they hide. An account whose marketplace
+     * a courier takes orders from within hours (Express). A test key (and, for a marketplace that has no test mode for sales, that it shows
+     * no sales), a missing category and the warehouses the seller delivers from itself each say in a note what they hide. An account whose marketplace
      * keeps several shops under one key lists them (`ShopList`), and one whose marketplace sends notifications shows its
      * notification address, its state and the steps that connect it (`NotificationAddressCard`). Every refusal and note is
      * worded by the one lookup of the accounts' texts (`accountTextKey`): the marketplace's own words first. Under them: «Заменить ключ» (`KeyForm`), «Изменить» (`AccountChangeForm`), «Проверить ключ
@@ -114,6 +115,14 @@
             'lastSuccess',
             account.lastSuccessAt ? formatDateTime(account.lastSuccessAt, lang) : t('accounts.fact.never', lang)
         );
+        fact(
+            'sales',
+            t(
+                `accounts.fact.sales.value.${salesStateOf(account)}`,
+                lang,
+                account.sales?.historyReadBackTo ? historyMonthOf(account.sales.historyReadBackTo, lang) : {}
+            )
+        );
         if (account.lastRefusal) {
             fact(
                 'lastRefusal',
@@ -131,13 +140,10 @@
     });
 
     const testNote = $derived(accountTextKey('note', 'test', account.marketplace, lang));
+    const testNoSalesNote = $derived(accountTextKey('note', 'testNoSales', account.marketplace, lang));
     const sellerDeliversNote = $derived(
         account.sellerDeliversWarehouses ? accountTextKey('note', 'sellerDelivers', account.marketplace, lang) : null
     );
-    const missingNote = (category: string) => {
-        const key = accountTextKey('note', `missing.${category}`, account.marketplace, lang);
-        return key ? t(key, lang) : t('accounts.note.missingCategory', lang, { category });
-    };
 </script>
 
 <article
@@ -174,13 +180,23 @@
         {#if account.test && testNote}
             <NoteBox tone="info" dataTest="account-note-test">{t(testNote, lang)}</NoteBox>
         {/if}
+        {#if account.test && testNoSalesNote}
+            <NoteBox tone="info" dataTest="account-note-test-no-sales">{t(testNoSalesNote, lang)}</NoteBox>
+        {/if}
+        {#if account.sales?.historyStoppedText}
+            <NoteBox tone="info" dataTest="account-note-sales-history-stopped">
+                {t('accounts.note.salesHistoryStopped', lang, { text: account.sales.historyStoppedText })}
+            </NoteBox>
+        {/if}
         {#if sellerDeliversNote}
             <NoteBox tone="info" dataTest="account-note-seller-delivers">
                 {tPlural(sellerDeliversNote, account.sellerDeliversWarehouses ?? 0, lang)}
             </NoteBox>
         {/if}
         {#each account.missingCategories as category (category)}
-            <NoteBox tone="warning" dataTest="account-note-missing-{category}">{missingNote(category)}</NoteBox>
+            <NoteBox tone="warning" dataTest="account-note-missing-{category}"
+                >{missingCategoryText(category, account.marketplace, lang)}</NoteBox
+            >
         {/each}
         {#if marketplace}
             <DisclosureForm

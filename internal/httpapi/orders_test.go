@@ -1,15 +1,20 @@
 package httpapi_test
 
 import (
+	"database/sql"
 	"fmt"
 	"net/http"
 	"strings"
 	"testing"
 	"time"
 
+	_ "modernc.org/sqlite" // the driver, to break one table of the database from outside the store
+
 	"github.com/prankyman/wyo/internal/httpapi/gen"
+	"github.com/prankyman/wyo/internal/marketplace"
 	"github.com/prankyman/wyo/internal/store"
 	"github.com/prankyman/wyo/internal/testkit/apikit"
+	"github.com/prankyman/wyo/internal/testkit/memadapter"
 )
 
 // orders adds an account and three of its orders: a new FBS order of today with its history, an FBS order on assembly
@@ -251,5 +256,110 @@ func TestTheOverviewCountsTheAccountsAndTheOrders(t *testing.T) {
 
 	if got := o.call(t, http.MethodGet, "/api/v1/overview/marketplaces", ""); got.Status != http.StatusOK || got.Body != want {
 		t.Fatalf("got  %s\nwant %s", got.Body, want)
+	}
+}
+
+// windowAdapter is a marketplace that reads the orders of its own warehouse again for 90 days back, as Ozon does.
+type windowAdapter struct{ *memadapter.Adapter }
+
+func (w windowAdapter) Describe() marketplace.Description {
+	d := w.Adapter.Describe()
+	d.Code = "window"
+	d.OwnOrdersWindow = 90 * 24 * time.Hour
+
+	return d
+}
+
+func TestAnOldUnfinishedOrderOfTheMarketplacesWarehouseSaysHowFarBackItsStateIsRead(t *testing.T) {
+	t.Parallel()
+
+	o := signedIn(t)
+	if err := o.f.Deps.Marketplaces.Register(windowAdapter{memadapter.New(3000)}); err != nil {
+		t.Fatalf("Register: %v", err)
+	}
+
+	added := o.call(t, http.MethodPost, "/api/v1/accounts", `{"marketplace":"window","name":"Окно","key":{"token":"mem-window"}}`)
+	if added.Status != http.StatusCreated {
+		t.Fatalf("add the account: %d %s", added.Status, added.Body)
+	}
+
+	account := decodeAs[gen.Account](t, added.Body).Id
+	noon := apikit.Noon()
+	old := noon.Add(-100 * 24 * time.Hour)
+
+	for _, c := range []struct {
+		name, scheme, state string
+		created             time.Time
+		want                *int
+	}{
+		{"an FBO order older than the window, on its way", "fbo", "in_delivery", old, func() *int { d := 90; return &d }()},
+		{"an FBO order older than the window, received", "fbo", "received", old, nil},
+		{"an FBO order older than the window, cancelled", "fbo", "cancelled", old, nil},
+		{"an FBO order inside the window", "fbo", "in_delivery", noon.Add(-10 * 24 * time.Hour), nil},
+		{"an FBS order older than the window", "fbs", "assembling", old, nil},
+	} {
+		id := insertOrder(t, o.f.Store, store.Order{
+			AccountID: account, Number: c.name, Scheme: c.scheme, Lines: []store.OrderLine{{Article: "ART", Quantity: 1}},
+			CreatedAt: c.created, State: c.state, UpdatedAt: noon,
+		})
+
+		got := decodeAs[gen.OrderDetails](t, o.call(t, http.MethodGet, fmt.Sprintf("/api/v1/orders/%d", id), "").Body)
+		if (got.OwnWindowDays == nil) != (c.want == nil) || (c.want != nil && *got.OwnWindowDays != *c.want) {
+			t.Errorf("%s: ownWindowDays %v, want %v", c.name, got.OwnWindowDays, c.want)
+		}
+	}
+}
+
+// unreadable renames a table of the fixture's database, so that every read of it fails as a broken file would.
+func unreadable(t *testing.T, st *store.Store, table string) func() {
+	t.Helper()
+
+	raw, err := sql.Open("sqlite", st.Path())
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+
+	rename := func(from, to string) {
+		if _, err := raw.ExecContext(t.Context(), "ALTER TABLE "+from+" RENAME TO "+to); err != nil {
+			t.Fatalf("rename %s: %v", from, err)
+		}
+	}
+
+	rename(table, table+"_gone")
+
+	return func() {
+		rename(table+"_gone", table)
+
+		if err := raw.Close(); err != nil {
+			t.Fatalf("close: %v", err)
+		}
+	}
+}
+
+func TestTheOrdersAreAnsweredInternalWhenTheirProductsOrTheirSalesCannotBeRead(t *testing.T) {
+	t.Parallel()
+
+	o := signedIn(t)
+	id := salesOf(t, o)
+
+	order, err := o.f.Store.Read().OrderByNumber(t.Context(), id, "o1")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, table := range []string{"marketplace_products", "sales"} {
+		restore := unreadable(t, o.f.Store, table)
+
+		for _, path := range []string{"/api/v1/orders", fmt.Sprintf("/api/v1/orders/%d", order.ID)} {
+			if got := o.call(t, http.MethodGet, path, ""); got.Status != http.StatusInternalServerError || got.Body != `{"error":{"code":"internal"}}` {
+				t.Errorf("%s with %s unreadable: %d %s", path, table, got.Status, got.Body)
+			}
+		}
+
+		restore()
+	}
+
+	if got := o.call(t, http.MethodGet, fmt.Sprintf("/api/v1/orders/%d", order.ID), ""); got.Status != http.StatusOK {
+		t.Fatalf("the order after the tables are back: %d %s", got.Status, got.Body)
 	}
 }

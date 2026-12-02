@@ -147,19 +147,20 @@ var TestNetwork = netip.MustParsePrefix("192.0.2.0/24")
 // NotificationNetworks implements marketplace.NotificationReceiver.
 func (c *Changing) NotificationNetworks() []netip.Prefix { return []netip.Prefix{TestNetwork} }
 
-// ReadNotification implements marketplace.NotificationReceiver: a body {"kind": "...", "numbers": [...]}; the kind PING
-// is the check.
+// ReadNotification implements marketplace.NotificationReceiver: a body {"kind": "...", "numbers": [...], "sales": [...]};
+// the kind PING is the check.
 func (c *Changing) ReadNotification(body []byte) (marketplace.Notification, error) {
 	var in struct {
 		Kind    string   `json:"kind"`
 		Numbers []string `json:"numbers"`
+		Sales   []string `json:"sales"`
 	}
 
 	if err := json.Unmarshal(body, &in); err != nil || in.Kind == "" {
 		return marketplace.Notification{}, errors.New("the body is not a notification of the marketplace in memory")
 	}
 
-	return marketplace.Notification{Kind: in.Kind, Ping: in.Kind == "PING", Numbers: in.Numbers}, nil
+	return marketplace.Notification{Kind: in.Kind, Ping: in.Kind == "PING", Numbers: in.Numbers, Sales: in.Sales}, nil
 }
 
 // NotificationAnswer implements marketplace.NotificationReceiver.

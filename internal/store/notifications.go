@@ -15,7 +15,9 @@ type Notification struct {
 	At        time.Time
 	Kind      string
 	Numbers   []string
-	ReadAt    time.Time
+	// Sales are the sales records the notification names (sales.named), in the adapter's own form.
+	Sales  []string
+	ReadAt time.Time
 }
 
 // AccountByHookText finds the account whose notification address has the text; ErrNotFound when none has it.
@@ -47,7 +49,7 @@ func (q *Queries) RecordNotificationsLost(ctx context.Context, id int64, at time
 // InsertNotification stores a notification and returns its number.
 func (q *Queries) InsertNotification(ctx context.Context, n Notification) (int64, error) {
 	id, err := q.q.InsertNotification(ctx, db.InsertNotificationParams{
-		AccountID: n.AccountID, At: seconds(n.At), Kind: n.Kind, Numbers: words(n.Numbers),
+		AccountID: n.AccountID, At: seconds(n.At), Kind: n.Kind, Numbers: words(n.Numbers), Sales: words(n.Sales),
 	})
 
 	return id, kind(err)
@@ -63,7 +65,7 @@ func (q *Queries) UnreadNotifications(ctx context.Context, accountID int64, limi
 	list := make([]Notification, 0, len(rows))
 	for _, r := range rows {
 		list = append(list, Notification{
-			ID: r.ID, AccountID: r.AccountID, At: moment(r.At), Kind: r.Kind, Numbers: wordsOf(r.Numbers), ReadAt: optionalMoment(r.ReadAt),
+			ID: r.ID, AccountID: r.AccountID, At: moment(r.At), Kind: r.Kind, Numbers: wordsOf(r.Numbers), Sales: wordsOf(r.Sales), ReadAt: optionalMoment(r.ReadAt),
 		})
 	}
 

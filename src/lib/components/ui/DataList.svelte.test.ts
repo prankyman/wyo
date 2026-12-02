@@ -332,6 +332,19 @@ describe('DataList options', () => {
         expect(card.getByTestId('custom-extra')).toBeInTheDocument();
     });
 
+    it('makes a custom primary column the row’s link in the table, and leaves the card its one link around it', () => {
+        const { container } = renderExtra({ rows: [{ ...extraRows[0], href: '/items/x1' }] });
+
+        const table = within(container.querySelector('[data-test="data-list-table"]') as HTMLElement);
+        const link = table.getByTestId('data-list-link');
+        expect(link).toHaveAttribute('href', '/items/x1');
+        expect(within(link).getByTestId('custom-product')).toHaveTextContent('x1');
+        expect(table.getAllByRole('link')).toHaveLength(1);
+        const card = container.querySelector('[data-test="data-list-card"]') as HTMLElement;
+        expect(card.querySelectorAll('a')).toHaveLength(1);
+        expect(within(card).getByTestId('custom-product')).toHaveTextContent('x1');
+    });
+
     it('draws a custom secondary column with the cell snippet under the card’s heading too', () => {
         const columns: IDataListColumn<IExtraRow>[] = [
             { key: 'code', labelKey: 'list.code', emphasis: 'primary' },

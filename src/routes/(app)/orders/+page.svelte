@@ -7,6 +7,7 @@
     import DeadlineCell from '$lib/components/orders/DeadlineCell.svelte';
     import OrderDetails from '$lib/components/orders/OrderDetails.svelte';
     import OrderStateCell from '$lib/components/orders/OrderStateCell.svelte';
+    import OrderMoneyCell from '$lib/components/orders/OrderMoneyCell.svelte';
     import ProductCell from '$lib/components/orders/ProductCell.svelte';
     import RefreshButton from '$lib/components/orders/RefreshButton.svelte';
     import SchemeBadge from '$lib/components/orders/SchemeBadge.svelte';
@@ -56,7 +57,7 @@
      * list can be opened again by its link; a row opens the order's details beside the list (`RowDetailsPanel`, `?order=<id>`).
      * «Обновить» reads the orders at once, at most once in 5 minutes (`RefreshButton`); after a press the page reads its list
      * again a few seconds later, when the first answers are in. Every empty list says why it is empty and what to do. The product
-     * of an order is `ProductCell` (its first product and how many more it has), the details beside the list show every product
+     * of an order is `ProductCell` (its first product and how many more it has), its money `OrderMoneyCell` (the first product's price for the buyer and «Вам перечислят»), the details beside the list show every product
      * (`OrderDetails`), a test order is marked beside its scheme (`TestOrderBadge`) and the filter offers only the test orders or
      * none of them, an order the seller packs with no warehouse says «Склад не определён» (`WarehouseCell`), and an FBS order of a
      * marketplace whose adapter has no part of the exchange says «не передаётся» in the column «Обмен», with the reason behind a
@@ -84,6 +85,7 @@
             emphasis: 'secondary',
             custom: true
         },
+        { key: 'money', labelKey: 'orders.column.money', helpKey: 'orders.column.money.help', custom: true },
         {
             key: 'marketplace',
             labelKey: 'orders.column.marketplace',
@@ -373,6 +375,8 @@
                         <OrderStateCell {lang} order={row.order} testId="orders-list-state" />
                     {:else if column.key === 'product'}
                         <ProductCell {lang} lines={row.order.lines} testId="orders-list-product" />
+                    {:else if column.key === 'money'}
+                        <OrderMoneyCell {lang} order={row.order} testId="orders-list-money" />
                     {:else if column.key === 'exchange' && row.order.scheme === 'fbs' && !exchangeSupported(adapterOf(row.order.marketplace))}
                         <StatusBadgeWithHelp
                             label={t('exchange.state.not_sent', lang)}

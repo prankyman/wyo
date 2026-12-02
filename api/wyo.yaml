@@ -436,6 +436,123 @@ paths:
                         content: { application/json: { schema: { $ref: '#/components/schemas/RefreshState' } } }
                     }
                 default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/profit:
+        get:
+            operationId: getProfit
+            summary: >-
+                The sales of a period counted by the one profit function (Plan 10): for the whole business, each marketplace
+                and each of its accounts - units, revenue, payout, the charges in the marketplace's words, the cost, profit,
+                the tax's share and profit after tax, each profit absent when it is not counted and the totals saying why;
+                the tax; how far each account's sales have been read; and when «Обновить» may be pressed. Only read: the wyo
+                server never writes a sale, a return or a price to a marketplace.
+            parameters:
+                - { name: from, in: query, schema: { type: string, format: date }, description: The first day; 30 days back by default. }
+                - { name: to, in: query, schema: { type: string, format: date }, description: The last day; today by default. }
+            responses:
+                '200':
+                    {
+                        description: The period counted.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/ProfitAnswer' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/profit/products:
+        get:
+            operationId: listProfitProducts
+            summary: >-
+                The matched products of a period with their numbers, by article, 50 a page: those sold or returned in the period
+                (`sold`, the default), every product of the catalogue (`all`) or the ones sold without a cost price
+                (`withoutCost`); a search by article, name or barcode.
+            parameters:
+                - { name: from, in: query, schema: { type: string, format: date } }
+                - { name: to, in: query, schema: { type: string, format: date } }
+                - { name: filter, in: query, schema: { type: string, enum: [sold, all, withoutCost] } }
+                - { name: q, in: query, schema: { type: string } }
+                - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+            responses:
+                '200':
+                    {
+                        description: One page of products.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/ProfitProductList' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/sales:
+        get:
+            operationId: listSales
+            summary: >-
+                Every sale, return and refusal before receipt of a period, newest first, 50 a page - test records and the ones
+                the marketplace has not finished too, marked; a search by article, name, barcode or order number.
+            parameters:
+                - { name: from, in: query, schema: { type: string, format: date } }
+                - { name: to, in: query, schema: { type: string, format: date } }
+                - { name: kind, in: query, schema: { $ref: '#/components/schemas/SaleKind' } }
+                - { name: q, in: query, schema: { type: string } }
+                - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+            responses:
+                '200':
+                    {
+                        description: One page of records.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/SaleList' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/sales/refresh:
+        post:
+            operationId: refreshSales
+            summary: >-
+                Reads the sales of every working account at once. Answered at most once in 5 minutes; earlier it is refused
+                with `too_soon` and `params.nextAllowedAt`.
+            responses:
+                '202':
+                    {
+                        description: Started.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/RefreshState' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/cost-prices:
+        get:
+            operationId: listCostPrices
+            summary: >-
+                Every matched product of the catalogue with its cost prices by the day each starts on, for the cost-price file
+                the browser writes.
+            responses:
+                '200':
+                    {
+                        description: The products.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/CostPriceList' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
+        put:
+            operationId: putCostPrice
+            summary: >-
+                Keeps one product's cost price of one unit from a day, against every barcode of the product (its article when
+                it has none). The same price from the same day again changes nothing; a product with different prices gets
+                this one in place of all of them.
+            requestBody:
+                required: true
+                content: { application/json: { schema: { $ref: '#/components/schemas/CostPriceInput' } } }
+            responses:
+                '200':
+                    {
+                        description: The product's prices.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/CostPriceProduct' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/cost-prices/import:
+        post:
+            operationId: importCostPrices
+            summary: >-
+                Saves the rows of a cost-price file the browser read: each row's product found by its barcodes, else by its
+                article; every valid row is saved and every refused one answered with its line and the reason's code. The same
+                file again changes nothing.
+            requestBody:
+                required: true
+                content: { application/json: { schema: { $ref: '#/components/schemas/CostPriceImport' } } }
+            responses:
+                '200':
+                    {
+                        description: What was saved and refused.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/CostPriceImportAnswer' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
     /api/v1/journal:
         get:
             operationId: listJournal
@@ -470,6 +587,17 @@ paths:
                     {
                         description: The counts.,
                         content: { application/json: { schema: { $ref: '#/components/schemas/MarketplacesOverview' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/overview/sales:
+        get:
+            operationId: getOverviewSales
+            summary: The card «Продажи за 30 дней» of «Обзор» - units sold, revenue and profit of the last 30 days.
+            responses:
+                '200':
+                    {
+                        description: The card.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/SalesOverview' } } }
                     }
                 default: { $ref: '#/components/responses/Refusal' }
     /api/v1/external-api:
@@ -968,6 +1096,7 @@ components:
                 hasOrders:
                     { type: boolean, description: An order came from the account; it can then only be switched off. }
                 createdAt: { type: string, format: date-time }
+                sales: { $ref: '#/components/schemas/SalesReading' }
         ShownKeyField:
             type: object
             additionalProperties: false
@@ -1053,6 +1182,7 @@ components:
                     type: array
                     description: The order's products, each with how many units; at least one.
                     items: { $ref: '#/components/schemas/OrderLine' }
+                payout: { $ref: '#/components/schemas/OrderPayout' }
                 createdAt: { type: string, format: date-time }
                 deadlineAt:
                     type: string
@@ -1098,6 +1228,15 @@ components:
                 brand: { type: string }
                 size: { type: string }
                 quantity: { type: integer, minimum: 1, description: How many units of the product. }
+                buyerPrice:
+                    type: integer
+                    format: int64
+                    description: «Цена для покупателя» of one unit in kopecks (Plan 10), absent when the marketplace does not give it.
+                sellerPrice:
+                    type: integer
+                    format: int64
+                    description: «Ваша цена» of one unit in kopecks, absent when the marketplace does not give it.
+                currency: { type: string, description: 'The prices'' currency (ISO 4217), empty when not given.' }
         OrderEvent:
             type: object
             additionalProperties: false
@@ -1124,6 +1263,22 @@ components:
                     description: The numbers of the orders the marketplace split this one into.
                     items: { type: string }
                 exchange: { $ref: '#/components/schemas/OrderExchangeDetails' }
+                ownWindowDays:
+                    type: integer
+                    description: >-
+                        Set when the marketplace no longer tells the wyo server this order's state: the order of the
+                        marketplace's warehouse is older than the days its daily reading reaches back, and its state is not final.
+        OrderPayout:
+            type: object
+            additionalProperties: false
+            required: [currency, preliminary, workedOut, waiting]
+            description: «Вам перечислят» - the payout of the order's sales minus its returns, once a sale of it is read (Plan 10).
+            properties:
+                amount: { type: integer, format: int64, description: Absent while the marketplace has not given the payout. }
+                currency: { type: string }
+                preliminary: { type: boolean }
+                workedOut: { type: boolean, description: The wyo server worked the payout out from the price and the charges. }
+                waiting: { type: boolean, description: A sale of the order has no payout yet. }
         OrderList:
             type: object
             additionalProperties: false
@@ -1267,6 +1422,340 @@ components:
                 total: { type: integer }
                 page: { type: integer }
                 pageSize: { type: integer }
+        SaleKind:
+            type: string
+            enum: [sale, return, refusal]
+            description: 'A sale, a return after receipt, or a refusal before receipt; the text is `sales.kind.<kind>`.'
+        MoneyAmount:
+            type: object
+            additionalProperties: false
+            required: [kind, amount]
+            description: An amount in the marketplace's own words, in kopecks.
+            properties:
+                kind: { type: string }
+                amount: { type: integer, format: int64 }
+        CurrencyCount:
+            type: object
+            additionalProperties: false
+            required: [currency, count]
+            properties:
+                currency: { type: string }
+                count: { type: integer }
+        ProfitTotals:
+            type: object
+            additionalProperties: false
+            required:
+                [
+                    sold,
+                    returned,
+                    refused,
+                    revenue,
+                    payout,
+                    charges,
+                    cost,
+                    withoutCost,
+                    different,
+                    noRevenue,
+                    noPayout,
+                    noSale,
+                    otherCurrency,
+                    preliminary,
+                    payoutWorkedOut
+                ]
+            description: >-
+                The numbers of a group of a period, money in kopecks. `profit`, `tax` and `afterTax` are absent when they are
+                not counted; the counts say why: products sold without a cost price (`withoutCost`) or with different ones
+                (`different`), records whose revenue or payout the marketplace has not given (`noRevenue`, `noPayout`), returns
+                whose sale was not read (`noSale`), records in another currency (`otherCurrency`).
+            properties:
+                sold: { type: integer }
+                returned: { type: integer }
+                refused: { type: integer }
+                revenue: { type: integer, format: int64 }
+                payout: { type: integer, format: int64 }
+                charges:
+                    type: array
+                    items: { $ref: '#/components/schemas/MoneyAmount' }
+                cost: { type: integer, format: int64 }
+                withoutCost: { type: integer }
+                different: { type: integer }
+                noRevenue: { type: integer }
+                noPayout: { type: integer }
+                noSale: { type: integer }
+                otherCurrency:
+                    type: array
+                    items: { $ref: '#/components/schemas/CurrencyCount' }
+                profit: { type: integer, format: int64 }
+                tax: { type: integer, format: int64 }
+                afterTax: { type: integer, format: int64 }
+                preliminary: { type: boolean }
+                payoutWorkedOut: { type: boolean }
+        ProfitAccount:
+            type: object
+            additionalProperties: false
+            required: [accountId, accountName, totals]
+            properties:
+                accountId: { type: integer, format: int64 }
+                accountName: { type: string }
+                totals: { $ref: '#/components/schemas/ProfitTotals' }
+        ProfitMarketplace:
+            type: object
+            additionalProperties: false
+            required: [marketplace, totals, accounts]
+            properties:
+                marketplace: { type: string }
+                totals: { $ref: '#/components/schemas/ProfitTotals' }
+                accounts:
+                    type: array
+                    items: { $ref: '#/components/schemas/ProfitAccount' }
+        TaxBase:
+            type: string
+            enum: [revenue, profit]
+        SalesReading:
+            type: object
+            additionalProperties: false
+            required: [accountId, accountName, marketplace, reads, read, historyDone]
+            description: >-
+                How far an account's sales have been read: whether it reads sales at all (`reads`; a test key of a marketplace
+                without a test mode does not), whether anything was read yet, and the history read a month at a time back to
+                `historyReadBackTo` - done, or stopped by the marketplace's refusal in its own words.
+            properties:
+                accountId: { type: integer, format: int64 }
+                accountName: { type: string }
+                marketplace: { type: string }
+                reads: { type: boolean }
+                read: { type: boolean }
+                historyReadBackTo: { type: string, format: date-time }
+                historyDone: { type: boolean }
+                historyStoppedCode: { type: string }
+                historyStoppedText: { type: string }
+        ProfitAnswer:
+            type: object
+            additionalProperties: false
+            required: [from, to, business, marketplaces, taxRate, taxBase, readings, refresh]
+            properties:
+                from: { type: string, format: date }
+                to: { type: string, format: date }
+                business: { $ref: '#/components/schemas/ProfitTotals' }
+                marketplaces:
+                    type: array
+                    items: { $ref: '#/components/schemas/ProfitMarketplace' }
+                taxRate: { type: integer, description: 'The tax''s rate in hundredths of a percent; 0 is no tax.' }
+                taxBase: { $ref: '#/components/schemas/TaxBase' }
+                readings:
+                    type: array
+                    items: { $ref: '#/components/schemas/SalesReading' }
+                refresh: { $ref: '#/components/schemas/RefreshState' }
+        CostPriceEntry:
+            type: object
+            additionalProperties: false
+            required: [from, price, source]
+            properties:
+                from: { type: string, format: date }
+                price: { type: integer, format: int64, description: One unit's price in kopecks. }
+                source: { type: string, enum: [typed, file] }
+        CostPriceProduct:
+            type: object
+            additionalProperties: false
+            required: [id, article, name, barcodes, marketplaces, history, different, canKeep]
+            description: >-
+                A matched product with its cost prices by day (`history`), or, when the products it is made of had different
+                prices, those prices (`different`). `canKeep` is false for a product named only by a marketplace's own
+                number, which has neither a barcode nor an article to keep a price by.
+            properties:
+                id: { type: string, description: 'The product''s id: `b:` and its smallest barcode, or `a:` and its article.' }
+                article: { type: string }
+                name: { type: string }
+                barcodes:
+                    type: array
+                    items: { type: string }
+                marketplaces:
+                    type: array
+                    items: { type: string }
+                history:
+                    type: array
+                    items: { $ref: '#/components/schemas/CostPriceEntry' }
+                different:
+                    type: array
+                    items: { type: integer, format: int64 }
+                canKeep: { type: boolean }
+        CostPriceList:
+            type: object
+            additionalProperties: false
+            required: [products]
+            properties:
+                products:
+                    type: array
+                    items: { $ref: '#/components/schemas/CostPriceProduct' }
+        CostPriceInput:
+            type: object
+            additionalProperties: false
+            required: [product, price, from]
+            properties:
+                product: { type: string, description: The matched product's id. }
+                price: { type: integer, format: int64, minimum: 0, maximum: 100000000000 }
+                from: { type: string, format: date }
+        CostPriceRow:
+            type: object
+            additionalProperties: false
+            required: [line, barcodes, article, price, from]
+            properties:
+                line: { type: integer, description: The row's line in the file. }
+                barcodes:
+                    type: array
+                    maxItems: 100
+                    items: { type: string, maxLength: 64 }
+                article: { type: string, maxLength: 256 }
+                price: { type: string, maxLength: 64, description: 'As written: «300», «300,50», «1 200».' }
+                from: { type: string, maxLength: 32, description: '«2026-11-15» or «15.11.2026»; empty is today.' }
+        CostPriceImport:
+            type: object
+            additionalProperties: false
+            required: [rows]
+            properties:
+                rows:
+                    type: array
+                    maxItems: 10000
+                    items: { $ref: '#/components/schemas/CostPriceRow' }
+        CostPriceRefusedRow:
+            type: object
+            additionalProperties: false
+            required: [line, code]
+            properties:
+                line: { type: integer }
+                code: { type: string, description: 'The reason; the text is the code''s message key.' }
+                barcode: { type: string }
+                article: { type: string }
+        CostPriceImportAnswer:
+            type: object
+            additionalProperties: false
+            required: [saved, changed, refused]
+            properties:
+                saved: { type: integer }
+                changed: { type: integer }
+                refused:
+                    type: array
+                    items: { $ref: '#/components/schemas/CostPriceRefusedRow' }
+        ProfitPlaceTotals:
+            type: object
+            additionalProperties: false
+            required: [marketplace, totals]
+            properties:
+                marketplace: { type: string }
+                totals: { $ref: '#/components/schemas/ProfitTotals' }
+        ProfitProduct:
+            type: object
+            additionalProperties: false
+            required: [product, products, totals, marketplaces]
+            properties:
+                product: { $ref: '#/components/schemas/CostPriceProduct' }
+                products:
+                    type: array
+                    items: { $ref: '#/components/schemas/StockProduct' }
+                    description: The marketplace products the matching rule made one product.
+                totals: { $ref: '#/components/schemas/ProfitTotals' }
+                marketplaces:
+                    type: array
+                    items: { $ref: '#/components/schemas/ProfitPlaceTotals' }
+        ProfitProductList:
+            type: object
+            additionalProperties: false
+            required: [products, total, page, pageSize]
+            properties:
+                products:
+                    type: array
+                    items: { $ref: '#/components/schemas/ProfitProduct' }
+                total: { type: integer }
+                page: { type: integer }
+                pageSize: { type: integer }
+        SaleRow:
+            type: object
+            additionalProperties: false
+            required:
+                [
+                    id,
+                    accountId,
+                    accountName,
+                    marketplace,
+                    number,
+                    kind,
+                    order,
+                    productId,
+                    article,
+                    name,
+                    barcode,
+                    size,
+                    units,
+                    at,
+                    charges,
+                    shown,
+                    currency,
+                    status,
+                    final,
+                    waiting,
+                    test,
+                    payoutWorkedOut
+                ]
+            properties:
+                id: { type: integer, format: int64 }
+                accountId: { type: integer, format: int64 }
+                accountName: { type: string }
+                marketplace: { type: string }
+                number: { type: string, description: The marketplace's own number of the record. }
+                kind: { $ref: '#/components/schemas/SaleKind' }
+                order: { type: string, description: The order's number as the marketplace's record gives it. }
+                orderId: { type: integer, format: int64, description: The order on «Заказы», when the wyo server keeps it. }
+                productId: { type: string, description: The matched product's id. }
+                article: { type: string }
+                name: { type: string }
+                barcode: { type: string }
+                size: { type: string }
+                units: { type: integer }
+                at: { type: string, format: date-time }
+                revenue: { type: integer, format: int64 }
+                payout: { type: integer, format: int64 }
+                payoutWorkedOut: { type: boolean }
+                buyerPrice: { type: integer, format: int64 }
+                charges:
+                    type: array
+                    items: { $ref: '#/components/schemas/MoneyAmount' }
+                shown:
+                    type: array
+                    items: { $ref: '#/components/schemas/MoneyAmount' }
+                currency: { type: string }
+                status: { type: string, description: The marketplace's own words of the record. }
+                final: { type: boolean }
+                waiting: { type: boolean }
+                test: { type: boolean }
+        SaleList:
+            type: object
+            additionalProperties: false
+            required: [sales, total, page, pageSize]
+            properties:
+                sales:
+                    type: array
+                    items: { $ref: '#/components/schemas/SaleRow' }
+                total: { type: integer }
+                page: { type: integer }
+                pageSize: { type: integer }
+        SalesOverview:
+            type: object
+            additionalProperties: false
+            required: [from, to, sold, revenue, withoutCost, different, preliminary, reads, read]
+            description: >-
+                The card «Продажи за 30 дней»: `profit` absent when it is not counted (`withoutCost`, `different` say why);
+                `reads` - some account reads sales; `read` - some account's sales were read.
+            properties:
+                from: { type: string, format: date }
+                to: { type: string, format: date }
+                sold: { type: integer }
+                revenue: { type: integer, format: int64 }
+                profit: { type: integer, format: int64 }
+                withoutCost: { type: integer }
+                different: { type: integer }
+                preliminary: { type: boolean }
+                reads: { type: boolean }
+                read: { type: boolean }
         JournalOutcome:
             type: string
             enum: [done, limited, refused, server_error, no_connection, key_refused]
@@ -1844,11 +2333,15 @@ components:
                 key:
                     type: string
                     description: '`<group>.<name>`; the texts are `settings.<key>.label` and `settings.<key>.help`.'
-                kind: { type: string, enum: [boolean, integer] }
-                value: { description: A boolean or an integer, by `kind`. }
-                defaultValue: { description: A boolean or an integer, by `kind`. }
+                kind: { type: string, enum: [boolean, integer, choice] }
+                value: { description: 'A boolean, an integer or one of `choices`, by `kind`.' }
+                defaultValue: { description: 'A boolean, an integer or one of `choices`, by `kind`.' }
                 min: { type: integer }
                 max: { type: integer }
+                choices:
+                    type: array
+                    items: { type: string }
+                    description: 'The texts a choice may hold; the texts are `settings.<key>.choice.<text>`.'
         SettingsGroup:
             type: object
             additionalProperties: false

@@ -94,6 +94,8 @@ func New(o Options) *Server {
 		"/v2/warehouse/list":               (*call).warehouses,
 		"/v4/posting/fbs/unfulfilled/list": (*call).unfulfilledPostings,
 		"/v3/posting/fbs/get":              (*call).onePosting,
+		"/v4/posting/fbs/list":             (*call).fbsList,
+		"/v1/returns/list":                 (*call).returnsList,
 		"/v3/posting/fbo/list":             (*call).fboPostings,
 		"/v3/product/info/list":            (*call).productInfo,
 

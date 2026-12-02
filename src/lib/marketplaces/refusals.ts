@@ -1,4 +1,4 @@
-import { hasMessage } from '$lib/i18n/i18n';
+import { hasMessage, t } from '$lib/i18n/i18n';
 import type { TLocale } from '$lib/i18n/types';
 
 /**
@@ -44,4 +44,14 @@ export function accountTextKey(
  */
 export function accountRefusalLookup(marketplace?: string): (code: string) => string | null {
     return (code) => accountTextKey('refusal', code, marketplace);
+}
+
+/**
+ * What a category or level of access the account's key lacks hides, and how to get it: the marketplace's own sentence
+ * (`marketplace.<code>.note.missing.<category>`), or the shared one that names the category. The account's card and the page
+ * «Прибыль» say it in these same words.
+ */
+export function missingCategoryText(category: string, marketplace: string, lang?: TLocale): string {
+    const key = accountTextKey('note', `missing.${category}`, marketplace, lang);
+    return key ? t(key, lang) : t('accounts.note.missingCategory', lang, { category });
 }

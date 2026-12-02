@@ -56,6 +56,61 @@ test.describe('on a wyo server of its own', () => {
         await expect(page.getByTestId('setting-idleMinutes')).toHaveValue('30');
     });
 
+    test('the tax rate typed as per cent and the base chosen are saved as the registry keeps them and read again after a reload', async ({
+        ownerPage: page
+    }) => {
+        await openScreen(page, '/settings');
+        await openSection(page, 'settings-tax');
+        await expect(page.getByTestId('setting-rate')).toHaveValue('0');
+        await expect(page.getByTestId('setting-base')).toHaveValue('revenue');
+
+        await page.getByTestId('setting-rate').fill('6,5');
+        await page.getByTestId('setting-base').selectOption('profit');
+        const [saved] = await Promise.all([
+            page.waitForResponse(
+                (response) => response.url().endsWith('/api/v1/settings/tax') && response.request().method() === 'PUT'
+            ),
+            page.getByTestId('settings-tax-save').click()
+        ]);
+
+        expect(saved.status()).toBe(200);
+        await expect(page.getByTestId('settings-tax-saved')).toHaveText(ruText('common.disclosure.saved'));
+        const stored = (await (await page.context().request.get('/api/v1/settings')).json()) as {
+            groups: { id: string; settings: { key: string; value: number | string }[] }[];
+        };
+        expect(stored.groups.find((group) => group.id === 'tax')?.settings).toEqual([
+            expect.objectContaining({ key: 'tax.rate', value: 650 }),
+            expect.objectContaining({ key: 'tax.base', value: 'profit' })
+        ]);
+        await page.reload();
+        await expect(page.getByTestId('settings-sections')).toBeVisible();
+        await openSection(page, 'settings-tax');
+        await expect(page.getByTestId('setting-rate')).toHaveValue('6,5');
+        await expect(page.getByTestId('setting-base')).toHaveValue('profit');
+    });
+
+    test.describe('a tax rate the box refuses', () => {
+        for (const [typed, refusal] of [
+            ['101', 'errors.out_of_range'],
+            ['6,555', 'settings.tax.rate.error.wrong']
+        ] as [string, string][]) {
+            test(`${typed} is refused on the field and nothing is sent`, async ({ ownerPage: page }) => {
+                const sent: string[] = [];
+                page.on('request', (candidate) => {
+                    if (candidate.method() === 'PUT') sent.push(candidate.url());
+                });
+                await openScreen(page, '/settings');
+                await openSection(page, 'settings-tax');
+
+                await page.getByTestId('setting-rate').fill(typed);
+                await page.getByTestId('settings-tax-save').click();
+
+                await expect(page.getByTestId('setting-rate-error')).toHaveText(ruText(refusal));
+                expect(sent).toEqual([]);
+            });
+        }
+    });
+
     test.describe('a value out of range', () => {
         for (const outside of ['4', '721']) {
             test(`${outside} minutes is refused on the field and nothing is sent`, async ({ ownerPage: page }) => {

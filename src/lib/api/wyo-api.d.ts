@@ -451,6 +451,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The sales of a period counted by the one profit function (Plan 10): for the whole business, each marketplace and each of its accounts - units, revenue, payout, the charges in the marketplace's words, the cost, profit, the tax's share and profit after tax, each profit absent when it is not counted and the totals saying why; the tax; how far each account's sales have been read; and when «Обновить» may be pressed. Only read: the wyo server never writes a sale, a return or a price to a marketplace. */
+        get: operations["getProfit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profit/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The matched products of a period with their numbers, by article, 50 a page: those sold or returned in the period (`sold`, the default), every product of the catalogue (`all`) or the ones sold without a cost price (`withoutCost`); a search by article, name or barcode. */
+        get: operations["listProfitProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every sale, return and refusal before receipt of a period, newest first, 50 a page - test records and the ones the marketplace has not finished too, marked; a search by article, name, barcode or order number. */
+        get: operations["listSales"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reads the sales of every working account at once. Answered at most once in 5 minutes; earlier it is refused with `too_soon` and `params.nextAllowedAt`. */
+        post: operations["refreshSales"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cost-prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every matched product of the catalogue with its cost prices by the day each starts on, for the cost-price file the browser writes. */
+        get: operations["listCostPrices"];
+        /** Keeps one product's cost price of one unit from a day, against every barcode of the product (its article when it has none). The same price from the same day again changes nothing; a product with different prices gets this one in place of all of them. */
+        put: operations["putCostPrice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cost-prices/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Saves the rows of a cost-price file the browser read: each row's product found by its barcodes, else by its article; every valid row is saved and every refused one answered with its line and the reason's code. The same file again changes nothing. */
+        post: operations["importCostPrices"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/journal": {
         parameters: {
             query?: never;
@@ -477,6 +580,23 @@ export interface paths {
         };
         /** The cards of «Обзор» about accounts and orders. */
         get: operations["getMarketplacesOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/overview/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The card «Продажи за 30 дней» of «Обзор» - units sold, revenue and profit of the last 30 days. */
+        get: operations["getOverviewSales"];
         put?: never;
         post?: never;
         delete?: never;
@@ -872,6 +992,7 @@ export interface components {
             hasOrders: boolean;
             /** Format: date-time */
             createdAt: string;
+            sales?: components["schemas"]["SalesReading"];
         };
         ShownKeyField: {
             name: string;
@@ -934,6 +1055,7 @@ export interface components {
             warehouseText?: string;
             /** @description The order's products, each with how many units; at least one. */
             lines: components["schemas"]["OrderLine"][];
+            payout?: components["schemas"]["OrderPayout"];
             /** Format: date-time */
             createdAt: string;
             /**
@@ -974,6 +1096,18 @@ export interface components {
             size?: string;
             /** @description How many units of the product. */
             quantity: number;
+            /**
+             * Format: int64
+             * @description «Цена для покупателя» of one unit in kopecks (Plan 10), absent when the marketplace does not give it.
+             */
+            buyerPrice?: number;
+            /**
+             * Format: int64
+             * @description «Ваша цена» of one unit in kopecks, absent when the marketplace does not give it.
+             */
+            sellerPrice?: number;
+            /** @description The prices' currency (ISO 4217), empty when not given. */
+            currency?: string;
         };
         OrderEvent: {
             /** Format: date-time */
@@ -990,6 +1124,22 @@ export interface components {
             /** @description The numbers of the orders the marketplace split this one into. */
             parts: string[];
             exchange?: components["schemas"]["OrderExchangeDetails"];
+            /** @description Set when the marketplace no longer tells the wyo server this order's state: the order of the marketplace's warehouse is older than the days its daily reading reaches back, and its state is not final. */
+            ownWindowDays?: number;
+        };
+        /** @description «Вам перечислят» - the payout of the order's sales minus its returns, once a sale of it is read (Plan 10). */
+        OrderPayout: {
+            /**
+             * Format: int64
+             * @description Absent while the marketplace has not given the payout.
+             */
+            amount?: number;
+            currency: string;
+            preliminary: boolean;
+            /** @description The wyo server worked the payout out from the price and the charges. */
+            workedOut: boolean;
+            /** @description A sale of the order has no payout yet. */
+            waiting: boolean;
         };
         OrderList: {
             orders: components["schemas"]["Order"][];
@@ -1110,6 +1260,229 @@ export interface components {
             total: number;
             page: number;
             pageSize: number;
+        };
+        /**
+         * @description A sale, a return after receipt, or a refusal before receipt; the text is `sales.kind.<kind>`.
+         * @enum {string}
+         */
+        SaleKind: "sale" | "return" | "refusal";
+        /** @description An amount in the marketplace's own words, in kopecks. */
+        MoneyAmount: {
+            kind: string;
+            /** Format: int64 */
+            amount: number;
+        };
+        CurrencyCount: {
+            currency: string;
+            count: number;
+        };
+        /** @description The numbers of a group of a period, money in kopecks. `profit`, `tax` and `afterTax` are absent when they are not counted; the counts say why: products sold without a cost price (`withoutCost`) or with different ones (`different`), records whose revenue or payout the marketplace has not given (`noRevenue`, `noPayout`), returns whose sale was not read (`noSale`), records in another currency (`otherCurrency`). */
+        ProfitTotals: {
+            sold: number;
+            returned: number;
+            refused: number;
+            /** Format: int64 */
+            revenue: number;
+            /** Format: int64 */
+            payout: number;
+            charges: components["schemas"]["MoneyAmount"][];
+            /** Format: int64 */
+            cost: number;
+            withoutCost: number;
+            different: number;
+            noRevenue: number;
+            noPayout: number;
+            noSale: number;
+            otherCurrency: components["schemas"]["CurrencyCount"][];
+            /** Format: int64 */
+            profit?: number;
+            /** Format: int64 */
+            tax?: number;
+            /** Format: int64 */
+            afterTax?: number;
+            preliminary: boolean;
+            payoutWorkedOut: boolean;
+        };
+        ProfitAccount: {
+            /** Format: int64 */
+            accountId: number;
+            accountName: string;
+            totals: components["schemas"]["ProfitTotals"];
+        };
+        ProfitMarketplace: {
+            marketplace: string;
+            totals: components["schemas"]["ProfitTotals"];
+            accounts: components["schemas"]["ProfitAccount"][];
+        };
+        /** @enum {string} */
+        TaxBase: "revenue" | "profit";
+        /** @description How far an account's sales have been read: whether it reads sales at all (`reads`; a test key of a marketplace without a test mode does not), whether anything was read yet, and the history read a month at a time back to `historyReadBackTo` - done, or stopped by the marketplace's refusal in its own words. */
+        SalesReading: {
+            /** Format: int64 */
+            accountId: number;
+            accountName: string;
+            marketplace: string;
+            reads: boolean;
+            read: boolean;
+            /** Format: date-time */
+            historyReadBackTo?: string;
+            historyDone: boolean;
+            historyStoppedCode?: string;
+            historyStoppedText?: string;
+        };
+        ProfitAnswer: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            business: components["schemas"]["ProfitTotals"];
+            marketplaces: components["schemas"]["ProfitMarketplace"][];
+            /** @description The tax's rate in hundredths of a percent; 0 is no tax. */
+            taxRate: number;
+            taxBase: components["schemas"]["TaxBase"];
+            readings: components["schemas"]["SalesReading"][];
+            refresh: components["schemas"]["RefreshState"];
+        };
+        CostPriceEntry: {
+            /** Format: date */
+            from: string;
+            /**
+             * Format: int64
+             * @description One unit's price in kopecks.
+             */
+            price: number;
+            /** @enum {string} */
+            source: "typed" | "file";
+        };
+        /** @description A matched product with its cost prices by day (`history`), or, when the products it is made of had different prices, those prices (`different`). `canKeep` is false for a product named only by a marketplace's own number, which has neither a barcode nor an article to keep a price by. */
+        CostPriceProduct: {
+            /** @description The product's id: `b:` and its smallest barcode, or `a:` and its article. */
+            id: string;
+            article: string;
+            name: string;
+            barcodes: string[];
+            marketplaces: string[];
+            history: components["schemas"]["CostPriceEntry"][];
+            different: number[];
+            canKeep: boolean;
+        };
+        CostPriceList: {
+            products: components["schemas"]["CostPriceProduct"][];
+        };
+        CostPriceInput: {
+            /** @description The matched product's id. */
+            product: string;
+            /** Format: int64 */
+            price: number;
+            /** Format: date */
+            from: string;
+        };
+        CostPriceRow: {
+            /** @description The row's line in the file. */
+            line: number;
+            barcodes: string[];
+            article: string;
+            /** @description As written: «300», «300,50», «1 200». */
+            price: string;
+            /** @description «2026-11-15» or «15.11.2026»; empty is today. */
+            from: string;
+        };
+        CostPriceImport: {
+            rows: components["schemas"]["CostPriceRow"][];
+        };
+        CostPriceRefusedRow: {
+            line: number;
+            /** @description The reason; the text is the code's message key. */
+            code: string;
+            barcode?: string;
+            article?: string;
+        };
+        CostPriceImportAnswer: {
+            saved: number;
+            changed: number;
+            refused: components["schemas"]["CostPriceRefusedRow"][];
+        };
+        ProfitPlaceTotals: {
+            marketplace: string;
+            totals: components["schemas"]["ProfitTotals"];
+        };
+        ProfitProduct: {
+            product: components["schemas"]["CostPriceProduct"];
+            /** @description The marketplace products the matching rule made one product. */
+            products: components["schemas"]["StockProduct"][];
+            totals: components["schemas"]["ProfitTotals"];
+            marketplaces: components["schemas"]["ProfitPlaceTotals"][];
+        };
+        ProfitProductList: {
+            products: components["schemas"]["ProfitProduct"][];
+            total: number;
+            page: number;
+            pageSize: number;
+        };
+        SaleRow: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            accountId: number;
+            accountName: string;
+            marketplace: string;
+            /** @description The marketplace's own number of the record. */
+            number: string;
+            kind: components["schemas"]["SaleKind"];
+            /** @description The order's number as the marketplace's record gives it. */
+            order: string;
+            /**
+             * Format: int64
+             * @description The order on «Заказы»
+             */
+            orderId?: number;
+            /** @description The matched product's id. */
+            productId: string;
+            article: string;
+            name: string;
+            barcode: string;
+            size: string;
+            units: number;
+            /** Format: date-time */
+            at: string;
+            /** Format: int64 */
+            revenue?: number;
+            /** Format: int64 */
+            payout?: number;
+            payoutWorkedOut: boolean;
+            /** Format: int64 */
+            buyerPrice?: number;
+            charges: components["schemas"]["MoneyAmount"][];
+            shown: components["schemas"]["MoneyAmount"][];
+            currency: string;
+            /** @description The marketplace's own words of the record. */
+            status: string;
+            final: boolean;
+            waiting: boolean;
+            test: boolean;
+        };
+        SaleList: {
+            sales: components["schemas"]["SaleRow"][];
+            total: number;
+            page: number;
+            pageSize: number;
+        };
+        /** @description The card «Продажи за 30 дней»: `profit` absent when it is not counted (`withoutCost`, `different` say why); `reads` - some account reads sales; `read` - some account's sales were read. */
+        SalesOverview: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            sold: number;
+            /** Format: int64 */
+            revenue: number;
+            /** Format: int64 */
+            profit?: number;
+            withoutCost: number;
+            different: number;
+            preliminary: boolean;
+            reads: boolean;
+            read: boolean;
         };
         /**
          * @description The text is `journal.outcome.<outcome>`.
@@ -1536,13 +1909,15 @@ export interface components {
             /** @description `<group>.<name>`; the texts are `settings.<key>.label` and `settings.<key>.help`. */
             key: string;
             /** @enum {string} */
-            kind: "boolean" | "integer";
-            /** @description A boolean or an integer */
+            kind: "boolean" | "integer" | "choice";
+            /** @description A boolean, an integer or one of `choices`, by `kind`. */
             value: unknown;
-            /** @description A boolean or an integer */
+            /** @description A boolean, an integer or one of `choices`, by `kind`. */
             defaultValue: unknown;
             min?: number;
             max?: number;
+            /** @description The texts a choice may hold; the texts are `settings.<key>.choice.<text>`. */
+            choices?: string[];
         };
         SettingsGroup: {
             id: string;
@@ -2382,6 +2757,178 @@ export interface operations {
             default: components["responses"]["Refusal"];
         };
     };
+    getProfit: {
+        parameters: {
+            query?: {
+                /** @description The first day; 30 days back by default. */
+                from?: string;
+                /** @description The last day; today by default. */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The period counted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfitAnswer"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    listProfitProducts: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                filter?: "sold" | "all" | "withoutCost";
+                q?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of products. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfitProductList"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    listSales: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                kind?: components["schemas"]["SaleKind"];
+                q?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of records. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleList"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    refreshSales: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Started. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefreshState"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    listCostPrices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The products. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostPriceList"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    putCostPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostPriceInput"];
+            };
+        };
+        responses: {
+            /** @description The product's prices. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostPriceProduct"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    importCostPrices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostPriceImport"];
+            };
+        };
+        responses: {
+            /** @description What was saved and refused. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostPriceImportAnswer"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
     listJournal: {
         parameters: {
             query?: {
@@ -2427,6 +2974,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MarketplacesOverview"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    getOverviewSales: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The card. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOverview"];
                 };
             };
             default: components["responses"]["Refusal"];

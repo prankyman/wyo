@@ -11,7 +11,8 @@ func (q *Queries) insertLines(ctx context.Context, orderID int64, lines []OrderL
 	for i, l := range lines {
 		err := q.q.InsertOrderLine(ctx, db.InsertOrderLineParams{
 			OrderID: orderID, Line: int64(i + 1), ProductID: l.ProductID, Article: l.Article, Name: l.Name, Barcodes: words(l.Barcodes),
-			Kind: l.Kind, Brand: l.Brand, Size: l.Size, Quantity: int64(max(1, l.Quantity)),
+			Kind: l.Kind, Brand: l.Brand, Size: l.Size, Quantity: int64(max(1, l.Quantity)), BuyerPrice: nullNumber(l.BuyerPrice),
+			SellerPrice: nullNumber(l.SellerPrice), Currency: l.Currency,
 		})
 		if err != nil {
 			return kind(err)
@@ -45,7 +46,8 @@ func (q *Queries) linesOf(ctx context.Context, ids []int64) (map[int64][]OrderLi
 	for _, r := range rows {
 		found[r.OrderID] = append(found[r.OrderID], OrderLine{
 			ProductID: r.ProductID, Article: r.Article, Name: r.Name, Barcodes: wordsOf(r.Barcodes), Kind: r.Kind, Brand: r.Brand,
-			Size: r.Size, Quantity: int(r.Quantity),
+			Size: r.Size, Quantity: int(r.Quantity), BuyerPrice: pointer(r.BuyerPrice), SellerPrice: pointer(r.SellerPrice),
+			Currency: r.Currency,
 		})
 	}
 

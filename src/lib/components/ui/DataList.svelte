@@ -46,7 +46,7 @@
          * leaves empty.
          */
         rowAction?: Snippet<[TRow]>;
-        /** Draws the cell of a column marked `custom`; the primary one is the card's heading on a phone. */
+        /** Draws the cell of a column marked `custom`; the primary one is the card's heading on a phone and the row's link in the table. */
         cell?: Snippet<[TRow, IDataListColumn<TRow>]>;
         /** The names and «?» of the columns that have a `helpKey`, listed above the cards (phone only). */
         legend?: boolean;
@@ -278,7 +278,11 @@
             class="px-3 py-2 {column.align === 'end' ? 'text-right tabular-nums' : ''}"
             data-test={cellTestIds ? `${dataTest}-${column.key}` : undefined}
         >
-            {#if column.custom && cell}
+            {#if column.custom && cell && column === primary && href}
+                <StretchedLink {href} class="underline-offset-2 hover:underline" dataTest="{dataTest}-link">
+                    {@render cell(row, column)}
+                </StretchedLink>
+            {:else if column.custom && cell}
                 {@render cell(row, column)}
             {:else if column.badge}
                 {@render badgeCell(row, column)}

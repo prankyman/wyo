@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     accountOf,
     MARKETPLACE,
+    salesReadingOf,
     MARKETPLACE_NAME,
     PACKING_MARKETPLACE,
     SECOND_MARKETPLACE,
@@ -122,6 +123,75 @@ describe('AccountCard', () => {
         expect(screen.getByTestId('account-note-missing-analytics')).toHaveTextContent(
             'Без категории «Аналитика» wyo не видит остатки на складах'
         );
+    });
+
+    it.each([
+        ['reads the sales of an account whose key lacks nothing they need', props(), 'Читаются раз в 30 минут'],
+        [
+            'reads the sales of a key that lacks only what other readings need',
+            props({ missingCategories: ['content'] }),
+            'Читаются раз в 30 минут'
+        ],
+        [
+            'reads the sales partly of a key that lacks a category of them',
+            props({ missingCategories: ['statistics'] }),
+            'Читаются не полностью: что именно скрыто, написано ниже'
+        ],
+        [
+            'reads no sales of a test key whose marketplace has no test mode for them',
+            props({ test: true }),
+            'Не читаются: почему, написано ниже'
+        ]
+    ])('draws the line «Продажи» with its «?»: wyo %s', (_case, cardProps, value) => {
+        render(AccountCard, { props: cardProps });
+
+        expect(screen.getByTestId('account-facts-sales')).toHaveTextContent(value);
+        expect(screen.getByTestId('account-facts-sales-help-button').getAttribute('aria-label')).toContain(
+            'wyo читает их у маркетплейса раз в 30 минут, только читает'
+        );
+    });
+
+    it.each([
+        ['reads no sales', { reads: false, read: false }, 'Не читаются: почему, написано ниже'],
+        ['has read nothing yet', { read: false }, 'Ещё не прочитано: wyo читает продажи раз в 30 минут'],
+        [
+            'is still reading the past months',
+            { historyDone: false, historyReadBackTo: '2026-05-10T12:00:00' },
+            'wyo читает продажи за прошлые месяцы: прочитаны месяцы до мая 2026 года. Это займёт несколько часов, потому что маркетплейсы разрешают читать понемногу'
+        ],
+        ['has read everything', {}, 'Читаются раз в 30 минут']
+    ])('says on the line «Продажи», from the account’s own reading, that wyo %s', (_case, reading, value) => {
+        render(AccountCard, { props: props({ sales: salesReadingOf(reading) }) });
+
+        expect(screen.getByTestId('account-facts-sales')).toHaveTextContent(value);
+        expect(screen.queryByTestId('account-note-sales-history-stopped')).toBeNull();
+    });
+
+    it('quotes the marketplace’s own words when it refused the older sales, and says the new ones are read as usual', () => {
+        render(AccountCard, {
+            props: props({
+                sales: salesReadingOf({
+                    historyDone: false,
+                    historyStoppedCode: 'too_old',
+                    historyStoppedText: 'Данные старше 90 дней недоступны',
+                    historyReadBackTo: '2026-05-10T12:00:00'
+                })
+            })
+        });
+
+        expect(screen.getByTestId('account-facts-sales')).toHaveTextContent('Читаются раз в 30 минут');
+        expect(screen.getByTestId('account-note-sales-history-stopped')).toHaveTextContent(
+            'Маркетплейс отказался отдать более старые продажи и ответил: «Данные старше 90 дней недоступны». Новые продажи wyo читает как обычно'
+        );
+    });
+
+    it('says under the line «Продажи» that a test key shows no sales, and still says that it reads only the sandbox', () => {
+        render(AccountCard, { props: props({ test: true }) });
+
+        expect(screen.getByTestId('account-note-test-no-sales')).toHaveTextContent(
+            `Тестовый ключ не показывает продажи: у ${MARKETPLACE_NAME} для них нет тестового режима.`
+        );
+        expect(screen.getByTestId('account-note-test')).toHaveTextContent('только к песочнице маркетплейса');
     });
 
     it('says «ещё не было» before the first reading, and names no seller, end day or refusal it does not know', () => {

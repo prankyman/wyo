@@ -65,7 +65,9 @@
         "vitest": "^5.0.1"
     },
     "dependencies": {
+        "read-excel-file": "9.3.10",
         "sveltekit-superforms": "^2.30.1",
+        "write-excel-file": "4.1.1",
         "zod": "^4.4.3"
     }
 }

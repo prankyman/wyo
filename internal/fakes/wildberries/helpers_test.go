@@ -40,13 +40,21 @@ type rig struct {
 	ctl     *fakekit.Control
 }
 
-func newRig(t *testing.T) *rig {
+func newRig(t *testing.T) *rig { return newRigWith(t, nil) }
+
+// newRigWith is newRig for a fake built with options of the test's own (change edits them; the clock and the delay stay the rig's).
+func newRigWith(t *testing.T, change func(*wildberries.Options)) *rig {
 	t.Helper()
 
 	moscow := time.FixedZone("MSK", 3*60*60)
 	fixed := clock.NewFixed(time.Date(2026, 10, 1, 12, 0, 0, 0, moscow))
 
-	fake := wildberries.New(wildberries.Options{Clock: fixed, Delay: fakekit.ClockDelayer{Clock: fixed}})
+	options := wildberries.Options{Clock: fixed, Delay: fakekit.ClockDelayer{Clock: fixed}}
+	if change != nil {
+		change(&options)
+	}
+
+	fake := wildberries.New(options)
 	srv := httptest.NewServer(fake.Handler())
 	t.Cleanup(srv.Close)
 

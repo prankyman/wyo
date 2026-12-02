@@ -75,6 +75,21 @@ orders (`orders/`) and the journal (`journal/`). Plan 5 added to the orders' com
 first product, its quantity above one, and how many more products the order holds) and `OrderLines` (every product of an order with its
 quantity, for the details; the exchange's details reuse it).
 
+**Copied by Plan 10** (the cost price's file and the money), each with its test file:
+
+- `FilePicker` with `file-picker.ts` — choosing a file, with the two buttons a phone needs (camera, gallery or files). Its photo shrinking,
+  its example and its field-context machinery are left out, because nothing here uses them; `required` only marks the chooser while no file
+  is kept.
+- `FileFormatButtons` — the buttons «Excel» and «CSV» of a table's download. **Named change:** besides its links it takes a choice handler
+  `onChoose`, because the wyo interface writes the file in the browser; with `onChoose` it draws buttons, and the handler wins over the
+  links when both are given.
+- The money helpers `src/lib/money/format.ts`, `round.ts`, `types.ts` — they take decimal text («1234.50»), the form the wyo server's
+  money takes once turned out of kopecks.
+- The file helpers `src/lib/files/`: the CSV writer and reader `csv.ts`, `csv-parse.ts`; the spreadsheet writer `spreadsheet.ts` (with
+  `saveFile`, the browser's «save as») and reader `spreadsheet-read.ts`, on the browser entry points of `write-excel-file` and
+  `read-excel-file`; the guard of an `.xlsx`'s unpacked size `xlsx-unpacked-size.ts`; the import limits `import-limits.ts` (5 MB, 10 000
+  rows, 25 MB unpacked).
+
 **Policy tests copied with the components** (each allow-list emptied of the other repository's entries; a policy test reads the source files
 and fails the build when a rule is broken): `modal-window-policy`, `window-buttons-policy`, `note-box-policy`, `empty-state-policy`,
 `stack-policy`, `form-control-policy`, `field-label-policy`, `number-field-policy`, `form-buttons-policy`, `page-width-policy`,
@@ -103,8 +118,8 @@ state, `DateRangeFields` plain, refused and dimmed, `FactList`); `ShowcaseRealFo
 
 **Not copied yet — copied by the plan that first needs one, with its test, never rewritten:**
 
-- the searchable picker `Combobox` (the only user of the package `bits-ui`), `FilePicker`, `CodeNameSelect`, `FileFormatButtons`,
-  `StepsCard`, `RowButtonForm`, `ReasonDialog`;
+- the searchable picker `Combobox` (the only user of the package `bits-ui`), `CodeNameSelect`, `StepsCard`, `RowButtonForm`,
+  `ReasonDialog`;
 
 The same list is item 8 of the register (`.agents/backlog.md`). When a plan copies one, it moves the name from this section to the list
 above, with its test and its policy test if the other repository has one, and closes nothing else.

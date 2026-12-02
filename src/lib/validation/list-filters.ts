@@ -49,6 +49,33 @@ export const stockFilterSchema = z.object({
     q: z.string().trim().max(100, 'errors.search_too_long').default('')
 });
 
+export const PROFIT_PRODUCT_FILTERS = ['sold', 'all', 'withoutCost'] as const;
+export const SALE_KINDS = ['sale', 'return', 'refusal'] as const;
+
+/**
+ * What the page «Прибыль» holds in its address: the period (`from`, `to`; both empty is the default of the wyo server, 30 days back
+ * to today), the search of its two lists, the list of «По товарам» (`filter`: `sold` is the default, `all` the whole catalogue,
+ * `withoutCost` the ones sold without a cost price) and the kind of record of «Продажи и возвраты» (`kind`).
+ */
+export const profitFilterSchema = z
+    .object({
+        from: DAY,
+        to: DAY,
+        q: z.string().trim().max(100, 'errors.search_too_long').default(''),
+        filter: z.enum(['', ...PROFIT_PRODUCT_FILTERS]).default(''),
+        kind: z.enum(['', ...SALE_KINDS]).default('')
+    })
+    .superRefine(periodInOrder);
+
+/** The owner's own period on «Прибыль»: both days are needed, and the last may not stand before the first. */
+export const profitPeriodSchema = z
+    .object({
+        from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'errors.required'),
+        to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'errors.required')
+    })
+    .superRefine(periodInOrder);
+export const PROFIT_PERIOD_ID = 'profit-period';
+
 /** The place a request went to that is no marketplace: the fulfilment centre (`GET /api/v1/journal?target=fulfilment`). */
 export const FULFILMENT_TARGET = 'fulfilment';
 
@@ -73,21 +100,24 @@ export const journalFilterSchema = z
 export const ORDER_FILTER_ID = 'orders-filter';
 export const JOURNAL_FILTER_ID = 'journal-filter';
 export const STOCK_FILTER_ID = 'stock-filter';
+export const PROFIT_FILTER_ID = 'profit-filter';
 
 export type TOrderFilter = z.infer<typeof orderFilterSchema>;
 export type TJournalFilter = z.infer<typeof journalFilterSchema>;
 export type TStockFilter = z.infer<typeof stockFilterSchema>;
+export type TProfitFilter = z.infer<typeof profitFilterSchema>;
 
 /**
  * The filter a list's address holds. An address that cannot be read (a state that does not exist, a period turned round) shows
  * the whole list: the filter form then shows empty boxes, and nothing is refused before the person typed anything.
  */
 export async function readListFilter<
-    TSchema extends typeof orderFilterSchema | typeof journalFilterSchema | typeof stockFilterSchema
+    TSchema extends
+        typeof orderFilterSchema | typeof journalFilterSchema | typeof stockFilterSchema | typeof profitFilterSchema
 >(url: URL, schema: TSchema, id: string): Promise<Infer<TSchema, 'zod4'>> {
     const read = await readSearch(url, schema, id);
     if (read.valid) return read.data as Infer<TSchema, 'zod4'>;
-    // TSchema is one of three schemas, and TypeScript does not narrow what `parse` returns for such a type, so the empty filter
+    // TSchema is one of four schemas, and TypeScript does not narrow what `parse` returns for such a type, so the empty filter
     // goes through `unknown`; `parse` itself checks the value against the schema it was given.
     return schema.parse({}) as unknown as Infer<TSchema, 'zod4'>;
 }

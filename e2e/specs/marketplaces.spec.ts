@@ -63,6 +63,9 @@ test('an account added with a made-up token shows its card, which names the key 
     await expect(card.getByTestId('account-state')).toHaveText(ruText('accounts.state.working'));
     await expect(card.getByTestId('account-facts-seller')).toHaveText(FAKE_SELLER.name);
     await expect(card.getByTestId('account-facts-key')).toHaveText(ruText('accounts.fact.key.value', { last4 }));
+    await expect(card.getByTestId('account-facts-sales'), 'no sale was read yet').toHaveText(
+        ruText('accounts.fact.sales.value.notRead')
+    );
     await expect(page.getByTestId('marketplaces-empty')).toHaveCount(0);
 
     // Rule R4: neither the page nor the wyo server's answers hold more of the key than its last four characters.

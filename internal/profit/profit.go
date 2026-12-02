@@ -1,0 +1,553 @@
+// Package profit is the one function that counts a period's sales into the numbers of «Прибыль» (Plan 10, section G): for
+// each account, each marketplace, each matched product and the whole business. It names no marketplace, reads nothing and
+// writes nothing: its caller gives it the records, the cost prices and the tax. Money is whole kopecks, never a
+// floating-point number.
+package profit
+
+import (
+	"math/big"
+	"slices"
+	"sort"
+)
+
+// The kinds of a record, as the store keeps them.
+const (
+	Sold     = "sale"
+	Returned = "return"
+	Refused  = "refusal"
+)
+
+// Rouble is the one currency the totals count.
+const Rouble = "RUB"
+
+// The bases of the tax: the business's revenue, or its profit above zero.
+const (
+	OfRevenue = "revenue"
+	OfProfit  = "profit"
+)
+
+// Charge is an amount a marketplace keeps of a record, in its words.
+type Charge struct {
+	Kind   string
+	Amount int64
+}
+
+// Record is one record of a marketplace's sales: Product is the matched product it belongs to (Plan 9's one rule), Day
+// its day (YYYY-MM-DD), its amounts for its units in kopecks, each nil when the marketplace does not give it.
+type Record struct {
+	Account         int64
+	Marketplace     string
+	Kind            string
+	Order           string
+	Product         string
+	Units           int
+	Day             string
+	Revenue         *int64
+	Payout          *int64
+	PayoutWorkedOut bool
+	Charges         []Charge
+	Currency        string
+	Final           bool
+	Test            bool
+	Waiting         bool
+}
+
+// DayPrice is a cost price of one unit from a day on.
+type DayPrice struct {
+	From  string
+	Price int64
+}
+
+// CostPrice is a matched product's cost prices, by the day each starts on. Different holds the prices of products that
+// joined into this one with different prices: the product then counts as one without a cost price.
+type CostPrice struct {
+	Prices    []DayPrice
+	Different []int64
+}
+
+// Tax is the owner's tax: Rate in hundredths of a percent (700 is 7.00 %), Base OfRevenue or OfProfit. A rate of 0 with
+// no base is no tax.
+type Tax struct {
+	Rate int64
+	Base string
+}
+
+// Input is a period: its records (Records), the sales of its returns' orders whatever their day (Sales: a return that
+// carries no amounts takes back its sale's), the cost prices by matched product and the tax.
+type Input struct {
+	Records []Record
+	Sales   []Record
+	Prices  map[string]CostPrice
+	Tax     Tax
+}
+
+// Totals are the numbers of a group: units sold, returned and refused; revenue, payout and the charges by kind; the cost;
+// the products without a cost price (WithoutCost) or with different ones (Different); the records left out of the
+// revenue (NoRevenue) or the payout and the profit (NoPayout) because the marketplace did not give their amount, and the
+// returns whose sale was not read (NoSale); the records in another currency by currency; profit, the tax's share and
+// profit after tax — nil when not counted; Preliminary when any amount is a quick one, PayoutWorkedOut when a payout was
+// worked out by the wyo server.
+type Totals struct {
+	Sold, Returned, Refused int
+	Revenue, Payout         int64
+	Charges                 []Charge
+	Cost                    int64
+	WithoutCost, Different  int
+	NoRevenue, NoPayout     int
+	NoSale                  int
+	OtherCurrency           map[string]int
+	Profit, Tax, AfterTax   *int64
+	Preliminary             bool
+	PayoutWorkedOut         bool
+}
+
+// Result is a period counted: the whole business, each marketplace by its code, each account, each matched product and
+// each product at each marketplace, and the matched products sold without a cost price, in order.
+type Result struct {
+	Business            Totals
+	Marketplaces        map[string]Totals
+	Accounts            map[int64]Totals
+	Products            map[string]Totals
+	ProductMarketplaces map[string]map[string]Totals
+	WithoutCost         []string
+}
+
+// productAt names a product at a marketplace.
+type productAt struct{ product, marketplace string }
+
+func (p productAt) String() string { return p.product + "\x00" + p.marketplace }
+
+// group is a Totals being counted, with the products it holds.
+type group struct {
+	t        Totals
+	products map[string]bool
+}
+
+// Count counts a period. A test record and a waiting one are counted nowhere; a refusal only as refused; a record in
+// another currency than the rouble only by its currency. A sale adds its units, its amounts and its units' cost at the
+// price of its day (the first price for a day before it); a return takes back its units, its own amounts or, when it has
+// none, its sale's for its units, and its units' cost at its sale's day. A record without its payout is left out of the
+// payout and the profit. Profit is payout minus cost, counted only when every product of the group has one cost price.
+// The tax is counted once for the business and shared out in proportion to revenue (or to profit above zero), so the
+// shares add up to it.
+func Count(in Input) Result {
+	business := &group{products: map[string]bool{}}
+	markets, accounts, products := map[string]*group{}, map[int64]*group{}, map[string]*group{}
+	places := map[productAt]*group{}
+
+	for _, r := range in.Records {
+		groups := []*group{
+			business, of(markets, r.Marketplace), of(accounts, r.Account), of(products, r.Product),
+			of(places, productAt{r.Product, r.Marketplace}),
+		}
+		add(groups, r, in)
+	}
+
+	result := Result{
+		Marketplaces: map[string]Totals{}, Accounts: map[int64]Totals{}, Products: map[string]Totals{},
+		ProductMarketplaces: map[string]map[string]Totals{},
+	}
+
+	byPlace := map[string]*group{}
+	for k, g := range places {
+		byPlace[k.String()] = g
+	}
+
+	for _, g := range append(all(business, markets, accounts, products), sortedGroups(byPlace)...) {
+		finish(g, in.Prices)
+	}
+
+	share(in.Tax, business, markets, accounts, products)
+	shareOut(in.Tax, business.t.Tax, sortedGroups(byPlace))
+	afterTax(in.Tax, sortedGroups(byPlace))
+
+	for k, g := range places {
+		if result.ProductMarketplaces[k.product] == nil {
+			result.ProductMarketplaces[k.product] = map[string]Totals{}
+		}
+
+		result.ProductMarketplaces[k.product][k.marketplace] = g.t
+	}
+
+	result.Business = business.t
+	for k, g := range markets {
+		result.Marketplaces[k] = g.t
+	}
+
+	for k, g := range accounts {
+		result.Accounts[k] = g.t
+	}
+
+	for k, g := range products {
+		result.Products[k] = g.t
+		if g.t.WithoutCost > 0 {
+			result.WithoutCost = append(result.WithoutCost, k)
+		}
+	}
+
+	slices.Sort(result.WithoutCost)
+
+	return result
+}
+
+func of[K comparable](m map[K]*group, key K) *group {
+	g := m[key]
+	if g == nil {
+		g = &group{products: map[string]bool{}}
+		m[key] = g
+	}
+
+	return g
+}
+
+func all(business *group, markets map[string]*group, accounts map[int64]*group, products map[string]*group) []*group {
+	list := []*group{business}
+	for _, g := range markets {
+		list = append(list, g)
+	}
+
+	for _, g := range accounts {
+		list = append(list, g)
+	}
+
+	for _, g := range products {
+		list = append(list, g)
+	}
+
+	return list
+}
+
+// amounts are what one record adds to its groups (negative for a return).
+type amounts struct {
+	revenue, payout *int64
+	charges         []Charge
+	cost            *int64 // nil: no cost price
+}
+
+func add(groups []*group, r Record, in Input) {
+	switch {
+	case r.Test || r.Waiting:
+		return
+	case r.Kind == Refused:
+		for _, g := range groups {
+			g.t.Refused += r.Units
+		}
+
+		return
+	case r.Currency != Rouble:
+		for _, g := range groups {
+			if g.t.OtherCurrency == nil {
+				g.t.OtherCurrency = map[string]int{}
+			}
+
+			g.t.OtherCurrency[r.Currency]++
+		}
+
+		return
+	}
+
+	a, ok := recordAmounts(r, in)
+
+	for _, g := range groups {
+		g.t.Preliminary = g.t.Preliminary || !r.Final
+		g.t.PayoutWorkedOut = g.t.PayoutWorkedOut || r.PayoutWorkedOut
+
+		if r.Kind == Sold {
+			g.t.Sold += r.Units
+		} else {
+			g.t.Returned += r.Units
+		}
+
+		if !ok {
+			g.t.NoSale++
+
+			continue
+		}
+
+		addAmounts(g, r, a)
+	}
+}
+
+func addAmounts(g *group, r Record, a amounts) {
+	if a.revenue == nil {
+		g.t.NoRevenue++
+	} else {
+		g.t.Revenue += *a.revenue
+	}
+
+	if a.payout == nil {
+		g.t.NoPayout++
+
+		return
+	}
+
+	g.t.Payout += *a.payout
+
+	for _, c := range a.charges {
+		g.t.Charges = addCharge(g.t.Charges, c)
+	}
+
+	g.products[r.Product] = true
+
+	if a.cost != nil {
+		g.t.Cost += *a.cost
+	}
+}
+
+func addCharge(list []Charge, c Charge) []Charge {
+	for i := range list {
+		if list[i].Kind == c.Kind {
+			list[i].Amount += c.Amount
+
+			return list
+		}
+	}
+
+	return append(list, c)
+}
+
+// recordAmounts gives what a record adds: a sale its own amounts and cost; a return its own amounts or its sale's for its
+// units, taken back, and its units' cost at its sale's day. It is false for a return without amounts whose sale was
+// not read.
+func recordAmounts(r Record, in Input) (amounts, bool) {
+	if r.Kind == Sold {
+		return amounts{revenue: r.Revenue, payout: r.Payout, charges: r.Charges, cost: costOf(in.Prices[r.Product], r.Day, r.Units)}, true
+	}
+
+	sold, found := saleOf(r, in)
+	day := r.Day
+
+	if found {
+		day = sold.Day
+	}
+
+	a := amounts{revenue: r.Revenue, payout: r.Payout, charges: r.Charges, cost: costOf(in.Prices[r.Product], day, r.Units)}
+
+	if r.Revenue == nil && r.Payout == nil {
+		if !found || sold.Units == 0 {
+			return amounts{}, false
+		}
+
+		a.revenue, a.payout = part(sold.Revenue, r.Units, sold.Units), part(sold.Payout, r.Units, sold.Units)
+		a.charges = nil
+
+		for _, c := range sold.Charges {
+			a.charges = append(a.charges, Charge{Kind: c.Kind, Amount: c.Amount * int64(r.Units) / int64(sold.Units)})
+		}
+	}
+
+	return negative(a), true
+}
+
+// saleOf finds the sale a return belongs to: the sale of the same account, order and product, among the period's
+// records and then among the sales given for the returns.
+func saleOf(r Record, in Input) (Record, bool) {
+	for _, list := range [][]Record{in.Records, in.Sales} {
+		for _, s := range list {
+			if s.Kind == Sold && s.Account == r.Account && s.Order == r.Order && s.Product == r.Product && r.Order != "" {
+				return s, true
+			}
+		}
+	}
+
+	return Record{}, false
+}
+
+// part is an amount of whole units for some of them: amount × units ÷ of, rounded towards zero.
+func part(amount *int64, units, of int) *int64 {
+	if amount == nil {
+		return nil
+	}
+
+	v := *amount * int64(units) / int64(of)
+
+	return &v
+}
+
+func negative(a amounts) amounts {
+	neg := func(v *int64) *int64 {
+		if v == nil {
+			return nil
+		}
+
+		n := -*v
+
+		return &n
+	}
+
+	a.revenue, a.payout, a.cost = neg(a.revenue), neg(a.payout), neg(a.cost)
+
+	charges := make([]Charge, 0, len(a.charges))
+	for _, c := range a.charges {
+		charges = append(charges, Charge{Kind: c.Kind, Amount: -c.Amount})
+	}
+
+	a.charges = charges
+
+	return a
+}
+
+// costOf is the cost of units on a day: the price that starts on or before the day, or the first price for a day before
+// every price; nil when the product has no one price.
+func costOf(c CostPrice, day string, units int) *int64 {
+	if len(c.Different) > 0 || len(c.Prices) == 0 {
+		return nil
+	}
+
+	list := slices.Clone(c.Prices)
+	sort.Slice(list, func(i, j int) bool { return list[i].From < list[j].From })
+
+	price := list[0].Price
+	for _, p := range list {
+		if p.From <= day {
+			price = p.Price
+		}
+	}
+
+	cost := price * int64(units)
+
+	return &cost
+}
+
+// finish counts a group's products without a cost price and its profit.
+func finish(g *group, prices map[string]CostPrice) {
+	for p := range g.products {
+		c := prices[p]
+
+		switch {
+		case len(c.Different) > 0:
+			g.t.Different++
+		case len(c.Prices) == 0:
+			g.t.WithoutCost++
+		}
+	}
+
+	if g.t.WithoutCost == 0 && g.t.Different == 0 {
+		p := g.t.Payout - g.t.Cost
+		g.t.Profit = &p
+	}
+}
+
+// share counts the business's tax and gives each group of a kind its share; then each group's profit after tax.
+func share(tax Tax, business *group, markets map[string]*group, accounts map[int64]*group, products map[string]*group) {
+	total := businessTax(tax, business.t)
+	business.t.Tax = total
+
+	shareOut(tax, total, sortedGroups(markets))
+	shareOut(tax, total, sortedGroups(accounts))
+	shareOut(tax, total, sortedGroups(products))
+	afterTax(tax, all(business, markets, accounts, products))
+}
+
+// afterTax counts each group's profit after its share of the tax: its profit when no tax is set.
+func afterTax(tax Tax, groups []*group) {
+	for _, g := range groups {
+		switch {
+		case g.t.Profit == nil:
+		case g.t.Tax == nil && tax.Base == "":
+			after := *g.t.Profit
+			g.t.AfterTax = &after
+		case g.t.Tax != nil:
+			after := *g.t.Profit - *g.t.Tax
+			g.t.AfterTax = &after
+		}
+	}
+}
+
+func businessTax(tax Tax, t Totals) *int64 {
+	var base int64
+
+	switch tax.Base {
+	case OfRevenue:
+		base = t.Revenue
+	case OfProfit:
+		if t.Profit == nil {
+			return nil
+		}
+
+		base = max(*t.Profit, 0)
+	default:
+		return nil
+	}
+
+	v := (base*tax.Rate + 5000) / 10000 // half a kopeck and more is a kopeck
+
+	return &v
+}
+
+func sortedGroups[K int64 | string](m map[K]*group) []*group {
+	keys := make([]K, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+
+	slices.Sort(keys)
+
+	out := make([]*group, 0, len(keys))
+	for _, k := range keys {
+		out = append(out, m[k])
+	}
+
+	return out
+}
+
+// shareOut gives each group its share of the tax in proportion to its revenue, or to its profit above zero: the whole
+// kopecks of each share first, then one kopeck more to the shares with the largest remainders, so the shares add up
+// to the tax. A group whose profit is not counted gets no share of a tax of profit.
+func shareOut(tax Tax, total *int64, groups []*group) {
+	if total == nil {
+		return
+	}
+
+	weights := make([]int64, len(groups))
+
+	var sum int64
+
+	for i, g := range groups {
+		switch {
+		case tax.Base == OfRevenue:
+			weights[i] = max(g.t.Revenue, 0)
+		case g.t.Profit != nil:
+			weights[i] = max(*g.t.Profit, 0)
+		}
+
+		sum += weights[i]
+	}
+
+	shares := make([]int64, len(groups))
+	rests := make([]*big.Int, len(groups))
+	given := int64(0)
+
+	for i, w := range weights {
+		if sum == 0 {
+			rests[i] = big.NewInt(0)
+
+			continue
+		}
+
+		q, rest := new(big.Int).QuoRem(new(big.Int).Mul(big.NewInt(*total), big.NewInt(w)), big.NewInt(sum), new(big.Int))
+		shares[i], rests[i] = q.Int64(), rest
+		given += shares[i]
+	}
+
+	order := make([]int, len(groups))
+	for i := range order {
+		order[i] = i
+	}
+
+	sort.SliceStable(order, func(a, b int) bool { return rests[order[a]].Cmp(rests[order[b]]) > 0 })
+
+	for k := 0; sum > 0 && given < *total; k++ {
+		shares[order[k%len(order)]]++
+		given++
+	}
+
+	for i, g := range groups {
+		if tax.Base == OfProfit && g.t.Profit == nil {
+			continue
+		}
+
+		v := shares[i]
+		g.t.Tax = &v
+	}
+}

@@ -17,9 +17,13 @@ var networks = []netip.Prefix{
 }
 
 // The kinds of notification the wyo server reads (YMC §8 and Яндекс Маркет's page of «POST notification», read 2026-11-19):
-// the check, and the four that name an order whose state, lines or deadline may have changed. Every other kind (returns,
-// cancellation requests of DBS, reviews, chats) is answered and not read.
+// the check, the four that name an order whose state, lines or deadline may have changed, and the two of Plan 10 that name a
+// return (YSM C2). Every other kind (cancellation requests of DBS, reviews, chats) is answered and not read.
 const kindPing = "PING"
+
+// returnKinds are the two notifications about a return: its creation and the change of its status. They carry only the numbers of
+// the shop, the order and the return, and no money (YSM C2); the return is read at once by getReturn.
+var returnKinds = map[string]bool{"ORDER_RETURN_CREATED": true, "ORDER_RETURN_STATUS_UPDATED": true}
 
 var orderKinds = map[string]bool{
 	"ORDER_CREATED": true, "ORDER_UPDATED": true, "ORDER_STATUS_UPDATED": true, "ORDER_CANCELLED": true,
@@ -29,11 +33,14 @@ var orderKinds = map[string]bool{
 func (a *Adapter) NotificationNetworks() []netip.Prefix { return networks }
 
 // ReadNotification implements marketplace.NotificationReceiver: «notificationType», and «orderId» for the kinds that name
-// an order. Nothing else of the body is kept.
+// an order; for the two kinds that name a return, «campaignId», «orderId» and «returnId», as the text that names the return
+// (Notification.Sales). Nothing else of the body is kept.
 func (a *Adapter) ReadNotification(body []byte) (marketplace.Notification, error) {
 	var in struct {
-		Type    string `json:"notificationType"`
-		OrderID *int64 `json:"orderId"`
+		Type       string `json:"notificationType"`
+		CampaignID *int64 `json:"campaignId"`
+		OrderID    *int64 `json:"orderId"`
+		ReturnID   *int64 `json:"returnId"`
 	}
 
 	if err := json.Unmarshal(body, &in); err != nil {
@@ -45,6 +52,12 @@ func (a *Adapter) ReadNotification(body []byte) (marketplace.Notification, error
 		return marketplace.Notification{}, errors.New("notificationType is missing")
 	case in.Type == kindPing:
 		return marketplace.Notification{Kind: in.Type, Ping: true}, nil
+	case returnKinds[in.Type]:
+		if in.CampaignID == nil || in.OrderID == nil || in.ReturnID == nil {
+			return marketplace.Notification{}, errors.New("campaignId, orderId and returnId are required")
+		}
+
+		return marketplace.Notification{Kind: in.Type, Sales: []string{returnNumber(*in.CampaignID, *in.OrderID, *in.ReturnID)}}, nil
 	case !orderKinds[in.Type]:
 		return marketplace.Notification{Kind: in.Type}, nil
 	case in.OrderID == nil:

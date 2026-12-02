@@ -17,7 +17,8 @@ import (
 //	                                             ("expired" or "invalid": every call answers 401; "" lifts it)
 //	POST /__control/orders                       a new assembly order (article, nm_id, chrt_id, skus, required_meta,
 //	                                             optional_meta, cargo_type, and the buyer's address and comment, which
-//	                                             a test sends to prove the connector drops them); answers {"id": ...}
+//	                                             a test sends to prove the connector drops them; sale_price, final_price in
+//	                                             kopecks and currency_code, the amounts and currency of OrderNew); answers {"id": ...}
 //	POST /__control/orders/{id}/wb-status        what Wildberries has done with the order (waiting, sold, declined_by_client, ...)
 //	POST /__control/orders/{id}/reshipment       the order must be shipped again
 //	POST /__control/orders/{id}/new-sticker      the order's sticker gets a new number, so a label read again differs (a
@@ -27,12 +28,14 @@ import (
 //	POST /__control/supplies/{supplyId}/drop     an order leaves the supply before it is closed (body {"order_id": ...}); the order stays
 //	                                             as it is (not cancelled) and no supply holds it. Whether Wildberries does this is
 //	                                             not sourced: the control models it, to test a supply that lost an order
-//	POST /__control/feed                         rows of the statistics feed (orders of other schemes)
+//	POST /__control/feed                         rows of the statistics feed (orders of other schemes; finished_price and
+//	                                             price_with_disc in kopecks)
 //	POST /__control/products                     a product: a card with one size (article, title, tech_size, skus); answers
 //	                                             {"chrt_id": ..., "nm_id": ...}
 //	POST /__control/products/{chrtId}/trash      the card goes to the trash: the list of cards no longer returns it
 //	POST /__control/stocks                       the number the seller set for a size in one of the seller's warehouses
 //	                                             (warehouse_id, chrt_id, amount)
+//	POST /__control/sales…                      sales, their amounts filled later and returns (sales_control.go)
 //	POST /__control/wb-stock                     a row of the report of Wildberries' own warehouses: a size in a warehouse
 //	                                             with its number and name (chrt_id, warehouse_id, warehouse_name, region_name,
 //	                                             quantity, in_way_to_client, in_way_from_client)
@@ -50,6 +53,7 @@ func (s *Server) controlRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /__control/products/{chrtId}/trash", s.controlTrash)
 	mux.HandleFunc("POST /__control/stocks", s.controlStock)
 	mux.HandleFunc("POST /__control/wb-stock", s.controlOwnStock)
+	s.salesControlRoutes(mux)
 }
 
 func (s *Server) use(r *http.Request, fn func(st *state)) { s.kit.Use(s.kit.KeyOf(r), fn) }
@@ -148,6 +152,10 @@ func (s *Server) controlOrder(w http.ResponseWriter, r *http.Request) {
 		CargoType    int      `json:"cargo_type"`
 		Address      string   `json:"address"`
 		Comment      string   `json:"comment"`
+		// The amounts OrderNew carries, in kopecks, and the code of the sale's currency (ISO 4217, 643 is the rouble).
+		SalePrice    amountIn `json:"sale_price"`
+		FinalPrice   amountIn `json:"final_price"`
+		CurrencyCode *int     `json:"currency_code"`
 	}
 
 	if !fakekit.ControlBody(w, r, &in) {
@@ -160,6 +168,12 @@ func (s *Server) controlOrder(w http.ResponseWriter, r *http.Request) {
 
 	if in.CargoType < 1 || in.CargoType > 3 {
 		fakekit.ControlError(w, http.StatusBadRequest, "cargo_type is 1, 2 or 3")
+
+		return
+	}
+
+	if negative(in.SalePrice, in.FinalPrice) {
+		fakekit.ControlError(w, http.StatusBadRequest, "an amount of an order is not below nothing")
 
 		return
 	}
@@ -182,7 +196,20 @@ func (s *Server) controlOrder(w http.ResponseWriter, r *http.Request) {
 			chrtID: in.ChrtID, skus: in.Skus, warehouseID: int(st.warehouses[0].ID), officeID: st.warehouses[0].OfficeID,
 			cargoType: in.CargoType, createdAt: st.now(), required: in.RequiredMeta, optional: in.OptionalMeta,
 			supplierStatus: statusNew, wbStatus: "waiting", meta: map[string][]string{}, verdicts: map[string]string{},
-			buyerAddress: in.Address, buyerComment: in.Comment,
+			buyerAddress: in.Address, buyerComment: in.Comment, salePrice: defaultPriceWithDisc, finalPrice: defaultFinishedPrice,
+			currencyISO: 643,
+		}
+
+		if in.SalePrice != nil {
+			o.salePrice = int(*in.SalePrice)
+		}
+
+		if in.FinalPrice != nil {
+			o.finalPrice = int(*in.FinalPrice)
+		}
+
+		if in.CurrencyCode != nil {
+			o.currencyISO = *in.CurrencyCode
 		}
 
 		if o.article == "" {
@@ -373,6 +400,8 @@ func (s *Server) controlFeed(w http.ResponseWriter, r *http.Request) {
 			Barcode         string     `json:"barcode"`
 			IsCancel        bool       `json:"is_cancel"`
 			RegionName      string     `json:"region_name"`
+			FinishedPrice   amountIn   `json:"finished_price"`
+			PriceWithDisc   amountIn   `json:"price_with_disc"`
 		} `json:"rows"`
 	}
 
@@ -381,6 +410,12 @@ func (s *Server) controlFeed(w http.ResponseWriter, r *http.Request) {
 	}
 
 	for _, row := range in.Rows {
+		if negative(row.FinishedPrice, row.PriceWithDisc) {
+			fakekit.ControlError(w, http.StatusBadRequest, "an amount of a row is not below nothing")
+
+			return
+		}
+
 		if row.Srid == "" || (row.WarehouseType != "" && row.WarehouseType != warehouseOfSeller && row.WarehouseType != warehouseOfWB) {
 			fakekit.ControlError(w, http.StatusBadRequest, "a row has an srid, and a warehouse_type of «Склад WB» or «Склад продавца»")
 
@@ -394,6 +429,15 @@ func (s *Server) controlFeed(w http.ResponseWriter, r *http.Request) {
 				srid: row.Srid, gNumber: row.GNumber, date: st.now(), lastChange: st.now(), warehouseName: row.WarehouseName,
 				warehouseType: row.WarehouseType, article: row.SupplierArticle, nmID: row.NmID, barcode: row.Barcode,
 				cancelled: row.IsCancel, cancelDate: st.now(), region: row.RegionName,
+				finishedPrice: defaultFinishedPrice, priceWithDisc: defaultPriceWithDisc,
+			}
+
+			if row.FinishedPrice != nil {
+				added.finishedPrice = *row.FinishedPrice
+			}
+
+			if row.PriceWithDisc != nil {
+				added.priceWithDisc = *row.PriceWithDisc
 			}
 
 			if row.Date != nil {

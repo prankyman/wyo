@@ -100,6 +100,8 @@ internal/adapterkit/          the helpers every adapter shares (optional fields,
 internal/sync/                the synchronisation engine: the one caller, the request budget, the jobs, the marks, the intake
 internal/journal/             the journal of every request sent to a marketplace (inserts only; 30 days)
 internal/stock/               the one matching rule of products across marketplaces and the views of «Остатки» (Plan 9)
+internal/sales/               the catalogue of matched products, the cost prices and their file's rows, a period's records (Plan 10)
+internal/profit/              the one profit function and the tax (Plan 10)
 internal/accounts/            the seller's marketplace accounts and their notices behind the bell
 internal/testkit/             test helpers: apikit (the API), storekit (a database), synckit (the caller), daykit (a made-up day),
                               memadapter (an adapter in memory), httpkit
@@ -237,7 +239,9 @@ test a key of its own.
   `cancelled_from_split_pending`, the parts are new postings with `parent_posting_number`), `ship-split` (`original_split_pending`: after a
   report of several packages every part gets a new number and the original becomes `cancelled_from_split_pending`; `bare_answer`: the
   answer of such a report names only the parts' numbers, last part first, without `additional_data`), `postings/deadline`
-  and `fbo-postings`.
+  and `fbo-postings`. For the sales (Plan 10) a posting may carry `finance` (each product's `price`, `old_price`, `customer_price`,
+  `commission`, `payout`, `currency`), which the lists give when asked for `financial_data`; `postings/status` takes `finance` and the
+  moment of the change `changed_at`; `fbo-postings/status` moves an FBO posting; `returns` makes a return of a posting's product.
   The package `internal/fakes/ozon` lists them in the comment above `controlRoutes`; `e2e/support/fake-ozon.ts` is the browser tests' side.
 - the fake Яндекс Маркет's control calls, all `POST` under `/__control/` with a JSON body; a field the fake does not know, and a value
   Яндекс Маркет's schema does not allow, is refused with `400` and the reason, and a setup that is refused changes nothing. Each answers
@@ -277,12 +281,20 @@ test a key of its own.
       this call), `send_ignored` (`true`: sends one `CHAT_CREATED`, a kind the wyo server answers and ignores).
     - the faults of the kit (`POST /__control/faults`) work as for the other fakes; a `rate_limited` fault answers `420` with the headers
       above.
+    - the sales and the returns (Plan 10, `control_sales.go`): `sales/deliver` (delivers an order with its prices, fees and delivered
+      units; notifies `ORDER_STATUS_UPDATED`), `sales/fees` (changes the fees of a delivered order), `sales/window` (the longest period in
+      days the stats and the returns answer), `returns/make` (a return or a refusal before receipt; notifies `ORDER_RETURN_CREATED` and
+      answers `return_id`), `returns/status` (moves its status; notifies `ORDER_RETURN_STATUS_UPDATED`). Amounts are decimal text with at
+      most two places («1500.50»).
       The package `internal/fakes/yandex` lists them in the comment above `controlRoutes` (`control.go`);
       `e2e/support/fake-yandex.ts` is the browser tests' side.
 - `/__control/setup`, `/__control/products` (fake fulfilment centre), `/__control/verdicts`, `/__control/feed` (fake Wildberries) —
   the account, the products, the verdict of a marking code, the rows of the orders feed. The fake Wildberries' `setup` takes
   `token_refused` (`expired` or `invalid`: every call of that token answers 401 as Wildberries does; `""` lifts it); a row of its `feed`
-  may carry the buyer's `region_name`, which the wyo server must drop. The packages `internal/fakes/fulfilment` and
+  may carry the buyer's `region_name`, which the wyo server must drop. Its sales list (Plan 10) is made by `/__control/sales` (one unit
+  sold; amounts in kopecks, an amount named 0 kept 0 as Wildberries writes it for up to 24 hours), `/__control/sales/{saleId}/amounts`
+  (the amounts filled in later) and `/__control/sales/{saleId}/return` (the unit returned: a row «R…» of the same order and product).
+  The packages `internal/fakes/fulfilment` and
   `internal/fakes/wildberries` list every control call in the comment above the function that registers it.
 
 **One address for the fake marketplaces.** The fake Wildberries, the fake Ozon and the fake Яндекс Маркет are served on one address,

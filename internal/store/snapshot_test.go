@@ -113,8 +113,26 @@ func snapshotMarketplaceRows(ctx context.Context, q *store.Queries, at time.Time
 		return err
 	}
 
-	id, _, err := q.InsertOrder(ctx, store.Order{AccountID: account.ID, Number: "1", Scheme: "fbs", CreatedAt: at, State: "new", UpdatedAt: at})
+	id, _, err := q.InsertOrder(ctx, store.Order{
+		AccountID: account.ID, Number: "1", Scheme: "fbs", CreatedAt: at, State: "new", UpdatedAt: at,
+		Lines: []store.OrderLine{{ProductID: "p1", Article: "snapshot", Barcodes: []string{"4600000000001"}, Quantity: 1}},
+	})
 	if err != nil {
+		return err
+	}
+
+	// A product, its stock and a notification, so that a later migration's change of those tables is upgraded from a
+	// database that holds some.
+	if _, err := q.PutProducts(ctx, account.ID, []store.Product{{Number: "p1", Article: "snapshot", Barcodes: []string{"4600000000001"}}}, at); err != nil {
+		return err
+	}
+
+	stock := int64(3)
+	if err := q.ReplacePlaceStock(ctx, account.ID, false, "1", []store.StockRow{{Product: "p1", Available: &stock}}, at); err != nil {
+		return err
+	}
+
+	if _, err := q.InsertNotification(ctx, store.Notification{AccountID: account.ID, At: at, Kind: "snapshot", Numbers: []string{"1"}}); err != nil {
 		return err
 	}
 

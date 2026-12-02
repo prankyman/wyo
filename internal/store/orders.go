@@ -64,6 +64,10 @@ type OrderLine struct {
 	Brand     string
 	Size      string
 	Quantity  int
+
+	BuyerPrice  *int64
+	SellerPrice *int64
+	Currency    string
 }
 
 // OrderEvent is one change of an order's state or of who cancelled it, the marketplace's own words at that moment and

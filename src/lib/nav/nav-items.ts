@@ -1,3 +1,4 @@
+import ChartLineUpIcon from 'phosphor-svelte/lib/ChartLineUpIcon';
 import ClockCounterClockwiseIcon from 'phosphor-svelte/lib/ClockCounterClockwiseIcon';
 import GearSixIcon from 'phosphor-svelte/lib/GearSixIcon';
 import GaugeIcon from 'phosphor-svelte/lib/GaugeIcon';
@@ -20,6 +21,7 @@ const NAV_ICONS: Record<(typeof NAV_ITEM_DATA)[number]['testId'], TIconComponent
     'nav-overview': GaugeIcon,
     'nav-orders': PackageIcon,
     'nav-stock': StackIcon,
+    'nav-profit': ChartLineUpIcon,
     'nav-handovers': TruckIcon,
     'nav-marketplaces': StorefrontIcon,
     'nav-external-api': PlugsConnectedIcon,

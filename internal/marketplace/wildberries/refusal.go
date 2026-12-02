@@ -59,6 +59,22 @@ func Refusal(status int, body []byte, category string) *marketplace.Refusal {
 	}
 }
 
+// RefusalWithWords is Refusal for a reading whose refusals Wildberries words: a refusal that is no known one (a request it
+// did not take, a payment it asks for) keeps Wildberries' own words in Params["text"], cut to 300 characters, as WriteRefusal
+// does. The statistics' 400 is {"errors": ...} («dateFrom: field required»).
+func RefusalWithWords(status int, body []byte, category string) *marketplace.Refusal {
+	refusal := Refusal(status, body, category)
+	if refusal.Code != codeRequestRefused {
+		return refusal
+	}
+
+	if _, text := (&Adapter{}).ErrorOf(status, body); text != "" {
+		refusal.Params["text"] = adapterkit.Cut(text)
+	}
+
+	return refusal
+}
+
 // WriteRefusal is Refusal for a request of the writing parts, which are all in the category «Маркетплейс»: the effects on
 // the account are the same (a token not taken, a category missing, a cabinet without seller-warehouse sales). For any other
 // answer, the refusal carries Wildberries' own code («SupplyShippingRequired», «MetaValidationFail», ...) in Code and its

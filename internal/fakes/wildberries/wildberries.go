@@ -34,6 +34,9 @@ type Options struct {
 	Clock clock.Clock
 	// Delay waits for a queued "slow" fault. Nil means a real timer.
 	Delay fakekit.Delayer
+	// SalesPage is how many rows one answer of the sales list holds. Empty means the 80 000 rows Wildberries gives; a test
+	// sets fewer to read a second page without making eighty thousand sales.
+	SalesPage int
 }
 
 // Server is one fake Wildberries.

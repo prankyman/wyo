@@ -4,6 +4,9 @@ import {
     orderFilterSchema,
     readListFilter,
     STOCK_FILTER_ID,
+    PROFIT_FILTER_ID,
+    profitFilterSchema,
+    profitPeriodSchema,
     stockFilterSchema
 } from './list-filters';
 
@@ -94,5 +97,58 @@ describe('the search of the page «Остатки»', () => {
         expect(result.error?.issues.map((issue) => [issue.path.join('.'), issue.message])).toEqual([
             ['q', 'errors.search_too_long']
         ]);
+    });
+});
+
+describe('the period, the search and the filters of the page «Прибыль»', () => {
+    it('reads the period, the search, the product list and the kind of record from the address, empty when they are not there', async () => {
+        await expect(
+            readListFilter(
+                new URL(
+                    'http://localhost/profit?from=2026-11-01&to=2026-11-18&q=DRESS&filter=withoutCost&kind=return&tab=sales'
+                ),
+                profitFilterSchema,
+                PROFIT_FILTER_ID
+            )
+        ).resolves.toEqual({ from: '2026-11-01', to: '2026-11-18', q: 'DRESS', filter: 'withoutCost', kind: 'return' });
+        await expect(
+            readListFilter(new URL('http://localhost/profit'), profitFilterSchema, PROFIT_FILTER_ID)
+        ).resolves.toEqual({ from: '', to: '', q: '', filter: '', kind: '' });
+    });
+
+    it('shows the default period and every record for an address it cannot read', async () => {
+        await expect(
+            readListFilter(
+                new URL('http://localhost/profit?from=yesterday&kind=gift'),
+                profitFilterSchema,
+                PROFIT_FILTER_ID
+            )
+        ).resolves.toEqual({ from: '', to: '', q: '', filter: '', kind: '' });
+    });
+
+    it.each([
+        [{ from: '2026-11-10', to: '2026-11-01' }, [['to', 'errors.period_reversed']]],
+        [{ q: 'x'.repeat(101) }, [['q', 'errors.search_too_long']]],
+        [{ filter: 'nothing' }, [['filter', 'Invalid option: expected one of ""|"sold"|"all"|"withoutCost"']]]
+    ])('refuses %j', (values, expected) => {
+        const result = profitFilterSchema.safeParse(values);
+
+        expect(result.error?.issues.map((issue) => [issue.path.join('.'), issue.message])).toEqual(expected);
+    });
+});
+
+describe('the period of its own on the page «Прибыль»', () => {
+    it('takes two days, the last not before the first', () => {
+        expect(profitPeriodSchema.safeParse({ from: '2026-11-01', to: '2026-11-01' }).success).toBe(true);
+    });
+
+    it.each([
+        [{ from: '', to: '2026-11-18' }, [['from', 'errors.required']]],
+        [{ from: '2026-11-01', to: '' }, [['to', 'errors.required']]],
+        [{ from: '2026-11-10', to: '2026-11-01' }, [['to', 'errors.period_reversed']]]
+    ])('refuses %j, under the day that is wrong', (values, expected) => {
+        const result = profitPeriodSchema.safeParse(values);
+
+        expect(result.error?.issues.map((issue) => [issue.path.join('.'), issue.message])).toEqual(expected);
     });
 });

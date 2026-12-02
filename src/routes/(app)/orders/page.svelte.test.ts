@@ -136,6 +136,24 @@ describe('«Заказы»', () => {
         expect(within(rows[1]).getByTestId('orders-list-product-more')).toHaveTextContent('ещё товаров: 2');
     });
 
+    it('draws the money cell of each order in its row, with the order it was given', () => {
+        renderPageWith(
+            Page,
+            pageData({
+                orders: [
+                    orderOf({
+                        lines: [lineOf({ buyerPrice: 85500 })],
+                        payout: { amount: 70000, currency: 'RUB', preliminary: true, workedOut: false, waiting: false }
+                    })
+                ]
+            })
+        );
+
+        const row = within(screen.getByTestId('orders-list-table')).getByTestId('orders-list-row');
+        expect(within(row).getByTestId('orders-list-money-buyer')).toHaveTextContent('855,00');
+        expect(within(row).getByTestId('orders-list-money-payout-money')).toHaveTextContent('700,00');
+    });
+
     it('teaches what to do when no account exists: a sentence and the way to «Маркетплейсы», and no filter', () => {
         renderPageWith(Page, pageData({ accounts: [], orders: [] }));
 

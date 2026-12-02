@@ -80,13 +80,13 @@ func TestANewDatabaseGetsTheFirstMigration(t *testing.T) {
 	}
 
 	want := []string{
-		"exchange_courier_checks", "exchange_history", "exchange_orders", "exchange_parcels", "fc_connection", "fc_events",
+		"cost_prices", "exchange_courier_checks", "exchange_history", "exchange_orders", "exchange_parcels", "fc_connection", "fc_events",
 		"fc_label_sizes", "fc_marketplace_map", "fc_warehouse_map",
 		"handover_orders", "handover_steps", "handovers", "marketplace_accounts", "marketplace_notifications",
 		"marketplace_own_warehouses", "marketplace_products", "marketplace_shops", "marketplace_stock", "marketplace_stock_reads",
 		"marketplace_supplies", "marketplace_warehouses",
-		"order_codes", "order_events", "order_lines", "orders", "people", "request_journal", "schema_migrations", "secrets", "sessions",
-		"settings",
+		"order_codes", "order_events", "order_lines", "orders", "people", "request_journal", "sale_charges", "sales",
+		"schema_migrations", "secrets", "sessions", "settings",
 		"sync_marks",
 	}
 	if got := tablesOf(t, path); strings.Join(got, ",") != strings.Join(want, ",") {

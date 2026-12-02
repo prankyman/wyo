@@ -256,6 +256,7 @@ func (st *state) applyShip(p *posting, parts []shipPart) {
 
 	if parts[0].number == p.number {
 		p.items, p.status, p.substatus, p.exemplars = parts[0].lines, statusAwaitingDeliver, "", take(parts[0].lines)
+		p.changedAt = st.now()
 		rest = parts[1:]
 	} else {
 		st.markSplit(p)

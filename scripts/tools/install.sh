@@ -82,10 +82,11 @@ install_go_tool() {
     echo "$1 $3 installed"
 }
 
-# install_archive <binary> <version text> <url> <sha256> <path of the binary inside the archive>
+# install_archive <binary> <argument printing the version> <version text> <url> <sha256> <path of the binary inside the archive>
+# sqlc prints its version only for `sqlc version`; asked `--version` it fails, and every run downloaded it again.
 install_archive() {
-    local name="$1" want="$2" url="$3" sum="$4" inside="$5"
-    if [ -x "$bin/$name" ] && "$bin/$name" --version 2>&1 | grep -q -F -- "$want"; then
+    local name="$1" ask="$2" want="$3" url="$4" sum="$5" inside="$6"
+    if installed_version "$name" "$ask" "$want"; then
         echo "$name $want is installed"
         return
     fi
@@ -114,7 +115,7 @@ install_sqlc() {
     linux/arm64) sum="$SQLC_SHA256_LINUX_ARM64" ;;
     darwin/arm64) sum="$SQLC_SHA256_DARWIN_ARM64" ;;
     esac
-    install_archive sqlc "v$SQLC_VERSION" \
+    install_archive sqlc version "v$SQLC_VERSION" \
         "https://github.com/sqlc-dev/sqlc/releases/download/v$SQLC_VERSION/sqlc_${SQLC_VERSION}_${os}_$arch.tar.gz" \
         "$sum" sqlc
 }
@@ -127,7 +128,7 @@ install_shellcheck() {
     linux/arm64) sum="$SHELLCHECK_SHA256_LINUX_ARM64" ;;
     darwin/arm64) sum="$SHELLCHECK_SHA256_DARWIN_ARM64" ;;
     esac
-    install_archive shellcheck "version: $SHELLCHECK_VERSION" \
+    install_archive shellcheck --version "version: $SHELLCHECK_VERSION" \
         "https://github.com/koalaman/shellcheck/releases/download/v$SHELLCHECK_VERSION/shellcheck-v$SHELLCHECK_VERSION.$os.$machine.tar.gz" \
         "$sum" "shellcheck-v$SHELLCHECK_VERSION/shellcheck"
 }

@@ -5,6 +5,7 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -21,6 +22,11 @@ import (
 // sends the seller-warehouse methods of one account as fast as its budget allows for a made-up hour, every second request
 // one that Wildberries refuses with a 400 (which costs ten), against the fake Wildberries' own arithmetic of the limit
 // (300 a minute, 200 milliseconds apart, 20 at once). The fake never answers 429, and the budget is used to the full.
+//
+// Widened by plan 10 (section H): the engine's caller also sends the sales list (the statistics host's own limit group, one
+// request a minute) once a minute beside the orders, as the engine's sales job does. The list is in a group of its own, so it
+// changes nothing of the orders' arithmetic above; the fake never answers 429 to it either, and it was asked once for each
+// of the hour's 60 minutes and gave the three units sold before the hour, once each.
 func TestAnHourAtFullLoadNeverExceedsWildberriesBudget(t *testing.T) {
 	t.Parallel()
 
@@ -36,11 +42,31 @@ func TestAnHourAtFullLoadNeverExceedsWildberriesBudget(t *testing.T) {
 	}
 
 	conn := kit.Caller.Conn(sync.Target{Adapter: adapter, AccountID: 1, Job: "orders.new", SecretName: "account.1.key"})
+	salesConn := kit.Caller.Conn(sync.Target{Adapter: adapter, AccountID: 1, Job: "sales", SecretName: "account.1.key"})
 	end := synckit.Noon().Add(time.Hour)
+
+	control := fakekit.NewControl(kit.URL, token, kit.HTTP)
+	for range 3 {
+		if err := control.Do(t.Context(), http.MethodPost, "/__control/sales", map[string]any{}, nil); err != nil {
+			t.Fatalf("sell: %v", err)
+		}
+	}
 
 	var sent, refused int
 
+	nextSales, saleMark, soldRows := kit.Clock.Now(), "", 0
+
 	for kit.Clock.Now().Before(end) {
+		if !kit.Clock.Now().Before(nextSales) {
+			page, err := adapter.Sales(t.Context(), salesConn, saleMark, synckit.Noon().Add(-time.Hour))
+			if err != nil {
+				t.Fatalf("Sales at %v: %v", kit.Clock.Now(), err)
+			}
+
+			saleMark, soldRows = page.Mark, soldRows+len(page.Sales)
+			nextSales = nextSales.Add(time.Minute)
+		}
+
 		var err error
 
 		if sent%2 == 1 {
@@ -68,6 +94,13 @@ func TestAnHourAtFullLoadNeverExceedsWildberriesBudget(t *testing.T) {
 		}
 	}
 
+	if asked := callsTo(calls, statisticsHost+"/api/v1/supplier/sales"); asked != 60 || soldRows != 3 {
+		t.Fatalf("the sales list was asked %d times in the hour and gave %d units, want 60 times (once a minute) and the 3 sold", asked, soldRows)
+	}
+
+	// The calls that follow are the orders' alone: the sales list is a group of its own and is counted above.
+	calls = slices.DeleteFunc(calls, func(c fakekit.Call) bool { return strings.HasPrefix(c.Path, statisticsHost) })
+
 	// The hour's whole budget: a burst of 20 and one request every 200 ms, 18 020 in all; a refused request costs 10
 	// («Один запрос с кодами ответов 4XX учитывается как 10 запросов»). The hour's last request, when it is a refused
 	// one, leaves the 9 requests it costs beyond its own as a debt the next hour waits out.
@@ -82,6 +115,10 @@ func TestAnHourAtFullLoadNeverExceedsWildberriesBudget(t *testing.T) {
 		t.Fatalf("%d requests sent, %d received, %d of the hour's 18 020 used; want all of it used and none exceeded", sent, len(calls), used)
 	}
 }
+
+// statisticsHost is the first part of the path of a call to the host of the category «Статистика» in the fake Wildberries'
+// call log.
+const statisticsHost = "/statistics-api.wildberries.ru"
 
 // marketplaceHost is the first part of the path of a call to the host of the category «Маркетплейс» in the fake Wildberries'
 // call log: the calls of an in-process kit name their host there.

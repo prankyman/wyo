@@ -48,6 +48,7 @@ func TestAMarketplaceTokenStaysInTheAuthorizationHeader(t *testing.T) {
 	control := fakekit.NewControl(fake.URL, canary, fake.Client())
 
 	seedWildberriesStock(t, control)
+	seedWildberriesSales(t, control)
 
 	if err := app.Auth.CreateOwner(ctx, "anna", "a long enough password"); err != nil {
 		t.Fatalf("CreateOwner: %v", err)
@@ -85,6 +86,7 @@ func TestAMarketplaceTokenStaysInTheAuthorizationHeader(t *testing.T) {
 		run("warehouses", app.Engine.RunWarehouses)
 		run("products", app.Engine.RunProducts)
 		run("stock", app.Engine.RunStock)
+		run("sales", app.Engine.RunSales)
 		run("key checks", app.Engine.RunKeyChecks)
 	}
 	setup := func(in map[string]any) {
@@ -143,6 +145,9 @@ func TestAMarketplaceTokenStaysInTheAuthorizationHeader(t *testing.T) {
 	// The stock page's calls of the wyo server's own API, over the stock the readings kept: the seller's warehouse and one of
 	// Wildberries' own.
 	walkTheStockAPI(t, call, 2)
+
+	// The page «Прибыль»'s calls over the sale and the return the readings of the sales kept (Plan 10, section J).
+	walkTheSalesAPI(t, call, 2)
 
 	app.Engine.Wait()
 

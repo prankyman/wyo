@@ -43,6 +43,10 @@ type order struct {
 	transferred    bool
 	reshipment     bool
 	stickerID      int
+	// The amounts of OrderNew in kopecks («умноженная на 100») and the code of the sale's currency (ISO 4217).
+	salePrice   int
+	finalPrice  int
+	currencyISO int
 	// The buyer's address and comment, which Wildberries may send with a new order; a test sets them to prove the
 	// connector drops them.
 	buyerAddress string
@@ -144,6 +148,9 @@ type feedRow struct {
 	cancelled     bool
 	cancelDate    time.Time
 	region        string
+	// The buyer's price and the seller's price, in kopecks.
+	finishedPrice int64
+	priceWithDisc int64
 }
 
 // state is everything one key (one token) has at the fake.
@@ -164,12 +171,14 @@ type state struct {
 	supplies       map[string]*supply
 	supplyList     []*supply
 	feed           []*feedRow
+	sales          []*saleRow
 	cards          []*card
 	sellerStock    map[int64]map[uint64]int // seller warehouse -> size -> the number the seller set
 	ownRows        []*ownRow
 	nextNm         int
 	nextChrt       uint64
 	nextOrder      int64
+	nextSale       int64
 	nextSupply     int64
 	nextSticker    int
 	nextTrbx       int
@@ -199,6 +208,7 @@ func newState(c clock.Clock) *state {
 		nextNm:         200000000,
 		nextChrt:       300000000,
 		nextOrder:      100000000,
+		nextSale:       9993700000,
 		nextSupply:     1000000,
 		nextSticker:    1000000000,
 		nextTrbx:       1000000,
@@ -214,11 +224,12 @@ func (st *state) newOrderID() int64 {
 func (st *state) orderOf(id int64) *order { return st.orders[id] }
 
 // addFeedRow adds the statistics row an assembly order makes: «1 строка = 1 заказ = 1 сборочное задание», its srid equal to
-// the order's rid.
+// the order's rid, its amounts the order's own (the buyer's amount and the seller's price with the seller's discount).
 func (st *state) addFeedRow(o *order) *feedRow {
 	row := &feedRow{
 		srid: o.rid, gNumber: fmt.Sprintf("g-%d", o.id), date: o.createdAt, lastChange: o.createdAt,
 		warehouseName: st.warehouses[0].Name, warehouseType: "Склад продавца", article: o.article, nmID: o.nmID,
+		finishedPrice: int64(o.finalPrice), priceWithDisc: int64(o.salePrice),
 	}
 
 	if len(o.skus) > 0 {

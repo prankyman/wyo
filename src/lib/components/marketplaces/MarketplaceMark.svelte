@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { hasMessage, t } from '$lib/i18n/i18n';
+    import { marketplaceName } from '$lib/marketplaces/marketplace-name';
     import type { TLocale } from '$lib/i18n/types';
 
     /**
@@ -27,7 +27,7 @@
     };
 
     const dotClass = $derived((mark !== undefined && MARK_DOT_CLASS[mark]) || 'bg-ink-400');
-    const name = $derived(hasMessage(`marketplace.${code}.name`, lang) ? t(`marketplace.${code}.name`, lang) : code);
+    const name = $derived(marketplaceName(code, lang));
 </script>
 
 <span class="inline-flex min-w-0 items-center gap-1.5" data-test={dataTest}>

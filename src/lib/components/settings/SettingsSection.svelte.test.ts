@@ -22,6 +22,12 @@ const SECURITY: TSettingsGroup = {
     id: 'security',
     settings: [{ key: 'security.idleMinutes', kind: 'integer', value: 60, defaultValue: 60, min: 5, max: 720 }]
 };
+const CHOICE: TSettingsGroup = {
+    id: 'tax',
+    settings: [
+        { key: 'tax.base', kind: 'choice', value: 'revenue', defaultValue: 'revenue', choices: ['revenue', 'profit'] }
+    ]
+};
 const extra = createRawSnippet(() => ({ render: () => '<p data-test="extra-part">Версия</p>' }));
 
 async function openSection(id: string): Promise<HTMLDetailsElement> {
@@ -107,5 +113,24 @@ describe('SettingsSection', () => {
             expect(screen.getByTestId('setting-idleMinutes-field')).toHaveTextContent('Число вне допустимых границ')
         );
         expect(screen.getByTestId('settings-security-error')).toHaveTextContent('Значение не подходит.');
+    });
+
+    it('draws a choice as a drop-down of the texts the registry lists and sends the text chosen', async () => {
+        put.mockResolvedValue({
+            ok: true,
+            data: { ...CHOICE, settings: [{ ...CHOICE.settings[0], value: 'profit' }] }
+        });
+        render(SettingsSection, { props: { lang: 'ru', group: CHOICE } });
+        await openSection('settings-tax');
+        const box = screen.getByTestId('setting-base') as HTMLSelectElement;
+        expect(box.value).toBe('revenue');
+
+        await fireEvent.change(box, { target: { value: 'profit' } });
+        await flushTicks();
+        await sendForm(screen.getByTestId('settings-tax-form'));
+
+        await waitFor(() =>
+            expect(put).toHaveBeenCalledExactlyOnceWith('/api/v1/settings/tax', { values: { 'tax.base': 'profit' } })
+        );
     });
 });

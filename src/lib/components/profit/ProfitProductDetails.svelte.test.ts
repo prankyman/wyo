@@ -1,0 +1,75 @@
+import { render, screen, within } from '@testing-library/svelte';
+import { describe, expect, it, vi } from 'vitest';
+import {
+    MARKETPLACE,
+    MARKETPLACE_CODE,
+    MARKETPLACE_NAME,
+    SECOND_MARKETPLACE,
+    SECOND_MARKETPLACE_CODE,
+    SECOND_MARKETPLACE_NAME
+} from '$test/support/marketplaces';
+import { costProductOf, profitProductOf, totalsOf, uncountedOf } from '$test/support/profit';
+import ProfitProductDetails from './ProfitProductDetails.svelte';
+
+const spaced = (text: string | null) => (text ?? '').replace(/\s/g, ' ').trim();
+const PROPS = {
+    lang: 'ru' as const,
+    today: '2026-11-18',
+    taxRate: 0,
+    marketplaces: [MARKETPLACE, SECOND_MARKETPLACE],
+    onSaved: vi.fn(),
+    dataTest: 'details'
+};
+
+/** What a row of «По товарам» opens: the product's numbers at each marketplace, the form of its cost price and the prices it has had. */
+describe('ProfitProductDetails', () => {
+    it('shows the product, its numbers at each marketplace that sold it, the cost-price form and the prices it has had', () => {
+        render(ProfitProductDetails, {
+            props: {
+                ...PROPS,
+                item: profitProductOf({
+                    marketplaces: [
+                        { marketplace: MARKETPLACE_CODE, totals: totalsOf({ sold: 3, revenue: 75000 }) },
+                        { marketplace: SECOND_MARKETPLACE_CODE, totals: totalsOf({ sold: 1, revenue: 25000 }) }
+                    ]
+                })
+            }
+        });
+
+        expect(screen.getByTestId('details-product-first')).toHaveTextContent('Платье красное');
+        const blocks = screen.getAllByTestId('details-marketplace');
+        expect(blocks).toHaveLength(2);
+        expect(blocks[0]).toHaveTextContent(MARKETPLACE_NAME);
+        expect(within(blocks[0]).getByTestId(`details-${MARKETPLACE_CODE}-sold`)).toHaveTextContent('3');
+        expect(spaced(within(blocks[0]).getByTestId(`details-${MARKETPLACE_CODE}-revenue`).textContent)).toBe(
+            '750,00 ₽'
+        );
+        expect(blocks[1]).toHaveTextContent(SECOND_MARKETPLACE_NAME);
+        expect(within(blocks[1]).getByTestId(`details-${SECOND_MARKETPLACE_CODE}-sold`)).toHaveTextContent('1');
+        expect(screen.getByTestId('details-cost')).toBeInTheDocument();
+        expect(screen.getByTestId('details-history-entry')).toHaveTextContent('С 01 нояб. 2026');
+        expect(screen.queryByTestId('details-nc')).toBeNull();
+    });
+
+    it('says why the profit is not counted, in the product’s own words, above the form that fixes it', () => {
+        render(ProfitProductDetails, {
+            props: {
+                ...PROPS,
+                item: profitProductOf({
+                    product: costProductOf({ history: [] }),
+                    totals: uncountedOf({ withoutCost: 1 })
+                })
+            }
+        });
+
+        expect(screen.getByTestId('details-nc-withoutCost')).toHaveTextContent('Нет себестоимости — укажите её');
+        expect(screen.getByTestId('details-history-empty')).toBeInTheDocument();
+    });
+
+    it('draws no marketplace block for a product that no marketplace sold in the period', () => {
+        render(ProfitProductDetails, { props: { ...PROPS, item: profitProductOf({ marketplaces: [] }) } });
+
+        expect(screen.queryByTestId('details-marketplace')).toBeNull();
+        expect(screen.getByTestId('details-none')).toHaveTextContent('В этом периоде товар не продавался');
+    });
+});

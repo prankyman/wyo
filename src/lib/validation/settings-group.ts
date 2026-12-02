@@ -6,12 +6,13 @@ import { numberField, readNumberText } from './number-input';
 /**
  * One group of the settings registry as the wyo server lists it (`GET /api/v1/settings`) and the form that draws and saves it.
  * The registry decides which settings exist, their kinds and their bounds, so the interface draws a setting a later plan adds
- * with no change here: a switch for a `boolean`, a number box for an `integer`.
+ * with no change here: a switch for a `boolean`, a number box for an `integer`, a drop-down for a `choice` among the texts the
+ * wyo server lists.
  */
 export type TSettingsGroup = components['schemas']['SettingsGroup'];
 export type TSetting = components['schemas']['Setting'];
 
-/** The values of a group's form: a switch is `true` or `false`, a number is the text in its box. */
+/** The values of a group's form: a switch is `true` or `false`, a number is the text in its box, a choice is the text chosen. */
 export type TSettingsFormValues = Record<string, boolean | string>;
 
 /** The text of each refusal of a typed number: the same keys the wyo server's own field refusals use. */
@@ -54,6 +55,11 @@ export function settingsFormValues(group: TSettingsGroup): TSettingsFormValues {
     );
 }
 
+/** The check of a choice: one of the texts the wyo server listed. */
+export function choiceField(choices: readonly string[]) {
+    return z.string().refine((value) => choices.includes(value), { message: 'errors.wrong_kind' });
+}
+
 /** The check of a group's form in the browser: the wyo server checks the same bounds again and is the authority. */
 export function settingsGroupSchema(group: TSettingsGroup) {
     const shape: Record<string, z.ZodType> = {};
@@ -61,7 +67,9 @@ export function settingsGroupSchema(group: TSettingsGroup) {
         shape[fieldNameOf(group, setting.key)] =
             setting.kind === 'boolean'
                 ? z.boolean()
-                : numberField({ decimals: 0, ...settingBounds(setting) }, NUMBER_MESSAGES);
+                : setting.kind === 'choice'
+                  ? choiceField(setting.choices ?? [])
+                  : numberField({ decimals: 0, ...settingBounds(setting) }, NUMBER_MESSAGES);
     }
     return z.object(shape);
 }
@@ -75,6 +83,7 @@ export function settingsPayload(
     for (const setting of group.settings) {
         const typed = values[fieldNameOf(group, setting.key)];
         if (setting.kind === 'boolean') payload[setting.key] = typed === true;
+        else if (setting.kind === 'choice') payload[setting.key] = String(typed);
         else {
             const reading = readNumberText(String(typed), { decimals: 0 });
             payload[setting.key] = reading.ok ? Number(reading.value) : typed;

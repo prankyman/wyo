@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { marketplaceName } from '$lib/marketplaces/marketplace-name';
     import { api } from '$lib/api/api';
     import { refusalKey } from '$lib/api/refusal-key';
     import AccountCard from '$lib/components/marketplaces/AccountCard.svelte';
@@ -12,7 +13,7 @@
     import PageHeading from '$lib/components/ui/PageHeading.svelte';
     import SelectBox from '$lib/components/ui/SelectBox.svelte';
     import Stack from '$lib/components/ui/Stack.svelte';
-    import { getLocale, hasMessage, t } from '$lib/i18n/i18n';
+    import { getLocale, t } from '$lib/i18n/i18n';
     import { onMount } from 'svelte';
 
     /**
@@ -61,8 +62,7 @@
         accounts = accounts.filter((one) => one.id !== id);
     }
 
-    const nameOf = (code: string) =>
-        hasMessage(`marketplace.${code}.name`, lang) ? t(`marketplace.${code}.name`, lang) : code;
+    const nameOf = (code: string) => marketplaceName(code, lang);
 
     onMount(() => {
         void read();

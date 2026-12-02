@@ -28,12 +28,22 @@
             noAccounts: 'stock.refresh.noAccounts',
             started: 'stock.refresh.started',
             testId: 'stock-refresh'
+        },
+        sales: {
+            path: '/api/v1/sales/refresh',
+            label: 'sales.refresh',
+            help: 'sales.refresh.help',
+            wait: 'sales.refresh.wait',
+            noAccounts: 'sales.refresh.noAccounts',
+            started: 'sales.refresh.started',
+            testId: 'sales-refresh'
         }
     } as const;
 
     /**
      * «Обновить» on the order list: starts the three order jobs of every working account at once (`POST /api/v1/sync/refresh`),
-     * and on «Остатки» (`scope="stock"`) starts the readings of the products and the stock the same way (`POST /api/v1/stock/refresh`).
+     * on «Остатки» (`scope="stock"`) starts the readings of the products and the stock the same way (`POST /api/v1/stock/refresh`),
+     * and on «Прибыль» (`scope="sales"`) starts the readings of the sales, returns and amounts (`POST /api/v1/sales/refresh`).
      * It is answered at most once in 5 minutes — the marketplaces limit the requests, and the requests spent here are missing
      * from the readings on schedule. Until the wyo server allows the next press the button stays greyed out with the sentence
      * «Обновить можно через N мин.» under it (`BlockedButton`); the minutes count down by themselves. The time comes from the
@@ -42,7 +52,7 @@
      */
     interface IProps {
         lang: TLocale;
-        /** What the press reads: the orders (the default) or the stock; each has its own address, texts and test ids. */
+        /** What the press reads: the orders (the default), the stock or the sales; each has its own address, texts and test ids. */
         scope?: keyof typeof SCOPES;
         /** The refresh state the page read (a prop named `state` would shadow the `$state` rune). */
         refresh: TRefreshState;

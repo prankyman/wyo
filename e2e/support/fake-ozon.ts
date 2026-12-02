@@ -120,6 +120,17 @@ export interface IFakeOzonPosting {
     /** The deadline of assembly, RFC 3339. */
     shipment_date: string;
     products: IFakeOzonLine[];
+    /** The money of the products, in roubles as Ozon writes it; the sales are read from it. */
+    finance?: IFakeOzonFinanceLine[];
+}
+
+/** The money of one product of a posting (`finance` of `/__control/postings`), amounts in roubles. */
+export interface IFakeOzonFinanceLine {
+    sku: number;
+    price: string;
+    commission: string;
+    payout: string;
+    currency: 'RUB';
 }
 
 /**

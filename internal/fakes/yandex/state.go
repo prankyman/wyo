@@ -115,6 +115,9 @@ type order struct {
 	verdict      verdictChoice
 	verdictReads int
 	eac          *eacCheck
+
+	// sale is what the order's delivery made of it for the stats (sales.go); nil until a test delivers the order.
+	sale *sale
 }
 
 // notifier is where the fake sends its notifications, and what a test commanded for the next ones.
@@ -162,6 +165,12 @@ type state struct {
 	firstMile []*shipment
 	windows   map[string]*window
 	notify    notifier
+
+	// returns are the returns and refusals before receipt a test made (returns.go), in the order they were made, and statsWindow is
+	// the longest period in days the stats and the returns answer, 0 for no limit (the control call sales/window).
+	returns     []*returnRecord
+	nextReturn  int64
+	statsWindow int
 }
 
 // The numbering of what the fake numbers itself. The first order of a key is 1000000001, and the first shipment 4000001.
@@ -171,6 +180,8 @@ const (
 	chatNumberBase     = 9_000_000
 	// boxNumberBase is where the numbers of the boxes begin: the fake numbers each box a layout makes.
 	boxNumberBase = 8_000_000
+	// returnNumberBase is where the numbers of the returns begin: the fake numbers each return itself.
+	returnNumberBase = 6_000_000
 )
 
 // newState is the state of a key nobody has set up: every call of it is refused as invalid until a setup is made. What a setup

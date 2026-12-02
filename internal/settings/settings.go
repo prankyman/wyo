@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 
 	"github.com/prankyman/wyo/internal/clock"
@@ -24,12 +25,16 @@ type Kind string
 const (
 	KindBoolean Kind = "boolean"
 	KindInteger Kind = "integer"
+	// KindChoice is one text of a list (Plan 10, the tax's base).
+	KindChoice Kind = "choice"
 )
 
 // The keys other packages read.
 const (
 	KeyUpdatesAuto = "updates.auto"
 	KeyIdleMinutes = "security.idleMinutes"
+	KeyTaxRate     = "tax.rate"
+	KeyTaxBase     = "tax.base"
 )
 
 var (
@@ -49,6 +54,8 @@ type Definition struct {
 	// Min and Max are the limits of an integer, both included; nil for a switch.
 	Min *int
 	Max *int
+	// Choices are the texts a choice may hold, in the order the page offers them.
+	Choices []string
 }
 
 func limit(n int) *int { return &n }
@@ -57,6 +64,10 @@ func limit(n int) *int { return &n }
 var registry = []Definition{
 	{Key: KeyUpdatesAuto, Group: "updates", Kind: KindBoolean, Default: true},
 	{Key: KeyIdleMinutes, Group: "security", Kind: KindInteger, Default: 60, Min: limit(5), Max: limit(720)},
+	// The tax (Plan 10, section F): the rate in hundredths of a percent — 650 is 6.50 % —, 0 when no tax is counted, and
+	// whether it is counted of the business's revenue or of its profit.
+	{Key: KeyTaxRate, Group: "tax", Kind: KindInteger, Default: 0, Min: limit(0), Max: limit(10000)},
+	{Key: KeyTaxBase, Group: "tax", Kind: KindChoice, Default: "revenue", Choices: []string{"revenue", "profit"}},
 }
 
 // Registry returns the list of settings.
@@ -95,6 +106,13 @@ func (d Definition) Encode(value any) (string, *issue.Issue) {
 		}
 
 		return strconv.Itoa(n), nil
+	case KindChoice:
+		text, ok := value.(string)
+		if !ok || !slices.Contains(d.Choices, text) {
+			return "", wrongKind
+		}
+
+		return text, nil
 	}
 
 	return "", wrongKind
@@ -150,6 +168,10 @@ func (d Definition) decode(text string) (any, bool) {
 		}
 
 		return n, true
+	case KindChoice:
+		if slices.Contains(d.Choices, text) {
+			return text, true
+		}
 	}
 
 	return nil, false
@@ -163,6 +185,7 @@ type Setting struct {
 	Default any
 	Min     *int
 	Max     *int
+	Choices []string
 }
 
 // Group is the settings of one group.
@@ -306,6 +329,30 @@ func (s *Service) AutoUpdates(ctx context.Context) (bool, error) {
 	return auto, nil
 }
 
+// Tax is the owner's tax: its rate in hundredths of a percent (0: no tax is counted) and its base, "revenue" or "profit".
+func (s *Service) Tax(ctx context.Context) (int, string, error) {
+	saved, err := s.saved(ctx)
+	if err != nil {
+		return 0, "", err
+	}
+
+	var (
+		rate int
+		base string
+	)
+
+	for _, def := range registry {
+		switch def.Key {
+		case KeyTaxRate:
+			rate, _ = view(def, saved).Value.(int)
+		case KeyTaxBase:
+			base, _ = view(def, saved).Value.(string)
+		}
+	}
+
+	return rate, base, nil
+}
+
 // SeedUpdates writes the choice of `wyo init --updates=auto|manual` — and only into a database this start made. A
 // database that already existed keeps what it has: init changes nothing that exists.
 func (s *Service) SeedUpdates(ctx context.Context, auto bool) error {
@@ -362,5 +409,5 @@ func view(def Definition, saved map[string]string) Setting {
 		}
 	}
 
-	return Setting{Key: def.Key, Kind: def.Kind, Value: value, Default: def.Default, Min: def.Min, Max: def.Max}
+	return Setting{Key: def.Key, Kind: def.Kind, Value: value, Default: def.Default, Min: def.Min, Max: def.Max, Choices: def.Choices}
 }

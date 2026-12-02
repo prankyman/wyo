@@ -8,6 +8,15 @@ import (
 	"database/sql"
 )
 
+type CostPrice struct {
+	KeyKind   string
+	Key       string
+	StartsOn  string
+	Price     int64
+	Source    string
+	ChangedAt int64
+}
+
 type ExchangeCourierCheck struct {
 	CheckID      string
 	OrderID      int64
@@ -194,6 +203,7 @@ type MarketplaceNotification struct {
 	Kind      string
 	Numbers   string
 	ReadAt    sql.NullInt64
+	Sales     string
 }
 
 type MarketplaceOwnWarehouse struct {
@@ -321,16 +331,19 @@ type OrderEvent struct {
 }
 
 type OrderLine struct {
-	OrderID   int64
-	Line      int64
-	ProductID string
-	Article   string
-	Name      string
-	Barcodes  string
-	Kind      string
-	Brand     string
-	Size      string
-	Quantity  int64
+	OrderID     int64
+	Line        int64
+	ProductID   string
+	Article     string
+	Name        string
+	Barcodes    string
+	Kind        string
+	Brand       string
+	Size        string
+	Quantity    int64
+	BuyerPrice  sql.NullInt64
+	SellerPrice sql.NullInt64
+	Currency    string
 }
 
 type Person struct {
@@ -354,6 +367,41 @@ type RequestJournal struct {
 	ErrorText   string
 	DurationMs  int64
 	Job         string
+}
+
+type Sale struct {
+	ID              int64
+	AccountID       int64
+	Number          string
+	Kind            string
+	OrderNumber     string
+	Product         string
+	Card            string
+	Size            string
+	Barcode         string
+	Article         string
+	Name            string
+	Units           int64
+	At              int64
+	Day             string
+	Revenue         sql.NullInt64
+	Payout          sql.NullInt64
+	PayoutWorkedOut int64
+	BuyerPrice      sql.NullInt64
+	Currency        string
+	Status          string
+	Final           int64
+	Waiting         int64
+	Test            int64
+	ReadAt          int64
+}
+
+type SaleCharge struct {
+	SaleID  int64
+	Line    int64
+	Kind    string
+	Amount  int64
+	Counted int64
 }
 
 type SchemaMigration struct {

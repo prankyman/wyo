@@ -169,3 +169,55 @@ func TestTheGroupOfAnOrderChangesWithWhatWildberriesKeepsApartInOneSupply(t *tes
 		t.Fatalf("an identifier the connector does not know is kept as Wildberries wrote it: %v, item %q", list[0].Required, list[0].ItemID)
 	}
 }
+
+func TestTheLinesOfANewOrderCarryTheBuyersPriceTheSellersPriceAndTheCurrencyInKopecks(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t)
+	token := r.token(t)
+	r.newOrder(t, token, map[string]any{"sale_price": 123456, "final_price": 111100})
+	r.newOrder(t, token, map[string]any{"sale_price": 5000, "final_price": 4000, "currency_code": 840})
+
+	list, err := r.adapter.NewOrders(t.Context(), r.conn(t, token, false))
+	if err != nil || len(list) != 2 {
+		t.Fatalf("NewOrders = %+v, %v", list, err)
+	}
+
+	// «Сумма к оплате покупателем … умноженная на 100» is «Цена для покупателя», «Цена продавца … умноженная на 100» is «Ваша цена»;
+	// 643 is the rouble (ISO 4217), any other code is kept as its number.
+	for i, want := range []marketplace.Line{
+		{BuyerPrice: count(111100), SellerPrice: count(123456), Currency: "RUB"},
+		{BuyerPrice: count(4000), SellerPrice: count(5000), Currency: "840"},
+	} {
+		got := list[i].Lines[0]
+		if !reflect.DeepEqual(got.BuyerPrice, want.BuyerPrice) || !reflect.DeepEqual(got.SellerPrice, want.SellerPrice) || got.Currency != want.Currency {
+			t.Errorf("order %d: buyer %v, seller %v, currency %q; want %v, %v, %q", i+1, got.BuyerPrice, got.SellerPrice, got.Currency,
+				want.BuyerPrice, want.SellerPrice, want.Currency)
+		}
+	}
+}
+
+func TestAnOrderThatGivesNoPriceHasNoPriceAndNoCurrency(t *testing.T) {
+	t.Parallel()
+
+	r := newStubRig(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"orders":[{"id":1,"currencyCode":643},{"id":2,"finalPrice":0,"salePrice":0,"currencyCode":643},{"id":3,"finalPrice":7000}]}`))
+	}))
+
+	list, err := r.adapter.NewOrders(t.Context(), r.conn(t, "a-token", false))
+	if err != nil || len(list) != 3 {
+		t.Fatalf("NewOrders = %+v, %v", list, err)
+	}
+
+	for i := range 2 {
+		if l := list[i].Lines[0]; l.BuyerPrice != nil || l.SellerPrice != nil || l.Currency != "" {
+			t.Errorf("order %d gives no price: %+v", i+1, l)
+		}
+	}
+
+	// An amount without its currency code is kept without a currency: the code is not guessed.
+	if l := list[2].Lines[0]; !reflect.DeepEqual(l.BuyerPrice, count(7000)) || l.SellerPrice != nil || l.Currency != "" {
+		t.Errorf("order 3 gives one price and no currency: %+v", l)
+	}
+}

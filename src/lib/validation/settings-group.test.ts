@@ -20,6 +20,19 @@ const SECURITY: TSettingsGroup = {
     settings: [{ key: 'security.idleMinutes', kind: 'integer', value: 60, defaultValue: 60, min: 5, max: 720 }]
 };
 
+const TAX_BASE: TSettingsGroup = {
+    id: 'tax',
+    settings: [
+        {
+            key: 'tax.base',
+            kind: 'choice',
+            value: 'revenue',
+            defaultValue: 'revenue',
+            choices: ['revenue', 'profit']
+        }
+    ]
+};
+
 describe('field names', () => {
     it('drops the group from the key, because the form library reads a dot as a nested field, and puts it back', () => {
         expect(fieldNameOf(UPDATES, 'updates.auto')).toBe('auto');
@@ -49,6 +62,10 @@ describe('settingsFormValues', () => {
         expect(settingsFormValues(UPDATES)).toEqual({ auto: false });
         expect(settingsFormValues(SECURITY)).toEqual({ idleMinutes: '60' });
     });
+
+    it('starts a form with a choice as the text of the chosen value', () => {
+        expect(settingsFormValues(TAX_BASE)).toEqual({ base: 'revenue' });
+    });
 });
 
 describe('settingsGroupSchema', () => {
@@ -72,10 +89,26 @@ describe('settingsGroupSchema', () => {
     });
 });
 
+describe('settingsGroupSchema of a choice', () => {
+    it('accepts each text the wyo server listed and refuses any other', () => {
+        const schema = settingsGroupSchema(TAX_BASE);
+
+        expect(schema.safeParse({ base: 'revenue' }).success).toBe(true);
+        expect(schema.safeParse({ base: 'profit' }).success).toBe(true);
+        const refused = schema.safeParse({ base: 'income' });
+        expect(refused.success).toBe(false);
+        expect(refused.error?.issues.map((issue) => issue.message)).toEqual(['errors.wrong_kind']);
+    });
+});
+
 describe('settingsPayload', () => {
     it('turns the form back into the call: the group’s keys, a switch as true or false, a number as a number', () => {
         expect(settingsPayload(UPDATES, { auto: true })).toEqual({ values: { 'updates.auto': true } });
         expect(settingsPayload(SECURITY, { idleMinutes: ' 90 ' })).toEqual({ values: { 'security.idleMinutes': 90 } });
+    });
+
+    it('sends a choice as the text chosen', () => {
+        expect(settingsPayload(TAX_BASE, { base: 'profit' })).toEqual({ values: { 'tax.base': 'profit' } });
     });
 });
 

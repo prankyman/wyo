@@ -422,7 +422,7 @@ test('each warehouse of a Яндекс Маркет group is its own place, mark
     }
 });
 
-test('on the phone «Остатки» is on the bottom strip, every label of the strip is whole and «Журнал запросов» waits in «Ещё»', async ({
+test('on the phone «Остатки» and «Прибыль» are on the bottom strip, every label of the strip is whole and «Маркетплейсы» and «Журнал запросов» wait in «Ещё»', async ({
     ownerPage: page
 }) => {
     await page.setViewportSize(PHONE);
@@ -430,7 +430,8 @@ test('on the phone «Остатки» is on the bottom strip, every label of the
 
     const strip = page.getByTestId('app-tabstrip');
     await expect(strip.getByTestId('nav-stock-tab')).toBeVisible();
-    await expect(strip.getByTestId('nav-marketplaces-tab')).toHaveText('Площадки');
+    await expect(strip.getByTestId('nav-profit-tab')).toHaveText('Прибыль');
+    await expect(strip.getByTestId('nav-marketplaces-tab')).toHaveCount(0);
     // A label wider than its tab is cut to «…»: none may be.
     const cut = await strip
         .getByTestId('nav-tab-label')
@@ -447,7 +448,9 @@ test('on the phone «Остатки» is on the bottom strip, every label of the
     await page.getByTestId('nav-more-tab').click();
     const sheet = page.getByTestId('nav-more-sheet-panel');
     await expect(sheet.getByTestId('nav-journal-more')).toBeVisible();
+    await expect(sheet.getByTestId('nav-marketplaces-more')).toHaveText('Маркетплейсы');
     await expect(sheet.getByTestId('nav-stock-more')).toHaveCount(0);
+    await expect(sheet.getByTestId('nav-profit-more')).toHaveCount(0);
     await page.keyboard.press('Escape');
 
     await strip.getByTestId('nav-stock-tab').click();

@@ -12,7 +12,7 @@ scripts, so they were not read; links to them inside the yaml files are quoted a
 Conventions. "Limit" is written as Wildberries writes it: period | requests | interval | burst. Types: Персональный (Personal),
 Сервисный (Service), Базовый с секретом (Basic with secret), Базовый (Basic). wyo accepts only Personal and Test tokens; the Test token is
 absent from every limit table of the methods below (they have no sandbox). Citations: `REP` = `12-reports.yaml`, `AN` = `11-analytics.yaml`,
-`GEN` = `01-general.yaml`, `FBS` = `03-orders-fbs.yaml` (all committed copies of 2026-11-17 in `/home/igor/projects/wyo/api/wildberries/`,
+`GEN` = `01-general.yaml`, `FBS` = `03-orders-fbs.yaml` (all committed copies of 2026-11-17 in `api/wildberries/`,
 line numbers are of those copies), `FIN` = `13-finances.yaml`, `ADV` = `08-promotion.yaml`, `RAT` = `10-rates.yaml` (downloaded 2026-12-02 with the sha256 of section 0; Plan 11
 commits `13-finances.yaml` and Plan 12 commits `08-promotion.yaml` into `api/wildberries/` with these sha256, so the line numbers
 hold for the committed copies; `10-rates.yaml` is committed by no plan, because no plan reads it).

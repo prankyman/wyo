@@ -97,6 +97,10 @@ type Refresher interface {
 	// RefreshStock is «Обновить» on «Остатки», answered apart from the orders' one.
 	RefreshStock(ctx context.Context) (sync.RefreshState, error)
 	StockRefreshState() sync.RefreshState
+	// RefreshSales is «Обновить» on «Прибыль»; SalesHistory says how far an account's history of sales has been read.
+	RefreshSales(ctx context.Context) (sync.RefreshState, error)
+	SalesRefreshState() sync.RefreshState
+	SalesHistory(ctx context.Context, accountID int64) (sync.SalesHistoryState, error)
 }
 
 // api implements the generated interface.

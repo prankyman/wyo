@@ -10,14 +10,14 @@
 
 | Short name | What | Commit / address | Read |
 | --- | --- | --- | --- |
-| **T** | the committed description tree `/home/igor/projects/wyo/api/yandex/` (`paths/*.yaml`, `components/schemas/*.yaml`) | `9be9f98e111133efdb31f7260bdb27358b378b29` of 2026-11-10 (`api/yandex/README.md`); server `https://api.partner.market.yandex.ru` (`T openapi.yaml:26-27`) | 2026-12-02 |
+| **T** | the committed description tree `api/yandex/` (`paths/*.yaml`, `components/schemas/*.yaml`) | `9be9f98e111133efdb31f7260bdb27358b378b29` of 2026-11-10 (`api/yandex/README.md`); server `https://api.partner.market.yandex.ru` (`T openapi.yaml:26-27`) | 2026-12-02 |
 | **N** | the newest commit of `https://github.com/yandex-market/yandex-market-partner-api` (read from a shallow clone kept for the day) | `dc4cadb881585f1b450096bfe32d754a3cea9200` of 2026-12-02 10:02:29 +0300 | 2026-12-02 |
 | **D** | Яндекс Маркет's documentation pages `https://yandex.ru/dev/market/partner-api/doc/ru/<page>.md` (all answered HTTP 200, none refused); cited `D <page with / as _>.md:<line>`, the line of the `.md` page as served that day | revision `r22418138` (`llms.txt?revision=r22418138`) | 2026-12-02 |
 | **H** | Яндекс Маркет's «Справка для продавцов»: `https://yandex.ru/support/marketplace/ru/accounting/transactions` («Финансовые отчеты», HTTP 200) and `…/marketing/subscription` («Подписка», HTTP 200); cited `support_transactions.txt:<line>` and `support_subscription.txt:<line>`, the lines of their text as read that day | — | 2026-12-02 |
-| **R1** | `/home/igor/projects/wyo/.agents/research/yandex-market-official-partner-api-check-2026-11-19.md` (key, limits, notifications, numbers) | — | 2026-12-02 |
-| **R2** | `/home/igor/projects/wyo/.agents/research/marketplaces-stock-official-documents-check-2026-11-21.md`, Part Y (reports, access levels) | — | 2026-12-02 |
+| **R1** | `.agents/research/yandex-market-official-partner-api-check-2026-11-19.md` (key, limits, notifications, numbers) | — | 2026-12-02 |
+| **R2** | `.agents/research/marketplaces-stock-official-documents-check-2026-11-21.md`, Part Y (reports, access levels) | — | 2026-12-02 |
 
-Paths of T are cited from `/home/igor/projects/wyo/api/yandex/` (so `T paths/v2_reports_info_reportId.yaml:12-26`); schemas from `T components/schemas/`.
+Paths of T are cited from `api/yandex/` (so `T paths/v2_reports_info_reportId.yaml:12-26`); schemas from `T components/schemas/`.
 The access level names below are the `x-auth-scopes` of a method (`T paths/<file>:<line>`); `all-methods` and `all-methods:read-only` are on every method listed and are
 not repeated. The limit is `x-resource-limit-config` (`none` = no subscription, `medium` = subscription «Медиум»), also written on the method's page as «Лимит без
 подписки … Лимит с подпиской Медиум» (D). Rules that hold for every method: `420` when a limit is met; four requests at once (R1 §4; D `concepts_limits.md:32-37`).

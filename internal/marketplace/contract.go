@@ -49,8 +49,11 @@ const (
 	ProductsRead Capability = "products.read"
 	StockRead    Capability = "stock.read"
 
-	// Stage 3 of the high-level plan: named, not supported by any adapter yet.
-	SalesRead Capability = "sales.read"
+	// Plan 10: the sales, returns and refusals before receipt of an account, only read; and the records a notification names.
+	SalesRead  Capability = "sales.read"
+	SalesNamed Capability = "sales.named"
+
+	// Plan 11 (the marketplaces' financial reports): named, not supported by any adapter yet.
 	MoneyRead Capability = "money.read"
 )
 
@@ -59,12 +62,13 @@ var supportedNow = []Capability{
 	KeyCheck, WarehousesRead, OrdersNew, OrdersStates, OrdersFeed,
 	OrdersConfirm, LabelsFetch, CodesReport, CodesVerdict, HandoverGroup, HandoverClose, HandoverDocuments, OrdersPack,
 	OrdersChanges, OrdersNamed, NotificationsReceive, OrdersReady, OrdersCourierCode, ProductsRead, StockRead,
+	SalesRead, SalesNamed,
 }
 
 // AllCapabilities lists every part of the contract, the supported ones first.
 func AllCapabilities() []Capability {
 	return append(slices.Clone(supportedNow),
-		SalesRead, MoneyRead,
+		MoneyRead,
 	)
 }
 
@@ -150,6 +154,12 @@ type Description struct {
 	// ProductChanges says products.read, read on from the mark of a last page, gives only the products changed since; a
 	// marketplace without it is read whole every time.
 	ProductChanges bool
+	// SalesHistory is how far back the history of sales.read is read, once for each account: as far as the marketplace keeps
+	// its sales and at most 12 months (the maintainer, 2026-12-02: «12 months»). Zero: no history is read.
+	SalesHistory time.Duration
+	// OwnOrdersWindow is how far back the orders of the marketplace's own warehouses are read again (its DailySalesReader):
+	// an older one whose state is not final says that the marketplace no longer tells its state. Zero: no such limit.
+	OwnOrdersWindow time.Duration
 }
 
 // MessageKey is the family of the adapter's texts in messages/: <family>.name, <family>.help, <family>.key.<field>.*.
@@ -313,12 +323,14 @@ type NotificationReceiver interface {
 }
 
 // Notification is what a marketplace's notification says: its kind in the marketplace's words, whether it is the
-// marketplace's check that the address answers, and the numbers of the orders to read (none for a kind the wyo server does
-// not read).
+// marketplace's check that the address answers, and the numbers of the orders and of the sales records to read (none for a
+// kind the wyo server does not read).
 type Notification struct {
 	Kind    string
 	Ping    bool
 	Numbers []string
+	// Sales are the numbers of the sales records the notification names (sales.named), in the adapter's own form.
+	Sales []string
 }
 
 // ShopReader is read with warehouses.read by an adapter whose marketplace keeps several shops in one account: the shops,

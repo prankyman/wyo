@@ -24,6 +24,9 @@ func TestTheAdapterKeepsTheContractAgainstTheFake(t *testing.T) {
 	// The shipments a case made, by each of their orders: the control calls that follow name the shipment by its number.
 	var shipments stdsync.Map
 
+	// The returns a case made, by their orders: the notification of a return names the return by its number.
+	var returns stdsync.Map
+
 	shipmentOf := func(orders []string) int64 {
 		id, _ := shipments.Load(orders[0])
 
@@ -107,6 +110,44 @@ func TestTheAdapterKeepsTheContractAgainstTheFake(t *testing.T) {
 			OwnWarehouse: "9001",
 		},
 
+		// The parts of Plan 10. A sale is an order of two shirts delivered with its prices and one fee; Яндекс Маркет has the refusals
+		// before receipt, a test order and a change of the fees, and has no daily reading.
+		Sales: contracttest.SalesFixture{
+			Sell: func(t *testing.T, key map[string]string) string { return r.sold(t, key) },
+			Return: func(t *testing.T, key map[string]string, order string) {
+				id := r.returnOf(t, key, order, nil)
+				r.moveReturn(t, key, id, nil)
+				returns.Store(order, id)
+			},
+			Refuse: func(t *testing.T, key map[string]string) string {
+				order := r.order(t, key, map[string]any{})
+				r.returnOf(t, key, order, map[string]any{"type": "UNREDEEMED", "amount": "0"})
+
+				return order
+			},
+			Change: func(t *testing.T, key map[string]string, order string) {
+				r.control(t, key, "/__control/sales/fees", map[string]any{"order_id": orderID(t, order), "fees": []map[string]any{{"type": "FEE", "actual": "200"}}})
+			},
+			SellTest: func(t *testing.T, key map[string]string) string {
+				order := r.order(t, key, map[string]any{"fake": true})
+				r.deliver(t, key, order, shirts())
+
+				return order
+			},
+			SellWithoutPayout: func(t *testing.T, key map[string]string) string {
+				order := r.order(t, key, map[string]any{})
+				r.deliver(t, key, order, nil)
+
+				return order
+			},
+			ReturnNotification: func(t *testing.T, key map[string]string, order string) []byte {
+				id, _ := returns.Load(order)
+
+				return []byte(fmt.Sprintf(`{"notificationType":"ORDER_RETURN_CREATED","campaignId":%d,"orderId":%s,"returnId":%d,"returnType":"RETURN","items":[],"createdAt":"2026-11-18T09:00:00Z"}`,
+					shopFBS, order, id))
+			},
+		},
+
 		ShipmentKinds: []string{"WITHDRAW", "IMPORT"},
 		MakeShipment: func(t *testing.T, key map[string]string, spec contracttest.ShipmentSpec) {
 			warehouse, _ := strconv.ParseInt(spec.Warehouse, 10, 64)
@@ -151,7 +192,7 @@ func TestTheAdapterDescribesItsLimitsHostsAndProgramHeader(t *testing.T) {
 	}
 
 	for _, c := range []marketplace.Capability{
-		marketplace.ProductsRead, marketplace.StockRead,
+		marketplace.ProductsRead, marketplace.StockRead, marketplace.SalesRead, marketplace.SalesNamed,
 		marketplace.OrdersPack, marketplace.OrdersReady, marketplace.LabelsFetch, marketplace.CodesVerdict, marketplace.OrdersCourierCode,
 		marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments,
 	} {
@@ -166,6 +207,14 @@ func TestTheAdapterDescribesItsLimitsHostsAndProgramHeader(t *testing.T) {
 		t.Errorf("the description of the writing half: %+v", d)
 	}
 
+	if d.SalesHistory != 365*24*time.Hour || d.OwnOrdersWindow != 0 {
+		t.Errorf("the history of sales is %v and the window of own orders %v, want 365 days and none", d.SalesHistory, d.OwnOrdersWindow)
+	}
+
+	if _, ok := any(a).(marketplace.SalesWindowReader); !ok {
+		t.Error("the adapter reads its history by windows")
+	}
+
 	if hosts := a.Hosts(); len(hosts) != 1 || hosts[0] != "api.partner.market.yandex.ru" {
 		t.Fatalf("hosts %v", hosts)
 	}
@@ -175,6 +224,10 @@ func TestTheAdapterDescribesItsLimitsHostsAndProgramHeader(t *testing.T) {
 		"/v3/businesses/{businessId}/warehouses": 100,
 		// The four methods of Plan 9 that are counted by the hour (the other two are counted by the minute, below).
 		"/v2/warehouses": 100, "/v2/businesses/{businessId}/warehouses": 100,
+		// The three methods of Plan 10, with the limit of each description file (x-resource-limit-config).
+		"/v2/campaigns/{campaignId}/stats/orders":                        10000,
+		"/v2/campaigns/{campaignId}/returns":                             5000,
+		"/v2/campaigns/{campaignId}/orders/{orderId}/returns/{returnId}": 7000,
 		// The nine methods of Plan 8, with the limit of each description file (x-resource-limit-config).
 		"/v2/campaigns/{campaignId}/orders/{orderId}/boxes":                                               10000,
 		"/v2/campaigns/{campaignId}/orders/{orderId}/identifiers/status":                                  1000,
@@ -200,8 +253,8 @@ func TestTheAdapterDescribesItsLimitsHostsAndProgramHeader(t *testing.T) {
 		"/v2/businesses/{businessId}/offer-mappings": 100, "/v3/businesses/{businessId}/offers/stocks": 500, "/v2/campaigns/{campaignId}/offers/stocks": 1000,
 	}
 
-	if len(a.Routes()) != 18 {
-		t.Errorf("%d routes, want the eighteen methods of the five readings, the four of Plan 9 and the nine of Plan 8", len(a.Routes()))
+	if len(a.Routes()) != 21 {
+		t.Errorf("%d routes, want the twenty-one methods of the five readings, the four of Plan 9, the three of Plan 10 and the nine of Plan 8", len(a.Routes()))
 	}
 
 	for _, route := range a.Routes() {

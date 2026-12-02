@@ -10,5 +10,7 @@ export type TOrderScheme = components['schemas']['OrderScheme'];
 export type TOrderEvent = components['schemas']['OrderEvent'];
 /** One order with the history of its states (`GET /api/v1/orders/{id}`). */
 export type TOrderDetails = components['schemas']['OrderDetails'];
+/** «Вам перечислят»: what the marketplace says it will pay for an order's sales minus its returns (`Order.payout`). */
+export type TOrderPayout = components['schemas']['OrderPayout'];
 /** When «Обновить» was last pressed and when it may be pressed again (`GET`/`POST /api/v1/sync/refresh`). */
 export type TRefreshState = components['schemas']['RefreshState'];

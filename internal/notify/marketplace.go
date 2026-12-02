@@ -64,7 +64,8 @@ func (m *Marketplace) AllowAlso(networks ...netip.Prefix) {
 // Receive takes a notification sent to the address text from the caller's address. It is accepted only at a text the wyo
 // server made for an account whose adapter receives notifications, only from the networks that adapter declares and only
 // up to MaxBody; anything else is answered 404. A body the adapter cannot read is answered 400 with the reason in the
-// marketplace's form. A notification taken is stored before it is answered, and the orders it names are read afterwards; a
+// marketplace's form. A notification taken is stored before it is answered, and the orders and the sales records (a
+// return, sales.named) it names are read afterwards; a
 // failure to store it is logged and still answered 200, because a marketplace that is answered with an error holds back
 // its other notifications (YMC §8) and the safety read finds what a lost notification named.
 func (m *Marketplace) Receive(ctx context.Context, text string, from netip.Addr, body io.Reader) Answer {
@@ -86,7 +87,9 @@ func (m *Marketplace) Receive(ctx context.Context, text string, from netip.Addr,
 	now := m.opts.Clock.Now()
 
 	err = m.opts.Store.Do(ctx, func(q *store.Queries) error {
-		if _, err := q.InsertNotification(ctx, store.Notification{AccountID: account.ID, At: now, Kind: n.Kind, Numbers: n.Numbers}); err != nil {
+		if _, err := q.InsertNotification(ctx, store.Notification{
+			AccountID: account.ID, At: now, Kind: n.Kind, Numbers: n.Numbers, Sales: n.Sales,
+		}); err != nil {
 			return err
 		}
 
@@ -96,7 +99,7 @@ func (m *Marketplace) Receive(ctx context.Context, text string, from netip.Addr,
 	switch {
 	case err != nil:
 		m.opts.Log.Error("a marketplace's notification could not be stored", "account", account.ID, "kind", n.Kind, "err", err)
-	case len(n.Numbers) > 0:
+	case len(n.Numbers) > 0 || len(n.Sales) > 0:
 		m.opts.Kicker.Kick()
 	}
 

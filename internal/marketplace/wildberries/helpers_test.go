@@ -30,11 +30,19 @@ type rig struct {
 	account atomic.Int64
 }
 
-func newRig(t *testing.T) *rig {
+func newRig(t *testing.T) *rig { return newRigWith(t, nil) }
+
+// newRigWith is newRig for a fake built with options of the test's own (change edits them; the clock and the delay stay the kit's).
+func newRigWith(t *testing.T, change func(*fakewb.Options)) *rig {
 	t.Helper()
 
 	kit := synckit.NewFor(t, func(clk *clock.Fixed) http.Handler {
-		return fakewb.New(fakewb.Options{Clock: clk, Delay: fakekit.ClockDelayer{Clock: clk}}).Handler()
+		options := fakewb.Options{Clock: clk, Delay: fakekit.ClockDelayer{Clock: clk}}
+		if change != nil {
+			change(&options)
+		}
+
+		return fakewb.New(options).Handler()
 	})
 
 	return &rig{kit: kit, adapter: wildberries.New(wildberries.Options{TestBase: kit.URL})}

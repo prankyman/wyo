@@ -53,7 +53,7 @@ func (a *Adapter) rawOrders(ctx context.Context, conn marketplace.Conn, numbers 
 
 			ask := slices.Clone(left)
 
-			list, err := a.orders(ctx, conn, business, yandexapi.GetBusinessOrdersRequest{ProgramTypes: &programs, Fake: &fake, OrderIds: &ask})
+			list, _, err := a.orders(ctx, conn, business, yandexapi.GetBusinessOrdersRequest{ProgramTypes: &programs, Fake: &fake, OrderIds: &ask})
 			if err != nil {
 				return err
 			}

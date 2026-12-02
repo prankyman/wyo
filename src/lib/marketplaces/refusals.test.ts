@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MARKETPLACE_CODE, SECOND_MARKETPLACE_CODE } from '$test/support/marketplaces';
-import { accountRefusalLookup, accountTextKey } from './refusals';
+import { accountRefusalLookup, accountTextKey, missingCategoryText } from './refusals';
 
 const OWN = (marketplace: string, kind: string, code: string) => `marketplace.${marketplace}.${kind}.${code}`;
 
@@ -81,5 +81,16 @@ describe('the text of an account’s refusal or note', () => {
         expect(lookup('key_deactivated')).toBe(OWN(SECOND_MARKETPLACE_CODE, 'refusal', 'key_deactivated'));
         expect(lookup('too_soon')).toBe('accounts.refusal.too_soon');
         expect(lookup('never_heard_of_it')).toBeNull();
+    });
+});
+
+describe('missingCategoryText', () => {
+    it('says what a missing category hides in the marketplace’s own words, and the shared sentence naming it when it has none', () => {
+        expect(missingCategoryText('statistics', MARKETPLACE_CODE, 'ru')).toContain(
+            'У ключа нет категории «Статистика»'
+        );
+        expect(missingCategoryText('nobody_worded', MARKETPLACE_CODE, 'ru')).toBe(
+            'У ключа нет категории «nobody_worded», поэтому часть данных wyo не получит. Создайте в кабинете маркетплейса новый ключ с этой категорией и нажмите «Заменить ключ».'
+        );
     });
 });

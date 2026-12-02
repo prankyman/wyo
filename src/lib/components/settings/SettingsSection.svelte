@@ -9,6 +9,7 @@
     import { tError } from '$lib/i18n/form-error';
     import { t } from '$lib/i18n/i18n';
     import type { TLocale } from '$lib/i18n/types';
+    import SettingChoiceField from './SettingChoiceField.svelte';
     import {
         fieldNameOf,
         settingBounds,
@@ -24,7 +25,7 @@
     /**
      * One group of the settings registry drawn as a folded `SectionForm` and saved with `PUT /api/v1/settings/{group}`. The
      * registry (`GET /api/v1/settings`) decides which settings exist, their kinds, bounds and defaults, so a setting a later plan
-     * adds appears here with no change in this component: a switch for a `boolean`, a number box for an `integer`. The texts are
+     * adds appears here with no change in this component: a switch for a `boolean`, a number box for an `integer`, a drop-down for a `choice` (`SettingChoiceField`). The texts are
      * `settings.<key>.label` and `.help` for each setting, `settings.group.<id>.title` and `.help` for the section; a number's help
      * may name its `{min}` and `{max}`. The form is checked in the browser by the bounds the wyo server sent and checked again
      * by the wyo server, which is the authority.
@@ -101,6 +102,15 @@
                         data-test="setting-{name}"
                     />
                 </Field>
+            {:else if setting.kind === 'choice'}
+                <SettingChoiceField
+                    {lang}
+                    {setting}
+                    {name}
+                    value={String($form[name] ?? '')}
+                    onChange={(chosen) => ($form[name] = chosen)}
+                    error={tError($errors[name], lang)}
+                />
             {:else}
                 <Field
                     label={textOf(setting.key, 'label')}

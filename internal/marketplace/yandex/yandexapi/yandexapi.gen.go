@@ -687,6 +687,36 @@ func (e EacVerificationStatusType) Valid() bool {
 	}
 }
 
+// Defines values for LogisticPointType.
+const (
+	PICKUPMIXED      LogisticPointType = "PICKUP_MIXED"
+	PICKUPPOINT      LogisticPointType = "PICKUP_POINT"
+	PICKUPPOSTOFFICE LogisticPointType = "PICKUP_POST_OFFICE"
+	PICKUPRETAIL     LogisticPointType = "PICKUP_RETAIL"
+	PICKUPTERMINAL   LogisticPointType = "PICKUP_TERMINAL"
+	WAREHOUSE        LogisticPointType = "WAREHOUSE"
+)
+
+// Valid indicates whether the value is a known member of the LogisticPointType enum.
+func (e LogisticPointType) Valid() bool {
+	switch e {
+	case PICKUPMIXED:
+		return true
+	case PICKUPPOINT:
+		return true
+	case PICKUPPOSTOFFICE:
+		return true
+	case PICKUPRETAIL:
+		return true
+	case PICKUPTERMINAL:
+		return true
+	case WAREHOUSE:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MediaFileUploadStateType.
 const (
 	MediaFileUploadStateTypeFAILED    MediaFileUploadStateType = "FAILED"
@@ -1362,6 +1392,63 @@ func (e OrderSourcePlatformType) Valid() bool {
 	}
 }
 
+// Defines values for OrderStatsStatusType.
+const (
+	OrderStatsStatusTypeCANCELLEDBEFOREPROCESSING OrderStatsStatusType = "CANCELLED_BEFORE_PROCESSING"
+	OrderStatsStatusTypeCANCELLEDINDELIVERY       OrderStatsStatusType = "CANCELLED_IN_DELIVERY"
+	OrderStatsStatusTypeCANCELLEDINPROCESSING     OrderStatsStatusType = "CANCELLED_IN_PROCESSING"
+	OrderStatsStatusTypeDELIVERED                 OrderStatsStatusType = "DELIVERED"
+	OrderStatsStatusTypeDELIVERY                  OrderStatsStatusType = "DELIVERY"
+	OrderStatsStatusTypeLOST                      OrderStatsStatusType = "LOST"
+	OrderStatsStatusTypePARTIALLYDELIVERED        OrderStatsStatusType = "PARTIALLY_DELIVERED"
+	OrderStatsStatusTypePARTIALLYRETURNED         OrderStatsStatusType = "PARTIALLY_RETURNED"
+	OrderStatsStatusTypePENDING                   OrderStatsStatusType = "PENDING"
+	OrderStatsStatusTypePICKUP                    OrderStatsStatusType = "PICKUP"
+	OrderStatsStatusTypePROCESSING                OrderStatsStatusType = "PROCESSING"
+	OrderStatsStatusTypeRESERVED                  OrderStatsStatusType = "RESERVED"
+	OrderStatsStatusTypeRETURNED                  OrderStatsStatusType = "RETURNED"
+	OrderStatsStatusTypeUNKNOWN                   OrderStatsStatusType = "UNKNOWN"
+	OrderStatsStatusTypeUNPAID                    OrderStatsStatusType = "UNPAID"
+)
+
+// Valid indicates whether the value is a known member of the OrderStatsStatusType enum.
+func (e OrderStatsStatusType) Valid() bool {
+	switch e {
+	case OrderStatsStatusTypeCANCELLEDBEFOREPROCESSING:
+		return true
+	case OrderStatsStatusTypeCANCELLEDINDELIVERY:
+		return true
+	case OrderStatsStatusTypeCANCELLEDINPROCESSING:
+		return true
+	case OrderStatsStatusTypeDELIVERED:
+		return true
+	case OrderStatsStatusTypeDELIVERY:
+		return true
+	case OrderStatsStatusTypeLOST:
+		return true
+	case OrderStatsStatusTypePARTIALLYDELIVERED:
+		return true
+	case OrderStatsStatusTypePARTIALLYRETURNED:
+		return true
+	case OrderStatsStatusTypePENDING:
+		return true
+	case OrderStatsStatusTypePICKUP:
+		return true
+	case OrderStatsStatusTypePROCESSING:
+		return true
+	case OrderStatsStatusTypeRESERVED:
+		return true
+	case OrderStatsStatusTypeRETURNED:
+		return true
+	case OrderStatsStatusTypeUNKNOWN:
+		return true
+	case OrderStatsStatusTypeUNPAID:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for OrderStatusType.
 const (
 	OrderStatusTypeCANCELLED         OrderStatusType = "CANCELLED"
@@ -1914,6 +2001,261 @@ func (e OrderVatType) Valid() bool {
 	}
 }
 
+// Defines values for OrdersStatsCommissionType.
+const (
+	AGENCY                    OrdersStatsCommissionType = "AGENCY"
+	AGENCYCOMMISSION3PL       OrdersStatsCommissionType = "AGENCY_COMMISSION_3PL"
+	AUCTIONPROMOTION          OrdersStatsCommissionType = "AUCTION_PROMOTION"
+	CROSSREGIONALDELIVERY     OrdersStatsCommissionType = "CROSSREGIONAL_DELIVERY"
+	DELIVERYTOCUSTOMER        OrdersStatsCommissionType = "DELIVERY_TO_CUSTOMER"
+	EXPRESSDELIVERYTOCUSTOMER OrdersStatsCommissionType = "EXPRESS_DELIVERY_TO_CUSTOMER"
+	FEE                       OrdersStatsCommissionType = "FEE"
+	FULFILLMENT               OrdersStatsCommissionType = "FULFILLMENT"
+	FULFILLMENTWITHDRAW       OrdersStatsCommissionType = "FULFILLMENT_WITHDRAW"
+	ILLIQUIDGOODSSALE         OrdersStatsCommissionType = "ILLIQUID_GOODS_SALE"
+	INSTALLMENT               OrdersStatsCommissionType = "INSTALLMENT"
+	INTAKESORTING             OrdersStatsCommissionType = "INTAKE_SORTING"
+	ITEMBOOKING               OrdersStatsCommissionType = "ITEM_BOOKING"
+	LOYALTYPARTICIPATIONFEE   OrdersStatsCommissionType = "LOYALTY_PARTICIPATION_FEE"
+	PAYMENTTRANSFER           OrdersStatsCommissionType = "PAYMENT_TRANSFER"
+	RETURNEDORDERSSTORAGE     OrdersStatsCommissionType = "RETURNED_ORDERS_STORAGE"
+	RETURNPROCESSING          OrdersStatsCommissionType = "RETURN_PROCESSING"
+	SHOPSERVICEPLACEMENT      OrdersStatsCommissionType = "SHOP_SERVICE_PLACEMENT"
+	SORTING                   OrdersStatsCommissionType = "SORTING"
+)
+
+// Valid indicates whether the value is a known member of the OrdersStatsCommissionType enum.
+func (e OrdersStatsCommissionType) Valid() bool {
+	switch e {
+	case AGENCY:
+		return true
+	case AGENCYCOMMISSION3PL:
+		return true
+	case AUCTIONPROMOTION:
+		return true
+	case CROSSREGIONALDELIVERY:
+		return true
+	case DELIVERYTOCUSTOMER:
+		return true
+	case EXPRESSDELIVERYTOCUSTOMER:
+		return true
+	case FEE:
+		return true
+	case FULFILLMENT:
+		return true
+	case FULFILLMENTWITHDRAW:
+		return true
+	case ILLIQUIDGOODSSALE:
+		return true
+	case INSTALLMENT:
+		return true
+	case INTAKESORTING:
+		return true
+	case ITEMBOOKING:
+		return true
+	case LOYALTYPARTICIPATIONFEE:
+		return true
+	case PAYMENTTRANSFER:
+		return true
+	case RETURNEDORDERSSTORAGE:
+		return true
+	case RETURNPROCESSING:
+		return true
+	case SHOPSERVICEPLACEMENT:
+		return true
+	case SORTING:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OrdersStatsItemStatusType.
+const (
+	OrdersStatsItemStatusTypeREJECTED OrdersStatsItemStatusType = "REJECTED"
+	OrdersStatsItemStatusTypeRETURNED OrdersStatsItemStatusType = "RETURNED"
+)
+
+// Valid indicates whether the value is a known member of the OrdersStatsItemStatusType enum.
+func (e OrdersStatsItemStatusType) Valid() bool {
+	switch e {
+	case OrdersStatsItemStatusTypeREJECTED:
+		return true
+	case OrdersStatsItemStatusTypeRETURNED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OrdersStatsOrderPaymentType.
+const (
+	OrdersStatsOrderPaymentTypePOSTPAID OrdersStatsOrderPaymentType = "POSTPAID"
+	OrdersStatsOrderPaymentTypePREPAID  OrdersStatsOrderPaymentType = "PREPAID"
+	OrdersStatsOrderPaymentTypeUNKNOWN  OrdersStatsOrderPaymentType = "UNKNOWN"
+)
+
+// Valid indicates whether the value is a known member of the OrdersStatsOrderPaymentType enum.
+func (e OrdersStatsOrderPaymentType) Valid() bool {
+	switch e {
+	case OrdersStatsOrderPaymentTypePOSTPAID:
+		return true
+	case OrdersStatsOrderPaymentTypePREPAID:
+		return true
+	case OrdersStatsOrderPaymentTypeUNKNOWN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OrdersStatsPaymentSourceType.
+const (
+	OrdersStatsPaymentSourceTypeBUYER         OrdersStatsPaymentSourceType = "BUYER"
+	OrdersStatsPaymentSourceTypeCASHBACK      OrdersStatsPaymentSourceType = "CASHBACK"
+	OrdersStatsPaymentSourceTypeMARKETCESSION OrdersStatsPaymentSourceType = "MARKET_CESSION"
+	OrdersStatsPaymentSourceTypeMARKETPLACE   OrdersStatsPaymentSourceType = "MARKETPLACE"
+	OrdersStatsPaymentSourceTypeSPLIT         OrdersStatsPaymentSourceType = "SPLIT"
+)
+
+// Valid indicates whether the value is a known member of the OrdersStatsPaymentSourceType enum.
+func (e OrdersStatsPaymentSourceType) Valid() bool {
+	switch e {
+	case OrdersStatsPaymentSourceTypeBUYER:
+		return true
+	case OrdersStatsPaymentSourceTypeCASHBACK:
+		return true
+	case OrdersStatsPaymentSourceTypeMARKETCESSION:
+		return true
+	case OrdersStatsPaymentSourceTypeMARKETPLACE:
+		return true
+	case OrdersStatsPaymentSourceTypeSPLIT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OrdersStatsPaymentType.
+const (
+	PAYMENT OrdersStatsPaymentType = "PAYMENT"
+	REFUND  OrdersStatsPaymentType = "REFUND"
+)
+
+// Valid indicates whether the value is a known member of the OrdersStatsPaymentType enum.
+func (e OrdersStatsPaymentType) Valid() bool {
+	switch e {
+	case PAYMENT:
+		return true
+	case REFUND:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OrdersStatsPriceType.
+const (
+	OrdersStatsPriceTypeBUYER       OrdersStatsPriceType = "BUYER"
+	OrdersStatsPriceTypeCASHBACK    OrdersStatsPriceType = "CASHBACK"
+	OrdersStatsPriceTypeMARKETPLACE OrdersStatsPriceType = "MARKETPLACE"
+)
+
+// Valid indicates whether the value is a known member of the OrdersStatsPriceType enum.
+func (e OrdersStatsPriceType) Valid() bool {
+	switch e {
+	case OrdersStatsPriceTypeBUYER:
+		return true
+	case OrdersStatsPriceTypeCASHBACK:
+		return true
+	case OrdersStatsPriceTypeMARKETPLACE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OrdersStatsShopServiceType.
+const (
+	OrdersStatsShopServiceTypeASSEMBLY     OrdersStatsShopServiceType = "ASSEMBLY"
+	OrdersStatsShopServiceTypeINSTALLATION OrdersStatsShopServiceType = "INSTALLATION"
+	OrdersStatsShopServiceTypeUTILIZATION  OrdersStatsShopServiceType = "UTILIZATION"
+)
+
+// Valid indicates whether the value is a known member of the OrdersStatsShopServiceType enum.
+func (e OrdersStatsShopServiceType) Valid() bool {
+	switch e {
+	case OrdersStatsShopServiceTypeASSEMBLY:
+		return true
+	case OrdersStatsShopServiceTypeINSTALLATION:
+		return true
+	case OrdersStatsShopServiceTypeUTILIZATION:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OrdersStatsStockType.
+const (
+	OrdersStatsStockTypeDEFECT  OrdersStatsStockType = "DEFECT"
+	OrdersStatsStockTypeEXPIRED OrdersStatsStockType = "EXPIRED"
+	OrdersStatsStockTypeFIT     OrdersStatsStockType = "FIT"
+)
+
+// Valid indicates whether the value is a known member of the OrdersStatsStockType enum.
+func (e OrdersStatsStockType) Valid() bool {
+	switch e {
+	case OrdersStatsStockTypeDEFECT:
+		return true
+	case OrdersStatsStockTypeEXPIRED:
+		return true
+	case OrdersStatsStockTypeFIT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OrdersStatsSubsidyOperationType.
+const (
+	ACCRUAL   OrdersStatsSubsidyOperationType = "ACCRUAL"
+	DEDUCTION OrdersStatsSubsidyOperationType = "DEDUCTION"
+)
+
+// Valid indicates whether the value is a known member of the OrdersStatsSubsidyOperationType enum.
+func (e OrdersStatsSubsidyOperationType) Valid() bool {
+	switch e {
+	case ACCRUAL:
+		return true
+	case DEDUCTION:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OrdersStatsSubsidyType.
+const (
+	OrdersStatsSubsidyTypeDELIVERY       OrdersStatsSubsidyType = "DELIVERY"
+	OrdersStatsSubsidyTypeSUBSIDY        OrdersStatsSubsidyType = "SUBSIDY"
+	OrdersStatsSubsidyTypeYANDEXCASHBACK OrdersStatsSubsidyType = "YANDEX_CASHBACK"
+)
+
+// Valid indicates whether the value is a known member of the OrdersStatsSubsidyType enum.
+func (e OrdersStatsSubsidyType) Valid() bool {
+	switch e {
+	case OrdersStatsSubsidyTypeDELIVERY:
+		return true
+	case OrdersStatsSubsidyTypeSUBSIDY:
+		return true
+	case OrdersStatsSubsidyTypeYANDEXCASHBACK:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PageFormatType.
 const (
 	A4             PageFormatType = "A4"
@@ -1977,6 +2319,87 @@ func (e PlacementType) Valid() bool {
 	}
 }
 
+// Defines values for RecipientType.
+const (
+	RecipientTypeDELIVERYSERVICE RecipientType = "DELIVERY_SERVICE"
+	RecipientTypePOST            RecipientType = "POST"
+	RecipientTypeSHOP            RecipientType = "SHOP"
+)
+
+// Valid indicates whether the value is a known member of the RecipientType enum.
+func (e RecipientType) Valid() bool {
+	switch e {
+	case RecipientTypeDELIVERYSERVICE:
+		return true
+	case RecipientTypePOST:
+		return true
+	case RecipientTypeSHOP:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RefundStatusType.
+const (
+	RefundStatusTypeCANCELLED                    RefundStatusType = "CANCELLED"
+	RefundStatusTypeCOMPLETEWITHOUTREFUND        RefundStatusType = "COMPLETE_WITHOUT_REFUND"
+	RefundStatusTypeDECISIONMADE                 RefundStatusType = "DECISION_MADE"
+	RefundStatusTypeFAILED                       RefundStatusType = "FAILED"
+	RefundStatusTypePREMODERATIONDECISIONMADE    RefundStatusType = "PREMODERATION_DECISION_MADE"
+	RefundStatusTypePREMODERATIONDECISIONWAITING RefundStatusType = "PREMODERATION_DECISION_WAITING"
+	RefundStatusTypePREMODERATIONDISPUTE         RefundStatusType = "PREMODERATION_DISPUTE"
+	RefundStatusTypePREMODERATIONSELECTDELIVERY  RefundStatusType = "PREMODERATION_SELECT_DELIVERY"
+	RefundStatusTypeREFUNDED                     RefundStatusType = "REFUNDED"
+	RefundStatusTypeREFUNDEDBYSHOP               RefundStatusType = "REFUNDED_BY_SHOP"
+	RefundStatusTypeREFUNDEDWITHBONUSES          RefundStatusType = "REFUNDED_WITH_BONUSES"
+	RefundStatusTypeREFUNDINPROGRESS             RefundStatusType = "REFUND_IN_PROGRESS"
+	RefundStatusTypeREJECTED                     RefundStatusType = "REJECTED"
+	RefundStatusTypeSTARTEDBYUSER                RefundStatusType = "STARTED_BY_USER"
+	RefundStatusTypeUNKNOWN                      RefundStatusType = "UNKNOWN"
+	RefundStatusTypeWAITINGFORDECISION           RefundStatusType = "WAITING_FOR_DECISION"
+)
+
+// Valid indicates whether the value is a known member of the RefundStatusType enum.
+func (e RefundStatusType) Valid() bool {
+	switch e {
+	case RefundStatusTypeCANCELLED:
+		return true
+	case RefundStatusTypeCOMPLETEWITHOUTREFUND:
+		return true
+	case RefundStatusTypeDECISIONMADE:
+		return true
+	case RefundStatusTypeFAILED:
+		return true
+	case RefundStatusTypePREMODERATIONDECISIONMADE:
+		return true
+	case RefundStatusTypePREMODERATIONDECISIONWAITING:
+		return true
+	case RefundStatusTypePREMODERATIONDISPUTE:
+		return true
+	case RefundStatusTypePREMODERATIONSELECTDELIVERY:
+		return true
+	case RefundStatusTypeREFUNDED:
+		return true
+	case RefundStatusTypeREFUNDEDBYSHOP:
+		return true
+	case RefundStatusTypeREFUNDEDWITHBONUSES:
+		return true
+	case RefundStatusTypeREFUNDINPROGRESS:
+		return true
+	case RefundStatusTypeREJECTED:
+		return true
+	case RefundStatusTypeSTARTEDBYUSER:
+		return true
+	case RefundStatusTypeUNKNOWN:
+		return true
+	case RefundStatusTypeWAITINGFORDECISION:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RegionType.
 const (
 	RegionTypeCITY            RegionType = "CITY"
@@ -2016,6 +2439,345 @@ func (e RegionType) Valid() bool {
 	case RegionTypeSUBWAYSTATION:
 		return true
 	case RegionTypeVILLAGE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReturnDecisionReasonType.
+const (
+	ReturnDecisionReasonTypeBADQUALITY     ReturnDecisionReasonType = "BAD_QUALITY"
+	ReturnDecisionReasonTypeCONTENTFAIL    ReturnDecisionReasonType = "CONTENT_FAIL"
+	ReturnDecisionReasonTypeDAMAGEDELIVERY ReturnDecisionReasonType = "DAMAGE_DELIVERY"
+	ReturnDecisionReasonTypeDELIVERYFAIL   ReturnDecisionReasonType = "DELIVERY_FAIL"
+	ReturnDecisionReasonTypeDOESNOTFIT     ReturnDecisionReasonType = "DOES_NOT_FIT"
+	ReturnDecisionReasonTypeLOYALTYFAIL    ReturnDecisionReasonType = "LOYALTY_FAIL"
+	ReturnDecisionReasonTypeUNKNOWN        ReturnDecisionReasonType = "UNKNOWN"
+	ReturnDecisionReasonTypeWRONGITEM      ReturnDecisionReasonType = "WRONG_ITEM"
+)
+
+// Valid indicates whether the value is a known member of the ReturnDecisionReasonType enum.
+func (e ReturnDecisionReasonType) Valid() bool {
+	switch e {
+	case ReturnDecisionReasonTypeBADQUALITY:
+		return true
+	case ReturnDecisionReasonTypeCONTENTFAIL:
+		return true
+	case ReturnDecisionReasonTypeDAMAGEDELIVERY:
+		return true
+	case ReturnDecisionReasonTypeDELIVERYFAIL:
+		return true
+	case ReturnDecisionReasonTypeDOESNOTFIT:
+		return true
+	case ReturnDecisionReasonTypeLOYALTYFAIL:
+		return true
+	case ReturnDecisionReasonTypeUNKNOWN:
+		return true
+	case ReturnDecisionReasonTypeWRONGITEM:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReturnDecisionSubreasonType.
+const (
+	ReturnDecisionSubreasonTypeBADFLOWERS             ReturnDecisionSubreasonType = "BAD_FLOWERS"
+	ReturnDecisionSubreasonTypeBADPACKAGE             ReturnDecisionSubreasonType = "BAD_PACKAGE"
+	ReturnDecisionSubreasonTypeBROKEN                 ReturnDecisionSubreasonType = "BROKEN"
+	ReturnDecisionSubreasonTypeDAMAGED                ReturnDecisionSubreasonType = "DAMAGED"
+	ReturnDecisionSubreasonTypeDELIVEREDTOOLONG       ReturnDecisionSubreasonType = "DELIVERED_TOO_LONG"
+	ReturnDecisionSubreasonTypeDIDNOTMATCHDESCRIPTION ReturnDecisionSubreasonType = "DID_NOT_MATCH_DESCRIPTION"
+	ReturnDecisionSubreasonTypeINCOMPLETE             ReturnDecisionSubreasonType = "INCOMPLETE"
+	ReturnDecisionSubreasonTypeINCOMPLETENESS         ReturnDecisionSubreasonType = "INCOMPLETENESS"
+	ReturnDecisionSubreasonTypeITEMWASUSED            ReturnDecisionSubreasonType = "ITEM_WAS_USED"
+	ReturnDecisionSubreasonTypeNOTWORKING             ReturnDecisionSubreasonType = "NOT_WORKING"
+	ReturnDecisionSubreasonTypePARCELMISSING          ReturnDecisionSubreasonType = "PARCEL_MISSING"
+	ReturnDecisionSubreasonTypeUNKNOWN                ReturnDecisionSubreasonType = "UNKNOWN"
+	ReturnDecisionSubreasonTypeUSERCHANGEDMIND        ReturnDecisionSubreasonType = "USER_CHANGED_MIND"
+	ReturnDecisionSubreasonTypeUSERDIDNOTLIKE         ReturnDecisionSubreasonType = "USER_DID_NOT_LIKE"
+	ReturnDecisionSubreasonTypeWRAPPINGDAMAGED        ReturnDecisionSubreasonType = "WRAPPING_DAMAGED"
+	ReturnDecisionSubreasonTypeWRONGAMOUNTDELIVERED   ReturnDecisionSubreasonType = "WRONG_AMOUNT_DELIVERED"
+	ReturnDecisionSubreasonTypeWRONGCOLOR             ReturnDecisionSubreasonType = "WRONG_COLOR"
+	ReturnDecisionSubreasonTypeWRONGITEM              ReturnDecisionSubreasonType = "WRONG_ITEM"
+	ReturnDecisionSubreasonTypeWRONGORDER             ReturnDecisionSubreasonType = "WRONG_ORDER"
+)
+
+// Valid indicates whether the value is a known member of the ReturnDecisionSubreasonType enum.
+func (e ReturnDecisionSubreasonType) Valid() bool {
+	switch e {
+	case ReturnDecisionSubreasonTypeBADFLOWERS:
+		return true
+	case ReturnDecisionSubreasonTypeBADPACKAGE:
+		return true
+	case ReturnDecisionSubreasonTypeBROKEN:
+		return true
+	case ReturnDecisionSubreasonTypeDAMAGED:
+		return true
+	case ReturnDecisionSubreasonTypeDELIVEREDTOOLONG:
+		return true
+	case ReturnDecisionSubreasonTypeDIDNOTMATCHDESCRIPTION:
+		return true
+	case ReturnDecisionSubreasonTypeINCOMPLETE:
+		return true
+	case ReturnDecisionSubreasonTypeINCOMPLETENESS:
+		return true
+	case ReturnDecisionSubreasonTypeITEMWASUSED:
+		return true
+	case ReturnDecisionSubreasonTypeNOTWORKING:
+		return true
+	case ReturnDecisionSubreasonTypePARCELMISSING:
+		return true
+	case ReturnDecisionSubreasonTypeUNKNOWN:
+		return true
+	case ReturnDecisionSubreasonTypeUSERCHANGEDMIND:
+		return true
+	case ReturnDecisionSubreasonTypeUSERDIDNOTLIKE:
+		return true
+	case ReturnDecisionSubreasonTypeWRAPPINGDAMAGED:
+		return true
+	case ReturnDecisionSubreasonTypeWRONGAMOUNTDELIVERED:
+		return true
+	case ReturnDecisionSubreasonTypeWRONGCOLOR:
+		return true
+	case ReturnDecisionSubreasonTypeWRONGITEM:
+		return true
+	case ReturnDecisionSubreasonTypeWRONGORDER:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReturnDecisionType.
+const (
+	ReturnDecisionTypeDECLINEREFUND                ReturnDecisionType = "DECLINE_REFUND"
+	ReturnDecisionTypeFASTREFUNDMONEY              ReturnDecisionType = "FAST_REFUND_MONEY"
+	ReturnDecisionTypeOTHERDECISION                ReturnDecisionType = "OTHER_DECISION"
+	ReturnDecisionTypePARTIALMONEYREFUND           ReturnDecisionType = "PARTIAL_MONEY_REFUND"
+	ReturnDecisionTypeREFUNDMONEY                  ReturnDecisionType = "REFUND_MONEY"
+	ReturnDecisionTypeREFUNDMONEYINCLUDINGSHIPMENT ReturnDecisionType = "REFUND_MONEY_INCLUDING_SHIPMENT"
+	ReturnDecisionTypeREPAIR                       ReturnDecisionType = "REPAIR"
+	ReturnDecisionTypeREPLACE                      ReturnDecisionType = "REPLACE"
+	ReturnDecisionTypeSENDTOEXAMINATION            ReturnDecisionType = "SEND_TO_EXAMINATION"
+	ReturnDecisionTypeUNKNOWN                      ReturnDecisionType = "UNKNOWN"
+)
+
+// Valid indicates whether the value is a known member of the ReturnDecisionType enum.
+func (e ReturnDecisionType) Valid() bool {
+	switch e {
+	case ReturnDecisionTypeDECLINEREFUND:
+		return true
+	case ReturnDecisionTypeFASTREFUNDMONEY:
+		return true
+	case ReturnDecisionTypeOTHERDECISION:
+		return true
+	case ReturnDecisionTypePARTIALMONEYREFUND:
+		return true
+	case ReturnDecisionTypeREFUNDMONEY:
+		return true
+	case ReturnDecisionTypeREFUNDMONEYINCLUDINGSHIPMENT:
+		return true
+	case ReturnDecisionTypeREPAIR:
+		return true
+	case ReturnDecisionTypeREPLACE:
+		return true
+	case ReturnDecisionTypeSENDTOEXAMINATION:
+		return true
+	case ReturnDecisionTypeUNKNOWN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReturnInstanceStatusType.
+const (
+	ReturnInstanceStatusTypeCANCELLED              ReturnInstanceStatusType = "CANCELLED"
+	ReturnInstanceStatusTypeCREATED                ReturnInstanceStatusType = "CREATED"
+	ReturnInstanceStatusTypeEXPROPRIATED           ReturnInstanceStatusType = "EXPROPRIATED"
+	ReturnInstanceStatusTypeINTRANSIT              ReturnInstanceStatusType = "IN_TRANSIT"
+	ReturnInstanceStatusTypeLOST                   ReturnInstanceStatusType = "LOST"
+	ReturnInstanceStatusTypeNOTINDEMAND            ReturnInstanceStatusType = "NOT_IN_DEMAND"
+	ReturnInstanceStatusTypePICKED                 ReturnInstanceStatusType = "PICKED"
+	ReturnInstanceStatusTypePREPAREDFORUTILIZATION ReturnInstanceStatusType = "PREPARED_FOR_UTILIZATION"
+	ReturnInstanceStatusTypeREADYFORPICKUP         ReturnInstanceStatusType = "READY_FOR_PICKUP"
+	ReturnInstanceStatusTypeRECEIVED               ReturnInstanceStatusType = "RECEIVED"
+	ReturnInstanceStatusTypeRECEIVEDONFULFILLMENT  ReturnInstanceStatusType = "RECEIVED_ON_FULFILLMENT"
+	ReturnInstanceStatusTypeUTILIZED               ReturnInstanceStatusType = "UTILIZED"
+)
+
+// Valid indicates whether the value is a known member of the ReturnInstanceStatusType enum.
+func (e ReturnInstanceStatusType) Valid() bool {
+	switch e {
+	case ReturnInstanceStatusTypeCANCELLED:
+		return true
+	case ReturnInstanceStatusTypeCREATED:
+		return true
+	case ReturnInstanceStatusTypeEXPROPRIATED:
+		return true
+	case ReturnInstanceStatusTypeINTRANSIT:
+		return true
+	case ReturnInstanceStatusTypeLOST:
+		return true
+	case ReturnInstanceStatusTypeNOTINDEMAND:
+		return true
+	case ReturnInstanceStatusTypePICKED:
+		return true
+	case ReturnInstanceStatusTypePREPAREDFORUTILIZATION:
+		return true
+	case ReturnInstanceStatusTypeREADYFORPICKUP:
+		return true
+	case ReturnInstanceStatusTypeRECEIVED:
+		return true
+	case ReturnInstanceStatusTypeRECEIVEDONFULFILLMENT:
+		return true
+	case ReturnInstanceStatusTypeUTILIZED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReturnInstanceStockType.
+const (
+	ReturnInstanceStockTypeANOMALY               ReturnInstanceStockType = "ANOMALY"
+	ReturnInstanceStockTypeDEFECT                ReturnInstanceStockType = "DEFECT"
+	ReturnInstanceStockTypeDEMO                  ReturnInstanceStockType = "DEMO"
+	ReturnInstanceStockTypeEXPIRED               ReturnInstanceStockType = "EXPIRED"
+	ReturnInstanceStockTypeFIRMWARE              ReturnInstanceStockType = "FIRMWARE"
+	ReturnInstanceStockTypeFIT                   ReturnInstanceStockType = "FIT"
+	ReturnInstanceStockTypeINCORRECTCIS          ReturnInstanceStockType = "INCORRECT_CIS"
+	ReturnInstanceStockTypeINCORRECTIMEI         ReturnInstanceStockType = "INCORRECT_IMEI"
+	ReturnInstanceStockTypeINCORRECTSERIALNUMBER ReturnInstanceStockType = "INCORRECT_SERIAL_NUMBER"
+	ReturnInstanceStockTypeMARKDOWN              ReturnInstanceStockType = "MARKDOWN"
+	ReturnInstanceStockTypeMISGRADING            ReturnInstanceStockType = "MISGRADING"
+	ReturnInstanceStockTypeNONCOMPLIENT          ReturnInstanceStockType = "NON_COMPLIENT"
+	ReturnInstanceStockTypeNOTACCEPTABLE         ReturnInstanceStockType = "NOT_ACCEPTABLE"
+	ReturnInstanceStockTypePARTMISSING           ReturnInstanceStockType = "PART_MISSING"
+	ReturnInstanceStockTypeREPAIR                ReturnInstanceStockType = "REPAIR"
+	ReturnInstanceStockTypeSERVICE               ReturnInstanceStockType = "SERVICE"
+	ReturnInstanceStockTypeSURPLUS               ReturnInstanceStockType = "SURPLUS"
+	ReturnInstanceStockTypeUNDEFINED             ReturnInstanceStockType = "UNDEFINED"
+	ReturnInstanceStockTypeUNKNOWN               ReturnInstanceStockType = "UNKNOWN"
+)
+
+// Valid indicates whether the value is a known member of the ReturnInstanceStockType enum.
+func (e ReturnInstanceStockType) Valid() bool {
+	switch e {
+	case ReturnInstanceStockTypeANOMALY:
+		return true
+	case ReturnInstanceStockTypeDEFECT:
+		return true
+	case ReturnInstanceStockTypeDEMO:
+		return true
+	case ReturnInstanceStockTypeEXPIRED:
+		return true
+	case ReturnInstanceStockTypeFIRMWARE:
+		return true
+	case ReturnInstanceStockTypeFIT:
+		return true
+	case ReturnInstanceStockTypeINCORRECTCIS:
+		return true
+	case ReturnInstanceStockTypeINCORRECTIMEI:
+		return true
+	case ReturnInstanceStockTypeINCORRECTSERIALNUMBER:
+		return true
+	case ReturnInstanceStockTypeMARKDOWN:
+		return true
+	case ReturnInstanceStockTypeMISGRADING:
+		return true
+	case ReturnInstanceStockTypeNONCOMPLIENT:
+		return true
+	case ReturnInstanceStockTypeNOTACCEPTABLE:
+		return true
+	case ReturnInstanceStockTypePARTMISSING:
+		return true
+	case ReturnInstanceStockTypeREPAIR:
+		return true
+	case ReturnInstanceStockTypeSERVICE:
+		return true
+	case ReturnInstanceStockTypeSURPLUS:
+		return true
+	case ReturnInstanceStockTypeUNDEFINED:
+		return true
+	case ReturnInstanceStockTypeUNKNOWN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReturnShipmentStatusType.
+const (
+	ReturnShipmentStatusTypeCANCELLED                ReturnShipmentStatusType = "CANCELLED"
+	ReturnShipmentStatusTypeCREATED                  ReturnShipmentStatusType = "CREATED"
+	ReturnShipmentStatusTypeEXPIRED                  ReturnShipmentStatusType = "EXPIRED"
+	ReturnShipmentStatusTypeFULFILMENTRECEIVED       ReturnShipmentStatusType = "FULFILMENT_RECEIVED"
+	ReturnShipmentStatusTypeINTRANSIT                ReturnShipmentStatusType = "IN_TRANSIT"
+	ReturnShipmentStatusTypeLOST                     ReturnShipmentStatusType = "LOST"
+	ReturnShipmentStatusTypeNOTINDEMAND              ReturnShipmentStatusType = "NOT_IN_DEMAND"
+	ReturnShipmentStatusTypePICKED                   ReturnShipmentStatusType = "PICKED"
+	ReturnShipmentStatusTypePREPAREDFORUTILIZATION   ReturnShipmentStatusType = "PREPARED_FOR_UTILIZATION"
+	ReturnShipmentStatusTypeREADYFOREXPROPRIATION    ReturnShipmentStatusType = "READY_FOR_EXPROPRIATION"
+	ReturnShipmentStatusTypeREADYFORPICKUP           ReturnShipmentStatusType = "READY_FOR_PICKUP"
+	ReturnShipmentStatusTypeRECEIVED                 ReturnShipmentStatusType = "RECEIVED"
+	ReturnShipmentStatusTypeRECEIVEDFOREXPROPRIATION ReturnShipmentStatusType = "RECEIVED_FOR_EXPROPRIATION"
+	ReturnShipmentStatusTypeUNKNOWN                  ReturnShipmentStatusType = "UNKNOWN"
+	ReturnShipmentStatusTypeUTILIZED                 ReturnShipmentStatusType = "UTILIZED"
+)
+
+// Valid indicates whether the value is a known member of the ReturnShipmentStatusType enum.
+func (e ReturnShipmentStatusType) Valid() bool {
+	switch e {
+	case ReturnShipmentStatusTypeCANCELLED:
+		return true
+	case ReturnShipmentStatusTypeCREATED:
+		return true
+	case ReturnShipmentStatusTypeEXPIRED:
+		return true
+	case ReturnShipmentStatusTypeFULFILMENTRECEIVED:
+		return true
+	case ReturnShipmentStatusTypeINTRANSIT:
+		return true
+	case ReturnShipmentStatusTypeLOST:
+		return true
+	case ReturnShipmentStatusTypeNOTINDEMAND:
+		return true
+	case ReturnShipmentStatusTypePICKED:
+		return true
+	case ReturnShipmentStatusTypePREPAREDFORUTILIZATION:
+		return true
+	case ReturnShipmentStatusTypeREADYFOREXPROPRIATION:
+		return true
+	case ReturnShipmentStatusTypeREADYFORPICKUP:
+		return true
+	case ReturnShipmentStatusTypeRECEIVED:
+		return true
+	case ReturnShipmentStatusTypeRECEIVEDFOREXPROPRIATION:
+		return true
+	case ReturnShipmentStatusTypeUNKNOWN:
+		return true
+	case ReturnShipmentStatusTypeUTILIZED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReturnType.
+const (
+	RETURN     ReturnType = "RETURN"
+	UNREDEEMED ReturnType = "UNREDEEMED"
+)
+
+// Valid indicates whether the value is a known member of the ReturnType enum.
+func (e ReturnType) Valid() bool {
+	switch e {
+	case RETURN:
+		return true
+	case UNREDEEMED:
 		return true
 	default:
 		return false
@@ -4495,6 +5257,62 @@ type GetOrderIdentifiersStatusResponse struct {
 	Status ApiResponseStatusType `json:"status"`
 }
 
+// GetOrdersStatsRequest Запрос информации по заказам.
+type GetOrdersStatsRequest struct {
+	// DateFrom Начальная дата, когда заказ был сформирован.
+	//
+	// Формат даты: `ГГГГ‑ММ‑ДД`.
+	//
+	// Нельзя использовать вместе с параметрами `updateFrom` и `updateTo`.
+	DateFrom *openapi_types.Date `json:"dateFrom,omitempty"`
+
+	// DateTo Конечная дата, когда заказ был сформирован.
+	//
+	// Формат даты: `ГГГГ‑ММ‑ДД`.
+	//
+	// Нельзя использовать вместе с параметрами `updateFrom` и `updateTo`.
+	DateTo *openapi_types.Date `json:"dateTo,omitempty"`
+
+	// HasCis Фильтр для получения заказов, в которых есть хотя бы один товар с кодом идентификации в системе [«Честный ЗНАК»](https://честныйзнак.рф/) или [«ASL BELGISI»](https://aslbelgisi.uz) (для продавцов :no-translate[Market Yandex Go]):
+	//
+	// * `true` — да.
+	// * `false` — нет.
+	// Такие коды присваиваются товарам, которые подлежат маркировке и относятся к определенным категориям.
+	HasCis *bool `json:"hasCis,omitempty"`
+
+	// Orders Список идентификаторов заказов.
+	Orders *[]int64 `json:"orders,omitempty"`
+
+	// Statuses Список статусов заказов.
+	Statuses *[]OrderStatsStatusType `json:"statuses,omitempty"`
+
+	// UpdateFrom Начальная дата периода, за который были изменения в заказе (например, статуса или информации о платежах).
+	//
+	// Формат даты: `ГГГГ‑ММ‑ДД`.
+	//
+	// Нельзя использовать вместе с параметрами `dateFrom` и `dateTo`.
+	UpdateFrom *openapi_types.Date `json:"updateFrom,omitempty"`
+
+	// UpdateTo Конечная дата периода, за который были изменения в заказе (например, статуса или информации о платежах).
+	//
+	// Формат даты: `ГГГГ‑ММ‑ДД`.
+	//
+	// Нельзя использовать вместе с параметрами `dateFrom` и `dateTo`.
+	UpdateTo *openapi_types.Date `json:"updateTo,omitempty"`
+}
+
+// GetOrdersStatsResponse Ответ на запрос информации по заказам.
+type GetOrdersStatsResponse struct {
+	// Result Информация по заказам.
+	Result *OrdersStatsDTO `json:"result,omitempty"`
+
+	// Status Тип ответа.
+	// Возможные значения:
+	// * `OK` — ошибок нет.
+	// * `ERROR` — при обработке запроса произошла ошибка.
+	Status ApiResponseStatusType `json:"status"`
+}
+
 // GetPagedWarehousesRequest Запрос на получение складов кабинета.
 type GetPagedWarehousesRequest struct {
 	// CampaignIds Список идентификаторов кампании тех магазинов, склады которых необходимо вернуть.
@@ -4593,6 +5411,38 @@ type GetPriceWithDiscountDTO struct {
 
 	// Value Цена товара.
 	Value float32 `json:"value"`
+}
+
+// GetReturnResponse defines model for GetReturnResponse.
+type GetReturnResponse struct {
+	// Result Невыкуп или возврат в заказе.
+	//
+	// Параметров `logisticPickupPoint`, `shipmentRecipientType` и `shipmentStatus` может не быть в случае возврата:
+	//   * С опцией **Быстрый возврат денег за дешевый брак**, когда товар остается у покупателя (`fastReturn=true`).
+	//   * По заказу от бизнеса, если:
+	//     * статус возврата `STARTED_BY_USER` или `WAITING_FOR_DECISION`;
+	//     * возврат отменен до передачи товара.
+	//
+	// Статус возврата денег `refundStatus` актуален только для `returnType=RETURN`.
+	Result *ReturnDTO `json:"result,omitempty"`
+
+	// Status Тип ответа.
+	// Возможные значения:
+	// * `OK` — ошибок нет.
+	// * `ERROR` — при обработке запроса произошла ошибка.
+	Status ApiResponseStatusType `json:"status"`
+}
+
+// GetReturnsResponse defines model for GetReturnsResponse.
+type GetReturnsResponse struct {
+	// Result Невыкупы или возвраты.
+	Result *PagedReturnsDTO `json:"result,omitempty"`
+
+	// Status Тип ответа.
+	// Возможные значения:
+	// * `OK` — ошибок нет.
+	// * `ERROR` — при обработке запроса произошла ошибка.
+	Status ApiResponseStatusType `json:"status"`
 }
 
 // GetShipmentResponse defines model for GetShipmentResponse.
@@ -4805,10 +5655,48 @@ type ItemPriceDTO struct {
 	Vat *OrderVatType `json:"vat,omitempty"`
 }
 
+// LogisticPickupPointDTO Описание пункта вывоза для возврата.
+type LogisticPickupPointDTO struct {
+	// Address Адрес доставки.
+	Address *PickupAddressDTO `json:"address,omitempty"`
+
+	// Id Идентификатор пункта вывоза.
+	Id *int64 `json:"id,omitempty"`
+
+	// Instruction Дополнительные инструкции к вывозу.
+	Instruction *string `json:"instruction,omitempty"`
+
+	// LogisticPartnerId Идентификатор логистического партнера, к которому относится логистическая точка.
+	LogisticPartnerId *int64 `json:"logisticPartnerId,omitempty"`
+
+	// Name Название пункта вывоза.
+	Name *string `json:"name,omitempty"`
+
+	// Type Тип логистической точки:
+	//
+	//   * `WAREHOUSE` — склад.
+	//   * `PICKUP_POINT` — обычная точка выдачи заказов (ПВЗ).
+	//   * `PICKUP_TERMINAL` — постамат.
+	//   * `PICKUP_POST_OFFICE` — отделение почтовой связи (ОПС).
+	//   * `PICKUP_MIXED` — торговый зал и пункт выдачи заказов.
+	//   * `PICKUP_RETAIL` — торговый зал.
+	Type *LogisticPointType `json:"type,omitempty"`
+}
+
 // LogisticPointId Идентификатор пункта выдачи.
 //
 // Его можно узнать с помощью метода [POST v1/businesses/{businessId}/logistics-points](../../reference/logistic-points/getLogisticPoints.md).
 type LogisticPointId = int64
+
+// LogisticPointType Тип логистической точки:
+//
+//   - `WAREHOUSE` — склад.
+//   - `PICKUP_POINT` — обычная точка выдачи заказов (ПВЗ).
+//   - `PICKUP_TERMINAL` — постамат.
+//   - `PICKUP_POST_OFFICE` — отделение почтовой связи (ОПС).
+//   - `PICKUP_MIXED` — торговый зал и пункт выдачи заказов.
+//   - `PICKUP_RETAIL` — торговый зал.
+type LogisticPointType string
 
 // MarketSku Идентификатор карточки товара на Маркете.
 type MarketSku = int64
@@ -6461,6 +7349,45 @@ type OrderShipmentDTO struct {
 // * `OTHER` — LaaS-заказ, созданный продавцом.
 type OrderSourcePlatformType string
 
+// OrderStatsStatusType Текущий статус заказа:
+//
+// * `CANCELLED_BEFORE_PROCESSING` — заказ отменен до начала его обработки.
+//
+// * `CANCELLED_IN_DELIVERY` — заказ отменен во время его доставки.
+//
+// * `CANCELLED_IN_PROCESSING` — заказ отменен во время его обработки.
+//
+// * `DELIVERY` — заказ передан службе доставки.
+//
+// * `DELIVERED` — заказ доставлен.
+//
+// * `PARTIALLY_DELIVERED` — заказ частично доставлен.
+//
+//	{% note warning "Статус заказа может перейти в `PARTIALLY_DELIVERED` не сразу" %}
+//
+//	Если в доставленном заказе был невыкуп, статус изменится только после получения заказа на складе Маркета.
+//
+//	{% endnote %}
+//
+// * `PARTIALLY_RETURNED` — заказ частично возвращен покупателем.
+//
+// * `PENDING` — заказ ожидает подтверждения.
+//
+// * `PICKUP` — заказ доставлен в пункт выдачи.
+//
+// * `PROCESSING` — заказ в обработке.
+//
+// * `RESERVED` — товар зарезервирован на складе.
+//
+// * `RETURNED` — заказ полностью возвращен покупателем.
+//
+// * `UNKNOWN` — неизвестный статус заказа.
+//
+// * `UNPAID` — заказ от юридического лица ожидает оплаты.
+//
+// * `LOST` — заказ утерян.
+type OrderStatsStatusType string
+
 // OrderStatusChangeDTO Заказ.
 type OrderStatusChangeDTO struct {
 	// Delivery Информация о доставке.
@@ -6754,6 +7681,465 @@ type OrderTrackDTO struct {
 // * `UNKNOWN_VALUE` — неизвестный тип.
 type OrderVatType string
 
+// OrdersStatsCommissionDTO Информация о стоимости услуг.
+type OrdersStatsCommissionDTO struct {
+	// Actual Сумма начисления или корректировки.
+	//
+	// Корректировки размещения услуг магазина (`SHOP_SERVICE_PLACEMENT`) возвращаются отдельными элементами и могут быть отрицательными.
+	//
+	// Точность — два знака после запятой.
+	Actual *float32 `json:"actual,omitempty"`
+
+	// Type Услуга:
+	//
+	// * `FEE` — размещение товара на Маркете.
+	// * `FULFILLMENT` — складская обработка. Не возвращается с 1 января 2024 года.
+	// * `LOYALTY_PARTICIPATION_FEE` — участие в программе лояльности и отзывы за баллы.
+	// * `AUCTION_PROMOTION` — буст продаж с оплатой за продажи.
+	// * `INSTALLMENT` — рассрочка. Не возвращается с 24 февраля 2022 года.
+	// * `DELIVERY_TO_CUSTOMER` — доставка покупателю (FBY, FBS). Для DBS и Экспресс — если заказ возвращается через логистику Маркета.
+	// * `EXPRESS_DELIVERY_TO_CUSTOMER` — экспресс-доставка покупателю (Экспресс).
+	// * `AGENCY` — прием платежа покупателя.
+	// * `AGENCY_COMMISSION_3PL` — услуги перевозки и ТЭО.
+	// * `PAYMENT_TRANSFER` — перевод платежа покупателя.
+	// * `RETURNED_ORDERS_STORAGE` — хранение невыкупов и возвратов (FBS). Для DBS и Экспресс — если заказ возвращается через логистику Маркета.
+	// * `SORTING` — обработка заказа (FBS).
+	// * `INTAKE_SORTING` — организация забора заказов со склада продавца (FBS).
+	// * `RETURN_PROCESSING` — обработка заказов на складе (FBS). Для DBS и Экспресс — если заказ возвращается через логистику Маркета.
+	// * `ILLIQUID_GOODS_SALE` — вознаграждение за продажу невывезенных товаров.
+	// * `CROSSREGIONAL_DELIVERY` - доставка средней мили.
+	// * `FULFILLMENT_WITHDRAW` - вывоз со склада.
+	// * `ITEM_BOOKING` - бронирование товара (только для продавцов Market Yandex Go).
+	// * `SHOP_SERVICE_PLACEMENT` — размещение услуг магазина (DBS). Начисления и корректировки возвращаются отдельными элементами массива `commissions` с этим типом: в одном заказе может быть несколько таких элементов. Корректировки могут быть отрицательными.
+	Type *OrdersStatsCommissionType `json:"type,omitempty"`
+}
+
+// OrdersStatsCommissionType Услуга:
+//
+// * `FEE` — размещение товара на Маркете.
+// * `FULFILLMENT` — складская обработка. Не возвращается с 1 января 2024 года.
+// * `LOYALTY_PARTICIPATION_FEE` — участие в программе лояльности и отзывы за баллы.
+// * `AUCTION_PROMOTION` — буст продаж с оплатой за продажи.
+// * `INSTALLMENT` — рассрочка. Не возвращается с 24 февраля 2022 года.
+// * `DELIVERY_TO_CUSTOMER` — доставка покупателю (FBY, FBS). Для DBS и Экспресс — если заказ возвращается через логистику Маркета.
+// * `EXPRESS_DELIVERY_TO_CUSTOMER` — экспресс-доставка покупателю (Экспресс).
+// * `AGENCY` — прием платежа покупателя.
+// * `AGENCY_COMMISSION_3PL` — услуги перевозки и ТЭО.
+// * `PAYMENT_TRANSFER` — перевод платежа покупателя.
+// * `RETURNED_ORDERS_STORAGE` — хранение невыкупов и возвратов (FBS). Для DBS и Экспресс — если заказ возвращается через логистику Маркета.
+// * `SORTING` — обработка заказа (FBS).
+// * `INTAKE_SORTING` — организация забора заказов со склада продавца (FBS).
+// * `RETURN_PROCESSING` — обработка заказов на складе (FBS). Для DBS и Экспресс — если заказ возвращается через логистику Маркета.
+// * `ILLIQUID_GOODS_SALE` — вознаграждение за продажу невывезенных товаров.
+// * `CROSSREGIONAL_DELIVERY` - доставка средней мили.
+// * `FULFILLMENT_WITHDRAW` - вывоз со склада.
+// * `ITEM_BOOKING` - бронирование товара (только для продавцов Market Yandex Go).
+// * `SHOP_SERVICE_PLACEMENT` — размещение услуг магазина (DBS). Начисления и корректировки возвращаются отдельными элементами массива `commissions` с этим типом: в одном заказе может быть несколько таких элементов. Корректировки могут быть отрицательными.
+type OrdersStatsCommissionType string
+
+// OrdersStatsDTO Информация по заказам.
+type OrdersStatsDTO struct {
+	// Orders Список заказов.
+	Orders []OrdersStatsOrderDTO `json:"orders"`
+
+	// Paging Идентификатор следующей страницы.
+	Paging *PackagingForwardScrollingPagerDTO `json:"paging,omitempty"`
+}
+
+// OrdersStatsDeliveryRegionDTO Информация о регионе доставки.
+type OrdersStatsDeliveryRegionDTO struct {
+	// Id Идентификатор региона доставки.
+	Id *int64 `json:"id,omitempty"`
+
+	// Name Название региона доставки.
+	Name *string `json:"name,omitempty"`
+}
+
+// OrdersStatsDetailsDTO Информация об удалении товара из заказа.
+type OrdersStatsDetailsDTO struct {
+	// ItemCount Количество товара со статусом, указанном в параметре `itemStatus`.
+	ItemCount *int64 `json:"itemCount,omitempty"`
+
+	// ItemStatus Статус товара:
+	//
+	// * `REJECTED` — товар был добавлен в созданный заказ, но не был оплачен.
+	// * `RETURNED` — товар вернули.
+	ItemStatus *OrdersStatsItemStatusType `json:"itemStatus,omitempty"`
+
+	// StockType Тип товара:
+	//
+	// * `FIT` — товар надлежащего качества.
+	//
+	// * `DEFECT` — товар бракованный.
+	//
+	// * `EXPIRED` — товар с истекшим сроком годности.
+	StockType *OrdersStatsStockType `json:"stockType,omitempty"`
+
+	// UpdateDate **Только для модели FBY**
+	//
+	// Дата, когда возврат был обработан на складе Маркета.
+	//
+	// Формат даты: `ГГГГ-ММ-ДД`.
+	UpdateDate *openapi_types.Date `json:"updateDate,omitempty"`
+}
+
+// OrdersStatsItemDTO Список товаров в заказе после возможных изменений.
+//
+// Услуги установки, сборки и утилизации по модели DBS возвращаются отдельными позициями. Позицию услуги можно отличить от товара по наличию `shopServiceType`; ее `offerName` — `Установка`, `Сборка` или `Утилизация`. У одного товара может быть несколько позиций услуг.
+//
+// Значения `marketSku` и `shopSku` позиции услуги совпадают со значениями товара, для которого она заказана. При подсчете количества товаров исключайте позиции с `shopServiceType`.
+//
+// Отмена услуг отражается по тем же правилам, что и удаление товаров: при частичной отмене позиция есть в `items` с уменьшенным `count` и в `initialItems` с первоначальным `initialCount`, при полной — только в `initialItems`.
+//
+// В ходе обработки заказа Маркет может удалить из него единицы товаров — при проблемах на складе или по инициативе пользователя.
+//
+// * Если из заказа удалены все единицы товара, его не будет в списке `items` — только в списке `initialItems`.
+//
+// * Если в заказе осталась хотя бы одна единица товара, он будет и в списке `items` (с уменьшенным количеством единиц `count`), и в списке `initialItems` (с первоначальным количеством единиц `initialCount`).
+type OrdersStatsItemDTO struct {
+	// BidFee Списанная ставка ближайшего конкурента.
+	//
+	// Указывается в процентах от стоимости товара и умножается на 100. Например, ставка 5% обозначается как 500.
+	//
+	//
+	// Example: 570
+	BidFee *int32 `json:"bidFee,omitempty"`
+
+	// CisList Список кодов идентификации товара в системе [«Честный ЗНАК»](https://честныйзнак.рф/) или [«ASL BELGISI»](https://aslbelgisi.uz) (для продавцов :no-translate[Market Yandex Go]).
+	CisList *[]string `json:"cisList,omitempty"`
+
+	// CofinanceThreshold Порог для скидок с Маркетом на момент оформления заказа. [Что это такое?](https://yandex.ru/support/marketplace/marketing/smart-pricing.html#sponsored-discounts)
+	//
+	// Точность — два знака после запятой.
+	CofinanceThreshold *float32 `json:"cofinanceThreshold,omitempty"`
+
+	// CofinanceValue Скидка с Маркетом. [Что это такое?](https://yandex.ru/support/marketplace/marketing/smart-pricing.html#sponsored-discounts)
+	//
+	// Точность — два знака после запятой.
+	CofinanceValue *float32 `json:"cofinanceValue,omitempty"`
+
+	// Count Количество единиц товара или услуги магазина с учетом удаленных или отмененных единиц.
+	//
+	// Если из заказа удалены все единицы товара или полностью отменена услуга, позиция попадет только в список `initialItems`.
+	Count *int32 `json:"count,omitempty"`
+
+	// Details Информация об удалении товара из заказа.
+	Details *[]OrdersStatsDetailsDTO `json:"details,omitempty"`
+
+	// InitialCount Первоначальное количество единиц товара или услуги магазина.
+	InitialCount *int32 `json:"initialCount,omitempty"`
+
+	// MarketSku Идентификатор карточки товара на Маркете.
+	MarketSku *MarketSku `json:"marketSku,omitempty"`
+
+	// OfferName Название товара или услуги магазина.
+	OfferName *string `json:"offerName,omitempty"`
+
+	// Prices Цена или скидки на товар или услугу магазина.
+	Prices *[]OrdersStatsPriceDTO `json:"prices,omitempty"`
+
+	// ShopServiceType Тип услуги магазина:
+	//
+	// * `INSTALLATION` — установка.
+	// * `ASSEMBLY` — сборка.
+	// * `UTILIZATION` — утилизация.
+	ShopServiceType *OrdersStatsShopServiceType `json:"shopServiceType,omitempty"`
+
+	// ShopSku Ваш SKU — идентификатор товара в вашей системе.
+	//
+	// Правила использования SKU:
+	//
+	// * У каждого товара SKU должен быть свой.
+	//
+	// * Уже заданный SKU нельзя освободить и использовать заново для другого товара. Каждый товар должен получать новый идентификатор, до того никогда не использовавшийся в вашем каталоге.
+	//
+	// SKU товара можно изменить в кабинете продавца на Маркете. О том, как это сделать, читайте [в Справке Маркета для продавцов](https://yandex.ru/support2/marketplace/ru/assortment/operations/edit-sku).
+	//
+	// {% note warning %}
+	//
+	// Пробельные символы в начале и конце значения автоматически удаляются. Например, `"  SKU123  "` и `"SKU123"` будут обработаны как одинаковые значения.
+	//
+	// {% endnote %}
+	//
+	// [Что такое SKU и как его назначать](https://yandex.ru/support/marketplace/assortment/add/index.html#fields)
+	ShopSku *ShopSku `json:"shopSku,omitempty"`
+
+	// Warehouse Информация о складе, на котором хранится товар.
+	Warehouse *OrdersStatsWarehouseDTO `json:"warehouse,omitempty"`
+}
+
+// OrdersStatsItemStatusType Статус товара:
+//
+// * `REJECTED` — товар был добавлен в созданный заказ, но не был оплачен.
+// * `RETURNED` — товар вернули.
+type OrdersStatsItemStatusType string
+
+// OrdersStatsOrderDTO Информация о заказе.
+type OrdersStatsOrderDTO struct {
+	// Commissions Информация о стоимости услуг.
+	Commissions []OrdersStatsCommissionDTO `json:"commissions"`
+
+	// CreationDate Дата создания заказа.
+	//
+	// Формат даты: `ГГГГ-ММ-ДД`.
+	CreationDate *openapi_types.Date `json:"creationDate,omitempty"`
+
+	// Currency Коды валют:
+	//
+	// * `RUR` — российский рубль.
+	// * `UAH` — украинская гривна.
+	// * `BYR` — белорусский рубль.
+	// * `KZT` — казахстанский тенге.
+	// * `UZS` — узбекский сум.
+	Currency CurrencyType `json:"currency"`
+
+	// DeliveryRegion Информация о регионе доставки.
+	DeliveryRegion *OrdersStatsDeliveryRegionDTO `json:"deliveryRegion,omitempty"`
+
+	// Fake Тип заказа:
+	//
+	// * `false` — настоящий заказ покупателя.
+	//
+	// * `true` — [тестовый заказ](../../concepts/sandbox.md) Маркета.
+	Fake *bool `json:"fake,omitempty"`
+
+	// Id Идентификатор заказа.
+	Id *int64 `json:"id,omitempty"`
+
+	// InitialItems Список товаров и услуг магазина в заказе с первоначальным количеством.
+	//
+	// Возвращается, только если было изменение количества товаров или услуг магазина.
+	InitialItems *[]OrdersStatsItemDTO `json:"initialItems,omitempty"`
+
+	// Items Список товаров и услуг магазина в заказе после возможных изменений.
+	//
+	// Услуги установки, сборки и утилизации по модели DBS возвращаются отдельными позициями с `shopServiceType`.
+	//
+	// Информация о доставке заказа добавляется отдельным элементом в массиве `items`— параметр `offerName` со значением `Доставка`.
+	Items []OrdersStatsItemDTO `json:"items"`
+
+	// PartnerOrderId Идентификатор заказа в информационной системе магазина.
+	PartnerOrderId *string `json:"partnerOrderId,omitempty"`
+
+	// PaymentType Тип оплаты заказа:
+	// - `POSTPAID` — заказ оплачен после того, как был получен.
+	// - `PREPAID` — заказ оплачен до того, как был получен.
+	// - `UNKNOWN` — неизвестный тип оплаты. Скорее всего покупатель отменил или вернул заказ или не было его оплаты.
+	PaymentType *OrdersStatsOrderPaymentType `json:"paymentType,omitempty"`
+
+	// Payments Информация о расчетах по заказу.
+	//
+	// Возвращается пустым, если заказ:
+	//   * только начали обрабатывать (даже если он оплачен);
+	//   * отменили до момента передачи в доставку.
+	//
+	// Окончательная информация о расчетах по заказу вернется после его финальной обработки (например, после перехода в статус `DELIVERED`).
+	Payments []OrdersStatsPaymentDTO `json:"payments"`
+
+	// Status Текущий статус заказа:
+	//
+	// * `CANCELLED_BEFORE_PROCESSING` — заказ отменен до начала его обработки.
+	//
+	// * `CANCELLED_IN_DELIVERY` — заказ отменен во время его доставки.
+	//
+	// * `CANCELLED_IN_PROCESSING` — заказ отменен во время его обработки.
+	//
+	// * `DELIVERY` — заказ передан службе доставки.
+	//
+	// * `DELIVERED` — заказ доставлен.
+	//
+	// * `PARTIALLY_DELIVERED` — заказ частично доставлен.
+	//
+	//     {% note warning "Статус заказа может перейти в `PARTIALLY_DELIVERED` не сразу" %}
+	//
+	//     Если в доставленном заказе был невыкуп, статус изменится только после получения заказа на складе Маркета.
+	//
+	//     {% endnote %}
+	//
+	// * `PARTIALLY_RETURNED` — заказ частично возвращен покупателем.
+	//
+	// * `PENDING` — заказ ожидает подтверждения.
+	//
+	// * `PICKUP` — заказ доставлен в пункт выдачи.
+	//
+	// * `PROCESSING` — заказ в обработке.
+	//
+	// * `RESERVED` — товар зарезервирован на складе.
+	//
+	// * `RETURNED` — заказ полностью возвращен покупателем.
+	//
+	// * `UNKNOWN` — неизвестный статус заказа.
+	//
+	// * `UNPAID` — заказ от юридического лица ожидает оплаты.
+	//
+	// * `LOST` — заказ утерян.
+	Status *OrderStatsStatusType `json:"status,omitempty"`
+
+	// StatusUpdateDate Дата и время, когда статус заказа был изменен в последний раз.
+	//
+	// Формат даты и времени: ISO 8601. Например, `2017-11-21T00:00:00`. Часовой пояс — UTC+03:00 (Москва).
+	StatusUpdateDate *time.Time `json:"statusUpdateDate,omitempty"`
+
+	// Subsidies Начисление баллов, которые используются для уменьшения стоимости размещения, и их списание в случае невыкупа или возврата.
+	Subsidies *[]OrdersStatsSubsidyDTO `json:"subsidies,omitempty"`
+}
+
+// OrdersStatsOrderPaymentType Тип оплаты заказа:
+// - `POSTPAID` — заказ оплачен после того, как был получен.
+// - `PREPAID` — заказ оплачен до того, как был получен.
+// - `UNKNOWN` — неизвестный тип оплаты. Скорее всего покупатель отменил или вернул заказ или не было его оплаты.
+type OrdersStatsOrderPaymentType string
+
+// OrdersStatsPaymentDTO Информация о денежных переводах по заказу.
+type OrdersStatsPaymentDTO struct {
+	// Date Дата денежного перевода.
+	//
+	// Формат даты: `ГГГГ-ММ-ДД`.
+	Date *openapi_types.Date `json:"date,omitempty"`
+
+	// Id Идентификатор денежного перевода.
+	Id *string `json:"id,omitempty"`
+
+	// PaymentOrder Информация о платежном поручении.
+	PaymentOrder *OrdersStatsPaymentOrderDTO `json:"paymentOrder,omitempty"`
+
+	// Source Способ денежного перевода:
+	// - `BUYER` — оплата или возврат деньгами.
+	// - `MARKET_CESSION` — уступка задолженности покупателя.
+	//
+	// Устаревшие способы:
+	// - `CASHBACK`.
+	// - `MARKETPLACE`.
+	// - `SPLIT`.
+	Source *OrdersStatsPaymentSourceType `json:"source,omitempty"`
+
+	// Total Сумма денежного перевода.
+	//
+	// Точность — два знака после запятой.
+	Total *float32 `json:"total,omitempty"`
+
+	// Type Тип денежного перевода:
+	// - `PAYMENT` — оплата.
+	// - `REFUND` — возврат.
+	Type *OrdersStatsPaymentType `json:"type,omitempty"`
+}
+
+// OrdersStatsPaymentOrderDTO Информация о платежном поручении.
+type OrdersStatsPaymentOrderDTO struct {
+	// Date Дата платежного поручения.
+	//
+	// Формат даты: `ГГГГ‑ММ‑ДД`.
+	Date *openapi_types.Date `json:"date,omitempty"`
+
+	// Id Номер платежного поручения.
+	Id *string `json:"id,omitempty"`
+}
+
+// OrdersStatsPaymentSourceType Способ денежного перевода:
+// - `BUYER` — оплата или возврат деньгами.
+// - `MARKET_CESSION` — уступка задолженности покупателя.
+//
+// Устаревшие способы:
+// - `CASHBACK`.
+// - `MARKETPLACE`.
+// - `SPLIT`.
+type OrdersStatsPaymentSourceType string
+
+// OrdersStatsPaymentType Тип денежного перевода:
+// - `PAYMENT` — оплата.
+// - `REFUND` — возврат.
+type OrdersStatsPaymentType string
+
+// OrdersStatsPriceDTO Цена или скидки на товар.
+type OrdersStatsPriceDTO struct {
+	// CostPerItem Цена или скидка на единицу товара в заказе.
+	//
+	// Точность — два знака после запятой.
+	//
+	// Включает НДС.
+	CostPerItem *float32 `json:"costPerItem,omitempty"`
+
+	// Total Суммарная цена или скидка на все единицы товара в заказе.
+	//
+	// Точность — два знака после запятой.
+	//
+	// Включает НДС.
+	Total *float32 `json:"total,omitempty"`
+
+	// Type Тип скидки или цена товара:
+	// - `BUYER` — цена товара с учетом скидок, в том числе купонов.
+	// - `CASHBACK` — баллы Плюса.
+	// - `MARKETPLACE` — купоны.
+	Type *OrdersStatsPriceType `json:"type,omitempty"`
+}
+
+// OrdersStatsPriceType Тип скидки или цена товара:
+// - `BUYER` — цена товара с учетом скидок, в том числе купонов.
+// - `CASHBACK` — баллы Плюса.
+// - `MARKETPLACE` — купоны.
+type OrdersStatsPriceType string
+
+// OrdersStatsShopServiceType Тип услуги магазина:
+//
+// * `INSTALLATION` — установка.
+// * `ASSEMBLY` — сборка.
+// * `UTILIZATION` — утилизация.
+type OrdersStatsShopServiceType string
+
+// OrdersStatsStockType Тип товара:
+//
+// * `FIT` — товар надлежащего качества.
+//
+// * `DEFECT` — товар бракованный.
+//
+// * `EXPIRED` — товар с истекшим сроком годности.
+type OrdersStatsStockType string
+
+// OrdersStatsSubsidyDTO Информация о начислении баллов, которые используются для уменьшения стоимости размещения, и их списании в случае невыкупа или возврата.
+type OrdersStatsSubsidyDTO struct {
+	// Amount Количество баллов, которые используются для уменьшения стоимости размещения, с точностью до двух знаков после запятой.
+	Amount float32 `json:"amount"`
+
+	// OperationType Тип операции с баллами, которые используются для уменьшения стоимости размещения:
+	//
+	// * `ACCRUAL` — начисление баллов.
+	// * `DEDUCTION` — списание баллов.
+	OperationType OrdersStatsSubsidyOperationType `json:"operationType"`
+
+	// Type Источник баллов, которые используются для уменьшения стоимости размещения:
+	//
+	// * `YANDEX_CASHBACK` — скидка по подписке Яндекс Плюс.
+	//
+	// * `SUBSIDY` — скидка Маркета (по акциям, промокодам, купонам и т. д.)
+	//
+	// * `DELIVERY` — скидка за доставку (DBS).
+	Type OrdersStatsSubsidyType `json:"type"`
+}
+
+// OrdersStatsSubsidyOperationType Тип операции с баллами, которые используются для уменьшения стоимости размещения:
+//
+// * `ACCRUAL` — начисление баллов.
+// * `DEDUCTION` — списание баллов.
+type OrdersStatsSubsidyOperationType string
+
+// OrdersStatsSubsidyType Источник баллов, которые используются для уменьшения стоимости размещения:
+//
+// * `YANDEX_CASHBACK` — скидка по подписке Яндекс Плюс.
+//
+// * `SUBSIDY` — скидка Маркета (по акциям, промокодам, купонам и т. д.)
+//
+// * `DELIVERY` — скидка за доставку (DBS).
+type OrdersStatsSubsidyType string
+
+// OrdersStatsWarehouseDTO Информация о складе, на котором хранится товар.
+type OrdersStatsWarehouseDTO struct {
+	// Id Идентификатор склада.
+	Id *int64 `json:"id,omitempty"`
+
+	// Name Название склада.
+	Name *string `json:"name,omitempty"`
+}
+
 // PackagingForwardScrollingPagerDTO Идентификатор следующей страницы.
 type PackagingForwardScrollingPagerDTO struct {
 	// NextPageToken Идентификатор следующей страницы результатов.
@@ -6806,6 +8192,15 @@ type PackagingForwardScrollingPagerDTO struct {
 //
 // * `A4` — на листе A4 располагается ярлык того формата, который выбран в кабинете продавца на Маркете — перейдите на страницу **Заказы** → **Заказы и отгрузки** → на вкладке нужной модели работы нажмите кнопку **Формат ярлыков**.
 type PageFormatType string
+
+// PagedReturnsDTO Невыкупы или возвраты.
+type PagedReturnsDTO struct {
+	// Paging Идентификатор следующей страницы.
+	Paging *PackagingForwardScrollingPagerDTO `json:"paging,omitempty"`
+
+	// Returns Список невыкупов или возвратов.
+	Returns []ReturnDTO `json:"returns"`
+}
 
 // PagedWarehousesDTO Информация о складах в кабинете.
 type PagedWarehousesDTO struct {
@@ -6944,6 +8339,34 @@ type PartnerWarehousesDTO struct {
 	Warehouses []PartnerWarehouseDTO `json:"warehouses"`
 }
 
+// PickupAddressDTO Адрес доставки.
+type PickupAddressDTO struct {
+	// City Город.
+	//
+	// Example: Москва
+	City *string `json:"city,omitempty"`
+
+	// Country Страна.
+	//
+	// Example: Россия
+	Country *string `json:"country,omitempty"`
+
+	// House Номер дома.
+	//
+	// Example: 9к2
+	House *string `json:"house,omitempty"`
+
+	// Postcode Почтовый индекс.
+	//
+	// Example: 123518
+	Postcode *string `json:"postcode,omitempty"`
+
+	// Street Улица.
+	//
+	// Example: Стрелецкая улица
+	Street *string `json:"street,omitempty"`
+}
+
 // PlacementType Модель, по которой работает магазин:
 //
 // * `FBS` — FBS или Экспресс.
@@ -6973,6 +8396,50 @@ type PriceWithDiscountDTO struct {
 	// Value Цена товара.
 	Value float32 `json:"value"`
 }
+
+// RecipientType Способ возврата товара покупателем:
+//
+// * `SHOP` — в точку возврата магазина.
+//
+// * `DELIVERY_SERVICE` — отправить курьером.
+//
+// * `POST` — почта.
+type RecipientType string
+
+// RefundStatusType Статус возврата денег:
+//
+// * `STARTED_BY_USER` — создан покупателем из личного кабинета.
+//
+// * `REFUND_IN_PROGRESS` — ждет решение о возврате денег (на рассмотрении).
+//
+// * `REFUNDED` — деньги возвращены.
+//
+// * `FAILED` — невозможно провести возврат покупателю.
+//
+// * `WAITING_FOR_DECISION` — ожидает решения (DBS).
+//
+// * `DECISION_MADE` — по возврату принято решение (DBS).
+//
+// * `REFUNDED_WITH_BONUSES` — возврат осуществлен баллами Плюса или промокодом.
+//
+// * `REFUNDED_BY_SHOP` — магазин сделал самостоятельно возврат денег.
+//
+// * `COMPLETE_WITHOUT_REFUND` — возврат денег не требуется.
+//
+// * `CANCELLED` — возврат отменен.
+//
+// * `REJECTED` — возврат отклонен модерацией или в ПВЗ.
+//
+// * `PREMODERATION_DISPUTE` — по возврату открыт спор (FBY, FBS и Экспресс).
+//
+// * `PREMODERATION_DECISION_WAITING` — ожидает решения (FBY, FBS и Экспресс).
+//
+// * `PREMODERATION_DECISION_MADE` — по возврату принято решение (FBY, FBS и Экспресс).
+//
+// * `PREMODERATION_SELECT_DELIVERY` — пользователь выбирает способ доставки (FBY, FBS и Экспресс).
+//
+// * `UNKNOWN` — неизвестный статус, обратитесь в поддержку.
+type RefundStatusType string
 
 // RegionDTO Регион доставки.
 type RegionDTO struct {
@@ -7039,6 +8506,583 @@ type RegionDTO struct {
 //
 // * `OTHER` — неизвестный регион.
 type RegionType string
+
+// ReturnDTO Невыкуп или возврат в заказе.
+//
+// Параметров `logisticPickupPoint`, `shipmentRecipientType` и `shipmentStatus` может не быть в случае возврата:
+//   - С опцией **Быстрый возврат денег за дешевый брак**, когда товар остается у покупателя (`fastReturn=true`).
+//   - По заказу от бизнеса, если:
+//   - статус возврата `STARTED_BY_USER` или `WAITING_FOR_DECISION`;
+//   - возврат отменен до передачи товара.
+//
+// Статус возврата денег `refundStatus` актуален только для `returnType=RETURN`.
+type ReturnDTO struct {
+	// Amount Валюта и ее значение.
+	Amount *CurrencyValueDTO `json:"amount,omitempty"`
+
+	// CreationDate Дата создания невыкупа или возврата.
+	//
+	// Формат даты: ISO 8601 со смещением относительно UTC.
+	//
+	//
+	// Example: 2020-02-02T14:30:30+03:00
+	CreationDate *time.Time `json:"creationDate,omitempty"`
+
+	// FastReturn Используется ли опция **Быстрый возврат денег за дешевый брак**.
+	//
+	// Актуально только для `returnType=RETURN`.
+	FastReturn *bool `json:"fastReturn,omitempty"`
+
+	// Id Идентификатор невыкупа или возврата.
+	Id int64 `json:"id"`
+
+	// Items Список товаров в невыкупе или возврате.
+	Items []ReturnItemDTO `json:"items"`
+
+	// LogisticPickupPoint Описание пункта вывоза для возврата.
+	LogisticPickupPoint *LogisticPickupPointDTO `json:"logisticPickupPoint,omitempty"`
+
+	// OrderId Номер заказа.
+	OrderId int64 `json:"orderId"`
+
+	// PickupTillDate Дата, до которой можно забрать товар.
+	//
+	// Только для невыкупов и возвратов в логистическом статусе `READY_FOR_PICKUP`.
+	//
+	// Формат даты: ISO 8601 со смещением относительно UTC.
+	//
+	//
+	// Example: 2020-02-02T14:30:30+03:00
+	PickupTillDate *time.Time `json:"pickupTillDate,omitempty"`
+
+	// RefundAmount {% note warning "Параметр устарел и будет отключен 12.10.2026." %}
+	//
+	// Вместо него используйте `amount`.
+	//
+	// {% endnote %}
+	//
+	// Сумма возврата в копейках.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	RefundAmount *int64 `json:"refundAmount,omitempty"`
+
+	// RefundStatus Статус возврата денег:
+	//
+	// * `STARTED_BY_USER` — создан покупателем из личного кабинета.
+	//
+	// * `REFUND_IN_PROGRESS` — ждет решение о возврате денег (на рассмотрении).
+	//
+	// * `REFUNDED` — деньги возвращены.
+	//
+	// * `FAILED` — невозможно провести возврат покупателю.
+	//
+	// * `WAITING_FOR_DECISION` — ожидает решения (DBS).
+	//
+	// * `DECISION_MADE` — по возврату принято решение (DBS).
+	//
+	// * `REFUNDED_WITH_BONUSES` — возврат осуществлен баллами Плюса или промокодом.
+	//
+	// * `REFUNDED_BY_SHOP` — магазин сделал самостоятельно возврат денег.
+	//
+	// * `COMPLETE_WITHOUT_REFUND` — возврат денег не требуется.
+	//
+	// * `CANCELLED` — возврат отменен.
+	//
+	// * `REJECTED` — возврат отклонен модерацией или в ПВЗ.
+	//
+	// * `PREMODERATION_DISPUTE` — по возврату открыт спор (FBY, FBS и Экспресс).
+	//
+	// * `PREMODERATION_DECISION_WAITING` — ожидает решения (FBY, FBS и Экспресс).
+	//
+	// * `PREMODERATION_DECISION_MADE` — по возврату принято решение (FBY, FBS и Экспресс).
+	//
+	// * `PREMODERATION_SELECT_DELIVERY` — пользователь выбирает способ доставки (FBY, FBS и Экспресс).
+	//
+	// * `UNKNOWN` — неизвестный статус, обратитесь в поддержку.
+	RefundStatus *RefundStatusType `json:"refundStatus,omitempty"`
+
+	// ReturnType Тип фильтрации:
+	//
+	// * `UNREDEEMED` — невыкупы.
+	//
+	// * `RETURN` — возвраты.
+	//
+	// Если не указывать, в ответе будут и невыкупы, и возвраты.
+	ReturnType ReturnType `json:"returnType"`
+
+	// ShipmentRecipientType Способ возврата товара покупателем:
+	//
+	// * `SHOP` — в точку возврата магазина.
+	//
+	// * `DELIVERY_SERVICE` — отправить курьером.
+	//
+	// * `POST` — почта.
+	ShipmentRecipientType *RecipientType `json:"shipmentRecipientType,omitempty"`
+
+	// ShipmentStatus Статус передачи возврата или невыкупа:
+	//
+	// * `CREATED` — возврат или невыкуп создан покупателем (оформлен).
+	//
+	// * `RECEIVED` — возврат подготовлен к отправке (принят у покупателя).
+	//
+	// * `IN_TRANSIT` — возврат или невыкуп в пути (отправлен).
+	//
+	// * `READY_FOR_PICKUP` — возврат или невыкуп готов к выдаче магазину.
+	//
+	// * `PICKED` — возврат или невыкуп выдан магазину.
+	//
+	// * `LOST` — возврат или невыкуп утерян (при транспортировке).
+	//
+	// * `EXPIRED` — покупатель не принес товар на возврат вовремя (возврат отменен).
+	//
+	// * `CANCELLED` — возврат или невыкуп отменен.
+	//
+	// * `FULFILMENT_RECEIVED` — возврат или невыкуп принят на складе Маркета.
+	//
+	// * `PREPARED_FOR_UTILIZATION` — возврат или невыкуп передан в очередь на утилизацию.
+	//
+	// * `NOT_IN_DEMAND` — возврат или невыкуп не забрали с почты.
+	//
+	// * `UTILIZED` — возврат или невыкуп утилизирован.
+	//
+	// * `READY_FOR_EXPROPRIATION` — товары в возврате или невыкупе направлены на перепродажу (проверка перед реализацией).
+	//
+	// * `RECEIVED_FOR_EXPROPRIATION` — товары в возврате или невыкупе приняты для перепродажи (реализация).
+	//
+	// * `UNKNOWN` — неизвестный статус, обратитесь в поддержку.
+	ShipmentStatus *ReturnShipmentStatusType `json:"shipmentStatus,omitempty"`
+
+	// UpdateDate Дата обновления невыкупа или возврата.
+	//
+	// Формат даты: ISO 8601 со смещением относительно UTC.
+	//
+	//
+	// Example: 2020-02-02T14:30:30+03:00
+	UpdateDate *time.Time `json:"updateDate,omitempty"`
+}
+
+// ReturnDecisionDTO Решения по возвратам.
+type ReturnDecisionDTO struct {
+	// Amount Валюта и ее значение.
+	Amount *CurrencyValueDTO `json:"amount,omitempty"`
+
+	// Comment Комментарий.
+	Comment *string `json:"comment,omitempty"`
+
+	// Count Количество единиц товара.
+	Count *int32 `json:"count,omitempty"`
+
+	// DecisionType Решение по возврату:
+	//
+	// * `FAST_REFUND_MONEY` — вернуть покупателю деньги без возврата товара.
+	//
+	// * `REFUND_MONEY` — вернуть покупателю деньги за товар.
+	//
+	// * `REFUND_MONEY_INCLUDING_SHIPMENT` — вернуть покупателю деньги за товар и обратную пересылку.
+	//
+	// * `REPAIR` — отремонтировать товар.
+	//
+	// * `REPLACE` — заменить товар.
+	//
+	// * `SEND_TO_EXAMINATION` — взять товар на экспертизу.
+	//
+	// * `DECLINE_REFUND` — отказать в возврате.
+	//
+	// * `PARTIAL_MONEY_REFUND` — частичный возврат денег.
+	//
+	// * `OTHER_DECISION` — другое решение.
+	//
+	// * `UNKNOWN` — не указано.
+	DecisionType *ReturnDecisionType `json:"decisionType,omitempty"`
+
+	// Images Список хеш-кодов фотографий товара от покупателя.
+	Images *[]string `json:"images,omitempty"`
+
+	// PartnerCompensation {% note warning "Параметр устарел и будет отключен 12.10.2026." %}
+	//
+	// Вместо него используйте `partnerCompensationAmount`.
+	//
+	// {% endnote %}
+	//
+	// Компенсация за обратную доставку в копейках.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	PartnerCompensation *int64 `json:"partnerCompensation,omitempty"`
+
+	// PartnerCompensationAmount Валюта и ее значение.
+	PartnerCompensationAmount *CurrencyValueDTO `json:"partnerCompensationAmount,omitempty"`
+
+	// ReasonType Причины возврата:
+	//
+	// * `BAD_QUALITY` — бракованный товар (есть недостатки).
+	//
+	// * `DOES_NOT_FIT` — товар не подошел.
+	//
+	// * `WRONG_ITEM` — привезли не тот товар.
+	//
+	// * `DAMAGE_DELIVERY` — товар поврежден при доставке.
+	//
+	// * `LOYALTY_FAIL` — невозможно установить виновного в браке/пересорте.
+	//
+	// * `CONTENT_FAIL` — ошибочное описание товара по вине Маркета.
+	//
+	// * `DELIVERY_FAIL` — товар не привезли.
+	//
+	// * `UNKNOWN` — причина не известна.
+	ReasonType *ReturnDecisionReasonType `json:"reasonType,omitempty"`
+
+	// RefundAmount {% note warning "Параметр устарел и будет отключен 12.10.2026." %}
+	//
+	// Вместо него используйте `amount`.
+	//
+	// {% endnote %}
+	//
+	// Сумма возврата в копейках.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	RefundAmount *int64 `json:"refundAmount,omitempty"`
+
+	// ReturnItemId Идентификатор товара в возврате.
+	ReturnItemId *int64 `json:"returnItemId,omitempty"`
+
+	// SubreasonType Детали причин возврата:
+	//   * `DOES_NOT_FIT`:
+	//     * `USER_DID_NOT_LIKE` — товар не понравился.
+	//     * `USER_CHANGED_MIND` — передумал покупать.
+	//     * `DELIVERED_TOO_LONG` — передумал покупать из-за длительного срока доставки.
+	//
+	//   * `BAD_QUALITY`:
+	//     * `BAD_PACKAGE` — заводская упаковка повреждена.
+	//     * `DAMAGED` — царапины, сколы.
+	//     * `NOT_WORKING` — не включается, не работает.
+	//     * `INCOMPLETENESS` — некомплект (не хватает детали в наборе, к товару).
+	//     * `WRAPPING_DAMAGED` — транспортная упаковка повреждена.
+	//     * `ITEM_WAS_USED` — следы использования на товаре.
+	//     * `BROKEN` — товар разбит.
+	//     * `BAD_FLOWERS` — некачественные цветы.
+	//
+	//   * `WRONG_ITEM`:
+	//     * `WRONG_ITEM` — не тот товар.
+	//     * `WRONG_COLOR` — цвет не соответствует заявленному.
+	//     * `DID_NOT_MATCH_DESCRIPTION` — описание или характеристики не соответствуют заявленным.
+	//     * `WRONG_ORDER` — доставили чужой заказ.
+	//     * `WRONG_AMOUNT_DELIVERED` — неверное количество товара.
+	//     * `PARCEL_MISSING` — часть заказа отсутствует.
+	//     * `INCOMPLETE` — заказ не привезли полностью.
+	//
+	//   * `UNKNOWN` — детали причины не указаны.
+	SubreasonType *ReturnDecisionSubreasonType `json:"subreasonType,omitempty"`
+}
+
+// ReturnDecisionReasonType Причины возврата:
+//
+// * `BAD_QUALITY` — бракованный товар (есть недостатки).
+//
+// * `DOES_NOT_FIT` — товар не подошел.
+//
+// * `WRONG_ITEM` — привезли не тот товар.
+//
+// * `DAMAGE_DELIVERY` — товар поврежден при доставке.
+//
+// * `LOYALTY_FAIL` — невозможно установить виновного в браке/пересорте.
+//
+// * `CONTENT_FAIL` — ошибочное описание товара по вине Маркета.
+//
+// * `DELIVERY_FAIL` — товар не привезли.
+//
+// * `UNKNOWN` — причина не известна.
+type ReturnDecisionReasonType string
+
+// ReturnDecisionSubreasonType Детали причин возврата:
+//
+//   - `DOES_NOT_FIT`:
+//
+//   - `USER_DID_NOT_LIKE` — товар не понравился.
+//
+//   - `USER_CHANGED_MIND` — передумал покупать.
+//
+//   - `DELIVERED_TOO_LONG` — передумал покупать из-за длительного срока доставки.
+//
+//   - `BAD_QUALITY`:
+//
+//   - `BAD_PACKAGE` — заводская упаковка повреждена.
+//
+//   - `DAMAGED` — царапины, сколы.
+//
+//   - `NOT_WORKING` — не включается, не работает.
+//
+//   - `INCOMPLETENESS` — некомплект (не хватает детали в наборе, к товару).
+//
+//   - `WRAPPING_DAMAGED` — транспортная упаковка повреждена.
+//
+//   - `ITEM_WAS_USED` — следы использования на товаре.
+//
+//   - `BROKEN` — товар разбит.
+//
+//   - `BAD_FLOWERS` — некачественные цветы.
+//
+//   - `WRONG_ITEM`:
+//
+//   - `WRONG_ITEM` — не тот товар.
+//
+//   - `WRONG_COLOR` — цвет не соответствует заявленному.
+//
+//   - `DID_NOT_MATCH_DESCRIPTION` — описание или характеристики не соответствуют заявленным.
+//
+//   - `WRONG_ORDER` — доставили чужой заказ.
+//
+//   - `WRONG_AMOUNT_DELIVERED` — неверное количество товара.
+//
+//   - `PARCEL_MISSING` — часть заказа отсутствует.
+//
+//   - `INCOMPLETE` — заказ не привезли полностью.
+//
+//   - `UNKNOWN` — детали причины не указаны.
+type ReturnDecisionSubreasonType string
+
+// ReturnDecisionType Решение по возврату:
+//
+// * `FAST_REFUND_MONEY` — вернуть покупателю деньги без возврата товара.
+//
+// * `REFUND_MONEY` — вернуть покупателю деньги за товар.
+//
+// * `REFUND_MONEY_INCLUDING_SHIPMENT` — вернуть покупателю деньги за товар и обратную пересылку.
+//
+// * `REPAIR` — отремонтировать товар.
+//
+// * `REPLACE` — заменить товар.
+//
+// * `SEND_TO_EXAMINATION` — взять товар на экспертизу.
+//
+// * `DECLINE_REFUND` — отказать в возврате.
+//
+// * `PARTIAL_MONEY_REFUND` — частичный возврат денег.
+//
+// * `OTHER_DECISION` — другое решение.
+//
+// * `UNKNOWN` — не указано.
+type ReturnDecisionType string
+
+// ReturnInstanceDTO Логистическая информация по возврату.
+type ReturnInstanceDTO struct {
+	// Cis Код идентификации единицы товара в системе [«Честный ЗНАК»](https://честныйзнак.рф/) или [«ASL BELGISI»](https://aslbelgisi.uz) (для продавцов :no-translate[Market Yandex Go]).
+	Cis *string `json:"cis,omitempty"`
+
+	// Imei Международный идентификатор мобильного оборудования.
+	Imei *string `json:"imei,omitempty"`
+
+	// Status Логистический статус конкретного товара:
+	//
+	// * `CREATED` — возврат создан.
+	//
+	// * `RECEIVED` — возврат принят у отправителя.
+	//
+	// * `IN_TRANSIT` — возврат в пути.
+	//
+	// * `READY_FOR_PICKUP` — возврат готов к выдаче магазину.
+	//
+	// * `PICKED` — возврат выдан магазину.
+	//
+	// * `RECEIVED_ON_FULFILLMENT` — возврат принят на складе Маркета.
+	//
+	// * `CANCELLED` — возврат отменен.
+	//
+	// * `LOST` — возврат утерян.
+	//
+	// * `UTILIZED` — возврат утилизирован.
+	//
+	// * `PREPARED_FOR_UTILIZATION` — возврат готов к утилизации.
+	//
+	// * `EXPROPRIATED` — товары в возврате направлены на перепродажу.
+	//
+	// * `NOT_IN_DEMAND` — возврат не забрали с почты.
+	Status *ReturnInstanceStatusType `json:"status,omitempty"`
+
+	// StockType Тип остатка на складе:
+	//
+	// * `FIT` — годный.
+	//
+	// * `DEFECT` — бракованный.
+	//
+	// * `ANOMALY` — аномалия.
+	//
+	// * `SURPLUS` — лишний.
+	//
+	// * `EXPIRED` — просроченный.
+	//
+	// * `MISGRADING` — пересортица.
+	//
+	// * `UNDEFINED` — с неизвестным статусом.
+	//
+	// * `INCORRECT_IMEI` — товар с некорректным [IMEI](https://ru.wikipedia.org/wiki/IMEI).
+	//
+	// * `INCORRECT_SERIAL_NUMBER` — товар с некорректным серийным номером.
+	//
+	// * `INCORRECT_CIS` — товар с некорректным кодом идентификации единицы товара в системе [«Честный ЗНАК»](https://честныйзнак.рф/) или [«ASL BELGISI»](https://aslbelgisi.uz) (для продавцов :no-translate[Market Yandex Go]).
+	//
+	// * `PART_MISSING` — недостача.
+	//
+	// * `NON_COMPLIENT` — товар с множественными несоответствиями.
+	//
+	// * `NOT_ACCEPTABLE` — товар, который Маркет не принимает.
+	//
+	// * `SERVICE` — сервисный сток.
+	//
+	// * `MARKDOWN` — уценка.
+	//
+	// * `DEMO` — демо.
+	//
+	// * `REPAIR` — ремонт.
+	//
+	// * `FIRMWARE` — прошивка.
+	//
+	// * `UNKNOWN` — неизвестный тип товара.
+	StockType *ReturnInstanceStockType `json:"stockType,omitempty"`
+}
+
+// ReturnInstanceStatusType Логистический статус конкретного товара:
+//
+// * `CREATED` — возврат создан.
+//
+// * `RECEIVED` — возврат принят у отправителя.
+//
+// * `IN_TRANSIT` — возврат в пути.
+//
+// * `READY_FOR_PICKUP` — возврат готов к выдаче магазину.
+//
+// * `PICKED` — возврат выдан магазину.
+//
+// * `RECEIVED_ON_FULFILLMENT` — возврат принят на складе Маркета.
+//
+// * `CANCELLED` — возврат отменен.
+//
+// * `LOST` — возврат утерян.
+//
+// * `UTILIZED` — возврат утилизирован.
+//
+// * `PREPARED_FOR_UTILIZATION` — возврат готов к утилизации.
+//
+// * `EXPROPRIATED` — товары в возврате направлены на перепродажу.
+//
+// * `NOT_IN_DEMAND` — возврат не забрали с почты.
+type ReturnInstanceStatusType string
+
+// ReturnInstanceStockType Тип остатка на складе:
+//
+// * `FIT` — годный.
+//
+// * `DEFECT` — бракованный.
+//
+// * `ANOMALY` — аномалия.
+//
+// * `SURPLUS` — лишний.
+//
+// * `EXPIRED` — просроченный.
+//
+// * `MISGRADING` — пересортица.
+//
+// * `UNDEFINED` — с неизвестным статусом.
+//
+// * `INCORRECT_IMEI` — товар с некорректным [IMEI](https://ru.wikipedia.org/wiki/IMEI).
+//
+// * `INCORRECT_SERIAL_NUMBER` — товар с некорректным серийным номером.
+//
+// * `INCORRECT_CIS` — товар с некорректным кодом идентификации единицы товара в системе [«Честный ЗНАК»](https://честныйзнак.рф/) или [«ASL BELGISI»](https://aslbelgisi.uz) (для продавцов :no-translate[Market Yandex Go]).
+//
+// * `PART_MISSING` — недостача.
+//
+// * `NON_COMPLIENT` — товар с множественными несоответствиями.
+//
+// * `NOT_ACCEPTABLE` — товар, который Маркет не принимает.
+//
+// * `SERVICE` — сервисный сток.
+//
+// * `MARKDOWN` — уценка.
+//
+// * `DEMO` — демо.
+//
+// * `REPAIR` — ремонт.
+//
+// * `FIRMWARE` — прошивка.
+//
+// * `UNKNOWN` — неизвестный тип товара.
+type ReturnInstanceStockType string
+
+// ReturnItemDTO Список товаров в невыкупе или возврате.
+type ReturnItemDTO struct {
+	// Count Количество единиц товара.
+	Count int64 `json:"count"`
+
+	// Decisions Список решений по возврату.
+	Decisions *[]ReturnDecisionDTO `json:"decisions,omitempty"`
+
+	// Instances Список логистических позиций возврата.
+	Instances *[]ReturnInstanceDTO `json:"instances,omitempty"`
+
+	// MarketSku Идентификатор карточки товара на Маркете.
+	MarketSku *MarketSku `json:"marketSku,omitempty"`
+
+	// ShopSku Ваш SKU — идентификатор товара в вашей системе.
+	//
+	// Правила использования SKU:
+	//
+	// * У каждого товара SKU должен быть свой.
+	//
+	// * Уже заданный SKU нельзя освободить и использовать заново для другого товара. Каждый товар должен получать новый идентификатор, до того никогда не использовавшийся в вашем каталоге.
+	//
+	// SKU товара можно изменить в кабинете продавца на Маркете. О том, как это сделать, читайте [в Справке Маркета для продавцов](https://yandex.ru/support2/marketplace/ru/assortment/operations/edit-sku).
+	//
+	// {% note warning %}
+	//
+	// Пробельные символы в начале и конце значения автоматически удаляются. Например, `"  SKU123  "` и `"SKU123"` будут обработаны как одинаковые значения.
+	//
+	// {% endnote %}
+	//
+	// [Что такое SKU и как его назначать](https://yandex.ru/support/marketplace/assortment/add/index.html#fields)
+	ShopSku ShopSku `json:"shopSku"`
+
+	// Tracks Список трек-кодов для почтовых отправлений.
+	Tracks *[]TrackDTO `json:"tracks,omitempty"`
+}
+
+// ReturnShipmentStatusType Статус передачи возврата или невыкупа:
+//
+// * `CREATED` — возврат или невыкуп создан покупателем (оформлен).
+//
+// * `RECEIVED` — возврат подготовлен к отправке (принят у покупателя).
+//
+// * `IN_TRANSIT` — возврат или невыкуп в пути (отправлен).
+//
+// * `READY_FOR_PICKUP` — возврат или невыкуп готов к выдаче магазину.
+//
+// * `PICKED` — возврат или невыкуп выдан магазину.
+//
+// * `LOST` — возврат или невыкуп утерян (при транспортировке).
+//
+// * `EXPIRED` — покупатель не принес товар на возврат вовремя (возврат отменен).
+//
+// * `CANCELLED` — возврат или невыкуп отменен.
+//
+// * `FULFILMENT_RECEIVED` — возврат или невыкуп принят на складе Маркета.
+//
+// * `PREPARED_FOR_UTILIZATION` — возврат или невыкуп передан в очередь на утилизацию.
+//
+// * `NOT_IN_DEMAND` — возврат или невыкуп не забрали с почты.
+//
+// * `UTILIZED` — возврат или невыкуп утилизирован.
+//
+// * `READY_FOR_EXPROPRIATION` — товары в возврате или невыкупе направлены на перепродажу (проверка перед реализацией).
+//
+// * `RECEIVED_FOR_EXPROPRIATION` — товары в возврате или невыкупе приняты для перепродажи (реализация).
+//
+// * `UNKNOWN` — неизвестный статус, обратитесь в поддержку.
+type ReturnShipmentStatusType string
+
+// ReturnType Тип фильтрации:
+//
+// * `UNREDEEMED` — невыкупы.
+//
+// * `RETURN` — возвраты.
+//
+// Если не указывать, в ответе будут и невыкупы, и возвраты.
+type ReturnType string
 
 // SearchShipmentsRequest Запрос информации об отгрузках.
 type SearchShipmentsRequest struct {
@@ -7388,6 +9432,12 @@ type TimeUnitType string
 type TokenDTO struct {
 	// ApiKey Информация о Api-Key-токене.
 	ApiKey ApiKeyDTO `json:"apiKey"`
+}
+
+// TrackDTO Информация о трек-номерах.
+type TrackDTO struct {
+	// TrackCode Трек-код почтового отправления.
+	TrackCode *string `json:"trackCode,omitempty"`
 }
 
 // TurnoverDTO Информация об оборачиваемости товара.
@@ -7798,6 +9848,9 @@ type PageLimit100Truncate = int32
 // PageLimit100WithoutDefault defines model for PageLimit100WithoutDefault.
 type PageLimit100WithoutDefault = int32
 
+// PageLimit200 defines model for PageLimit200.
+type PageLimit200 = int32
+
 // PageLimit30 defines model for PageLimit30.
 type PageLimit30 = int32
 
@@ -7809,6 +9862,9 @@ type PageNum = int32
 
 // PageSize defines model for PageSize.
 type PageSize = int32
+
+// ReturnId defines model for ReturnId.
+type ReturnId = int64
 
 // ShipmentId2 defines model for ShipmentId-2.
 type ShipmentId2 = int64
@@ -7971,6 +10027,66 @@ type GenerateOrderLabelParams struct {
 	Format *PageFormat `form:"format,omitempty" json:"format,omitempty"`
 }
 
+// GetReturnsParams defines parameters for GetReturns.
+type GetReturnsParams struct {
+	// PageToken Идентификатор страницы c результатами.
+	//
+	// Если параметр не указан, возвращается первая страница.
+	//
+	// Передавайте значение выходного параметра `nextPageToken`, полученное при последнем запросе.
+	PageToken *AliasedPageToken `form:"pageToken,omitempty" json:"pageToken,omitempty"`
+
+	// Limit {{ limit-truncate-param-description }}
+	Limit *PageLimit100Truncate `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// OrderIds Идентификаторы заказов — для фильтрации результатов.
+	//
+	// Несколько идентификаторов перечисляются через запятую без пробела.
+	OrderIds *[]int64 `form:"orderIds,omitempty" json:"orderIds,omitempty"`
+
+	// Statuses Фильтр по статусам возврата денег за возвраты.
+	//
+	// Несколько статусов перечисляются через запятую.
+	Statuses *[]RefundStatusType `form:"statuses,omitempty" json:"statuses,omitempty"`
+
+	// ShipmentStatuses Фильтр по логистическим статусам невыкупов и возвратов.
+	//
+	// Несколько статусов перечисляются через запятую.
+	ShipmentStatuses *[]ReturnShipmentStatusType `form:"shipmentStatuses,omitempty" json:"shipmentStatuses,omitempty"`
+
+	// Type Тип заказа для фильтрации:
+	//
+	// * `UNREDEEMED` — невыкуп.
+	//
+	// * `RETURN` — возврат.
+	//
+	// Если не указать, в ответе будут и невыкупы, и возвраты.
+	Type *ReturnType `form:"type,omitempty" json:"type,omitempty"`
+
+	// FromDate Начальная дата для фильтрации невыкупов или возвратов по дате обновления.
+	//
+	// Формат: `ГГГГ-ММ-ДД`.
+	FromDate *openapi_types.Date `form:"fromDate,omitempty" json:"fromDate,omitempty"`
+
+	// ToDate Конечная дата для фильтрации невыкупов или возвратов по дате обновления.
+	//
+	// Формат: `ГГГГ-ММ-ДД`.
+	ToDate *openapi_types.Date `form:"toDate,omitempty" json:"toDate,omitempty"`
+}
+
+// GetOrdersStatsParams defines parameters for GetOrdersStats.
+type GetOrdersStatsParams struct {
+	// PageToken Идентификатор страницы c результатами.
+	//
+	// Если параметр не указан, возвращается первая страница.
+	//
+	// Передавайте значение выходного параметра `nextPageToken`, полученное при последнем запросе.
+	PageToken *AliasedPageToken `form:"pageToken,omitempty" json:"pageToken,omitempty"`
+
+	// Limit {{ limit-param-description }}
+	Limit *PageLimit200 `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // GetFulfillmentWarehousesParams defines parameters for GetFulfillmentWarehouses.
 type GetFulfillmentWarehousesParams struct {
 	// CampaignId Идентификатор кампании магазина.
@@ -8031,6 +10147,9 @@ type UpdateOrderStatusJSONRequestBody = UpdateOrderStatusRequest
 
 // VerifyOrderEacJSONRequestBody defines body for VerifyOrderEac for application/json ContentType.
 type VerifyOrderEacJSONRequestBody = VerifyOrderEacRequest
+
+// GetOrdersStatsJSONRequestBody defines body for GetOrdersStats for application/json ContentType.
+type GetOrdersStatsJSONRequestBody = GetOrdersStatsRequest
 
 // GetStocksOnPartnerWarehousesJSONRequestBody defines body for GetStocksOnPartnerWarehouses for application/json ContentType.
 type GetStocksOnPartnerWarehousesJSONRequestBody = GetStocksOnPartnerWarehousesRequest
@@ -9156,6 +11275,25 @@ type ClientInterface interface {
 	// Corresponds with POST /v2/campaigns/{campaignId}/orders/{orderId}/identifiers/status (the `GetOrderIdentifiersStatus` operationId).
 	GetOrderIdentifiersStatus(ctx context.Context, campaignId CampaignIdParameter, orderId OrderId, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetReturn Информация о невыкупе или возврате
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getReturn.md) %}
+	//
+	// Получает информацию по одному невыкупу или возврату.
+	//
+	// {% note tip "Подключите API-уведомления" %}
+	//
+	// Маркет отправит вам запрос [POST notification](../../push-notifications/reference/sendNotification.md), когда появится новый невыкуп или возврат.
+	//
+	// [{#T}](../../push-notifications/index.md)
+	//
+	// {% endnote %}
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getReturn.md) %}
+	//
+	// Corresponds with GET /v2/campaigns/{campaignId}/orders/{orderId}/returns/{returnId} (the `GetReturn` operationId).
+	GetReturn(ctx context.Context, campaignId CampaignIdParameter, orderId OrderId, returnId ReturnId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// UpdateOrderStatusWithBody Изменение статуса одного заказа
 	//
 	// {% include notitle [access](../../_auto/method_scopes/updateOrderStatus.md) %}
@@ -9279,6 +11417,73 @@ type ClientInterface interface {
 	//
 	// Corresponds with PUT /v2/campaigns/{campaignId}/orders/{orderId}/verifyEac (the `VerifyOrderEac` operationId).
 	VerifyOrderEac(ctx context.Context, campaignId CampaignIdParameter, orderId OrderId, body VerifyOrderEacJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetReturns Список невыкупов и возвратов
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getReturns.md) %}
+	//
+	// Получает список невыкупов и возвратов.
+	//
+	// Чтобы получить информацию по одному невыкупу или возврату, выполните запрос [GET v2/campaigns/{campaignId}/orders/{orderId}/returns/{returnId}](../../reference/returns/getReturn.md).
+	//
+	// {% note tip "Подключите API-уведомления" %}
+	//
+	// Маркет отправит вам запрос [POST notification](../../push-notifications/reference/sendNotification.md), когда появится новый невыкуп или возврат.
+	//
+	// [{#T}](../../push-notifications/index.md)
+	//
+	// {% endnote %}
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getReturns.md) %}
+	//
+	// Corresponds with GET /v2/campaigns/{campaignId}/returns (the `GetReturns` operationId).
+	GetReturns(ctx context.Context, campaignId CampaignIdParameter, params *GetReturnsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetOrdersStatsWithBody Детальная информация по заказам
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getOrdersStats.md) %}
+	//
+	// Возвращает информацию по заказам на Маркете, в которых есть ваши товары.
+	//
+	// С помощью нее вы можете собрать статистику по вашим заказам и узнать, например, какие из товаров чаще всего возвращаются покупателями, какие, наоборот, пользуются большим спросом и т. п.
+	//
+	// {% note tip "Информация по созданным или обновленным заказам может появиться с задержкой до 40 минут" %}
+	//
+	// Чтобы получить данные без задержки, используйте метод [POST v1/businesses/{businessId}/orders](../../reference/orders/getBusinessOrders.md).
+	//
+	// {% endnote %}
+	//
+	// В одном запросе можно получить информацию не более чем по 200 заказам.
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getOrdersStats.md) %}
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v2/campaigns/{campaignId}/stats/orders (the `GetOrdersStats` operationId).
+	GetOrdersStatsWithBody(ctx context.Context, campaignId CampaignIdParameter, params *GetOrdersStatsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetOrdersStats Детальная информация по заказам
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getOrdersStats.md) %}
+	//
+	// Возвращает информацию по заказам на Маркете, в которых есть ваши товары.
+	//
+	// С помощью нее вы можете собрать статистику по вашим заказам и узнать, например, какие из товаров чаще всего возвращаются покупателями, какие, наоборот, пользуются большим спросом и т. п.
+	//
+	// {% note tip "Информация по созданным или обновленным заказам может появиться с задержкой до 40 минут" %}
+	//
+	// Чтобы получить данные без задержки, используйте метод [POST v1/businesses/{businessId}/orders](../../reference/orders/getBusinessOrders.md).
+	//
+	// {% endnote %}
+	//
+	// В одном запросе можно получить информацию не более чем по 200 заказам.
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getOrdersStats.md) %}
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v2/campaigns/{campaignId}/stats/orders (the `GetOrdersStats` operationId).
+	GetOrdersStats(ctx context.Context, campaignId CampaignIdParameter, params *GetOrdersStatsParams, body GetOrdersStatsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetFulfillmentWarehouses Идентификаторы фулфилмент-складов Маркета
 	//
@@ -10622,6 +12827,35 @@ func (c *Client) GetOrderIdentifiersStatus(ctx context.Context, campaignId Campa
 	return c.Client.Do(req)
 }
 
+// GetReturn Информация о невыкупе или возврате
+//
+// {% include notitle [access](../../_auto/method_scopes/getReturn.md) %}
+//
+// Получает информацию по одному невыкупу или возврату.
+//
+// {% note tip "Подключите API-уведомления" %}
+//
+// Маркет отправит вам запрос [POST notification](../../push-notifications/reference/sendNotification.md), когда появится новый невыкуп или возврат.
+//
+// [{#T}](../../push-notifications/index.md)
+//
+// {% endnote %}
+//
+// {% include notitle [limit](../../_auto/method_limits/getReturn.md) %}
+//
+// Corresponds with GET /v2/campaigns/{campaignId}/orders/{orderId}/returns/{returnId} (the `GetReturn` operationId).
+func (c *Client) GetReturn(ctx context.Context, campaignId CampaignIdParameter, orderId OrderId, returnId ReturnId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetReturnRequest(c.Server, campaignId, orderId, returnId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // UpdateOrderStatusWithBody Изменение статуса одного заказа
 //
 // {% include notitle [access](../../_auto/method_scopes/updateOrderStatus.md) %}
@@ -10776,6 +13010,103 @@ func (c *Client) VerifyOrderEacWithBody(ctx context.Context, campaignId Campaign
 // Corresponds with PUT /v2/campaigns/{campaignId}/orders/{orderId}/verifyEac (the `VerifyOrderEac` operationId).
 func (c *Client) VerifyOrderEac(ctx context.Context, campaignId CampaignIdParameter, orderId OrderId, body VerifyOrderEacJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewVerifyOrderEacRequest(c.Server, campaignId, orderId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetReturns Список невыкупов и возвратов
+//
+// {% include notitle [access](../../_auto/method_scopes/getReturns.md) %}
+//
+// Получает список невыкупов и возвратов.
+//
+// Чтобы получить информацию по одному невыкупу или возврату, выполните запрос [GET v2/campaigns/{campaignId}/orders/{orderId}/returns/{returnId}](../../reference/returns/getReturn.md).
+//
+// {% note tip "Подключите API-уведомления" %}
+//
+// Маркет отправит вам запрос [POST notification](../../push-notifications/reference/sendNotification.md), когда появится новый невыкуп или возврат.
+//
+// [{#T}](../../push-notifications/index.md)
+//
+// {% endnote %}
+//
+// {% include notitle [limit](../../_auto/method_limits/getReturns.md) %}
+//
+// Corresponds with GET /v2/campaigns/{campaignId}/returns (the `GetReturns` operationId).
+func (c *Client) GetReturns(ctx context.Context, campaignId CampaignIdParameter, params *GetReturnsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetReturnsRequest(c.Server, campaignId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetOrdersStatsWithBody Детальная информация по заказам
+//
+// {% include notitle [access](../../_auto/method_scopes/getOrdersStats.md) %}
+//
+// Возвращает информацию по заказам на Маркете, в которых есть ваши товары.
+//
+// С помощью нее вы можете собрать статистику по вашим заказам и узнать, например, какие из товаров чаще всего возвращаются покупателями, какие, наоборот, пользуются большим спросом и т. п.
+//
+// {% note tip "Информация по созданным или обновленным заказам может появиться с задержкой до 40 минут" %}
+//
+// Чтобы получить данные без задержки, используйте метод [POST v1/businesses/{businessId}/orders](../../reference/orders/getBusinessOrders.md).
+//
+// {% endnote %}
+//
+// В одном запросе можно получить информацию не более чем по 200 заказам.
+//
+// {% include notitle [limit](../../_auto/method_limits/getOrdersStats.md) %}
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v2/campaigns/{campaignId}/stats/orders (the `GetOrdersStats` operationId).
+func (c *Client) GetOrdersStatsWithBody(ctx context.Context, campaignId CampaignIdParameter, params *GetOrdersStatsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetOrdersStatsRequestWithBody(c.Server, campaignId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetOrdersStats Детальная информация по заказам
+//
+// {% include notitle [access](../../_auto/method_scopes/getOrdersStats.md) %}
+//
+// Возвращает информацию по заказам на Маркете, в которых есть ваши товары.
+//
+// С помощью нее вы можете собрать статистику по вашим заказам и узнать, например, какие из товаров чаще всего возвращаются покупателями, какие, наоборот, пользуются большим спросом и т. п.
+//
+// {% note tip "Информация по созданным или обновленным заказам может появиться с задержкой до 40 минут" %}
+//
+// Чтобы получить данные без задержки, используйте метод [POST v1/businesses/{businessId}/orders](../../reference/orders/getBusinessOrders.md).
+//
+// {% endnote %}
+//
+// В одном запросе можно получить информацию не более чем по 200 заказам.
+//
+// {% include notitle [limit](../../_auto/method_limits/getOrdersStats.md) %}
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v2/campaigns/{campaignId}/stats/orders (the `GetOrdersStats` operationId).
+func (c *Client) GetOrdersStats(ctx context.Context, campaignId CampaignIdParameter, params *GetOrdersStatsParams, body GetOrdersStatsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetOrdersStatsRequest(c.Server, campaignId, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -11826,6 +14157,54 @@ func NewGetOrderIdentifiersStatusRequest(server string, campaignId CampaignIdPar
 	return req, nil
 }
 
+// NewGetReturnRequest constructs an http.Request for the GetReturn method
+func NewGetReturnRequest(server string, campaignId CampaignIdParameter, orderId OrderId, returnId ReturnId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "campaignId", campaignId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "orderId", orderId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithOptions("simple", false, "returnId", returnId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v2/campaigns/%s/orders/%s/returns/%s", pathParam0, pathParam1, pathParam2)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewUpdateOrderStatusRequest calls the generic UpdateOrderStatus builder with application/json body
 func NewUpdateOrderStatusRequest(server string, campaignId CampaignIdParameter, orderId OrderId, body UpdateOrderStatusJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -11925,6 +14304,237 @@ func NewVerifyOrderEacRequestWithBody(server string, campaignId CampaignIdParame
 	}
 
 	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetReturnsRequest constructs an http.Request for the GetReturns method
+func NewGetReturnsRequest(server string, campaignId CampaignIdParameter, params *GetReturnsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "campaignId", campaignId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v2/campaigns/%s/returns", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.PageToken != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageToken", *params.PageToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.OrderIds != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "orderIds", *params.OrderIds, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Statuses != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "statuses", *params.Statuses, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ShipmentStatuses != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "shipmentStatuses", *params.ShipmentStatuses, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Type != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "type", *params.Type, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.FromDate != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "fromDate", *params.FromDate, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ToDate != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "toDate", *params.ToDate, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetOrdersStatsRequest calls the generic GetOrdersStats builder with application/json body
+func NewGetOrdersStatsRequest(server string, campaignId CampaignIdParameter, params *GetOrdersStatsParams, body GetOrdersStatsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewGetOrdersStatsRequestWithBody(server, campaignId, params, "application/json", bodyReader)
+}
+
+// NewGetOrdersStatsRequestWithBody constructs an http.Request for the GetOrdersStats method, with any body, and a specified content type
+func NewGetOrdersStatsRequestWithBody(server string, campaignId CampaignIdParameter, params *GetOrdersStatsParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "campaignId", campaignId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v2/campaigns/%s/stats/orders", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.PageToken != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageToken", *params.PageToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -13260,6 +15870,27 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /v2/campaigns/{campaignId}/orders/{orderId}/identifiers/status (the `GetOrderIdentifiersStatus` operationId).
 	GetOrderIdentifiersStatusWithResponse(ctx context.Context, campaignId CampaignIdParameter, orderId OrderId, reqEditors ...RequestEditorFn) (*GetOrderIdentifiersStatusResponse2, error)
 
+	// GetReturnWithResponse Информация о невыкупе или возврате
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getReturn.md) %}
+	//
+	// Получает информацию по одному невыкупу или возврату.
+	//
+	// {% note tip "Подключите API-уведомления" %}
+	//
+	// Маркет отправит вам запрос [POST notification](../../push-notifications/reference/sendNotification.md), когда появится новый невыкуп или возврат.
+	//
+	// [{#T}](../../push-notifications/index.md)
+	//
+	// {% endnote %}
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getReturn.md) %}
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v2/campaigns/{campaignId}/orders/{orderId}/returns/{returnId} (the `GetReturn` operationId).
+	GetReturnWithResponse(ctx context.Context, campaignId CampaignIdParameter, orderId OrderId, returnId ReturnId, reqEditors ...RequestEditorFn) (*GetReturnResponse2, error)
+
 	// UpdateOrderStatusWithBodyWithResponse Изменение статуса одного заказа
 	//
 	// {% include notitle [access](../../_auto/method_scopes/updateOrderStatus.md) %}
@@ -13383,6 +16014,75 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PUT /v2/campaigns/{campaignId}/orders/{orderId}/verifyEac (the `VerifyOrderEac` operationId).
 	VerifyOrderEacWithResponse(ctx context.Context, campaignId CampaignIdParameter, orderId OrderId, body VerifyOrderEacJSONRequestBody, reqEditors ...RequestEditorFn) (*VerifyOrderEacResponse2, error)
+
+	// GetReturnsWithResponse Список невыкупов и возвратов
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getReturns.md) %}
+	//
+	// Получает список невыкупов и возвратов.
+	//
+	// Чтобы получить информацию по одному невыкупу или возврату, выполните запрос [GET v2/campaigns/{campaignId}/orders/{orderId}/returns/{returnId}](../../reference/returns/getReturn.md).
+	//
+	// {% note tip "Подключите API-уведомления" %}
+	//
+	// Маркет отправит вам запрос [POST notification](../../push-notifications/reference/sendNotification.md), когда появится новый невыкуп или возврат.
+	//
+	// [{#T}](../../push-notifications/index.md)
+	//
+	// {% endnote %}
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getReturns.md) %}
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v2/campaigns/{campaignId}/returns (the `GetReturns` operationId).
+	GetReturnsWithResponse(ctx context.Context, campaignId CampaignIdParameter, params *GetReturnsParams, reqEditors ...RequestEditorFn) (*GetReturnsResponse2, error)
+
+	// GetOrdersStatsWithBodyWithResponse Детальная информация по заказам
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getOrdersStats.md) %}
+	//
+	// Возвращает информацию по заказам на Маркете, в которых есть ваши товары.
+	//
+	// С помощью нее вы можете собрать статистику по вашим заказам и узнать, например, какие из товаров чаще всего возвращаются покупателями, какие, наоборот, пользуются большим спросом и т. п.
+	//
+	// {% note tip "Информация по созданным или обновленным заказам может появиться с задержкой до 40 минут" %}
+	//
+	// Чтобы получить данные без задержки, используйте метод [POST v1/businesses/{businessId}/orders](../../reference/orders/getBusinessOrders.md).
+	//
+	// {% endnote %}
+	//
+	// В одном запросе можно получить информацию не более чем по 200 заказам.
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getOrdersStats.md) %}
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v2/campaigns/{campaignId}/stats/orders (the `GetOrdersStats` operationId).
+	GetOrdersStatsWithBodyWithResponse(ctx context.Context, campaignId CampaignIdParameter, params *GetOrdersStatsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetOrdersStatsResponse2, error)
+
+	// GetOrdersStatsWithResponse Детальная информация по заказам
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getOrdersStats.md) %}
+	//
+	// Возвращает информацию по заказам на Маркете, в которых есть ваши товары.
+	//
+	// С помощью нее вы можете собрать статистику по вашим заказам и узнать, например, какие из товаров чаще всего возвращаются покупателями, какие, наоборот, пользуются большим спросом и т. п.
+	//
+	// {% note tip "Информация по созданным или обновленным заказам может появиться с задержкой до 40 минут" %}
+	//
+	// Чтобы получить данные без задержки, используйте метод [POST v1/businesses/{businessId}/orders](../../reference/orders/getBusinessOrders.md).
+	//
+	// {% endnote %}
+	//
+	// В одном запросе можно получить информацию не более чем по 200 заказам.
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getOrdersStats.md) %}
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v2/campaigns/{campaignId}/stats/orders (the `GetOrdersStats` operationId).
+	GetOrdersStatsWithResponse(ctx context.Context, campaignId CampaignIdParameter, params *GetOrdersStatsParams, body GetOrdersStatsJSONRequestBody, reqEditors ...RequestEditorFn) (*GetOrdersStatsResponse2, error)
 
 	// GetFulfillmentWarehousesWithResponse Идентификаторы фулфилмент-складов Маркета
 	//
@@ -14522,6 +17222,89 @@ func (r GetOrderIdentifiersStatusResponse2) ContentType() string {
 	return ""
 }
 
+type GetReturnResponse2 struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *GetReturnResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *N400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *N401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *N403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *N404
+	// JSON420 the response for an HTTP 420 `application/json` response
+	JSON420 *N420
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *N500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetReturnResponse2) GetJSON200() *GetReturnResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetReturnResponse2) GetJSON400() *N400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetReturnResponse2) GetJSON401() *N401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetReturnResponse2) GetJSON403() *N403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetReturnResponse2) GetJSON404() *N404 {
+	return r.JSON404
+}
+
+// GetJSON420 returns the response for an HTTP 420 `application/json` response
+func (r GetReturnResponse2) GetJSON420() *N420 {
+	return r.JSON420
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GetReturnResponse2) GetJSON500() *N500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r GetReturnResponse2) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetReturnResponse2) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetReturnResponse2) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetReturnResponse2) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type UpdateOrderStatusResponse2 struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -14682,6 +17465,172 @@ func (r VerifyOrderEacResponse2) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r VerifyOrderEacResponse2) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetReturnsResponse2 struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *GetReturnsResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *N400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *N401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *N403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *N404
+	// JSON420 the response for an HTTP 420 `application/json` response
+	JSON420 *N420
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *N500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetReturnsResponse2) GetJSON200() *GetReturnsResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetReturnsResponse2) GetJSON400() *N400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetReturnsResponse2) GetJSON401() *N401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetReturnsResponse2) GetJSON403() *N403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetReturnsResponse2) GetJSON404() *N404 {
+	return r.JSON404
+}
+
+// GetJSON420 returns the response for an HTTP 420 `application/json` response
+func (r GetReturnsResponse2) GetJSON420() *N420 {
+	return r.JSON420
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GetReturnsResponse2) GetJSON500() *N500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r GetReturnsResponse2) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetReturnsResponse2) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetReturnsResponse2) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetReturnsResponse2) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetOrdersStatsResponse2 struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *GetOrdersStatsResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ApiClientDataErrorResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *N401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *N403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *N404
+	// JSON420 the response for an HTTP 420 `application/json` response
+	JSON420 *N420
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *N500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetOrdersStatsResponse2) GetJSON200() *GetOrdersStatsResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetOrdersStatsResponse2) GetJSON400() *ApiClientDataErrorResponse {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetOrdersStatsResponse2) GetJSON401() *N401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetOrdersStatsResponse2) GetJSON403() *N403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetOrdersStatsResponse2) GetJSON404() *N404 {
+	return r.JSON404
+}
+
+// GetJSON420 returns the response for an HTTP 420 `application/json` response
+func (r GetOrdersStatsResponse2) GetJSON420() *N420 {
+	return r.JSON420
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GetOrdersStatsResponse2) GetJSON500() *N500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r GetOrdersStatsResponse2) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetOrdersStatsResponse2) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetOrdersStatsResponse2) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetOrdersStatsResponse2) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -16112,6 +19061,33 @@ func (c *ClientWithResponses) GetOrderIdentifiersStatusWithResponse(ctx context.
 	return ParseGetOrderIdentifiersStatusResponse2(rsp)
 }
 
+// GetReturnWithResponse Информация о невыкупе или возврате
+//
+// {% include notitle [access](../../_auto/method_scopes/getReturn.md) %}
+//
+// Получает информацию по одному невыкупу или возврату.
+//
+// {% note tip "Подключите API-уведомления" %}
+//
+// Маркет отправит вам запрос [POST notification](../../push-notifications/reference/sendNotification.md), когда появится новый невыкуп или возврат.
+//
+// [{#T}](../../push-notifications/index.md)
+//
+// {% endnote %}
+//
+// {% include notitle [limit](../../_auto/method_limits/getReturn.md) %}
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v2/campaigns/{campaignId}/orders/{orderId}/returns/{returnId} (the `GetReturn` operationId).
+func (c *ClientWithResponses) GetReturnWithResponse(ctx context.Context, campaignId CampaignIdParameter, orderId OrderId, returnId ReturnId, reqEditors ...RequestEditorFn) (*GetReturnResponse2, error) {
+	rsp, err := c.GetReturn(ctx, campaignId, orderId, returnId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetReturnResponse2(rsp)
+}
+
 // UpdateOrderStatusWithBodyWithResponse Изменение статуса одного заказа
 //
 // {% include notitle [access](../../_auto/method_scopes/updateOrderStatus.md) %}
@@ -16258,6 +19234,93 @@ func (c *ClientWithResponses) VerifyOrderEacWithResponse(ctx context.Context, ca
 		return nil, err
 	}
 	return ParseVerifyOrderEacResponse2(rsp)
+}
+
+// GetReturnsWithResponse Список невыкупов и возвратов
+//
+// {% include notitle [access](../../_auto/method_scopes/getReturns.md) %}
+//
+// Получает список невыкупов и возвратов.
+//
+// Чтобы получить информацию по одному невыкупу или возврату, выполните запрос [GET v2/campaigns/{campaignId}/orders/{orderId}/returns/{returnId}](../../reference/returns/getReturn.md).
+//
+// {% note tip "Подключите API-уведомления" %}
+//
+// Маркет отправит вам запрос [POST notification](../../push-notifications/reference/sendNotification.md), когда появится новый невыкуп или возврат.
+//
+// [{#T}](../../push-notifications/index.md)
+//
+// {% endnote %}
+//
+// {% include notitle [limit](../../_auto/method_limits/getReturns.md) %}
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v2/campaigns/{campaignId}/returns (the `GetReturns` operationId).
+func (c *ClientWithResponses) GetReturnsWithResponse(ctx context.Context, campaignId CampaignIdParameter, params *GetReturnsParams, reqEditors ...RequestEditorFn) (*GetReturnsResponse2, error) {
+	rsp, err := c.GetReturns(ctx, campaignId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetReturnsResponse2(rsp)
+}
+
+// GetOrdersStatsWithBodyWithResponse Детальная информация по заказам
+//
+// {% include notitle [access](../../_auto/method_scopes/getOrdersStats.md) %}
+//
+// Возвращает информацию по заказам на Маркете, в которых есть ваши товары.
+//
+// С помощью нее вы можете собрать статистику по вашим заказам и узнать, например, какие из товаров чаще всего возвращаются покупателями, какие, наоборот, пользуются большим спросом и т. п.
+//
+// {% note tip "Информация по созданным или обновленным заказам может появиться с задержкой до 40 минут" %}
+//
+// Чтобы получить данные без задержки, используйте метод [POST v1/businesses/{businessId}/orders](../../reference/orders/getBusinessOrders.md).
+//
+// {% endnote %}
+//
+// В одном запросе можно получить информацию не более чем по 200 заказам.
+//
+// {% include notitle [limit](../../_auto/method_limits/getOrdersStats.md) %}
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v2/campaigns/{campaignId}/stats/orders (the `GetOrdersStats` operationId).
+func (c *ClientWithResponses) GetOrdersStatsWithBodyWithResponse(ctx context.Context, campaignId CampaignIdParameter, params *GetOrdersStatsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetOrdersStatsResponse2, error) {
+	rsp, err := c.GetOrdersStatsWithBody(ctx, campaignId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetOrdersStatsResponse2(rsp)
+}
+
+// GetOrdersStatsWithResponse Детальная информация по заказам
+//
+// {% include notitle [access](../../_auto/method_scopes/getOrdersStats.md) %}
+//
+// Возвращает информацию по заказам на Маркете, в которых есть ваши товары.
+//
+// С помощью нее вы можете собрать статистику по вашим заказам и узнать, например, какие из товаров чаще всего возвращаются покупателями, какие, наоборот, пользуются большим спросом и т. п.
+//
+// {% note tip "Информация по созданным или обновленным заказам может появиться с задержкой до 40 минут" %}
+//
+// Чтобы получить данные без задержки, используйте метод [POST v1/businesses/{businessId}/orders](../../reference/orders/getBusinessOrders.md).
+//
+// {% endnote %}
+//
+// В одном запросе можно получить информацию не более чем по 200 заказам.
+//
+// {% include notitle [limit](../../_auto/method_limits/getOrdersStats.md) %}
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v2/campaigns/{campaignId}/stats/orders (the `GetOrdersStats` operationId).
+func (c *ClientWithResponses) GetOrdersStatsWithResponse(ctx context.Context, campaignId CampaignIdParameter, params *GetOrdersStatsParams, body GetOrdersStatsJSONRequestBody, reqEditors ...RequestEditorFn) (*GetOrdersStatsResponse2, error) {
+	rsp, err := c.GetOrdersStats(ctx, campaignId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetOrdersStatsResponse2(rsp)
 }
 
 // GetFulfillmentWarehousesWithResponse Идентификаторы фулфилмент-складов Маркета
@@ -17232,6 +20295,74 @@ func ParseGetOrderIdentifiersStatusResponse2(rsp *http.Response) (*GetOrderIdent
 	return response, nil
 }
 
+// ParseGetReturnResponse2 parses an HTTP response from a GetReturnWithResponse call
+func ParseGetReturnResponse2(rsp *http.Response) (*GetReturnResponse2, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetReturnResponse2{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GetReturnResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest N400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest N401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest N403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest N404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 420:
+		var dest N420
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON420 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest N500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseUpdateOrderStatusResponse2 parses an HTTP response from a UpdateOrderStatusWithResponse call
 func ParseUpdateOrderStatusResponse2(rsp *http.Response) (*UpdateOrderStatusResponse2, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -17323,6 +20454,142 @@ func ParseVerifyOrderEacResponse2(rsp *http.Response) (*VerifyOrderEacResponse2,
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest N400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest N401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest N403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest N404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 420:
+		var dest N420
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON420 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest N500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetReturnsResponse2 parses an HTTP response from a GetReturnsWithResponse call
+func ParseGetReturnsResponse2(rsp *http.Response) (*GetReturnsResponse2, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetReturnsResponse2{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GetReturnsResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest N400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest N401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest N403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest N404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 420:
+		var dest N420
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON420 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest N500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetOrdersStatsResponse2 parses an HTTP response from a GetOrdersStatsWithResponse call
+func ParseGetOrdersStatsResponse2(rsp *http.Response) (*GetOrdersStatsResponse2, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetOrdersStatsResponse2{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GetOrdersStatsResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ApiClientDataErrorResponse
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

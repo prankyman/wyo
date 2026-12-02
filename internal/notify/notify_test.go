@@ -155,6 +155,23 @@ func TestANotificationIsStoredAndAnsweredAtOnceAndItsOrdersKickTheReading(t *tes
 	}
 }
 
+func TestANotificationThatNamesOnlyASalesRecordIsStoredWithItAndKicksTheReading(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t)
+	ctx := t.Context()
+
+	answer := r.receiver.Receive(ctx, "hook-1", inside, strings.NewReader(`{"kind":"ORDER_RETURN_CREATED","sales":["return/5"]}`))
+	if answer.Status != http.StatusOK || !r.kicker.Pending() {
+		t.Fatalf("a return's notification: %d %s, kicked %v; want 200 and the reading kicked", answer.Status, answer.Body, r.kicker.Pending())
+	}
+
+	unread, err := r.store.Read().UnreadNotifications(ctx, r.account.ID, 10)
+	if err != nil || len(unread) != 1 || len(unread[0].Numbers) != 0 || len(unread[0].Sales) != 1 || unread[0].Sales[0] != "return/5" {
+		t.Fatalf("stored: %+v, %v", unread, err)
+	}
+}
+
 func TestAWrongTextAnOutsideCallerOrALargeBodyIsAnAddressThatDoesNotExistAndAnUnreadableBodyIsRefused(t *testing.T) {
 	t.Parallel()
 

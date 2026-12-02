@@ -75,7 +75,8 @@ type Status struct {
 
 // Line is one product of an order with its quantity: the marketplace's own number of the product, the seller's article,
 // the name, the barcodes, the kind, the brand and the size when the marketplace gives them, and how many units (at least
-// one).
+// one). BuyerPrice («Цена для покупателя») and SellerPrice («Ваша цена») are the prices of one unit in kopecks, each nil
+// when the reading does not give it, in the currency Currency (empty when no price is given).
 type Line struct {
 	ProductID string
 	Article   string
@@ -85,6 +86,10 @@ type Line struct {
 	Brand     string
 	Size      string
 	Quantity  int
+
+	BuyerPrice  *int64
+	SellerPrice *int64
+	Currency    string
 }
 
 // Order is an order as an adapter gives it. It never carries anything about the buyer but the basket's number: no

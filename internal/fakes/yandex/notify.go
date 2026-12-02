@@ -251,3 +251,46 @@ func (in notificationsRequest) check() error {
 
 	return nil
 }
+
+// returnHeader is what the notifications of a return begin with: the shop, the order and the return (YSM C2).
+type returnHeader struct {
+	notification
+
+	ReturnID int64 `json:"returnId"`
+}
+
+// returnCreated is ORDER_RETURN_CREATED: «Уведомление о создании нового невыкупа или возврата». It carries no money (YSM C2).
+type returnCreated struct {
+	returnHeader
+
+	ReturnType string       `json:"returnType"`
+	Items      []notifyItem `json:"items"`
+	CreatedAt  string       `json:"createdAt"`
+}
+
+// returnStatuses are the statuses that changed: «Возвращается только тот статус, который был изменен».
+type returnStatuses struct {
+	RefundStatus   string `json:"refundStatus,omitempty"`
+	ShipmentStatus string `json:"shipmentStatus,omitempty"`
+}
+
+// returnStatusUpdated is ORDER_RETURN_STATUS_UPDATED: «Уведомление о смене статуса невыкупа или возврата».
+type returnStatusUpdated struct {
+	returnHeader
+
+	Statuses  returnStatuses `json:"statuses"`
+	UpdatedAt string         `json:"updatedAt"`
+}
+
+func (x *returnRecord) header(kind string) returnHeader {
+	return returnHeader{notification: notification{NotificationType: kind, CampaignID: x.campaignID, OrderID: x.orderID}, ReturnID: x.id}
+}
+
+func (x *returnRecord) notified() []notifyItem {
+	out := make([]notifyItem, len(x.items))
+	for i, it := range x.items {
+		out[i] = notifyItem{OfferID: it.offerID, Count: it.count}
+	}
+
+	return out
+}

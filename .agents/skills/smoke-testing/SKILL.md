@@ -32,6 +32,9 @@ A smoke test that passed is not repeated without a reason.
 | `/`                    | «Обзор»: the strip of steps, then cards of the version, the certificate and the last copy     |
 | `/settings`            | «Настройки»: «Обновления», «Резервные копии», «Вход и безопасность», each folded              |
 | `/account`             | «Мой профиль»: change the password, «Выйти», «Выйти на всех устройствах»                      |
+| `/profit`              | «Прибыль»: the period, «Обновить продажи» (once in 5 minutes), notes about each account's reading, tabs «По маркетплейсам», «По товарам» (cost price typed in a row's details, «Себестоимость из файла»), «Продажи и возвраты» |
+| `/orders`              | «Заказы»: a row shows «Цена для покупателя» and «Вам перечислят»; the details too            |
+| `/marketplaces`        | «Маркетплейсы» (on a phone in «Ещё»): each account's card has the line «Продажи» and a note for a missing category |
 | the bell (top bar)     | Notices from the updater, the certificate and the copies                                      |
 | `/showcase`            | Every component of the library in each of its states (only in a wyo server built for tests)   |
 | `GET /api/v1/meta`     | Public: `{ "name", "version", "mode" }`; every other call of `api/wyo.yaml` needs a session     |
@@ -39,7 +42,8 @@ A smoke test that passed is not repeated without a reason.
 | any other page address | The interface (it decides what to draw)                                                       |
 
 Each plan that adds a screen adds its rows here and its steps to Phase 2, in the same plan. Plan 2 added sign-in and the three pages;
-Plan 3 adds the keys and the order list; Plan 4 «External API», which Plan 8a switched off in every release and hid: the smoke test
+Plan 3 adds the keys and the order list; Plan 10 «Прибыль», the prices on «Заказы», «Налог» on «Настройки», the card «Продажи за 30
+дней» on «Обзор» and the line «Продажи» of an account's card; Plan 4 «External API», which Plan 8a switched off in every release and hid: the smoke test
 of a release-like run (the wyo server started without `--test-fulfilment-centre`) finds none of it, and a run started with the flag
 finds it as before (`docs/development.md`, «The connection to a fulfilment centre»).
 
@@ -145,7 +149,20 @@ Test the screens in this order — each step leaves the browser in the state the
    shows at most its last four characters: the snapshot, the page source (`browser_evaluate` on `document.documentElement.outerHTML`,
    searched for the key's first characters, never printed) and the network answers must not contain the rest of the key. Until a screen
    shows a key this step is **not applicable**; write "not applicable: no screen shows a key yet", never "passed".
-8. **Two people at once** (only when more than one person can sign in; Plan 2 has one owner): use a second browser **context** per person, never a
+8. **«Прибыль»** (Plan 10). Before the first «Обновить продажи», make in each fake a sale and a return (the fake Wildberries:
+   `/__control/sales` and `/__control/sales/{saleId}/return`; the fake Ozon: a delivered posting with its `finance`, then
+   `/__control/returns` of type `ClientReturn`; the fake Яндекс Маркет: `/__control/sales/deliver`, then `/__control/returns/make` and
+   `/__control/returns/status` with `REFUNDED` — a return counts only once its money is given back), add one account of each, and
+   one Wildberries token without «Статистика». Then: «Маркетплейсы» — the line «Продажи» and the note of the missing category;
+   «Остатки» «Обновить» reads the catalogue; «Прибыль» — «Обновить продажи» pressed on the page, a second press within 5 minutes
+   refused; the Wildberries sales list allows one request a minute, so wait for the readings in a command of its own. Each
+   marketplace's card counts its sale and return; «Прибыль не посчитана» says why; the token without «Статистика» has a note that
+   says what it lacks, never «ещё не прочитаны». «По товарам»: a cost price typed in a row's details; «Себестоимость из файла» —
+   download the CSV, fill «Себестоимость, ₽», load it; every card's profit appears. «Продажи и возвраты»: a return row opens its
+   details. «Настройки» «Налог» 6 % shows «Налог» and «Прибыль после налога» on the business card; «Заказы» shows an order's
+   «Цена для покупателя»; the phone strip holds «Прибыль», and «Маркетплейсы» is in «Ещё». Read each fake's `/__control/calls`:
+   every call reads (the fake Яндекс Маркет's writing paths end in `/boxes`, `/status`, `/verifyEac`, `/confirm`).
+9. **Two people at once** (only when more than one person can sign in; Plan 2 has one owner): use a second browser **context** per person, never a
    second browser, and open them one after another.
 
 A check that only a human can do (a printed sticker on paper, a phone camera, a real marketplace account) is reported as **waiting for the

@@ -106,7 +106,16 @@ export async function setUpFake(token: string, setup: IFakeSetup): Promise<void>
  */
 export async function makeFakeOrder(
     token: string,
-    order: { article: string; skus: string[]; required_meta?: string[]; chrt_id?: number; nm_id?: number }
+    order: {
+        article: string;
+        skus: string[];
+        required_meta?: string[];
+        chrt_id?: number;
+        nm_id?: number;
+        /** «Цена продавца» and «Сумма к оплате покупателем» of the order, in kopecks; the fake's own when left out. */
+        sale_price?: number;
+        final_price?: number;
+    }
 ): Promise<number> {
     const answer = (await control(token, 'orders', order)) as { id: number };
     return answer.id;
@@ -128,10 +137,52 @@ export interface IFakeFeedRow {
     supplier_article: string;
     barcode: string;
     warehouse_name: string;
+    /** The buyer's price and the seller's price of the unit, in kopecks; the fake's own when left out. */
+    finished_price?: number;
+    price_with_disc?: number;
 }
 
 export async function addFakeFboOrder(token: string, row: IFakeFeedRow): Promise<void> {
     await control(token, 'feed', { rows: [{ ...row, warehouse_type: 'Склад WB', nm_id: 55555555 }] });
+}
+
+/**
+ * One unit sold in the sales list (`/__control/sales`): the sale of the order whose `srid` is named, with the amounts of the fake
+ * (the buyer paid 855 ₽, the seller's price is 900 ₽, Wildberries will pay 700 ₽) unless a test names them, in kopecks.
+ * Returns the fake's number of the sale.
+ */
+export async function sellFakeUnit(
+    token: string,
+    sale: { srid: string; for_pay?: number; price_with_disc?: number; finished_price?: number }
+): Promise<string> {
+    const answer = (await control(token, 'sales', sale)) as { sale_id: string };
+    return answer.sale_id;
+}
+
+/**
+ * One unit of a product sold in the sales list (`/__control/sales`) with no order behind it: the article, barcode and size named,
+ * and the amounts in kopecks the test names (the fake's own for what it leaves out: the seller's price 900 ₽, the buyer's price
+ * 855 ₽, the payout 700 ₽). Returns the fake's number of the sale (`S…`), which `returnFakeSale` takes.
+ */
+export async function sellFakeProduct(
+    token: string,
+    sale: {
+        article: string;
+        barcode: string;
+        tech_size?: string;
+        price_with_disc?: number;
+        finished_price?: number;
+        for_pay?: number;
+    }
+): Promise<string> {
+    const answer = (await control(token, 'sales', sale)) as { sale_id: string };
+    return answer.sale_id;
+}
+
+/** The buyer returns the unit of the sale `saleId`: a row `R…` of the same product is added, carrying the sale's amounts. Returns its number. */
+export async function returnFakeSale(token: string, saleId: string): Promise<string> {
+    const answer = (await control(token, `sales/${saleId}/return`, {})) as { sale_id: string };
+    return answer.sale_id;
 }
 
 /** A product of the token's seller: a card with one size; the fake gives it its size's number (`chrt_id`) and the card's (`nm_id`). */

@@ -43,7 +43,7 @@ func storedLines(lines []marketplace.Line) []store.OrderLine {
 	for _, l := range lines {
 		out = append(out, store.OrderLine{
 			ProductID: l.ProductID, Article: l.Article, Name: l.Name, Barcodes: l.Barcodes, Kind: l.Kind, Brand: l.Brand, Size: l.Size,
-			Quantity: max(1, l.Quantity),
+			Quantity: max(1, l.Quantity), BuyerPrice: l.BuyerPrice, SellerPrice: l.SellerPrice, Currency: l.Currency,
 		})
 	}
 
@@ -116,7 +116,7 @@ func linesChange(o store.Order, read []store.OrderLine) change {
 }
 
 // mergedLines is the lines read, each filled from the stored line of the same product where the reading left a field
-// empty.
+// empty; a reading that gives neither price keeps the stored prices and their currency (Plan 10, section E).
 func mergedLines(stored, read []store.OrderLine) []store.OrderLine {
 	out := make([]store.OrderLine, 0, len(read))
 
@@ -127,6 +127,10 @@ func mergedLines(stored, read []store.OrderLine) []store.OrderLine {
 
 			if len(l.Barcodes) == 0 {
 				l.Barcodes = was.Barcodes
+			}
+
+			if l.BuyerPrice == nil && l.SellerPrice == nil {
+				l.BuyerPrice, l.SellerPrice, l.Currency = was.BuyerPrice, was.SellerPrice, was.Currency
 			}
 		}
 
@@ -160,6 +164,9 @@ func filled(value, fallback string) string {
 	return value
 }
 
+// samePrice compares two prices that may be absent.
+func samePrice(a, b *int64) bool { return (a == nil) == (b == nil) && (a == nil || *a == *b) }
+
 // sameLines compares two lists of lines; an empty list of barcodes is no barcodes.
 func sameLines(a, b []store.OrderLine) bool {
 	if len(a) != len(b) {
@@ -169,7 +176,8 @@ func sameLines(a, b []store.OrderLine) bool {
 	for i := range a {
 		x, y := a[i], b[i]
 		if !slices.Equal(x.Barcodes, y.Barcodes) || x.ProductID != y.ProductID || x.Article != y.Article || x.Name != y.Name ||
-			x.Kind != y.Kind || x.Brand != y.Brand || x.Size != y.Size || x.Quantity != y.Quantity {
+			x.Kind != y.Kind || x.Brand != y.Brand || x.Size != y.Size || x.Quantity != y.Quantity || x.Currency != y.Currency ||
+			!samePrice(x.BuyerPrice, y.BuyerPrice) || !samePrice(x.SellerPrice, y.SellerPrice) {
 			return false
 		}
 	}
