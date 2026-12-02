@@ -8,6 +8,25 @@ import (
 	"database/sql"
 )
 
+type Charge struct {
+	ID          int64
+	DocumentID  int64
+	AccountID   int64
+	SaleID      sql.NullInt64
+	Role        string
+	Kind        string
+	ChargeGroup string
+	Amount      int64
+	Day         string
+	OrderNumber string
+	Product     string
+	Card        string
+	Size        string
+	Barcode     string
+	Article     string
+	Currency    string
+}
+
 type CostPrice struct {
 	KeyKind   string
 	Key       string
@@ -196,6 +215,14 @@ type MarketplaceAccount struct {
 	NotificationsLostAt sql.NullInt64
 }
 
+type MarketplaceName struct {
+	AccountID   int64
+	Number      string
+	Name        string
+	Description string
+	ReadAt      int64
+}
+
 type MarketplaceNotification struct {
 	ID        int64
 	AccountID int64
@@ -280,6 +307,26 @@ type MarketplaceWarehouse struct {
 	GroupNumber    string
 	GroupName      string
 	Shop           string
+}
+
+type MoneyControl struct {
+	AccountID int64
+	FromDay   string
+	ToDay     string
+	Control   int64
+	ReadAt    int64
+}
+
+type MoneyDocument struct {
+	ID        int64
+	AccountID int64
+	Number    string
+	FromDay   string
+	ToDay     string
+	Version   string
+	Control   sql.NullInt64
+	Total     int64
+	ReadAt    int64
 }
 
 type Order struct {
@@ -394,14 +441,17 @@ type Sale struct {
 	Waiting         int64
 	Test            int64
 	ReadAt          int64
+	DocumentID      sql.NullInt64
+	RowKind         string
 }
 
 type SaleCharge struct {
-	SaleID  int64
-	Line    int64
-	Kind    string
-	Amount  int64
-	Counted int64
+	SaleID      int64
+	Line        int64
+	Kind        string
+	Amount      int64
+	Counted     int64
+	ChargeGroup string
 }
 
 type SchemaMigration struct {

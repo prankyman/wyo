@@ -95,3 +95,54 @@ func TestAPeriodIsCountedFromItsRecordsTheirMatchedProductsTheCostPricesAndTheTa
 		t.Fatalf("the catalogue and the prices of the shirt: %+v", r.Prices)
 	}
 }
+
+func TestAPeriodCountsTheChargesBeyondThePayoutsOfItsDaysEachNamedByItsMatchedProduct(t *testing.T) {
+	t.Parallel()
+
+	s := storekit.Open(t)
+	ctx := t.Context()
+	wb := account(t, s, "wildberries", "a.key")
+	save(t, s, []sales.Key{{Kind: sales.ByBarcode, Value: "4601"}}, 30000, "2026-11-01")
+
+	err := s.Do(ctx, func(q *store.Queries) error {
+		if _, err := q.PutProducts(ctx, wb, []store.Product{{AccountID: wb, Number: "c1", Card: "100", Size: "M", Article: "SHIRT", Barcodes: []string{"4601"}}}, noon); err != nil {
+			return err
+		}
+
+		return q.PutMoneyDocument(ctx, wb, store.MoneyRows{
+			MoneyDocument: store.MoneyDocument{Number: "501", From: "2026-11-16", To: "2026-11-22"},
+			Sales: []store.MoneySale{{ByOrder: true, Sale: store.Sale{
+				Number: "srid/o1", Kind: "sale", Order: "o1", Card: "100", Size: "M", Barcode: "4601", Units: 1, Revenue: amount(150000),
+				Payout: amount(118000), Currency: "RUB", At: time.Date(2026, 11, 18, 9, 0, 0, 0, moscow),
+				Charges: []store.SaleAmount{{Kind: "vw", Amount: 32000, Group: "commission"}},
+			}}},
+			Charges: []store.Charge{
+				// By the card and the size alone: the shirt's.
+				{Kind: "paidStorage", Group: "storage", Amount: 2000, Day: "2026-11-19", Card: "100", Size: "M", Currency: "RUB"},
+				{Kind: "penalty", Group: "fines", Amount: 1000, Day: "2026-11-20", Currency: "RUB"},
+				// Outside the period.
+				{Kind: "penalty", Group: "fines", Amount: 7000, Day: "2026-11-16", Currency: "RUB"},
+			},
+		}, noon, moscow)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	d, err := sales.Read(ctx, s.Read(), "2026-11-17", "2026-11-30", profit.Tax{})
+	if err != nil {
+		t.Fatalf("Read: %v", err)
+	}
+
+	r := sales.Count(d).Result
+	shirt, wbTotals := r.Products["b:4601"], r.Marketplaces["wildberries"]
+
+	if shirt.BeyondTotal != 2000 || *shirt.Profit != 118000-2000-30000 || !shirt.Final || shirt.Preliminary ||
+		shirt.Charges[0].Group != "commission" {
+		t.Fatalf("the shirt %+v", shirt)
+	}
+
+	if wbTotals.BeyondTotal != 3000 || wbTotals.WithoutProduct != 1000 || *wbTotals.Profit != 118000-3000-30000 {
+		t.Fatalf("wildberries %+v", wbTotals)
+	}
+}

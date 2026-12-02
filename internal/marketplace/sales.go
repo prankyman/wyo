@@ -23,10 +23,13 @@ const (
 const Rouble = "RUB"
 
 // Amount is one amount of money in the marketplace's own words: Kind names it as the marketplace does, Kopecks is the
-// amount in whole kopecks (hundredths of the currency's unit), never a floating-point number.
+// amount in whole kopecks (hundredths of the currency's unit), never a floating-point number. Group is the wyo server's kind
+// of a charge (Plan 11), under which the screens split what a marketplace keeps; empty for an amount that is only shown, and
+// read as GroupOther for a charge.
 type Amount struct {
 	Kind    string
 	Kopecks int64
+	Group   ChargeGroup
 }
 
 // Sale is one record of a marketplace's sales (the part sales.read): a sale, a return or a refusal before receipt.

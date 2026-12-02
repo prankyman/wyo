@@ -77,7 +77,8 @@ func totalsBody(t profit.Totals) gen.ProfitTotals {
 		Sold: t.Sold, Returned: t.Returned, Refused: t.Refused, Revenue: t.Revenue, Payout: t.Payout, Charges: amountsBody(t.Charges),
 		Cost: t.Cost, WithoutCost: t.WithoutCost, Different: t.Different, NoRevenue: t.NoRevenue, NoPayout: t.NoPayout, NoSale: t.NoSale,
 		OtherCurrency: []gen.CurrencyCount{}, Profit: t.Profit, Tax: t.Tax, AfterTax: t.AfterTax, Preliminary: t.Preliminary,
-		PayoutWorkedOut: t.PayoutWorkedOut,
+		PayoutWorkedOut: t.PayoutWorkedOut, Final: t.Final, Beyond: amountsBody(t.Beyond), BeyondTotal: t.BeyondTotal,
+		WithoutProduct: t.WithoutProduct,
 	}
 
 	for c, n := range t.OtherCurrency {
@@ -92,10 +93,69 @@ func totalsBody(t profit.Totals) gen.ProfitTotals {
 func amountsBody(list []profit.Charge) []gen.MoneyAmount {
 	out := make([]gen.MoneyAmount, 0, len(list))
 	for _, c := range list {
-		out = append(out, gen.MoneyAmount{Kind: c.Kind, Amount: c.Amount})
+		out = append(out, amountBody(c.Kind, c.Amount, c.Group))
 	}
 
 	return out
+}
+
+// amountBody is one amount in the marketplace's words with the wyo server's kind of it, when known.
+func amountBody(kind string, amount int64, group string) gen.MoneyAmount {
+	body := gen.MoneyAmount{Kind: kind, Amount: amount}
+	if g := gen.ChargeGroup(group); g.Valid() {
+		body.Group = &g
+	}
+
+	return body
+}
+
+// readsMoney says whether an account's money documents are read: its adapter claims money.read and is capable of it.
+func (a *api) readsMoney(acc store.Account) bool {
+	adapter, ok := a.deps.Marketplaces.Get(acc.Marketplace)
+
+	return ok && adapter.Describe().Supports(marketplace.MoneyRead) && adapter.Capable(marketplace.MoneyRead, acc.Test)
+}
+
+// moneyReading says how far an account's money documents have been read.
+func (a *api) moneyReading(ctx context.Context, acc store.Account) (gen.MoneyReading, error) {
+	h, err := a.deps.Refresher.MoneyHistory(ctx, acc.ID)
+	if err != nil {
+		return gen.MoneyReading{}, err
+	}
+
+	body := gen.MoneyReading{
+		AccountId: acc.ID, AccountName: acc.Name, Marketplace: acc.Marketplace, Reads: a.readsMoney(acc), ReadAt: moment(h.ReadAt),
+		HistoryBegun: h.Begun, HistoryLeft: h.Left, HistoryDone: h.Done,
+	}
+
+	if h.Stopped != nil {
+		body.HistoryStoppedCode, body.HistoryStoppedText = text(h.Stopped.Code), text(h.Stopped.Text)
+	}
+
+	return body, nil
+}
+
+// chargeNames are the marketplaces' own names of the kinds of charge their documents name by numbers, one per marketplace
+// and number.
+func (a *api) chargeNames(ctx context.Context, accounts []store.Account) ([]gen.ChargeName, error) {
+	names, err := a.deps.Store.Read().MarketplaceNames(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	codes := codesOf(accounts)
+	out := []gen.ChargeName{}
+
+	for _, n := range names {
+		code := codes[n.AccountID]
+		if code == "" || slices.ContainsFunc(out, func(c gen.ChargeName) bool { return c.Marketplace == code && c.Number == n.Number }) {
+			continue
+		}
+
+		out = append(out, gen.ChargeName{Marketplace: code, Number: n.Number, Name: n.Name, Description: n.Description})
+	}
+
+	return out, nil
 }
 
 // readsSales says whether an account's sales are read: its adapter claims sales.read and is capable of it with its key.
@@ -127,6 +187,13 @@ func (a *api) GetProfit(w http.ResponseWriter, r *http.Request, params gen.GetPr
 	body := gen.ProfitAnswer{
 		From: dateOf(from), To: dateOf(to), Business: totalsBody(c.Result.Business), Marketplaces: []gen.ProfitMarketplace{},
 		TaxRate: rate, TaxBase: gen.TaxBase(base), Readings: []gen.SalesReading{}, Refresh: refreshBody(a.deps.Refresher.SalesRefreshState()),
+		MoneyReadings: []gen.MoneyReading{},
+	}
+
+	if body.ChargeNames, err = a.chargeNames(ctx, d.Accounts); err != nil {
+		a.fail(w, r, err)
+
+		return
 	}
 
 	for _, acc := range d.Accounts {
@@ -150,6 +217,15 @@ func (a *api) GetProfit(w http.ResponseWriter, r *http.Request, params gen.GetPr
 		}
 
 		body.Readings = append(body.Readings, reading)
+
+		money, err := a.moneyReading(ctx, acc)
+		if err != nil {
+			a.fail(w, r, err)
+
+			return
+		}
+
+		body.MoneyReadings = append(body.MoneyReadings, money)
 	}
 
 	writeJSON(w, http.StatusOK, body)
@@ -286,6 +362,12 @@ func (a *api) ListProfitProducts(w http.ResponseWriter, r *http.Request, params 
 
 	marketplaceOf := marketplacesOf(d.Accounts)
 	body := gen.ProfitProductList{Products: []gen.ProfitProduct{}, Total: len(list), Page: page, PageSize: store.DefaultPageSize}
+
+	if body.ChargeNames, err = a.chargeNames(r.Context(), d.Accounts); err != nil {
+		a.fail(w, r, err)
+
+		return
+	}
 
 	for _, p := range pageOfList(list, page) {
 		item := gen.ProfitProduct{Product: p, Totals: totalsBody(c.Result.Products[p.Id]), Products: []gen.StockProduct{}, Marketplaces: []gen.ProfitPlaceTotals{}}

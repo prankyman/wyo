@@ -1,30 +1,39 @@
 import { t } from '$lib/i18n/i18n';
 import type { TLocale } from '$lib/i18n/types';
-import { chargeWords } from './profit-words';
-import type { IProfitFact, TProfitTotals } from './types';
+import type { IProfitFact, TChargeName, TProfitTotals } from './types';
 
 /**
  * The figures of one group of a period — a marketplace, an account, a product at a marketplace, the whole business — as the list
  * `ProfitFacts` draws: units sold and returned (and refused before receipt, when there are some), the revenue, what the marketplace
- * kept, the payout, the cost of what was sold, and the profit, the tax's share and the profit after tax. One list for every place
- * that shows these numbers, so each is named, explained and ordered in one way.
+ * kept, the payout, the charges beyond the payout, the cost of what was sold, and the profit, the tax's share and the profit after
+ * tax. One list for every place that shows these numbers, so each is named, explained and ordered in one way.
  *
- * What the marketplace kept is its charges in its own words (`marketplaces` are the adapters whose texts word them), or, when it
- * names none, the price minus the payout, marked as worked out by wyo — left out while some record has no payout yet, because that
- * record's price would be counted as kept. Profit, tax and profit after tax are listed only when the profit is counted: where it is
+ * What the marketplace kept inside the payout is one figure that opens by kind (`ChargeBreakdown`, in the marketplace's own words:
+ * `marketplaces` are the adapters whose texts word them, `chargeNames` the names a marketplace gave its numbered kinds), or, when it names
+ * none, the price minus the payout, marked as worked out by wyo — left out while some record has no payout yet, because that
+ * record's price would be counted as kept. What the money documents charge beyond the payout (delivery, storage, fines…) is a
+ * second figure after the payout, because the profit is the payout less those charges less the cost. Profit, tax and profit after tax are listed only when the profit is counted: where it is
  * not, `ProfitNotCounted` says why. `taxRate` of 0 means no rate is set: the tax is then a sentence saying where to set it.
  */
 export function totalsFacts(
     totals: TProfitTotals,
     lang: TLocale,
-    { marketplaces, taxRate }: { marketplaces: readonly string[]; taxRate: number }
+    {
+        marketplaces,
+        taxRate,
+        chargeNames = []
+    }: { marketplaces: readonly string[]; taxRate: number; chargeNames?: readonly TChargeName[] }
 ): IProfitFact[] {
     const kept: IProfitFact[] =
         totals.charges.length > 0
-            ? totals.charges.map((charge, index) => {
-                  const words = chargeWords(charge.kind, marketplaces, lang);
-                  return { key: `charge-${index}`, label: words.label, help: words.help, amount: charge.amount };
-              })
+            ? [
+                  {
+                      key: 'charges',
+                      label: t('profit.totals.charges', lang),
+                      help: t('profit.totals.charges.help', lang),
+                      breakdown: { side: 'inside', charges: totals.charges, marketplaces, chargeNames }
+                  }
+              ]
             : totals.noPayout > 0 || totals.sold + totals.returned === 0
               ? []
               : [
@@ -45,6 +54,24 @@ export function totalsFacts(
                       label: t('profit.totals.refused', lang),
                       help: t('profit.totals.refused.help', lang),
                       count: totals.refused
+                  }
+              ]
+            : [];
+
+    const beyond: IProfitFact[] =
+        totals.beyond.length > 0
+            ? [
+                  {
+                      key: 'beyond',
+                      label: t('profit.totals.beyond', lang),
+                      help: t('profit.totals.beyond.help', lang),
+                      breakdown: {
+                          side: 'beyond',
+                          charges: totals.beyond,
+                          marketplaces,
+                          chargeNames,
+                          withoutProduct: totals.withoutProduct
+                      }
                   }
               ]
             : [];
@@ -77,6 +104,7 @@ export function totalsFacts(
             amount: totals.payout,
             workedOut: totals.payoutWorkedOut
         },
+        ...beyond,
         {
             key: 'cost',
             label: t('profit.totals.cost', lang),

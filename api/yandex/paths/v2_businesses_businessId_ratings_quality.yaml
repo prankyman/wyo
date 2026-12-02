@@ -1,7 +1,4 @@
 post:
-  x-resource-id: 239
-  x-personal-cleanup-enabled: false
-  x-analytical-group: QUALITY
   tags:
     - ratings
     - fby
@@ -27,9 +24,6 @@ post:
       amount: 500
       period: hours
       period-duration: 1
-  x-apphost:
-    domain: ORDERS
-    enabled: false
   operationId: getQualityRatings
   summary: Индекс качества магазинов
   description: >
@@ -42,6 +36,12 @@ post:
 
     Подробнее об индексе качества читайте [в Справке Маркета для
     продавцов](https://yandex.ru/support2/marketplace/ru/quality/score/).
+
+
+    **Пошаговые инструкции**
+
+
+    * [Индекс качества](../../step-by-step/ratings.md)
 
 
     {% include notitle [limit](../../_auto/method_limits/getQualityRatings.md)

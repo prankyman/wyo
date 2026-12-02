@@ -1,11 +1,14 @@
 package yandex_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"strings"
+	stdsync "sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/prankyman/wyo/internal/clock"
 	"github.com/prankyman/wyo/internal/fakes/fakekit"
@@ -34,6 +37,51 @@ type rig struct {
 	adapter  *yandex.Adapter
 	keys     atomic.Int64
 	accounts atomic.Int64
+
+	mu    stdsync.Mutex
+	waits []time.Duration
+}
+
+// wait is the adapter's wait between two looks at a report: it records the wait and moves the kit's clock by it, as the engine's
+// own waiter does, so that no test waits for real.
+func (r *rig) wait(ctx context.Context, d time.Duration) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+
+	r.mu.Lock()
+	r.waits = append(r.waits, d)
+	r.mu.Unlock()
+
+	r.kit.Clock.Advance(d)
+
+	return nil
+}
+
+// waited are the waits the adapter asked for so far.
+func (r *rig) waited() []time.Duration {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	return append([]time.Duration(nil), r.waits...)
+}
+
+// reportPause is how long the rig lets pass before each request for a report: Яндекс Маркет gives one report in two minutes, and
+// the kit's clock stands still until something moves it.
+const reportPause = 2 * time.Minute
+
+// paced is a Doer that lets the pause between two reports pass before it asks for a new one.
+type paced struct {
+	next  marketplace.Doer
+	clock interface{ Advance(time.Duration) }
+}
+
+func (p paced) Do(req *http.Request) (*http.Response, error) {
+	if req.Method == http.MethodPost && strings.HasSuffix(req.URL.Path, "/united-marketplace-services/generate") {
+		p.clock.Advance(reportPause)
+	}
+
+	return p.next.Do(req)
 }
 
 func newRig(t *testing.T) *rig {
@@ -43,7 +91,10 @@ func newRig(t *testing.T) *rig {
 		return fakeyandex.New(fakeyandex.Options{Clock: clk, Delay: fakekit.ClockDelayer{Clock: clk}}).Handler()
 	})
 
-	return &rig{kit: kit, adapter: yandex.New(yandex.Options{TestBase: kit.URL, Clock: kit.Clock})}
+	r := &rig{kit: kit}
+	r.adapter = yandex.New(yandex.Options{TestBase: kit.URL, Clock: kit.Clock, Wait: r.wait})
+
+	return r
 }
 
 type setup map[string]any
@@ -96,7 +147,10 @@ func (r *rig) conn(t *testing.T, key marketplace.Key, missing ...string) marketp
 		t.Fatalf("Vault.Put: %v", err)
 	}
 
-	return r.kit.Caller.Conn(sync.Target{Adapter: r.adapter, AccountID: id, Job: "test", SecretName: name, Missing: missing})
+	conn := r.kit.Caller.Conn(sync.Target{Adapter: r.adapter, AccountID: id, Job: "test", SecretName: name, Missing: missing})
+	conn.Doer = paced{next: conn.Doer, clock: r.kit.Clock}
+
+	return conn
 }
 
 func (r *rig) ctl(key marketplace.Key) *fakekit.Control {

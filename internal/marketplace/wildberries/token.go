@@ -113,9 +113,9 @@ func (a *Adapter) ReadKey(fields marketplace.Key, now time.Time) (marketplace.Ke
 		return marketplace.KeyFacts{}, nil, refused(codeCategoryMissing, map[string]any{"category": categoryMarketplace})
 	}
 
-	// The categories the reading of the orders' feed, of the catalogue and of Wildberries' own warehouses need; a token may lack
-	// them and is still taken, and the account's card says what is then not seen.
-	for _, category := range []string{categoryStatistics, categoryContent, categoryAnalytics} {
+	// The categories the reading of the orders' feed, of the catalogue, of Wildberries' own warehouses and of the realization reports
+	// need; a token may lack them and is still taken, and the account's card says what is then not seen.
+	for _, category := range []string{categoryStatistics, categoryContent, categoryAnalytics, categoryFinance} {
 		if !slices.Contains(facts.Categories, category) {
 			facts.MissingCategories = append(facts.MissingCategories, category)
 		}

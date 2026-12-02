@@ -157,6 +157,7 @@ func TestAYandexMarketKeyStaysInTheApiKeyHeaderItsNotificationsBringOrdersAndThe
 		run("products", app.Engine.RunProducts)
 		run("stock", app.Engine.RunStock)
 		run("sales", app.Engine.RunSales)
+		run("money", app.Engine.ReadMoneyNow)
 		run("key checks", app.Engine.RunKeyChecks)
 	}
 	fault := func(f fakekit.Fault) {
@@ -236,7 +237,7 @@ func TestAYandexMarketKeyStaysInTheApiKeyHeaderItsNotificationsBringOrdersAndThe
 		}
 	}
 
-	theReadingsOfTheCatalogueAndTheStockAreInTheJournal(t, rows)
+	theReadingsAreInTheJournal(t, rows)
 
 	places := map[string]string{
 		"a log line": logs.String(), "a journal row": journalText.String(), "an answer": answers.String(), "an error text": errorTexts.String(),
@@ -263,4 +264,5 @@ func TestAYandexMarketKeyStaysInTheApiKeyHeaderItsNotificationsBringOrdersAndThe
 	}
 
 	onlyInTheApiKeyHeader(t, control, canary)
+	theReportFilesWereFetchedWithoutAKey(t, control)
 }

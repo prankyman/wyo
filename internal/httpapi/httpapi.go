@@ -101,6 +101,8 @@ type Refresher interface {
 	RefreshSales(ctx context.Context) (sync.RefreshState, error)
 	SalesRefreshState() sync.RefreshState
 	SalesHistory(ctx context.Context, accountID int64) (sync.SalesHistoryState, error)
+	// MoneyHistory says how far an account's money documents have been read (Plan 11).
+	MoneyHistory(ctx context.Context, accountID int64) (sync.MoneyHistoryState, error)
 }
 
 // api implements the generated interface.

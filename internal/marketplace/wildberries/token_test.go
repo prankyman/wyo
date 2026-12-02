@@ -15,7 +15,7 @@ import (
 func tokenOf(change func(*fakewb.TokenClaims)) string {
 	claims := fakewb.TokenClaims{
 		ID: "t", Seller: fakeSeller, Type: fakewb.TokenPersonal, Expires: synckit.Noon().Add(180 * 24 * time.Hour),
-		Categories: fakewb.CategoryMarketplace | fakewb.CategoryStatistics | fakewb.CategoryContent | fakewb.CategoryAnalytics,
+		Categories: fakewb.CategoryMarketplace | fakewb.CategoryStatistics | fakewb.CategoryContent | fakewb.CategoryAnalytics | fakewb.CategoryFinance,
 	}
 
 	if change != nil {
@@ -39,7 +39,7 @@ func TestATokensOwnFieldsAreReadWithoutCallingAnybody(t *testing.T) {
 	}{
 		{
 			name: "a Personal token", token: tokenOf(nil),
-			want: marketplace.KeyFacts{Type: "personal", ExpiresAt: in180Days, ProfileID: fakeSeller, Categories: []string{"content", "analytics", "marketplace", "statistics"}},
+			want: marketplace.KeyFacts{Type: "personal", ExpiresAt: in180Days, ProfileID: fakeSeller, Categories: []string{"content", "analytics", "marketplace", "statistics", "finance"}},
 		},
 		{
 			name: "a test token, whatever its categories", token: tokenOf(func(c *fakewb.TokenClaims) { c.Type, c.Categories = fakewb.TokenTest, 0 }),
@@ -47,45 +47,54 @@ func TestATokensOwnFieldsAreReadWithoutCallingAnybody(t *testing.T) {
 		},
 		{
 			name: "only reading", token: tokenOf(func(c *fakewb.TokenClaims) { c.ReadOnly = true }),
-			want: marketplace.KeyFacts{Type: "personal", ExpiresAt: in180Days, ProfileID: fakeSeller, Categories: []string{"content", "analytics", "marketplace", "statistics"}, ReadOnly: true},
+			want: marketplace.KeyFacts{Type: "personal", ExpiresAt: in180Days, ProfileID: fakeSeller, Categories: []string{"content", "analytics", "marketplace", "statistics", "finance"}, ReadOnly: true},
 		},
 		{
 			name: "without the statistics",
 			token: tokenOf(func(c *fakewb.TokenClaims) {
-				c.Categories = fakewb.CategoryMarketplace | fakewb.CategoryContent | fakewb.CategoryAnalytics
+				c.Categories = fakewb.CategoryMarketplace | fakewb.CategoryContent | fakewb.CategoryAnalytics | fakewb.CategoryFinance
 			}),
 			want: marketplace.KeyFacts{
-				Type: "personal", ExpiresAt: in180Days, ProfileID: fakeSeller, Categories: []string{"content", "analytics", "marketplace"}, MissingCategories: []string{"statistics"},
+				Type: "personal", ExpiresAt: in180Days, ProfileID: fakeSeller, Categories: []string{"content", "analytics", "marketplace", "finance"}, MissingCategories: []string{"statistics"},
 			},
 		},
 		{
 			name: "without the content",
 			token: tokenOf(func(c *fakewb.TokenClaims) {
-				c.Categories = fakewb.CategoryMarketplace | fakewb.CategoryStatistics | fakewb.CategoryAnalytics
+				c.Categories = fakewb.CategoryMarketplace | fakewb.CategoryStatistics | fakewb.CategoryAnalytics | fakewb.CategoryFinance
 			}),
 			want: marketplace.KeyFacts{
-				Type: "personal", ExpiresAt: in180Days, ProfileID: fakeSeller, Categories: []string{"analytics", "marketplace", "statistics"}, MissingCategories: []string{"content"},
+				Type: "personal", ExpiresAt: in180Days, ProfileID: fakeSeller, Categories: []string{"analytics", "marketplace", "statistics", "finance"}, MissingCategories: []string{"content"},
 			},
 		},
 		{
 			name: "without the analytics",
 			token: tokenOf(func(c *fakewb.TokenClaims) {
-				c.Categories = fakewb.CategoryMarketplace | fakewb.CategoryStatistics | fakewb.CategoryContent
+				c.Categories = fakewb.CategoryMarketplace | fakewb.CategoryStatistics | fakewb.CategoryContent | fakewb.CategoryFinance
 			}),
 			want: marketplace.KeyFacts{
-				Type: "personal", ExpiresAt: in180Days, ProfileID: fakeSeller, Categories: []string{"content", "marketplace", "statistics"}, MissingCategories: []string{"analytics"},
+				Type: "personal", ExpiresAt: in180Days, ProfileID: fakeSeller, Categories: []string{"content", "marketplace", "statistics", "finance"}, MissingCategories: []string{"analytics"},
+			},
+		},
+		{
+			name: "without the finance",
+			token: tokenOf(func(c *fakewb.TokenClaims) {
+				c.Categories = fakewb.CategoryMarketplace | fakewb.CategoryStatistics | fakewb.CategoryContent | fakewb.CategoryAnalytics
+			}),
+			want: marketplace.KeyFacts{
+				Type: "personal", ExpiresAt: in180Days, ProfileID: fakeSeller, Categories: []string{"content", "analytics", "marketplace", "statistics"}, MissingCategories: []string{"finance"},
 			},
 		},
 		{
 			name:  "the marketplace only",
 			token: tokenOf(func(c *fakewb.TokenClaims) { c.Categories = fakewb.CategoryMarketplace }),
 			want: marketplace.KeyFacts{
-				Type: "personal", ExpiresAt: in180Days, ProfileID: fakeSeller, Categories: []string{"marketplace"}, MissingCategories: []string{"statistics", "content", "analytics"},
+				Type: "personal", ExpiresAt: in180Days, ProfileID: fakeSeller, Categories: []string{"marketplace"}, MissingCategories: []string{"statistics", "content", "analytics", "finance"},
 			},
 		},
 		{
 			name: "without an end", token: tokenOf(func(c *fakewb.TokenClaims) { c.Expires = time.Time{} }),
-			want: marketplace.KeyFacts{Type: "personal", ProfileID: fakeSeller, Categories: []string{"content", "analytics", "marketplace", "statistics"}},
+			want: marketplace.KeyFacts{Type: "personal", ProfileID: fakeSeller, Categories: []string{"content", "analytics", "marketplace", "statistics", "finance"}},
 		},
 		{name: "a basic token", token: tokenOf(func(c *fakewb.TokenClaims) { c.Type = fakewb.TokenBase }), wantCode: "key_type_not_accepted", wantParams: map[string]any{"type": "base"}},
 		{name: "a service token", token: tokenOf(func(c *fakewb.TokenClaims) { c.Type = fakewb.TokenService }), wantCode: "key_type_not_accepted", wantParams: map[string]any{"type": "service"}},

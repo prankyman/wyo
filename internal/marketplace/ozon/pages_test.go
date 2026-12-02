@@ -54,6 +54,21 @@ func TestEveryReadingPassesOnOzonsRefusal(t *testing.T) {
 
 			return err
 		}},
+		{name: "the accruals of a day", path: "/v1/finance/accrual/by-day", read: func(t *testing.T, key marketplace.Key) error {
+			_, err := r.adapter.ReadMoney(t.Context(), r.conn(t, key), marketplace.MoneyDocumentRef{Number: "2026-11-18", From: "2026-11-18", To: "2026-11-18"})
+
+			return err
+		}},
+		{name: "the types of accruals", path: "/v1/finance/accrual/types", read: func(t *testing.T, key marketplace.Key) error {
+			_, err := r.adapter.MoneyNames(t.Context(), r.conn(t, key))
+
+			return err
+		}},
+		{name: "the balance", path: "/v1/finance/balance", read: func(t *testing.T, key marketplace.Key) error {
+			_, err := r.adapter.MoneyControls(t.Context(), r.conn(t, key), synckit.Noon())
+
+			return err
+		}},
 		{name: "the products", path: "/v3/product/info/list", read: func(t *testing.T, key marketplace.Key) error {
 			_, err := r.adapter.NewOrders(t.Context(), r.conn(t, key))
 

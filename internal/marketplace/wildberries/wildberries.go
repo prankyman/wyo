@@ -34,6 +34,8 @@ const (
 	hostContent            = "content-api.wildberries.ru"
 	hostContentSandbox     = "content-api-sandbox.wildberries.ru"
 	hostAnalytics          = "seller-analytics-api.wildberries.ru"
+	// hostFinance is the host of the realization reports (13-finances.yaml), which has no sandbox.
+	hostFinance = "finance-api.wildberries.ru"
 )
 
 // The token categories the adapter needs (WBT §2.2), by their codes in the connector's data.
@@ -42,6 +44,8 @@ const (
 	categoryStatistics  = "statistics"
 	categoryContent     = "content"
 	categoryAnalytics   = "analytics"
+	// categoryFinance is «Финансы» (bit 13 of the token's mask): «Баланс, Финансовые отчёты».
+	categoryFinance = "finance"
 )
 
 // The limit groups (WBC §2). A group is counted per host by the engine.
@@ -55,6 +59,8 @@ const (
 	// groupContent is the catalogue's list of cards; groupOwnStock the report of Wildberries' own warehouses.
 	groupContent  = "content"
 	groupOwnStock = "analytics_stock"
+	// groupFinance is the list of the realization reports and their details, which share one budget.
+	groupFinance = "finance"
 )
 
 // The paths of the routes, as the description files write them.
@@ -69,6 +75,9 @@ const (
 	pathCards       = "/content/v2/get/cards/list"
 	pathStock       = "/api/v3/stocks/{warehouseId}"
 	pathOwnStock    = "/api/analytics/v1/stocks-report/wb-warehouses"
+	// The realization reports: the list, and the rows of one report.
+	pathReports      = "/api/finance/v1/sales-reports/list"
+	pathReportDetail = "/api/finance/v1/sales-reports/detailed/{reportId}"
 )
 
 // Options builds the adapter.
@@ -79,17 +88,28 @@ type Options struct {
 	// OwnStockPage is how many rows of the report of Wildberries' own warehouses one request asks for. Empty means the most
 	// Wildberries gives (250 000); a test sets less to read a second page without making a quarter of a million rows.
 	OwnStockPage int
+	// ReportListPage is how many reports one request of the list of realization reports asks for. Empty means the most
+	// Wildberries gives (1 000); a test sets less to read a second page without making a thousand reports.
+	ReportListPage int
+	// ReportRowsPage is how many rows one request of a report's details asks for. Empty means the most Wildberries gives
+	// (100 000); a test sets less to read a report in pages.
+	ReportRowsPage int
 }
 
 // Adapter is the Wildberries adapter.
 type Adapter struct {
-	testBase     string
-	ownStockPage int
+	testBase       string
+	ownStockPage   int
+	reportListPage int
+	reportRowsPage int
 }
 
 // New returns the adapter.
 func New(o Options) *Adapter {
-	return &Adapter{testBase: o.TestBase, ownStockPage: cmp.Or(o.OwnStockPage, maxOwnStockRows)}
+	return &Adapter{
+		testBase: o.TestBase, ownStockPage: cmp.Or(o.OwnStockPage, maxOwnStockRows),
+		reportListPage: cmp.Or(o.ReportListPage, maxReports), reportRowsPage: cmp.Or(o.ReportRowsPage, maxReportRows),
+	}
 }
 
 // Describe implements marketplace.Adapter. The key form has one field, the token; the colour mark is the theme's
@@ -101,6 +121,7 @@ func (a *Adapter) Describe() marketplace.Description {
 			marketplace.KeyCheck, marketplace.WarehousesRead, marketplace.OrdersNew, marketplace.OrdersStates, marketplace.OrdersFeed,
 			marketplace.OrdersConfirm, marketplace.LabelsFetch, marketplace.CodesReport, marketplace.CodesVerdict,
 			marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments, marketplace.ProductsRead, marketplace.StockRead, marketplace.SalesRead,
+			marketplace.MoneyRead,
 		},
 		HandoverSettings: handoverSettings(),
 		// A supply takes the orders put into it, is given its boxes and its shipping, is closed and then has its documents:
@@ -112,6 +133,9 @@ func (a *Adapter) Describe() marketplace.Description {
 		ProductChanges: true,
 		// «Информация о заказе хранится 90 дней с момента оформления» (12-reports.yaml, getV1SupplierSales).
 		SalesHistory: salesHistory,
+		// The realization reports: «Данные доступны с 29 января 2024 года», so a year is listed once; one report is read in a
+		// reading, because the finance methods allow one request a minute (the list takes one, so does each report's page).
+		MoneyHistory: moneyHistory, MoneyPerReading: 1,
 	}
 }
 
@@ -131,6 +155,10 @@ func (a *Adapter) Routes() []marketplace.Route {
 		{Method: http.MethodPost, Template: pathCards, Group: groupContent, Category: categoryContent},
 		{Method: http.MethodPost, Template: pathStock, Group: groupMarketplace, Category: categoryMarketplace},
 		{Method: http.MethodPost, Template: pathOwnStock, Group: groupOwnStock, Category: categoryAnalytics},
+		// The realization reports are only read (x-readonly-method: true in 13-finances.yaml); the list and the rows of a report
+		// share one budget.
+		{Method: http.MethodPost, Template: pathReports, Group: groupFinance, Category: categoryFinance},
+		{Method: http.MethodPost, Template: pathReportDetail, Group: groupFinance, Category: categoryFinance},
 	}, writingRoutes()...)
 }
 
@@ -150,6 +178,9 @@ var limits = map[string]marketplace.LimitGroup{
 	groupContent: withHeaders(marketplace.LimitGroup{Name: groupContent, Interval: 750 * time.Millisecond, Burst: 5, ErrorCost: 1}),
 	// «1 мин | 3 запроса | 20 сек | 1 запрос» (STK W§4.1).
 	groupOwnStock: withHeaders(marketplace.LimitGroup{Name: groupOwnStock, Interval: 20 * time.Second, Burst: 1, ErrorCost: 1}),
+	// «1 мин | 1 запрос | 1 мин | 1 запрос»: the list of the realization reports and a report's details, one budget for both
+	// (13-finances.yaml); the file says nothing of a 4xx counting more, so one is counted.
+	groupFinance: withHeaders(marketplace.LimitGroup{Name: groupFinance, Interval: time.Minute, Burst: 1, ErrorCost: 1}),
 }
 
 // The headers by which Wildberries tells its budget (WBC §5): X-Ratelimit-Remaining on every answer but 429;
@@ -190,11 +221,12 @@ func (a *Adapter) Limit(group string, test bool) (marketplace.LimitGroup, bool) 
 
 // sandboxLacks are the parts a test token cannot do. The sandbox has no orders feed, no shipping-point method and no
 // shipping-method method (WBC §2, column S is "–" for them), and the sales list has none («Тестовый токен работает только с
-// песочницей», 01-general.yaml; WSM H). A supply is not closed without its shipping («Specify
+// песочницей», 01-general.yaml; WSM H), nor have the realization reports (13-finances.yaml has no sandbox host). A supply is not closed without its shipping («Specify
 // shipping point, type and date to close the supply»), so a test token cannot close one, and its code and its boxes'
 // stickers exist only for a closed supply: handover.group, handover.close and handover.documents are out with them.
 var sandboxLacks = []marketplace.Capability{
 	marketplace.OrdersFeed, marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments, marketplace.SalesRead,
+	marketplace.MoneyRead,
 }
 
 // Capable implements marketplace.Adapter: a test token talks only to the sandbox, which lacks the parts of sandboxLacks.
@@ -213,7 +245,9 @@ func (a *Adapter) Authorize(h http.Header, key marketplace.Key) {
 
 // Hosts implements marketplace.Adapter: every host the adapter calls; the outbound gate lists them.
 func (a *Adapter) Hosts() []string {
-	return []string{hostMarketplace, hostMarketplaceSandbox, hostCommon, hostStatistics, hostContent, hostContentSandbox, hostAnalytics}
+	return []string{
+		hostMarketplace, hostMarketplaceSandbox, hostCommon, hostStatistics, hostContent, hostContentSandbox, hostAnalytics, hostFinance,
+	}
 }
 
 // origin is the address of a host for this build.

@@ -27,6 +27,11 @@ output-options:
         # action and no price is ever written: those methods are never listed here.
         - PostingFbsList
         - returnsList
+        # Plan 11, only reading: the accruals of one day, the names of the accrual types, and the balance of a period (the control
+        # total). No finance method that writes exists among them.
+        - GetFinanceAccrualByDay
+        - GetFinanceAccrualTypes
+        - GetFinanceBalanceV1
         # The writing methods of Plan 6 (the research's section 5, the rows marked 6): the marking codes, the packing report,
         # the labels, the shipment and its documents. The carriage's own cancel is listed (a withdrawn hand-over, before
         # approval); the two methods that cancel a posting are not.

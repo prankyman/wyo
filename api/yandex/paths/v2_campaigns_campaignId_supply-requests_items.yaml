@@ -1,7 +1,4 @@
 post:
-  x-resource-id: 252
-  x-personal-cleanup-enabled: false
-  x-analytical-group: SUPPLY
   tags:
     - supply-requests
     - fby
@@ -32,11 +29,15 @@ post:
     Возвращает список товаров в заявке и информацию по ним.
 
 
+    **Пошаговые инструкции**
+
+
+    * [Заявки на поставку товаров на склад, вывоз или
+    утилизацию](../../step-by-step/supplies.md)
+
+
     {% include notitle
     [limit](../../_auto/method_limits/getSupplyRequestItems.md) %}
-  x-apphost:
-    domain: LOGISTICS
-    enabled: false
   operationId: getSupplyRequestItems
   parameters:
     - $ref: ../components/parameters/CampaignId.yaml

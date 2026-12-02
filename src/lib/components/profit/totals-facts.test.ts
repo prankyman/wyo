@@ -27,33 +27,54 @@ describe('totalsFacts', () => {
         expect(facts.find((fact) => fact.key === 'afterTax')?.amount).toBe(51000);
     });
 
-    it('lists the charges in place of the difference when the marketplace names them, and the refused units when there are some', () => {
-        const facts = totalsFacts(
-            totalsOf({
-                refused: 3,
-                charges: [
-                    { kind: 'Комиссия', amount: 9000 },
-                    { kind: 'Другое', amount: 3000 }
-                ]
-            }),
-            'ru',
-            { marketplaces: [SECOND_MARKETPLACE_CODE], taxRate: 0 }
-        );
+    it('lists the charges kept inside the payout as one figure that opens by kind, in place of the difference, and the refused units when there are some', () => {
+        const names = [
+            { marketplace: SECOND_MARKETPLACE_CODE, number: '42', name: 'Логистика', description: 'Плата.' }
+        ];
+        const charges = [
+            { kind: 'Комиссия', amount: 9000, group: 'commission' as const },
+            { kind: 'Другое', amount: 3000 }
+        ];
+        const facts = totalsFacts(totalsOf({ refused: 3, charges }), 'ru', {
+            marketplaces: [SECOND_MARKETPLACE_CODE],
+            taxRate: 0,
+            chargeNames: names
+        });
 
         expect(keysOf(facts)).toEqual([
             'sold',
             'returned',
             'refused',
             'revenue',
-            'charge-0',
-            'charge-1',
+            'charges',
             'payout',
             'cost',
             'profit',
             'tax',
             'afterTax'
         ]);
-        expect(facts.find((fact) => fact.key === 'charge-1')).toMatchObject({ label: 'Другое', amount: 3000 });
+        expect(facts.find((fact) => fact.key === 'charges')).toMatchObject({
+            label: 'Удержано маркетплейсом',
+            breakdown: { side: 'inside', charges, marketplaces: [SECOND_MARKETPLACE_CODE], chargeNames: names }
+        });
+    });
+
+    it('lists the charges beyond the payout after the payout, with the part that belongs to no product, and none when there are none', () => {
+        const beyond = [
+            { kind: 'delivery', amount: 50000, group: 'delivery' as const },
+            { kind: 'subscription', amount: 30000, group: 'other' as const }
+        ];
+        const facts = totalsFacts(totalsOf({ beyond, beyondTotal: 80000, withoutProduct: 30000, final: true }), 'ru', {
+            marketplaces: [SECOND_MARKETPLACE_CODE],
+            taxRate: 0
+        });
+
+        expect(keysOf(facts).slice(3, 7)).toEqual(['withheld', 'payout', 'beyond', 'cost']);
+        expect(facts.find((fact) => fact.key === 'beyond')).toMatchObject({
+            label: 'Удержания сверх выплаты',
+            breakdown: { side: 'beyond', charges: beyond, withoutProduct: 30000 }
+        });
+        expect(keysOf(totalsFacts(totalsOf(), 'ru', { marketplaces: [], taxRate: 0 }))).not.toContain('beyond');
     });
 
     it('leaves out the difference when no unit was sold or returned, and when some record has no payout yet', () => {

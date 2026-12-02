@@ -12,6 +12,7 @@ import (
 	"github.com/prankyman/wyo/internal/marketplace"
 	"github.com/prankyman/wyo/internal/marketplace/yandex"
 	"github.com/prankyman/wyo/internal/store"
+	"github.com/prankyman/wyo/internal/sync"
 	"github.com/prankyman/wyo/internal/testkit/synckit"
 )
 
@@ -31,6 +32,16 @@ import (
 // and ten of those of the twentieth are delivered, five of each lot are returned a minute later, and each return is notified
 // (ORDER_RETURN_CREATED) and read at once by getReturn. The fake never answers 420, and each of the three methods stays far inside
 // its hourly limit: getOrdersStats 10 000, getReturns 5 000, getReturn 7 000.
+//
+// Widened by plan 11 (section E): beside all of this the money documents' report «Отчет по стоимости услуг» is generated every
+// 2 minutes, the one generateUnitedMarketplaceServicesReport allows, its state is looked at with getReportInfo (5 seconds
+// apart, as the report says it takes, until it is done) and its file is fetched, through the adapter and the caller as the
+// engine's money job does, with the longer wait of its requests. The adapter waits between two looks with the kit's own made-up
+// clock, so the looks and the minute pass together: the minute's own time is the minute less what the report took. The first
+// order delivered in the tenth minute is settled into the report, so every report from that minute holds its sale and its three
+// charges (placement, delivery and the subscription), and those before it nothing. The fake never answers 420, generate was
+// asked once for each report and never twice within 2 minutes, getReportInfo twice for each (once «PROCESSING», once done) and
+// never more than 100 in any minute, and each file was fetched once and without a key.
 func TestAnHourAtFullLoadOf500YandexMarketOrdersNeverExceedsItsLimits(t *testing.T) {
 	t.Parallel()
 
@@ -38,9 +49,13 @@ func TestAnHourAtFullLoadOf500YandexMarketOrdersNeverExceedsItsLimits(t *testing
 		return fakeyandex.New(fakeyandex.Options{Clock: clk, Delay: fakekit.ClockDelayer{Clock: clk}}).Handler()
 	})
 
-	adapter := yandex.New(yandex.Options{TestBase: kit.URL, Clock: kit.Clock})
+	adapter := yandex.New(yandex.Options{TestBase: kit.URL, Clock: kit.Clock, Wait: fakekit.ClockDelayer{Clock: kit.Clock}.Wait})
 	engine, _ := kit.Engine(t, adapter)
 	account, key := yandexAccount(t, kit, adapter, "budget")
+	moneyConn := kit.Caller.Conn(sync.Target{
+		Adapter: adapter, AccountID: account.ID, Job: "money.read", SecretName: account.SecretName, Profile: account.SellerProfileID,
+		MaxWait: moneyMaxWait,
+	})
 	yandexCatalogue(t, yandexControl(kit, key), hourProducts)
 
 	ids := yandexOrders(t, kit, key, 500)
@@ -51,9 +66,12 @@ func TestAnHourAtFullLoadOf500YandexMarketOrdersNeverExceedsItsLimits(t *testing
 	}
 
 	end := kit.Clock.Now().Add(time.Hour)
-	nextProducts, nextStock, nextSales := kit.Clock.Now(), kit.Clock.Now(), kit.Clock.Now()
+	nextProducts, nextStock, nextSales, nextMoney := kit.Clock.Now(), kit.Clock.Now(), kit.Clock.Now(), kit.Clock.Now()
 
-	var delivered []int64
+	var (
+		delivered []int64
+		reports   reportsRead
+	)
 
 	returned := 0
 
@@ -99,6 +117,14 @@ func TestAnHourAtFullLoadOf500YandexMarketOrdersNeverExceedsItsLimits(t *testing
 			yandexDelivered(t, kit, key, changed...)
 
 			delivered = append(delivered, changed...)
+
+			if minute == 10 {
+				if err := yandexControl(kit, key).Do(ctx, http.MethodPost, "/__control/money/settle", map[string]any{"order_id": changed[0]}, nil); err != nil {
+					t.Fatalf("settle: %v", err)
+				}
+
+				reports.settledAfter = reports.count
+			}
 		}
 
 		if minute == 11 || minute == 21 {
@@ -116,7 +142,15 @@ func TestAnHourAtFullLoadOf500YandexMarketOrdersNeverExceedsItsLimits(t *testing
 			t.Fatalf("RunChangesDue: %v", err)
 		}
 
-		kit.Clock.Advance(time.Minute)
+		// The report is made while the minute passes: what it took of the made-up clock is taken off the minute.
+		var spent time.Duration
+
+		if !kit.Clock.Now().Before(nextMoney) {
+			spent = reports.read(t, adapter, moneyConn, kit.Clock)
+			nextMoney = nextMoney.Add(2 * time.Minute)
+		}
+
+		kit.Clock.Advance(time.Minute - spent)
 	}
 
 	calls, err := yandexControl(kit, key).Calls(ctx)
@@ -175,6 +209,51 @@ func TestAnHourAtFullLoadOf500YandexMarketOrdersNeverExceedsItsLimits(t *testing
 		}
 	}
 
+	// The report: 30 readings in the hour (the first one at the start of the first minute, which takes longer than the others
+	// because it reads the 500 orders, so the others fall on every second minute after it); the ones read before the settlement
+	// of the tenth minute hold nothing and every one after it the one sale and its three charges. Generate was asked once for each
+	// and never twice within 2 minutes, getReportInfo twice for each and never more than 100 times within a minute, and each file
+	// was fetched once and without a key.
+	generated, looked := callTimes(calls, "/v2/reports/united-marketplace-services/generate"), callTimes(calls, "/v2/reports/info/")
+
+	var fetched struct {
+		Files []struct {
+			WithKey bool `json:"with_key"`
+		} `json:"files"`
+	}
+
+	if err := yandexControl(kit, key).Do(ctx, http.MethodGet, "/__control/report-files", nil, &fetched); err != nil {
+		t.Fatalf("report files: %v", err)
+	}
+
+	if after := reports.count - reports.settledAfter; reports.count != 30 || reports.nothings != reports.settledAfter ||
+		reports.withMoney != after || reports.sales != after || reports.charges != 3*after {
+		t.Errorf("%d reports read, %d of them empty and %d with money (%d sales, %d charges); want 30, the %d read before the "+
+			"settlement empty and the other %d each with one sale and three charges", reports.count, reports.nothings, reports.withMoney,
+			reports.sales, reports.charges, reports.settledAfter, after)
+	}
+
+	if len(generated) != reports.count || len(looked) != 2*reports.count || len(fetched.Files) != reports.count {
+		t.Errorf("generate was asked %d times, getReportInfo %d and %d files fetched for %d reports; want 1, 2 and 1 for each",
+			len(generated), len(looked), len(fetched.Files), reports.count)
+	}
+
+	for _, f := range fetched.Files {
+		if f.WithKey {
+			t.Errorf("a report's file was fetched with the key")
+		}
+	}
+
+	for i := 1; i < len(generated); i++ {
+		if gap := generated[i].Sub(generated[i-1]); gap < 2*time.Minute {
+			t.Errorf("generate was asked %v after the one before it, want at least 2 minutes", gap)
+		}
+	}
+
+	if most := mostWithin(looked, time.Minute); most > 100 {
+		t.Errorf("getReportInfo was asked %d times within one minute, want at most 100", most)
+	}
+
 	// The 20 orders delivered before the second reading are 20 sales, and the 10 returns are 10 records of returns, each once
 	// whether the notification or the second reading's list read it first.
 	list, err := kit.Store.Read().SalesOfDays(ctx, "2000-01-01", "2100-01-01")
@@ -190,6 +269,75 @@ func TestAnHourAtFullLoadOf500YandexMarketOrdersNeverExceedsItsLimits(t *testing
 	if len(list) != 30 || kinds[string(marketplace.SaleSold)] != 20 || kinds[string(marketplace.SaleReturned)] != 10 || returned != 10 {
 		t.Fatalf("%d sales stored %v, %d returns made; want 20 sold and 10 returned, each once", len(list), kinds, returned)
 	}
+}
+
+// reportsRead is what an hour of readings of the report «Отчет по стоимости услуг» found: how many were read, how many of them
+// held money and how many nothing, and the sales and charges all of them held. settledAfter is how many were read when an order was
+// settled into the report: the ones read before it can hold nothing, the ones after it hold the order's money.
+type reportsRead struct {
+	count, settledAfter, withMoney, nothings int
+	sales, charges                           int
+}
+
+// read generates, looks at and downloads the report of the last 40 days, as the money job does for one document, and counts what
+// it held. It gives the time the reading took of the made-up clock.
+func (r *reportsRead) read(t *testing.T, reader marketplace.MoneyReader, conn marketplace.Conn, clk *clock.Fixed) time.Duration {
+	t.Helper()
+
+	started := clk.Now()
+
+	refs, err := reader.RecentMoney(t.Context(), conn, started)
+	if err != nil || len(refs) != 1 {
+		t.Fatalf("RecentMoney: %d reports, %v; want the one of the last 40 days", len(refs), err)
+	}
+
+	doc, err := reader.ReadMoney(t.Context(), conn, refs[0])
+	if err != nil {
+		t.Fatalf("ReadMoney at %v: %v", started, err)
+	}
+
+	r.count++
+	r.sales, r.charges = r.sales+len(doc.Sales), r.charges+len(doc.Charges)
+
+	if len(doc.Sales) == 0 && len(doc.Charges) == 0 {
+		r.nothings++
+	} else {
+		r.withMoney++
+	}
+
+	return clk.Now().Sub(started)
+}
+
+// callTimes are the moments of the calls whose path begins with prefix, in the order made.
+func callTimes(calls []fakekit.Call, prefix string) []time.Time {
+	var at []time.Time
+
+	for _, c := range calls {
+		if strings.HasPrefix(c.Path, prefix) {
+			at = append(at, c.At)
+		}
+	}
+
+	return at
+}
+
+// mostWithin is the most of the moments that fall within one span, counting from any one of them.
+func mostWithin(at []time.Time, span time.Duration) int {
+	most := 0
+
+	for i, from := range at {
+		n := 0
+
+		for _, other := range at[i:] {
+			if other.Before(from.Add(span)) {
+				n++
+			}
+		}
+
+		most = max(most, n)
+	}
+
+	return most
 }
 
 // oneReturnCalls counts the calls of getReturn, which names an order and a return of it.

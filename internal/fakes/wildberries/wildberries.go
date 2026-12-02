@@ -8,7 +8,9 @@
 //     ten, the header X-Ratelimit-Remaining on every answer but 429 and X-Ratelimit-Retry, -Limit and -Reset on 429;
 //   - the order of an assembly order's life: new, on assembly (in a supply), in delivery (the supply is closed), cancelled;
 //   - the marking codes of an order and the verdicts a test chooses for them (meta.go);
-//   - the refusals of closing a supply (supplies.go).
+//   - the refusals of closing a supply (supplies.go);
+//   - the weekly realization reports of the money: their list with its sums and «Итого к оплате», and their rows page by page until
+//     the 204 that ends a report (finance.go).
 //
 // The real API lives on several hosts. The fake serves every path on one listener; a test points a generated client at it
 // with the fake's address as the server, or, to give each client the host it would really call, with the fake's address
@@ -37,6 +39,11 @@ type Options struct {
 	// SalesPage is how many rows one answer of the sales list holds. Empty means the 80 000 rows Wildberries gives; a test
 	// sets fewer to read a second page without making eighty thousand sales.
 	SalesPage int
+	// ReportRowsPage is how many rows one answer of a report's details holds. Empty means the 100 000 rows Wildberries gives; a
+	// test sets fewer to read a report in pages without making a hundred thousand rows.
+	ReportRowsPage int
+	// ReportsPage is how many reports one answer of the list of reports holds. Empty means the 1 000 Wildberries gives.
+	ReportsPage int
 }
 
 // Server is one fake Wildberries.
@@ -54,6 +61,7 @@ const (
 	areaStatistics  = "statistics"
 	areaContent     = "content"
 	areaAnalytics   = "analytics"
+	areaFinance     = "finance"
 	areaCommon      = "common"
 	areaOther       = "other"
 )
@@ -114,6 +122,8 @@ func withHost(next http.Handler) http.Handler {
 			area = areaContent
 		case strings.HasPrefix(first, "seller-analytics-api"):
 			area = areaAnalytics
+		case strings.HasPrefix(first, "finance-api"):
+			area = areaFinance
 		}
 
 		moved := r.Clone(context.WithValue(r.Context(), areaKey{}, area))
@@ -139,6 +149,8 @@ func areaOf(r *http.Request) string {
 		return areaContent
 	case strings.HasPrefix(r.URL.Path, "/api/analytics/"):
 		return areaAnalytics
+	case strings.HasPrefix(r.URL.Path, "/api/finance/"):
+		return areaFinance
 	}
 
 	return areaMarketplace

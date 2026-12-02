@@ -2,7 +2,7 @@
 
 This folder is the folder `openapi/` of Яндекс Маркет's own repository of its Partner API description, committed exactly as Яндекс
 Маркет publishes it: `openapi.yaml` (OpenAPI 3.0.3, `info.title` «API Яндекс Маркета для продавцов»), `paths/*.yaml` (one file per
-address) and `components/{schemas,parameters,responses}/*.yaml` — 1 087 files. `LICENSE` beside them is that repository's licence
+address) and `components/{schemas,parameters,responses}/*.yaml` — 1 137 files. `LICENSE` beside them is that repository's licence
 (BSD-3-Clause), kept because the licence asks that a copy keeps its notice. The wyo server's Яндекс Маркет client
 (`internal/marketplace/yandex/yandexapi/`) is generated from these files by `pnpm generate`.
 
@@ -10,9 +10,25 @@ address) and `components/{schemas,parameters,responses}/*.yaml` — 1 087 files.
 
 - **Repository:** `https://github.com/yandex-market/yandex-market-partner-api` (Яндекс Маркет's own; the documents at
   `https://yandex.ru/dev/market/partner-api/doc/ru/` point to it).
-- **Commit:** `9be9f98e111133efdb31f7260bdb27358b378b29` of 2026-11-10 14:02:26 +0300, the commit the research read
-  (`.agents/research/yandex-market-official-partner-api-check-2026-11-19.md`, section 1). Copied on 2026-11-19.
-- **SHA-256 of `openapi.yaml`:** `16157bbf948b88cd1df7abcd2073502d473e733714de3d244f37b36ac61e15ae`.
+- **Commit:** `020b6a69c99acba64c4970f1b76ca114190d7516` of 2026-12-02 15:18:47 +0300, the repository's newest commit that day, taken
+  by Plan 11 (the services report). Before it the tree was `9be9f98e111133efdb31f7260bdb27358b378b29` of 2026-11-10 14:02:26 +0300,
+  the commit the research read (`.agents/research/yandex-market-official-partner-api-check-2026-11-19.md`, section 1), copied on
+  2026-11-19.
+- **SHA-256 of `openapi.yaml`:** `d8ea43af6ff7fdca17b6ad0053e1dd66b6e7f5a46dc02b207e51a67db00e70c0` (before Plan 11:
+  `16157bbf948b88cd1df7abcd2073502d473e733714de3d244f37b36ac61e15ae`).
+- **What changed for the methods the wyo server calls, Plan 11, 2026-12-02** (`git diff` of the committed tree against the new one,
+  read for each of the 23 methods listed in `api/codegen/yandex.cfg.yaml`): none of them changes its address, its parameters' names or
+  its answer's fields. The differences are Яндекс Маркет's internal markers (`x-resource-id`, `x-apphost` and the like) removed from every
+  path file; descriptions that now list «Пошаговые инструкции»; two parameter files renamed (`BusinessId` and `CampaignId` became
+  `AuthorizationBusinessId` and `AuthorizationCampaignId`, the same parameters); one new value, `CERTIFICATE`, in
+  `OrderPaymentMethodType` («Оплата сертификатом»), which the wyo server does not read; the removal of `COURIER_DELIVERY_POSTPAID_FAILED`
+  from `OrderSubstatusType`, which the 2026-11-20 comparison below already named; and on the generation of the services report a new line
+  `subject: business` in its limit (the limit of one request in two minutes is counted for the business, not for the key).
+- **The two methods Plan 11 adds** (reading only, `internal/marketplace/yandex/moneyreport.go`):
+  `generateUnitedMarketplaceServicesReport` (`POST /v2/reports/united-marketplace-services/generate`, «Отчет по стоимости услуг») and
+  `getReportInfo` (`GET /v2/reports/info/{reportId}`). Both need the access level «Просмотр финансовой информации и отчётности»
+  (`finance-and-accounting`). The file of a finished report is not a method: it is a link in the answer of `getReportInfo`, on a host
+  Яндекс Маркет's documents do not name (`.agents/research/yandex-market-sales-and-money-check-2026-12-02.md`, «Not documented» 1).
 - **Compared on 2026-11-19 with the repository's newest commit** `4ca8b761cd5a99d8bf36cacf626e4b768ac5a4cd` (2026-11-19 10:02:57
   +0300): it adds five methods of size tables (`/v2/businesses/{businessId}/size-tables…`) and their 30 schemas, and changes nothing
   else. None of them is a method the wyo server calls, so the commit of the research is kept.

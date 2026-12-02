@@ -5,6 +5,7 @@
     import RefreshButton from '$lib/components/orders/RefreshButton.svelte';
     import CostPriceFile from '$lib/components/profit/CostPriceFile.svelte';
     import PeriodPicker from '$lib/components/profit/PeriodPicker.svelte';
+    import MoneyDocumentList from '$lib/components/profit/MoneyDocumentList.svelte';
     import ProfitProductDetails from '$lib/components/profit/ProfitProductDetails.svelte';
     import ProfitProductTable from '$lib/components/profit/ProfitProductTable.svelte';
     import ProfitTotals from '$lib/components/profit/ProfitTotals.svelte';
@@ -18,6 +19,7 @@
     import FormButtons from '$lib/components/ui/FormButtons.svelte';
     import GuardedForm from '$lib/components/ui/GuardedForm.svelte';
     import NoteBox from '$lib/components/ui/NoteBox.svelte';
+    import { moneyCategoriesLacked } from '$lib/marketplaces/money-state';
     import { missingCategoryText } from '$lib/marketplaces/refusals';
     import { historyMonthOf, salesCategoriesLacked } from '$lib/marketplaces/sales-state';
     import PageHeading from '$lib/components/ui/PageHeading.svelte';
@@ -30,6 +32,7 @@
     import { pageSearch } from '$lib/forms/page-search.svelte';
     import { tError } from '$lib/i18n/form-error';
     import { getLocale, localizePath, t } from '$lib/i18n/i18n';
+    import { tPlural } from '$lib/i18n/plural';
     import { filtersInWords } from '$lib/lists/filter-words';
     import { addressWith, filterChips } from '$lib/lists/list-address';
     import { accountsToRefresh, rereadAfterRefresh } from '$lib/orders/refresh';
@@ -52,8 +55,10 @@
      * its cost price beside the list, `RowDetailsPanel`; above it «Себестоимость из файла», `CostPriceFile`) and «Продажи и
      * возвраты» (every record as the marketplace made it, `SalesTable`; a row opens every amount and the link to the order).
      * What the account readings say — a history still being read, a reading a marketplace stopped, an account that reads no
-     * sales, a key that lacks a category of sales (in the words of the account's card, in place of «not read yet», which no
-     * reading would end) — stands as notes under the period, and a page with no account, with nothing read yet, or with no sale in the period
+     * sales, a key that lacks a category of sales or of money documents (in the words of the account's card, in place of «not
+     * read yet», which no reading would end) — and the same for the money documents (financial reports) stands as notes under the
+     * period; above the cards stands a line when every amount of the period is final or only some of them are,
+     * and below them «Отчёты маркетплейса» (`MoneyDocumentList`), and a page with no account, with nothing read yet, or with no sale in the period
      * says what is the matter and what to do.
      */
     let { data }: { data: PageData } = $props();
@@ -90,12 +95,23 @@
         const account = data.accounts.find((candidate) => candidate.id === id);
         return account ? salesCategoriesLacked(account) : [];
     };
+    /** What an account's money documents are doing, from the wyo server's answer (`ProfitAnswer.moneyReadings`). */
+    const moneyOf = (id: number) => profit?.moneyReadings.find((reading) => reading.accountId === id);
+    /** The categories the key of the account `id` lacks for the money documents; none when wyo does not read them. */
+    const moneyLackedOf = (id: number): string[] => {
+        const account = data.accounts.find((candidate) => candidate.id === id);
+        return account && moneyOf(id)?.reads ? moneyCategoriesLacked(account) : [];
+    };
     const nothingRead = $derived(
         readings.some((reading) => reading.reads) && readings.every((reading) => !reading.read)
     );
     const business = $derived(profit?.business);
     const periodEmpty = $derived(
         business !== undefined && business.sold + business.returned + business.refused === 0 && business.revenue === 0
+    );
+    /** Where the period's amounts come from: all from the money documents, or some from them and some from the quick lists. */
+    const stage = $derived(
+        business?.final && !business.preliminary ? 'final' : business?.final && business.preliminary ? 'partly' : null
     );
     const countedBy = $derived(profit?.marketplaces.map((marketplace) => marketplace.marketplace) ?? []);
 
@@ -291,14 +307,36 @@
 
             {#each readings as reading (reading.accountId)}
                 {@const lacked = reading.reads ? lackedOf(reading.accountId) : []}
-                {#if lacked.length > 0}
+                {@const money = moneyOf(reading.accountId)}
+                {@const missing = [...lacked, ...moneyLackedOf(reading.accountId)]}
+                {#if missing.length > 0}
                     <NoteBox tone="warning" dataTest="profit-note-missing-{reading.accountId}">
                         {t('profit.note.missing', lang, {
                             account: reading.accountName,
-                            notes: lacked
+                            notes: missing
                                 .map((category) => missingCategoryText(category, reading.marketplace, lang))
                                 .join(' ')
                         })}
+                    </NoteBox>
+                {/if}
+                {#if money && !money.reads}
+                    <NoteBox tone="info" dataTest="profit-note-noMoneyReads-{reading.accountId}">
+                        {t('profit.note.noMoneyReads', lang, { account: reading.accountName })}
+                    </NoteBox>
+                {:else if money?.historyStoppedCode || money?.historyStoppedText}
+                    <NoteBox tone="warning" dataTest="profit-note-moneyStopped-{reading.accountId}">
+                        {t('profit.note.moneyStopped', lang, {
+                            account: reading.accountName,
+                            text: money.historyStoppedText ?? money.historyStoppedCode ?? ''
+                        })}
+                    </NoteBox>
+                {:else if money && !money.readAt && moneyLackedOf(reading.accountId).length === 0}
+                    <NoteBox tone="info" dataTest="profit-note-moneyNotRead-{reading.accountId}">
+                        {t('profit.note.moneyNotRead', lang, { account: reading.accountName })}
+                    </NoteBox>
+                {:else if money && money.historyBegun && !money.historyDone}
+                    <NoteBox tone="info" dataTest="profit-note-moneyHistory-{reading.accountId}">
+                        {tPlural('profit.note.moneyHistory', money.historyLeft, lang, { account: reading.accountName })}
                     </NoteBox>
                 {/if}
                 {#if !reading.reads}
@@ -341,12 +379,17 @@
                 {:else if periodEmpty}
                     <EmptyState message={t('profit.empty.period', lang)} dataTest="profit-empty-period" />
                 {:else}
+                    {#if stage}
+                        <NoteBox tone="info" dataTest="profit-stage-{stage}">{t(`profit.stage.${stage}`, lang)}</NoteBox
+                        >
+                    {/if}
                     <div class="grid gap-4 lg:grid-cols-2" data-test="profit-cards">
                         <ProfitTotals
                             {lang}
                             totals={profit.business}
                             taxRate={profit.taxRate}
                             taxBase={profit.taxBase}
+                            chargeNames={profit.chargeNames}
                             {countedBy}
                             {productsHref}
                             dataTest="profit-business"
@@ -359,6 +402,7 @@
                                 totals={place.totals}
                                 taxRate={profit.taxRate}
                                 taxBase={profit.taxBase}
+                                chargeNames={profit.chargeNames}
                                 countedBy={[place.marketplace]}
                                 {productsHref}
                                 dataTest="profit-marketplace-{place.marketplace}"
@@ -366,6 +410,7 @@
                         {/each}
                     </div>
                 {/if}
+                <MoneyDocumentList {lang} list={data.documents} />
             {:else if data.tab === 'products'}
                 <CostPriceFile {lang} {today} onImported={() => void invalidateAll()} />
                 {@render searchBox()}
@@ -422,6 +467,7 @@
                         {item}
                         marketplaces={data.marketplaces}
                         taxRate={profit.taxRate}
+                        chargeNames={data.products?.chargeNames ?? []}
                         {today}
                         onSaved={(product) => keepProduct(item, product)}
                         dataTest="profit-details-product"
@@ -442,7 +488,7 @@
             dataTest="profit-details"
         >
             {#snippet children(sale: TSale)}
-                <SaleDetails {lang} {sale} dataTest="profit-details-sale" />
+                <SaleDetails {lang} {sale} chargeNames={profit?.chargeNames ?? []} dataTest="profit-details-sale" />
             {/snippet}
         </RowDetailsPanel>
     {/if}

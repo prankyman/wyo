@@ -57,7 +57,7 @@ func (a *Adapter) CheckKey(ctx context.Context, conn marketplace.Conn, facts mar
 
 	facts.Categories, facts.MissingCategories, facts.ReadOnly = []string{categoryOrders}, nil, false
 
-	for _, category := range []string{categoryProducts, categoryOrdersWrite} {
+	for _, category := range []string{categoryProducts, categoryOrdersWrite, categoryFinance} {
 		if opens(scopes, category) {
 			facts.Categories = append(facts.Categories, category)
 

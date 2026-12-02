@@ -137,16 +137,16 @@ func (e ApiResponseStatusType) Valid() bool {
 
 // Defines values for CatalogLanguageType.
 const (
-	RU CatalogLanguageType = "RU"
-	UZ CatalogLanguageType = "UZ"
+	CatalogLanguageTypeRU CatalogLanguageType = "RU"
+	CatalogLanguageTypeUZ CatalogLanguageType = "UZ"
 )
 
 // Valid indicates whether the value is a known member of the CatalogLanguageType enum.
 func (e CatalogLanguageType) Valid() bool {
 	switch e {
-	case RU:
+	case CatalogLanguageTypeRU:
 		return true
-	case UZ:
+	case CatalogLanguageTypeUZ:
 		return true
 	default:
 		return false
@@ -1218,6 +1218,7 @@ const (
 	OrderPaymentMethodTypeBOUNDCARDONDELIVERY   OrderPaymentMethodType = "BOUND_CARD_ON_DELIVERY"
 	OrderPaymentMethodTypeCARDONDELIVERY        OrderPaymentMethodType = "CARD_ON_DELIVERY"
 	OrderPaymentMethodTypeCASHONDELIVERY        OrderPaymentMethodType = "CASH_ON_DELIVERY"
+	OrderPaymentMethodTypeCERTIFICATE           OrderPaymentMethodType = "CERTIFICATE"
 	OrderPaymentMethodTypeCREDIT                OrderPaymentMethodType = "CREDIT"
 	OrderPaymentMethodTypeDIGITALRUBLE          OrderPaymentMethodType = "DIGITAL_RUBLE"
 	OrderPaymentMethodTypeEXTERNALCERTIFICATE   OrderPaymentMethodType = "EXTERNAL_CERTIFICATE"
@@ -1253,6 +1254,8 @@ func (e OrderPaymentMethodType) Valid() bool {
 	case OrderPaymentMethodTypeCARDONDELIVERY:
 		return true
 	case OrderPaymentMethodTypeCASHONDELIVERY:
+		return true
+	case OrderPaymentMethodTypeCERTIFICATE:
 		return true
 	case OrderPaymentMethodTypeCREDIT:
 		return true
@@ -1539,7 +1542,6 @@ const (
 	OrderSubstatusTypeBROKENITEM                                 OrderSubstatusType = "BROKEN_ITEM"
 	OrderSubstatusTypeCANCELLEDCOURIERNOTFOUND                   OrderSubstatusType = "CANCELLED_COURIER_NOT_FOUND"
 	OrderSubstatusTypeCOURIERARRIVEDTOSENDER                     OrderSubstatusType = "COURIER_ARRIVED_TO_SENDER"
-	OrderSubstatusTypeCOURIERDELIVERYPOSTPAIDFAILED              OrderSubstatusType = "COURIER_DELIVERY_POSTPAID_FAILED"
 	OrderSubstatusTypeCOURIERFOUND                               OrderSubstatusType = "COURIER_FOUND"
 	OrderSubstatusTypeCOURIERINTRANSITTOSENDER                   OrderSubstatusType = "COURIER_IN_TRANSIT_TO_SENDER"
 	OrderSubstatusTypeCOURIERNOTCOMEFORORDER                     OrderSubstatusType = "COURIER_NOT_COME_FOR_ORDER"
@@ -1688,8 +1690,6 @@ func (e OrderSubstatusType) Valid() bool {
 	case OrderSubstatusTypeCANCELLEDCOURIERNOTFOUND:
 		return true
 	case OrderSubstatusTypeCOURIERARRIVEDTOSENDER:
-		return true
-	case OrderSubstatusTypeCOURIERDELIVERYPOSTPAIDFAILED:
 		return true
 	case OrderSubstatusTypeCOURIERFOUND:
 		return true
@@ -2445,6 +2445,90 @@ func (e RegionType) Valid() bool {
 	}
 }
 
+// Defines values for ReportFormatType.
+const (
+	CSV  ReportFormatType = "CSV"
+	FILE ReportFormatType = "FILE"
+	JSON ReportFormatType = "JSON"
+)
+
+// Valid indicates whether the value is a known member of the ReportFormatType enum.
+func (e ReportFormatType) Valid() bool {
+	switch e {
+	case CSV:
+		return true
+	case FILE:
+		return true
+	case JSON:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReportLanguageType.
+const (
+	ReportLanguageTypeEN ReportLanguageType = "EN"
+	ReportLanguageTypeRU ReportLanguageType = "RU"
+)
+
+// Valid indicates whether the value is a known member of the ReportLanguageType enum.
+func (e ReportLanguageType) Valid() bool {
+	switch e {
+	case ReportLanguageTypeEN:
+		return true
+	case ReportLanguageTypeRU:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReportStatusType.
+const (
+	ReportStatusTypeDONE       ReportStatusType = "DONE"
+	ReportStatusTypeFAILED     ReportStatusType = "FAILED"
+	ReportStatusTypePENDING    ReportStatusType = "PENDING"
+	ReportStatusTypePROCESSING ReportStatusType = "PROCESSING"
+)
+
+// Valid indicates whether the value is a known member of the ReportStatusType enum.
+func (e ReportStatusType) Valid() bool {
+	switch e {
+	case ReportStatusTypeDONE:
+		return true
+	case ReportStatusTypeFAILED:
+		return true
+	case ReportStatusTypePENDING:
+		return true
+	case ReportStatusTypePROCESSING:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReportSubStatusType.
+const (
+	NODATA           ReportSubStatusType = "NO_DATA"
+	RESOURCENOTFOUND ReportSubStatusType = "RESOURCE_NOT_FOUND"
+	TOOLARGE         ReportSubStatusType = "TOO_LARGE"
+)
+
+// Valid indicates whether the value is a known member of the ReportSubStatusType enum.
+func (e ReportSubStatusType) Valid() bool {
+	switch e {
+	case NODATA:
+		return true
+	case RESOURCENOTFOUND:
+		return true
+	case TOOLARGE:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ReturnDecisionReasonType.
 const (
 	ReturnDecisionReasonTypeBADQUALITY     ReturnDecisionReasonType = "BAD_QUALITY"
@@ -2913,6 +2997,24 @@ func (e ShowcaseType) Valid() bool {
 	}
 }
 
+// Defines values for SourceType.
+const (
+	ADVERTISER SourceType = "ADVERTISER"
+	SELLER     SourceType = "SELLER"
+)
+
+// Valid indicates whether the value is a known member of the SourceType enum.
+func (e SourceType) Valid() bool {
+	switch e {
+	case ADVERTISER:
+		return true
+	case SELLER:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TimeUnitType.
 const (
 	TimeUnitTypeDAY   TimeUnitType = "DAY"
@@ -3214,6 +3316,12 @@ type ApiServerErrorResponse = ApiErrorResponse
 
 // ApiUnauthorizedErrorResponse В запросе не указаны авторизационные данные.
 type ApiUnauthorizedErrorResponse = ApiErrorResponse
+
+// AuthorizationBusinessId Идентификатор кабинета. {% if audience == "partner" %}Чтобы его узнать, воспользуйтесь запросом [GET v2/campaigns](../../reference/campaigns/getCampaigns.md).
+//
+// ℹ️ [Что такое кабинет и магазин на Маркете](https://yandex.ru/support/marketplace/account/introduction.html)
+// {% endif %}
+type AuthorizationBusinessId = int64
 
 // BaseOfferAdult Параметр включает для товара пометку 18+. Устанавливайте ее только для товаров, которые относятся к удовлетворению сексуальных потребностей.
 type BaseOfferAdult = bool
@@ -3812,6 +3920,8 @@ type BusinessOrderDTO struct {
 	//   * `BNPL_TBC` - BNPL через внешний банк TBC.
 	//
 	//   * `DIGITAL_RUBLE` - Цифровой рубль.
+	//
+	//   * `CERTIFICATE` - Оплата сертификатом.
 	//
 	//
 	// * Значения, если выбрана оплата при получении заказа (`"paymentType": "POSTPAID"`):
@@ -4759,6 +4869,98 @@ type FulfillmentWarehousesDTO struct {
 	Warehouses []FulfillmentWarehouseDTO `json:"warehouses"`
 }
 
+// GenerateReportDTO Идентификатор, который понадобится для отслеживания статуса генерации и получения готового отчета или документа.
+type GenerateReportDTO struct {
+	// EstimatedGenerationTime Ожидаемая продолжительность генерации в миллисекундах.
+	EstimatedGenerationTime int64 `json:"estimatedGenerationTime"`
+
+	// ReportId Идентификатор, который понадобится для отслеживания статуса генерации и получения готового отчета или документа.
+	ReportId string `json:"reportId"`
+}
+
+// GenerateReportResponse Ответ на запрос генерации отчета или документа.
+type GenerateReportResponse struct {
+	// Result Идентификатор, который понадобится для отслеживания статуса генерации и получения готового отчета или документа.
+	Result *GenerateReportDTO `json:"result,omitempty"`
+
+	// Status Тип ответа.
+	// Возможные значения:
+	// * `OK` — ошибок нет.
+	// * `ERROR` — при обработке запроса произошла ошибка.
+	Status ApiResponseStatusType `json:"status"`
+}
+
+// GenerateUnitedMarketplaceServicesReportRequest Данные, необходимые для генерации отчета: идентификатор кампании, период, за который нужен отчет, а также фильтры.
+type GenerateUnitedMarketplaceServicesReportRequest struct {
+	// BusinessId Идентификатор кабинета. {% if audience == "partner" %}Чтобы его узнать, воспользуйтесь запросом [GET v2/campaigns](../../reference/campaigns/getCampaigns.md).
+	//
+	// ℹ️ [Что такое кабинет и магазин на Маркете](https://yandex.ru/support/marketplace/account/introduction.html)
+	// {% endif %}
+	BusinessId AuthorizationBusinessId `json:"businessId"`
+
+	// CampaignIds Список идентификаторов кампании тех магазинов, которые нужны в отчете.
+	CampaignIds *[]CampaignId `json:"campaignIds,omitempty"`
+
+	// DateFrom Начало периода, включительно.
+	//
+	// Формат даты: `ГГГГ-ММ-ДД`.
+	//
+	//
+	// Example: 2025-08-22
+	DateFrom *PeriodDateFrom `json:"dateFrom,omitempty"`
+
+	// DateTimeFrom {% note warning "Параметр устарел и будет отключен 12.10.2026." %}
+	//
+	// Вместо него используйте `dateFrom`.
+	//
+	// {% endnote %}
+	//
+	// Начало периода, включительно.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	DateTimeFrom *time.Time `json:"dateTimeFrom,omitempty"`
+
+	// DateTimeTo {% note warning "Параметр устарел и будет отключен 12.10.2026." %}
+	//
+	// Вместо него используйте `dateTo`.
+	//
+	// {% endnote %}
+	//
+	// Конец периода, включительно. Максимальный период — 3 месяца.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	DateTimeTo *time.Time `json:"dateTimeTo,omitempty"`
+
+	// DateTo Конец периода, включительно. Максимальный период — 3 месяца.
+	//
+	// Формат даты: `ГГГГ-ММ-ДД`.
+	DateTo *openapi_types.Date `json:"dateTo,omitempty"`
+
+	// Inns Список ИНН, которые нужны в отчете.
+	Inns *[]string `json:"inns,omitempty"`
+
+	// MonthFrom Номер месяца.
+	//
+	// Example: 12
+	MonthFrom *Month `json:"monthFrom,omitempty"`
+
+	// MonthTo Номер месяца.
+	//
+	// Example: 12
+	MonthTo *Month `json:"monthTo,omitempty"`
+
+	// PlacementPrograms Список моделей, которые нужны в отчете.
+	PlacementPrograms *[]PlacementType `json:"placementPrograms,omitempty"`
+
+	// YearFrom Год.
+	//
+	// Example: 2025
+	YearFrom *Year `json:"yearFrom,omitempty"`
+
+	// YearTo Год.
+	//
+	// Example: 2025
+	YearTo *Year `json:"yearTo,omitempty"`
+}
+
 // GetBusinessOrdersRequest Запрос на получение информации о заказах бизнеса.
 type GetBusinessOrdersRequest struct {
 	// CampaignIds Идентификаторы кампаний магазинов.
@@ -5413,6 +5615,18 @@ type GetPriceWithDiscountDTO struct {
 	Value float32 `json:"value"`
 }
 
+// GetReportInfoResponse Ответ на запрос информации об отчете или документе.
+type GetReportInfoResponse struct {
+	// Result Статус генерации и ссылка на готовый отчет или документ.
+	Result *ReportInfoDTO `json:"result,omitempty"`
+
+	// Status Тип ответа.
+	// Возможные значения:
+	// * `OK` — ошибок нет.
+	// * `ERROR` — при обработке запроса произошла ошибка.
+	Status ApiResponseStatusType `json:"status"`
+}
+
 // GetReturnResponse defines model for GetReturnResponse.
 type GetReturnResponse struct {
 	// Result Невыкуп или возврат в заказе.
@@ -5707,6 +5921,11 @@ type MarketSku = int64
 // * `UPLOADED` — успешно загружен.
 // * `FAILED` — при загрузке произошла ошибка. Повторите попытку позже.
 type MediaFileUploadStateType string
+
+// Month Номер месяца.
+//
+// Example: 12
+type Month = int32
 
 // OfferBarcodes Штрихкод.
 //
@@ -6266,6 +6485,8 @@ type OrderDTO struct {
 	//   * `BNPL_TBC` - BNPL через внешний банк TBC.
 	//
 	//   * `DIGITAL_RUBLE` - Цифровой рубль.
+	//
+	//   * `CERTIFICATE` - Оплата сертификатом.
 	//
 	//
 	// * Значения, если выбрана оплата при получении заказа (`"paymentType": "POSTPAID"`):
@@ -7194,6 +7415,8 @@ type OrderParcelBoxDTO struct {
 //   - `BNPL_TBC` - BNPL через внешний банк TBC.
 //
 //   - `DIGITAL_RUBLE` - Цифровой рубль.
+//
+//   - `CERTIFICATE` - Оплата сертификатом.
 //
 // * Значения, если выбрана оплата при получении заказа (`"paymentType": "POSTPAID"`):
 //
@@ -8339,6 +8562,13 @@ type PartnerWarehousesDTO struct {
 	Warehouses []PartnerWarehouseDTO `json:"warehouses"`
 }
 
+// PeriodDateFrom Начало периода, включительно.
+//
+// Формат даты: `ГГГГ-ММ-ДД`.
+//
+// Example: 2025-08-22
+type PeriodDateFrom = openapi_types.Date
+
 // PickupAddressDTO Адрес доставки.
 type PickupAddressDTO struct {
 	// City Город.
@@ -8506,6 +8736,70 @@ type RegionDTO struct {
 //
 // * `OTHER` — неизвестный регион.
 type RegionType string
+
+// ReportFormatType Формат отчета:
+//
+// * `FILE` — файл с электронной таблицей (:no-translate[XLSX]).
+// * `CSV` — ZIP-архив с CSV-файлами на каждый лист отчета.
+// * `JSON` — ZIP-архив с JSON-файлами на каждый лист отчета.
+type ReportFormatType string
+
+// ReportInfoDTO Статус генерации и ссылка на готовый отчет или документ.
+type ReportInfoDTO struct {
+	// EstimatedGenerationTime Ожидаемая продолжительность генерации в миллисекундах.
+	EstimatedGenerationTime *int64 `json:"estimatedGenerationTime,omitempty"`
+
+	// File Ссылка на готовый отчет или документ.
+	//
+	// {% note warning "Срок действия ссылки" %}
+	//
+	// Ссылка актуальна **60 минут** с момента получения ответа. При каждом запросе `GET /v2/reports/info/{reportId}` генерируется новая ссылка, срок действия которой ограничен.
+	//
+	// **Рекомендация для интеграций:** сразу после получения ссылки скачайте отчет и сохраните его у себя. Не сохраняйте ссылку для последующего использования — она станет недействительной через после истечения срока действия.
+	//
+	// {% endnote %}
+	File *string `json:"file,omitempty"`
+
+	// GenerationFinishedAt Дата и время завершения генерации.
+	GenerationFinishedAt *time.Time `json:"generationFinishedAt,omitempty"`
+
+	// GenerationRequestedAt Дата и время запроса на генерацию.
+	GenerationRequestedAt time.Time `json:"generationRequestedAt"`
+
+	// Status Статус генерации:
+	//
+	// * `PENDING` — ожидает генерации.
+	// * `PROCESSING` — генерируется.
+	// * `FAILED` — во время генерации произошла ошибка.
+	// * `DONE` — отчет или документ готов.
+	Status ReportStatusType `json:"status"`
+
+	// SubStatus Подстатус генерации:
+	// * `NO_DATA` — для такого отчета или документа нет данных.
+	// * `TOO_LARGE` — отчет или документ превысил допустимый размер — укажите меньший период времени или уточните условия запроса.
+	// * `RESOURCE_NOT_FOUND` — для такого отчета или документа не удалось найти часть сущностей.
+	SubStatus *ReportSubStatusType `json:"subStatus,omitempty"`
+}
+
+// ReportLanguageType Язык отчета:
+//
+// * `RU` — русский язык.
+// * `EN` — английский язык.
+type ReportLanguageType string
+
+// ReportStatusType Статус генерации:
+//
+// * `PENDING` — ожидает генерации.
+// * `PROCESSING` — генерируется.
+// * `FAILED` — во время генерации произошла ошибка.
+// * `DONE` — отчет или документ готов.
+type ReportStatusType string
+
+// ReportSubStatusType Подстатус генерации:
+// * `NO_DATA` — для такого отчета или документа нет данных.
+// * `TOO_LARGE` — отчет или документ превысил допустимый размер — укажите меньший период времени или уточните условия запроса.
+// * `RESOURCE_NOT_FOUND` — для такого отчета или документа не удалось найти часть сущностей.
+type ReportSubStatusType string
 
 // ReturnDTO Невыкуп или возврат в заказе.
 //
@@ -9401,6 +9695,12 @@ type SignatureDTO struct {
 	Signed bool `json:"signed"`
 }
 
+// SourceType Тип кабинета:
+//
+// * `SELLER` — продавец.
+// * `ADVERTISER` — рекламодатель.
+type SourceType string
+
 // TimePeriodDTO Временной отрезок с комментарием. Требования к содержанию комментария зависят от контекста использования параметра и указаны в описании поля, которое его содержит.
 type TimePeriodDTO struct {
 	// Comment Комментарий.
@@ -9759,6 +10059,11 @@ type WarehouseStockDTO struct {
 // * `UTILIZATION` — товар, который будет утилизирован.
 type WarehouseStockType string
 
+// Year Год.
+//
+// Example: 2025
+type Year = int32
+
 // AliasedPageToken defines model for AliasedPageToken.
 type AliasedPageToken = string
 
@@ -9863,6 +10168,22 @@ type PageNum = int32
 // PageSize defines model for PageSize.
 type PageSize = int32
 
+// ReportFormat Формат отчета:
+//
+// * `FILE` — файл с электронной таблицей (:no-translate[XLSX]).
+// * `CSV` — ZIP-архив с CSV-файлами на каждый лист отчета.
+// * `JSON` — ZIP-архив с JSON-файлами на каждый лист отчета.
+type ReportFormat = ReportFormatType
+
+// ReportId defines model for ReportId.
+type ReportId = string
+
+// ReportLanguage Язык отчета:
+//
+// * `RU` — русский язык.
+// * `EN` — английский язык.
+type ReportLanguage = ReportLanguageType
+
 // ReturnId defines model for ReturnId.
 type ReturnId = int64
 
@@ -9871,6 +10192,12 @@ type ShipmentId2 = int64
 
 // ShipmentId3 defines model for ShipmentId-3.
 type ShipmentId3 = int64
+
+// SourceTypeParameter Тип кабинета:
+//
+// * `SELLER` — продавец.
+// * `ADVERTISER` — рекламодатель.
+type SourceTypeParameter = SourceType
 
 // N400 Ошибка в данных переданных от клиента.
 type N400 = ApiClientDataErrorResponse
@@ -10087,6 +10414,38 @@ type GetOrdersStatsParams struct {
 	Limit *PageLimit200 `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// GetReportInfoParams defines parameters for GetReportInfo.
+type GetReportInfoParams struct {
+	// SourceType Признак типа кабинета, от имени которого вызывается метод:
+	// {% if audience == "partner" %}
+	//
+	// - `SELLER` — продавец.
+	//
+	// {% endif %}
+	//
+	// - `ADVERTISER` — рекламодатель.
+	//
+	// {% if audience == "advertiser" %}
+	//
+	// {% note info "Обязательно указывайте sourceType=ADVERTISER в каждом запросе." %}
+	//
+	//
+	//
+	// {% endnote %}
+	//
+	// {% endif %}
+	SourceType *SourceTypeParameter `form:"sourceType,omitempty" json:"sourceType,omitempty"`
+}
+
+// GenerateUnitedMarketplaceServicesReportParams defines parameters for GenerateUnitedMarketplaceServicesReport.
+type GenerateUnitedMarketplaceServicesReportParams struct {
+	// Format Формат отчета или документа.
+	Format *ReportFormat `form:"format,omitempty" json:"format,omitempty"`
+
+	// Language Язык отчета или документа.
+	Language *ReportLanguage `form:"language,omitempty" json:"language,omitempty"`
+}
+
 // GetFulfillmentWarehousesParams defines parameters for GetFulfillmentWarehouses.
 type GetFulfillmentWarehousesParams struct {
 	// CampaignId Идентификатор кампании магазина.
@@ -10150,6 +10509,9 @@ type VerifyOrderEacJSONRequestBody = VerifyOrderEacRequest
 
 // GetOrdersStatsJSONRequestBody defines body for GetOrdersStats for application/json ContentType.
 type GetOrdersStatsJSONRequestBody = GetOrdersStatsRequest
+
+// GenerateUnitedMarketplaceServicesReportJSONRequestBody defines body for GenerateUnitedMarketplaceServicesReport for application/json ContentType.
+type GenerateUnitedMarketplaceServicesReportJSONRequestBody = GenerateUnitedMarketplaceServicesReportRequest
 
 // GetStocksOnPartnerWarehousesJSONRequestBody defines body for GetStocksOnPartnerWarehouses for application/json ContentType.
 type GetStocksOnPartnerWarehousesJSONRequestBody = GetStocksOnPartnerWarehousesRequest
@@ -10275,6 +10637,10 @@ type ClientInterface interface {
 	//
 	// Получить более подробную информацию о покупателе и его номере телефона можно с помощью запроса [GET v2/campaigns/{campaignId}/orders/{orderId}/buyer](../../reference/order-delivery/getOrderBuyerInfo.md).
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Получать информацию о заказах](../../step-by-step/orders-receive.md)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/getBusinessOrders.md) %}
 	//
 	// Takes any type of body and a specified content type.
@@ -10326,6 +10692,10 @@ type ClientInterface interface {
 	//
 	// Получить более подробную информацию о покупателе и его номере телефона можно с помощью запроса [GET v2/campaigns/{campaignId}/orders/{orderId}/buyer](../../reference/order-delivery/getOrderBuyerInfo.md).
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Получать информацию о заказах](../../step-by-step/orders-receive.md)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/getBusinessOrders.md) %}
 	//
 	// Takes a body of the `application/json` content type.
@@ -10363,6 +10733,10 @@ type ClientInterface interface {
 	//
 	// Чтобы получить категорийные характеристики товаров, воспользуйтесь методом [POST v2/businesses/{businessId}/offer-cards](../../reference/content/getOfferCardsContentStatus.md).
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Посмотреть товары в архиве](../../step-by-step/assortment-archive.md)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/getOfferMappings.md) %}
 	//
 	// Takes any type of body and a specified content type.
@@ -10383,6 +10757,10 @@ type ClientInterface interface {
 	//
 	// Чтобы получить категорийные характеристики товаров, воспользуйтесь методом [POST v2/businesses/{businessId}/offer-cards](../../reference/content/getOfferCardsContentStatus.md).
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Посмотреть товары в архиве](../../step-by-step/assortment-archive.md)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/getOfferMappings.md) %}
 	//
 	// Takes a body of the `application/json` content type.
@@ -10402,6 +10780,10 @@ type ClientInterface interface {
 	//
 	// {% endnote %}
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Работа со складами](../../step-by-step/warehouses.md)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/getPagedWarehouses.md) %}
 	//
 	// Takes any type of body and a specified content type.
@@ -10420,6 +10802,10 @@ type ClientInterface interface {
 	// Метод актуален для кабинетов с группами складов. Если в кабинете нет групп складов, используйте метод [POST v3/businesses/{businessId}/warehouses](../../reference/warehouses/getPartnerWarehouses.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
 	//
 	// {% endnote %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Работа со складами](../../step-by-step/warehouses.md)
 	//
 	// {% include notitle [limit](../../_auto/method_limits/getPagedWarehouses.md) %}
 	//
@@ -10944,6 +11330,12 @@ type ClientInterface interface {
 	//
 	// {% endcut %}
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Обработка FBS-заказов](../../step-by-step/fbs.md)
+	// * [Обработка Экспресс-заказов](../../step-by-step/express.md)
+	// * [Передать маркировку для заказа от юридического лица](../../step-by-step/business-info.md)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/setOrderBoxLayout.md) %}
 	//
 	// Takes any type of body and a specified content type.
@@ -11235,6 +11627,12 @@ type ClientInterface interface {
 	//
 	// {% endcut %}
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Обработка FBS-заказов](../../step-by-step/fbs.md)
+	// * [Обработка Экспресс-заказов](../../step-by-step/express.md)
+	// * [Передать маркировку для заказа от юридического лица](../../step-by-step/business-info.md)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/setOrderBoxLayout.md) %}
 	//
 	// Takes a body of the `application/json` content type.
@@ -11270,6 +11668,11 @@ type ClientInterface interface {
 	//     * коды маркировки в системе :no-translate[«Честный ЗНАК»] по всем товарам в заказе, для которых она обязательна.
 	// 2. Все коды маркировки успешно пройдут проверку.
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Проверить коды маркировки FBS-заказа](../../step-by-step/fbs.md#order-info)
+	// * [Проверить коды маркировки Экспресс-заказа](../../step-by-step/express.md#marking-codes)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/getOrderIdentifiersStatus.md) %}
 	//
 	// Corresponds with POST /v2/campaigns/{campaignId}/orders/{orderId}/identifiers/status (the `GetOrderIdentifiersStatus` operationId).
@@ -11289,6 +11692,10 @@ type ClientInterface interface {
 	//
 	// {% endnote %}
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Невыкупы и возвраты](../../step-by-step/returns.md)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/getReturn.md) %}
 	//
 	// Corresponds with GET /v2/campaigns/{campaignId}/orders/{orderId}/returns/{returnId} (the `GetReturn` operationId).
@@ -11303,8 +11710,6 @@ type ClientInterface interface {
 	// * Если магазин подтвердил и подготовил заказ к отправке, то заказ из статуса `"status": "PROCESSING"` и этапа обработки `"substatus": "STARTED"` нужно перевести в статус `"status": "PROCESSING"` и этап обработки `"substatus": "READY_TO_SHIP"`.
 	// * Если магазин подтвердил заказ, но не может его выполнить (например, товар числится в базе, но отсутствует на складе или нет нужного цвета), то заказ из статуса `"status": "PROCESSING"` и этапа обработки `"substatus": "STARTED"` нужно перевести в статус `"status": "CANCELLED"` с причиной отмены заказа `"substatus": "SHOP_FAILED"`.
 	// * Если магазин подготовил заказ к отгрузке, но не может его выполнить (например, последний товар был поврежден или оказался с браком), то заказ из статуса `"status": "PROCESSING"` и этапа обработки `"substatus": "READY_TO_SHIP"` нужно перевести в статус `"status": "CANCELLED"` с причиной отмены заказа `"substatus": "SHOP_FAILED"`.
-	//
-	// Полная информация о статусной модели DBS-заказов: [Как изменяются статусы заказов](../../concepts/dbs-order-status-model.md).
 	//
 	// {% cut "**Как подтвердить LaaS-заказ**" %}
 	//
@@ -11321,6 +11726,15 @@ type ClientInterface interface {
 	// При успешном выполнении запроса отмена произойдет через некоторое время. [Как проверить статус операции](../../reference/operations/getOperations.md)
 	//
 	// {% endcut %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Обработка FBS-заказов](../../step-by-step/fbs.md)
+	// * [Обработка Экспресс-заказов](../../step-by-step/express.md)
+	// * [Изменить статус DBS-заказа](../../concepts/dbs-order-status-model.md)
+	// * [Обработка заказов с цифровыми товарами](../../step-by-step/digital.md)
+	// * [Работа с LaaS-заказом](../../step-by-step/laas-order.md)
+	// * [Изменить статус LaaS-заказа](../../step-by-step/laas-order-status-model.md)
 	//
 	// {% include notitle [limit](../../_auto/method_limits/updateOrderStatus.md) %}
 	//
@@ -11339,8 +11753,6 @@ type ClientInterface interface {
 	// * Если магазин подтвердил заказ, но не может его выполнить (например, товар числится в базе, но отсутствует на складе или нет нужного цвета), то заказ из статуса `"status": "PROCESSING"` и этапа обработки `"substatus": "STARTED"` нужно перевести в статус `"status": "CANCELLED"` с причиной отмены заказа `"substatus": "SHOP_FAILED"`.
 	// * Если магазин подготовил заказ к отгрузке, но не может его выполнить (например, последний товар был поврежден или оказался с браком), то заказ из статуса `"status": "PROCESSING"` и этапа обработки `"substatus": "READY_TO_SHIP"` нужно перевести в статус `"status": "CANCELLED"` с причиной отмены заказа `"substatus": "SHOP_FAILED"`.
 	//
-	// Полная информация о статусной модели DBS-заказов: [Как изменяются статусы заказов](../../concepts/dbs-order-status-model.md).
-	//
 	// {% cut "**Как подтвердить LaaS-заказ**" %}
 	//
 	// Для подтверждения черновика заказа передайте статус `"status": "PROCESSING"` с подстатусом `"substatus": "STARTED"`.
@@ -11356,6 +11768,15 @@ type ClientInterface interface {
 	// При успешном выполнении запроса отмена произойдет через некоторое время. [Как проверить статус операции](../../reference/operations/getOperations.md)
 	//
 	// {% endcut %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Обработка FBS-заказов](../../step-by-step/fbs.md)
+	// * [Обработка Экспресс-заказов](../../step-by-step/express.md)
+	// * [Изменить статус DBS-заказа](../../concepts/dbs-order-status-model.md)
+	// * [Обработка заказов с цифровыми товарами](../../step-by-step/digital.md)
+	// * [Работа с LaaS-заказом](../../step-by-step/laas-order.md)
+	// * [Изменить статус LaaS-заказа](../../step-by-step/laas-order-status-model.md)
 	//
 	// {% include notitle [limit](../../_auto/method_limits/updateOrderStatus.md) %}
 	//
@@ -11384,6 +11805,10 @@ type ClientInterface interface {
 	//
 	//   Параметр `eacType` возвращается при статусах заказа `COURIER_FOUND`, `COURIER_ARRIVED_TO_SENDER` и `DELIVERY_SERVICE_UNDELIVERED`. Если заказ в других статусах, параметр может отсутствовать.
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Передача кода подтверждения и заказа курьеру](../../step-by-step/express.md#verifyOrderEac)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/verifyOrderEac.md) %}
 	//
 	// Takes any type of body and a specified content type.
@@ -11411,6 +11836,10 @@ type ClientInterface interface {
 	//
 	//   Параметр `eacType` возвращается при статусах заказа `COURIER_FOUND`, `COURIER_ARRIVED_TO_SENDER` и `DELIVERY_SERVICE_UNDELIVERED`. Если заказ в других статусах, параметр может отсутствовать.
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Передача кода подтверждения и заказа курьеру](../../step-by-step/express.md#verifyOrderEac)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/verifyOrderEac.md) %}
 	//
 	// Takes a body of the `application/json` content type.
@@ -11433,6 +11862,10 @@ type ClientInterface interface {
 	// [{#T}](../../push-notifications/index.md)
 	//
 	// {% endnote %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Невыкупы и возвраты](../../step-by-step/returns.md)
 	//
 	// {% include notitle [limit](../../_auto/method_limits/getReturns.md) %}
 	//
@@ -11485,6 +11918,83 @@ type ClientInterface interface {
 	// Corresponds with POST /v2/campaigns/{campaignId}/stats/orders (the `GetOrdersStats` operationId).
 	GetOrdersStats(ctx context.Context, campaignId CampaignIdParameter, params *GetOrdersStatsParams, body GetOrdersStatsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetReportInfo Получение заданного отчета или документа
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getReportInfo.md) %}
+	//
+	// Возвращает статус генерации заданного отчета или документа и, если он готов, ссылку для скачивания.
+	//
+	// Чтобы воспользоваться этим запросом, вначале нужно запустить генерацию отчета или документа.
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Проверить готовность отчёта или документа](../../step-by-step/reports.md#status)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getReportInfo.md) %}
+	//
+	// Corresponds with GET /v2/reports/info/{reportId} (the `GetReportInfo` operationId).
+	GetReportInfo(ctx context.Context, reportId ReportId, params *GetReportInfoParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GenerateUnitedMarketplaceServicesReportWithBody Отчет по стоимости услуг
+	//
+	// {% include notitle [access](../../_auto/method_scopes/generateUnitedMarketplaceServicesReport.md) %}
+	//
+	// Запускает генерацию отчета по стоимости услуг за заданный период. [Что это за отчет](https://yandex.ru/support/marketplace/ru/accounting/transactions#reports)
+	//
+	// Тип отчета зависит от того, какие поля заполнены в запросе:
+	//
+	// |**Тип отчета**               |**Какие поля нужны**             |
+	// |-----------------------------|---------------------------------|
+	// |По дате начисления услуги    |`dateFrom` и `dateTo`            |
+	// |По дате формирования акта    |`year` и `month`                 |
+	//
+	// Заказать отчеты обоих типов одним запросом нельзя.
+	//
+	// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+	//
+	// {% include notitle [reports](../../_auto/reports/united/services/generator/united_marketplace_services.md) %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/generateUnitedMarketplaceServicesReport.md) %}
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v2/reports/united-marketplace-services/generate (the `GenerateUnitedMarketplaceServicesReport` operationId).
+	GenerateUnitedMarketplaceServicesReportWithBody(ctx context.Context, params *GenerateUnitedMarketplaceServicesReportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GenerateUnitedMarketplaceServicesReport Отчет по стоимости услуг
+	//
+	// {% include notitle [access](../../_auto/method_scopes/generateUnitedMarketplaceServicesReport.md) %}
+	//
+	// Запускает генерацию отчета по стоимости услуг за заданный период. [Что это за отчет](https://yandex.ru/support/marketplace/ru/accounting/transactions#reports)
+	//
+	// Тип отчета зависит от того, какие поля заполнены в запросе:
+	//
+	// |**Тип отчета**               |**Какие поля нужны**             |
+	// |-----------------------------|---------------------------------|
+	// |По дате начисления услуги    |`dateFrom` и `dateTo`            |
+	// |По дате формирования акта    |`year` и `month`                 |
+	//
+	// Заказать отчеты обоих типов одним запросом нельзя.
+	//
+	// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+	//
+	// {% include notitle [reports](../../_auto/reports/united/services/generator/united_marketplace_services.md) %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/generateUnitedMarketplaceServicesReport.md) %}
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v2/reports/united-marketplace-services/generate (the `GenerateUnitedMarketplaceServicesReport` operationId).
+	GenerateUnitedMarketplaceServicesReport(ctx context.Context, params *GenerateUnitedMarketplaceServicesReportParams, body GenerateUnitedMarketplaceServicesReportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetFulfillmentWarehouses Идентификаторы фулфилмент-складов Маркета
 	//
 	// {% include notitle [access](../../_auto/method_scopes/getFulfillmentWarehouses.md) %}
@@ -11508,6 +12018,10 @@ type ClientInterface interface {
 	//
 	// {% endnote %}
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Если в кабинете нет групп складов](../../step-by-step/stocks.md#no-warehouse-groups)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/getStocksOnPartnerWarehouses.md) %}
 	//
 	// Takes any type of body and a specified content type.
@@ -11526,6 +12040,10 @@ type ClientInterface interface {
 	// Если в кабинете есть группы складов, используйте метод [POST v2/campaigns/{campaignId}/offers/stocks](../../reference/stocks/getStocks.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
 	//
 	// {% endnote %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Если в кабинете нет групп складов](../../step-by-step/stocks.md#no-warehouse-groups)
 	//
 	// {% include notitle [limit](../../_auto/method_limits/getStocksOnPartnerWarehouses.md) %}
 	//
@@ -11548,6 +12066,10 @@ type ClientInterface interface {
 	//
 	// {% endnote %}
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Работа со складами](../../step-by-step/warehouses.md)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/getPartnerWarehouses.md) %}
 	//
 	// Takes any type of body and a specified content type.
@@ -11568,6 +12090,10 @@ type ClientInterface interface {
 	// Метод возвращает только отдельные склады и не возвращает группы складов. Если в кабинете есть группы складов, используйте метод [POST v2/businesses/{businessId}/warehouses](../../reference/warehouses/getPagedWarehouses.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
 	//
 	// {% endnote %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Работа со складами](../../step-by-step/warehouses.md)
 	//
 	// {% include notitle [limit](../../_auto/method_limits/getPartnerWarehouses.md) %}
 	//
@@ -11620,6 +12146,10 @@ type ClientInterface interface {
 // Результаты возвращаются постранично. Для навигации используйте параметры `pageToken` и `limit`.
 //
 // Получить более подробную информацию о покупателе и его номере телефона можно с помощью запроса [GET v2/campaigns/{campaignId}/orders/{orderId}/buyer](../../reference/order-delivery/getOrderBuyerInfo.md).
+//
+// **Пошаговые инструкции**
+//
+// * [Получать информацию о заказах](../../step-by-step/orders-receive.md)
 //
 // {% include notitle [limit](../../_auto/method_limits/getBusinessOrders.md) %}
 //
@@ -11682,6 +12212,10 @@ func (c *Client) GetBusinessOrdersWithBody(ctx context.Context, businessId Busin
 //
 // Получить более подробную информацию о покупателе и его номере телефона можно с помощью запроса [GET v2/campaigns/{campaignId}/orders/{orderId}/buyer](../../reference/order-delivery/getOrderBuyerInfo.md).
 //
+// **Пошаговые инструкции**
+//
+// * [Получать информацию о заказах](../../step-by-step/orders-receive.md)
+//
 // {% include notitle [limit](../../_auto/method_limits/getBusinessOrders.md) %}
 //
 // Takes a body of the `application/json` content type.
@@ -11737,6 +12271,10 @@ func (c *Client) GetAuthTokenInfo(ctx context.Context, reqEditors ...RequestEdit
 //
 // Чтобы получить категорийные характеристики товаров, воспользуйтесь методом [POST v2/businesses/{businessId}/offer-cards](../../reference/content/getOfferCardsContentStatus.md).
 //
+// **Пошаговые инструкции**
+//
+// * [Посмотреть товары в архиве](../../step-by-step/assortment-archive.md)
+//
 // {% include notitle [limit](../../_auto/method_limits/getOfferMappings.md) %}
 //
 // Takes any type of body and a specified content type.
@@ -11767,6 +12305,10 @@ func (c *Client) GetOfferMappingsWithBody(ctx context.Context, businessId Busine
 //
 // Чтобы получить категорийные характеристики товаров, воспользуйтесь методом [POST v2/businesses/{businessId}/offer-cards](../../reference/content/getOfferCardsContentStatus.md).
 //
+// **Пошаговые инструкции**
+//
+// * [Посмотреть товары в архиве](../../step-by-step/assortment-archive.md)
+//
 // {% include notitle [limit](../../_auto/method_limits/getOfferMappings.md) %}
 //
 // Takes a body of the `application/json` content type.
@@ -11796,6 +12338,10 @@ func (c *Client) GetOfferMappings(ctx context.Context, businessId BusinessIdPara
 //
 // {% endnote %}
 //
+// **Пошаговые инструкции**
+//
+// * [Работа со складами](../../step-by-step/warehouses.md)
+//
 // {% include notitle [limit](../../_auto/method_limits/getPagedWarehouses.md) %}
 //
 // Takes any type of body and a specified content type.
@@ -11824,6 +12370,10 @@ func (c *Client) GetPagedWarehousesWithBody(ctx context.Context, businessId Busi
 // Метод актуален для кабинетов с группами складов. Если в кабинете нет групп складов, используйте метод [POST v3/businesses/{businessId}/warehouses](../../reference/warehouses/getPartnerWarehouses.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
 //
 // {% endnote %}
+//
+// **Пошаговые инструкции**
+//
+// * [Работа со складами](../../step-by-step/warehouses.md)
 //
 // {% include notitle [limit](../../_auto/method_limits/getPagedWarehouses.md) %}
 //
@@ -12454,6 +13004,12 @@ func (c *Client) GetStocks(ctx context.Context, campaignId CampaignIdParameter, 
 //
 // {% endcut %}
 //
+// **Пошаговые инструкции**
+//
+// * [Обработка FBS-заказов](../../step-by-step/fbs.md)
+// * [Обработка Экспресс-заказов](../../step-by-step/express.md)
+// * [Передать маркировку для заказа от юридического лица](../../step-by-step/business-info.md)
+//
 // {% include notitle [limit](../../_auto/method_limits/setOrderBoxLayout.md) %}
 //
 // Takes any type of body and a specified content type.
@@ -12756,6 +13312,12 @@ func (c *Client) SetOrderBoxLayoutWithBody(ctx context.Context, campaignId Campa
 //
 // {% endcut %}
 //
+// **Пошаговые инструкции**
+//
+// * [Обработка FBS-заказов](../../step-by-step/fbs.md)
+// * [Обработка Экспресс-заказов](../../step-by-step/express.md)
+// * [Передать маркировку для заказа от юридического лица](../../step-by-step/business-info.md)
+//
 // {% include notitle [limit](../../_auto/method_limits/setOrderBoxLayout.md) %}
 //
 // Takes a body of the `application/json` content type.
@@ -12812,6 +13374,11 @@ func (c *Client) GenerateOrderLabel(ctx context.Context, campaignId CampaignIdPa
 //
 // 2. Все коды маркировки успешно пройдут проверку.
 //
+// **Пошаговые инструкции**
+//
+// * [Проверить коды маркировки FBS-заказа](../../step-by-step/fbs.md#order-info)
+// * [Проверить коды маркировки Экспресс-заказа](../../step-by-step/express.md#marking-codes)
+//
 // {% include notitle [limit](../../_auto/method_limits/getOrderIdentifiersStatus.md) %}
 //
 // Corresponds with POST /v2/campaigns/{campaignId}/orders/{orderId}/identifiers/status (the `GetOrderIdentifiersStatus` operationId).
@@ -12841,6 +13408,10 @@ func (c *Client) GetOrderIdentifiersStatus(ctx context.Context, campaignId Campa
 //
 // {% endnote %}
 //
+// **Пошаговые инструкции**
+//
+// * [Невыкупы и возвраты](../../step-by-step/returns.md)
+//
 // {% include notitle [limit](../../_auto/method_limits/getReturn.md) %}
 //
 // Corresponds with GET /v2/campaigns/{campaignId}/orders/{orderId}/returns/{returnId} (the `GetReturn` operationId).
@@ -12866,8 +13437,6 @@ func (c *Client) GetReturn(ctx context.Context, campaignId CampaignIdParameter, 
 // * Если магазин подтвердил заказ, но не может его выполнить (например, товар числится в базе, но отсутствует на складе или нет нужного цвета), то заказ из статуса `"status": "PROCESSING"` и этапа обработки `"substatus": "STARTED"` нужно перевести в статус `"status": "CANCELLED"` с причиной отмены заказа `"substatus": "SHOP_FAILED"`.
 // * Если магазин подготовил заказ к отгрузке, но не может его выполнить (например, последний товар был поврежден или оказался с браком), то заказ из статуса `"status": "PROCESSING"` и этапа обработки `"substatus": "READY_TO_SHIP"` нужно перевести в статус `"status": "CANCELLED"` с причиной отмены заказа `"substatus": "SHOP_FAILED"`.
 //
-// Полная информация о статусной модели DBS-заказов: [Как изменяются статусы заказов](../../concepts/dbs-order-status-model.md).
-//
 // {% cut "**Как подтвердить LaaS-заказ**" %}
 //
 // Для подтверждения черновика заказа передайте статус `"status": "PROCESSING"` с подстатусом `"substatus": "STARTED"`.
@@ -12883,6 +13452,15 @@ func (c *Client) GetReturn(ctx context.Context, campaignId CampaignIdParameter, 
 // При успешном выполнении запроса отмена произойдет через некоторое время. [Как проверить статус операции](../../reference/operations/getOperations.md)
 //
 // {% endcut %}
+//
+// **Пошаговые инструкции**
+//
+// * [Обработка FBS-заказов](../../step-by-step/fbs.md)
+// * [Обработка Экспресс-заказов](../../step-by-step/express.md)
+// * [Изменить статус DBS-заказа](../../concepts/dbs-order-status-model.md)
+// * [Обработка заказов с цифровыми товарами](../../step-by-step/digital.md)
+// * [Работа с LaaS-заказом](../../step-by-step/laas-order.md)
+// * [Изменить статус LaaS-заказа](../../step-by-step/laas-order-status-model.md)
 //
 // {% include notitle [limit](../../_auto/method_limits/updateOrderStatus.md) %}
 //
@@ -12911,8 +13489,6 @@ func (c *Client) UpdateOrderStatusWithBody(ctx context.Context, campaignId Campa
 // * Если магазин подтвердил заказ, но не может его выполнить (например, товар числится в базе, но отсутствует на складе или нет нужного цвета), то заказ из статуса `"status": "PROCESSING"` и этапа обработки `"substatus": "STARTED"` нужно перевести в статус `"status": "CANCELLED"` с причиной отмены заказа `"substatus": "SHOP_FAILED"`.
 // * Если магазин подготовил заказ к отгрузке, но не может его выполнить (например, последний товар был поврежден или оказался с браком), то заказ из статуса `"status": "PROCESSING"` и этапа обработки `"substatus": "READY_TO_SHIP"` нужно перевести в статус `"status": "CANCELLED"` с причиной отмены заказа `"substatus": "SHOP_FAILED"`.
 //
-// Полная информация о статусной модели DBS-заказов: [Как изменяются статусы заказов](../../concepts/dbs-order-status-model.md).
-//
 // {% cut "**Как подтвердить LaaS-заказ**" %}
 //
 // Для подтверждения черновика заказа передайте статус `"status": "PROCESSING"` с подстатусом `"substatus": "STARTED"`.
@@ -12928,6 +13504,15 @@ func (c *Client) UpdateOrderStatusWithBody(ctx context.Context, campaignId Campa
 // При успешном выполнении запроса отмена произойдет через некоторое время. [Как проверить статус операции](../../reference/operations/getOperations.md)
 //
 // {% endcut %}
+//
+// **Пошаговые инструкции**
+//
+// * [Обработка FBS-заказов](../../step-by-step/fbs.md)
+// * [Обработка Экспресс-заказов](../../step-by-step/express.md)
+// * [Изменить статус DBS-заказа](../../concepts/dbs-order-status-model.md)
+// * [Обработка заказов с цифровыми товарами](../../step-by-step/digital.md)
+// * [Работа с LaaS-заказом](../../step-by-step/laas-order.md)
+// * [Изменить статус LaaS-заказа](../../step-by-step/laas-order-status-model.md)
 //
 // {% include notitle [limit](../../_auto/method_limits/updateOrderStatus.md) %}
 //
@@ -12966,6 +13551,10 @@ func (c *Client) UpdateOrderStatus(ctx context.Context, campaignId CampaignIdPar
 //
 //	Параметр `eacType` возвращается при статусах заказа `COURIER_FOUND`, `COURIER_ARRIVED_TO_SENDER` и `DELIVERY_SERVICE_UNDELIVERED`. Если заказ в других статусах, параметр может отсутствовать.
 //
+// **Пошаговые инструкции**
+//
+// * [Передача кода подтверждения и заказа курьеру](../../step-by-step/express.md#verifyOrderEac)
+//
 // {% include notitle [limit](../../_auto/method_limits/verifyOrderEac.md) %}
 //
 // Takes any type of body and a specified content type.
@@ -13003,6 +13592,10 @@ func (c *Client) VerifyOrderEacWithBody(ctx context.Context, campaignId Campaign
 //
 //	Параметр `eacType` возвращается при статусах заказа `COURIER_FOUND`, `COURIER_ARRIVED_TO_SENDER` и `DELIVERY_SERVICE_UNDELIVERED`. Если заказ в других статусах, параметр может отсутствовать.
 //
+// **Пошаговые инструкции**
+//
+// * [Передача кода подтверждения и заказа курьеру](../../step-by-step/express.md#verifyOrderEac)
+//
 // {% include notitle [limit](../../_auto/method_limits/verifyOrderEac.md) %}
 //
 // Takes a body of the `application/json` content type.
@@ -13035,6 +13628,10 @@ func (c *Client) VerifyOrderEac(ctx context.Context, campaignId CampaignIdParame
 // [{#T}](../../push-notifications/index.md)
 //
 // {% endnote %}
+//
+// **Пошаговые инструкции**
+//
+// * [Невыкупы и возвраты](../../step-by-step/returns.md)
 //
 // {% include notitle [limit](../../_auto/method_limits/getReturns.md) %}
 //
@@ -13117,6 +13714,113 @@ func (c *Client) GetOrdersStats(ctx context.Context, campaignId CampaignIdParame
 	return c.Client.Do(req)
 }
 
+// GetReportInfo Получение заданного отчета или документа
+//
+// {% include notitle [access](../../_auto/method_scopes/getReportInfo.md) %}
+//
+// Возвращает статус генерации заданного отчета или документа и, если он готов, ссылку для скачивания.
+//
+// Чтобы воспользоваться этим запросом, вначале нужно запустить генерацию отчета или документа.
+//
+// **Пошаговые инструкции**
+//
+// * [Проверить готовность отчёта или документа](../../step-by-step/reports.md#status)
+//
+// {% include notitle [limit](../../_auto/method_limits/getReportInfo.md) %}
+//
+// Corresponds with GET /v2/reports/info/{reportId} (the `GetReportInfo` operationId).
+func (c *Client) GetReportInfo(ctx context.Context, reportId ReportId, params *GetReportInfoParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetReportInfoRequest(c.Server, reportId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GenerateUnitedMarketplaceServicesReportWithBody Отчет по стоимости услуг
+//
+// {% include notitle [access](../../_auto/method_scopes/generateUnitedMarketplaceServicesReport.md) %}
+//
+// Запускает генерацию отчета по стоимости услуг за заданный период. [Что это за отчет](https://yandex.ru/support/marketplace/ru/accounting/transactions#reports)
+//
+// Тип отчета зависит от того, какие поля заполнены в запросе:
+//
+// |**Тип отчета**               |**Какие поля нужны**             |
+// |-----------------------------|---------------------------------|
+// |По дате начисления услуги    |`dateFrom` и `dateTo`            |
+// |По дате формирования акта    |`year` и `month`                 |
+//
+// Заказать отчеты обоих типов одним запросом нельзя.
+//
+// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+//
+// {% include notitle [reports](../../_auto/reports/united/services/generator/united_marketplace_services.md) %}
+//
+// **Пошаговые инструкции**
+//
+// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+//
+// {% include notitle [limit](../../_auto/method_limits/generateUnitedMarketplaceServicesReport.md) %}
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v2/reports/united-marketplace-services/generate (the `GenerateUnitedMarketplaceServicesReport` operationId).
+func (c *Client) GenerateUnitedMarketplaceServicesReportWithBody(ctx context.Context, params *GenerateUnitedMarketplaceServicesReportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGenerateUnitedMarketplaceServicesReportRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GenerateUnitedMarketplaceServicesReport Отчет по стоимости услуг
+//
+// {% include notitle [access](../../_auto/method_scopes/generateUnitedMarketplaceServicesReport.md) %}
+//
+// Запускает генерацию отчета по стоимости услуг за заданный период. [Что это за отчет](https://yandex.ru/support/marketplace/ru/accounting/transactions#reports)
+//
+// Тип отчета зависит от того, какие поля заполнены в запросе:
+//
+// |**Тип отчета**               |**Какие поля нужны**             |
+// |-----------------------------|---------------------------------|
+// |По дате начисления услуги    |`dateFrom` и `dateTo`            |
+// |По дате формирования акта    |`year` и `month`                 |
+//
+// Заказать отчеты обоих типов одним запросом нельзя.
+//
+// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+//
+// {% include notitle [reports](../../_auto/reports/united/services/generator/united_marketplace_services.md) %}
+//
+// **Пошаговые инструкции**
+//
+// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+//
+// {% include notitle [limit](../../_auto/method_limits/generateUnitedMarketplaceServicesReport.md) %}
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v2/reports/united-marketplace-services/generate (the `GenerateUnitedMarketplaceServicesReport` operationId).
+func (c *Client) GenerateUnitedMarketplaceServicesReport(ctx context.Context, params *GenerateUnitedMarketplaceServicesReportParams, body GenerateUnitedMarketplaceServicesReportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGenerateUnitedMarketplaceServicesReportRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetFulfillmentWarehouses Идентификаторы фулфилмент-складов Маркета
 //
 // {% include notitle [access](../../_auto/method_scopes/getFulfillmentWarehouses.md) %}
@@ -13150,6 +13854,10 @@ func (c *Client) GetFulfillmentWarehouses(ctx context.Context, params *GetFulfil
 //
 // {% endnote %}
 //
+// **Пошаговые инструкции**
+//
+// * [Если в кабинете нет групп складов](../../step-by-step/stocks.md#no-warehouse-groups)
+//
 // {% include notitle [limit](../../_auto/method_limits/getStocksOnPartnerWarehouses.md) %}
 //
 // Takes any type of body and a specified content type.
@@ -13178,6 +13886,10 @@ func (c *Client) GetStocksOnPartnerWarehousesWithBody(ctx context.Context, busin
 // Если в кабинете есть группы складов, используйте метод [POST v2/campaigns/{campaignId}/offers/stocks](../../reference/stocks/getStocks.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
 //
 // {% endnote %}
+//
+// **Пошаговые инструкции**
+//
+// * [Если в кабинете нет групп складов](../../step-by-step/stocks.md#no-warehouse-groups)
 //
 // {% include notitle [limit](../../_auto/method_limits/getStocksOnPartnerWarehouses.md) %}
 //
@@ -13210,6 +13922,10 @@ func (c *Client) GetStocksOnPartnerWarehouses(ctx context.Context, businessId Bu
 //
 // {% endnote %}
 //
+// **Пошаговые инструкции**
+//
+// * [Работа со складами](../../step-by-step/warehouses.md)
+//
 // {% include notitle [limit](../../_auto/method_limits/getPartnerWarehouses.md) %}
 //
 // Takes any type of body and a specified content type.
@@ -13240,6 +13956,10 @@ func (c *Client) GetPartnerWarehousesWithBody(ctx context.Context, businessId Bu
 // Метод возвращает только отдельные склады и не возвращает группы складов. Если в кабинете есть группы складов, используйте метод [POST v2/businesses/{businessId}/warehouses](../../reference/warehouses/getPagedWarehouses.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
 //
 // {% endnote %}
+//
+// **Пошаговые инструкции**
+//
+// * [Работа со складами](../../step-by-step/warehouses.md)
 //
 // {% include notitle [limit](../../_auto/method_limits/getPartnerWarehouses.md) %}
 //
@@ -14544,6 +15264,146 @@ func NewGetOrdersStatsRequestWithBody(server string, campaignId CampaignIdParame
 	return req, nil
 }
 
+// NewGetReportInfoRequest constructs an http.Request for the GetReportInfo method
+func NewGetReportInfoRequest(server string, reportId ReportId, params *GetReportInfoParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "reportId", reportId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v2/reports/info/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.SourceType != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sourceType", *params.SourceType, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGenerateUnitedMarketplaceServicesReportRequest calls the generic GenerateUnitedMarketplaceServicesReport builder with application/json body
+func NewGenerateUnitedMarketplaceServicesReportRequest(server string, params *GenerateUnitedMarketplaceServicesReportParams, body GenerateUnitedMarketplaceServicesReportJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewGenerateUnitedMarketplaceServicesReportRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewGenerateUnitedMarketplaceServicesReportRequestWithBody constructs an http.Request for the GenerateUnitedMarketplaceServicesReport method, with any body, and a specified content type
+func NewGenerateUnitedMarketplaceServicesReportRequestWithBody(server string, params *GenerateUnitedMarketplaceServicesReportParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v2/reports/united-marketplace-services/generate")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Format != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "format", *params.Format, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Language != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "language", *params.Language, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetFulfillmentWarehousesRequest constructs an http.Request for the GetFulfillmentWarehouses method
 func NewGetFulfillmentWarehousesRequest(server string, params *GetFulfillmentWarehousesParams) (*http.Request, error) {
 	var err error
@@ -14858,6 +15718,10 @@ type ClientWithResponsesInterface interface {
 	//
 	// Получить более подробную информацию о покупателе и его номере телефона можно с помощью запроса [GET v2/campaigns/{campaignId}/orders/{orderId}/buyer](../../reference/order-delivery/getOrderBuyerInfo.md).
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Получать информацию о заказах](../../step-by-step/orders-receive.md)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/getBusinessOrders.md) %}
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -14909,6 +15773,10 @@ type ClientWithResponsesInterface interface {
 	//
 	// Получить более подробную информацию о покупателе и его номере телефона можно с помощью запроса [GET v2/campaigns/{campaignId}/orders/{orderId}/buyer](../../reference/order-delivery/getOrderBuyerInfo.md).
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Получать информацию о заказах](../../step-by-step/orders-receive.md)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/getBusinessOrders.md) %}
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
@@ -14948,6 +15816,10 @@ type ClientWithResponsesInterface interface {
 	//
 	// Чтобы получить категорийные характеристики товаров, воспользуйтесь методом [POST v2/businesses/{businessId}/offer-cards](../../reference/content/getOfferCardsContentStatus.md).
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Посмотреть товары в архиве](../../step-by-step/assortment-archive.md)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/getOfferMappings.md) %}
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -14968,6 +15840,10 @@ type ClientWithResponsesInterface interface {
 	//
 	// Чтобы получить категорийные характеристики товаров, воспользуйтесь методом [POST v2/businesses/{businessId}/offer-cards](../../reference/content/getOfferCardsContentStatus.md).
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Посмотреть товары в архиве](../../step-by-step/assortment-archive.md)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/getOfferMappings.md) %}
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
@@ -14987,6 +15863,10 @@ type ClientWithResponsesInterface interface {
 	//
 	// {% endnote %}
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Работа со складами](../../step-by-step/warehouses.md)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/getPagedWarehouses.md) %}
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -15005,6 +15885,10 @@ type ClientWithResponsesInterface interface {
 	// Метод актуален для кабинетов с группами складов. Если в кабинете нет групп складов, используйте метод [POST v3/businesses/{businessId}/warehouses](../../reference/warehouses/getPartnerWarehouses.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
 	//
 	// {% endnote %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Работа со складами](../../step-by-step/warehouses.md)
 	//
 	// {% include notitle [limit](../../_auto/method_limits/getPagedWarehouses.md) %}
 	//
@@ -15535,6 +16419,12 @@ type ClientWithResponsesInterface interface {
 	//
 	// {% endcut %}
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Обработка FBS-заказов](../../step-by-step/fbs.md)
+	// * [Обработка Экспресс-заказов](../../step-by-step/express.md)
+	// * [Передать маркировку для заказа от юридического лица](../../step-by-step/business-info.md)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/setOrderBoxLayout.md) %}
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -15826,6 +16716,12 @@ type ClientWithResponsesInterface interface {
 	//
 	// {% endcut %}
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Обработка FBS-заказов](../../step-by-step/fbs.md)
+	// * [Обработка Экспресс-заказов](../../step-by-step/express.md)
+	// * [Передать маркировку для заказа от юридического лица](../../step-by-step/business-info.md)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/setOrderBoxLayout.md) %}
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
@@ -15863,6 +16759,11 @@ type ClientWithResponsesInterface interface {
 	//     * коды маркировки в системе :no-translate[«Честный ЗНАК»] по всем товарам в заказе, для которых она обязательна.
 	// 2. Все коды маркировки успешно пройдут проверку.
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Проверить коды маркировки FBS-заказа](../../step-by-step/fbs.md#order-info)
+	// * [Проверить коды маркировки Экспресс-заказа](../../step-by-step/express.md#marking-codes)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/getOrderIdentifiersStatus.md) %}
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -15884,6 +16785,10 @@ type ClientWithResponsesInterface interface {
 	//
 	// {% endnote %}
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Невыкупы и возвраты](../../step-by-step/returns.md)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/getReturn.md) %}
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -15901,8 +16806,6 @@ type ClientWithResponsesInterface interface {
 	// * Если магазин подтвердил заказ, но не может его выполнить (например, товар числится в базе, но отсутствует на складе или нет нужного цвета), то заказ из статуса `"status": "PROCESSING"` и этапа обработки `"substatus": "STARTED"` нужно перевести в статус `"status": "CANCELLED"` с причиной отмены заказа `"substatus": "SHOP_FAILED"`.
 	// * Если магазин подготовил заказ к отгрузке, но не может его выполнить (например, последний товар был поврежден или оказался с браком), то заказ из статуса `"status": "PROCESSING"` и этапа обработки `"substatus": "READY_TO_SHIP"` нужно перевести в статус `"status": "CANCELLED"` с причиной отмены заказа `"substatus": "SHOP_FAILED"`.
 	//
-	// Полная информация о статусной модели DBS-заказов: [Как изменяются статусы заказов](../../concepts/dbs-order-status-model.md).
-	//
 	// {% cut "**Как подтвердить LaaS-заказ**" %}
 	//
 	// Для подтверждения черновика заказа передайте статус `"status": "PROCESSING"` с подстатусом `"substatus": "STARTED"`.
@@ -15918,6 +16821,15 @@ type ClientWithResponsesInterface interface {
 	// При успешном выполнении запроса отмена произойдет через некоторое время. [Как проверить статус операции](../../reference/operations/getOperations.md)
 	//
 	// {% endcut %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Обработка FBS-заказов](../../step-by-step/fbs.md)
+	// * [Обработка Экспресс-заказов](../../step-by-step/express.md)
+	// * [Изменить статус DBS-заказа](../../concepts/dbs-order-status-model.md)
+	// * [Обработка заказов с цифровыми товарами](../../step-by-step/digital.md)
+	// * [Работа с LaaS-заказом](../../step-by-step/laas-order.md)
+	// * [Изменить статус LaaS-заказа](../../step-by-step/laas-order-status-model.md)
 	//
 	// {% include notitle [limit](../../_auto/method_limits/updateOrderStatus.md) %}
 	//
@@ -15936,8 +16848,6 @@ type ClientWithResponsesInterface interface {
 	// * Если магазин подтвердил заказ, но не может его выполнить (например, товар числится в базе, но отсутствует на складе или нет нужного цвета), то заказ из статуса `"status": "PROCESSING"` и этапа обработки `"substatus": "STARTED"` нужно перевести в статус `"status": "CANCELLED"` с причиной отмены заказа `"substatus": "SHOP_FAILED"`.
 	// * Если магазин подготовил заказ к отгрузке, но не может его выполнить (например, последний товар был поврежден или оказался с браком), то заказ из статуса `"status": "PROCESSING"` и этапа обработки `"substatus": "READY_TO_SHIP"` нужно перевести в статус `"status": "CANCELLED"` с причиной отмены заказа `"substatus": "SHOP_FAILED"`.
 	//
-	// Полная информация о статусной модели DBS-заказов: [Как изменяются статусы заказов](../../concepts/dbs-order-status-model.md).
-	//
 	// {% cut "**Как подтвердить LaaS-заказ**" %}
 	//
 	// Для подтверждения черновика заказа передайте статус `"status": "PROCESSING"` с подстатусом `"substatus": "STARTED"`.
@@ -15953,6 +16863,15 @@ type ClientWithResponsesInterface interface {
 	// При успешном выполнении запроса отмена произойдет через некоторое время. [Как проверить статус операции](../../reference/operations/getOperations.md)
 	//
 	// {% endcut %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Обработка FBS-заказов](../../step-by-step/fbs.md)
+	// * [Обработка Экспресс-заказов](../../step-by-step/express.md)
+	// * [Изменить статус DBS-заказа](../../concepts/dbs-order-status-model.md)
+	// * [Обработка заказов с цифровыми товарами](../../step-by-step/digital.md)
+	// * [Работа с LaaS-заказом](../../step-by-step/laas-order.md)
+	// * [Изменить статус LaaS-заказа](../../step-by-step/laas-order-status-model.md)
 	//
 	// {% include notitle [limit](../../_auto/method_limits/updateOrderStatus.md) %}
 	//
@@ -15981,6 +16900,10 @@ type ClientWithResponsesInterface interface {
 	//
 	//   Параметр `eacType` возвращается при статусах заказа `COURIER_FOUND`, `COURIER_ARRIVED_TO_SENDER` и `DELIVERY_SERVICE_UNDELIVERED`. Если заказ в других статусах, параметр может отсутствовать.
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Передача кода подтверждения и заказа курьеру](../../step-by-step/express.md#verifyOrderEac)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/verifyOrderEac.md) %}
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -16008,6 +16931,10 @@ type ClientWithResponsesInterface interface {
 	//
 	//   Параметр `eacType` возвращается при статусах заказа `COURIER_FOUND`, `COURIER_ARRIVED_TO_SENDER` и `DELIVERY_SERVICE_UNDELIVERED`. Если заказ в других статусах, параметр может отсутствовать.
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Передача кода подтверждения и заказа курьеру](../../step-by-step/express.md#verifyOrderEac)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/verifyOrderEac.md) %}
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
@@ -16030,6 +16957,10 @@ type ClientWithResponsesInterface interface {
 	// [{#T}](../../push-notifications/index.md)
 	//
 	// {% endnote %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Невыкупы и возвраты](../../step-by-step/returns.md)
 	//
 	// {% include notitle [limit](../../_auto/method_limits/getReturns.md) %}
 	//
@@ -16084,6 +17015,85 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /v2/campaigns/{campaignId}/stats/orders (the `GetOrdersStats` operationId).
 	GetOrdersStatsWithResponse(ctx context.Context, campaignId CampaignIdParameter, params *GetOrdersStatsParams, body GetOrdersStatsJSONRequestBody, reqEditors ...RequestEditorFn) (*GetOrdersStatsResponse2, error)
 
+	// GetReportInfoWithResponse Получение заданного отчета или документа
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getReportInfo.md) %}
+	//
+	// Возвращает статус генерации заданного отчета или документа и, если он готов, ссылку для скачивания.
+	//
+	// Чтобы воспользоваться этим запросом, вначале нужно запустить генерацию отчета или документа.
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Проверить готовность отчёта или документа](../../step-by-step/reports.md#status)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getReportInfo.md) %}
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v2/reports/info/{reportId} (the `GetReportInfo` operationId).
+	GetReportInfoWithResponse(ctx context.Context, reportId ReportId, params *GetReportInfoParams, reqEditors ...RequestEditorFn) (*GetReportInfoResponse2, error)
+
+	// GenerateUnitedMarketplaceServicesReportWithBodyWithResponse Отчет по стоимости услуг
+	//
+	// {% include notitle [access](../../_auto/method_scopes/generateUnitedMarketplaceServicesReport.md) %}
+	//
+	// Запускает генерацию отчета по стоимости услуг за заданный период. [Что это за отчет](https://yandex.ru/support/marketplace/ru/accounting/transactions#reports)
+	//
+	// Тип отчета зависит от того, какие поля заполнены в запросе:
+	//
+	// |**Тип отчета**               |**Какие поля нужны**             |
+	// |-----------------------------|---------------------------------|
+	// |По дате начисления услуги    |`dateFrom` и `dateTo`            |
+	// |По дате формирования акта    |`year` и `month`                 |
+	//
+	// Заказать отчеты обоих типов одним запросом нельзя.
+	//
+	// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+	//
+	// {% include notitle [reports](../../_auto/reports/united/services/generator/united_marketplace_services.md) %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/generateUnitedMarketplaceServicesReport.md) %}
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v2/reports/united-marketplace-services/generate (the `GenerateUnitedMarketplaceServicesReport` operationId).
+	GenerateUnitedMarketplaceServicesReportWithBodyWithResponse(ctx context.Context, params *GenerateUnitedMarketplaceServicesReportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GenerateUnitedMarketplaceServicesReportResponse, error)
+
+	// GenerateUnitedMarketplaceServicesReportWithResponse Отчет по стоимости услуг
+	//
+	// {% include notitle [access](../../_auto/method_scopes/generateUnitedMarketplaceServicesReport.md) %}
+	//
+	// Запускает генерацию отчета по стоимости услуг за заданный период. [Что это за отчет](https://yandex.ru/support/marketplace/ru/accounting/transactions#reports)
+	//
+	// Тип отчета зависит от того, какие поля заполнены в запросе:
+	//
+	// |**Тип отчета**               |**Какие поля нужны**             |
+	// |-----------------------------|---------------------------------|
+	// |По дате начисления услуги    |`dateFrom` и `dateTo`            |
+	// |По дате формирования акта    |`year` и `month`                 |
+	//
+	// Заказать отчеты обоих типов одним запросом нельзя.
+	//
+	// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+	//
+	// {% include notitle [reports](../../_auto/reports/united/services/generator/united_marketplace_services.md) %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/generateUnitedMarketplaceServicesReport.md) %}
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v2/reports/united-marketplace-services/generate (the `GenerateUnitedMarketplaceServicesReport` operationId).
+	GenerateUnitedMarketplaceServicesReportWithResponse(ctx context.Context, params *GenerateUnitedMarketplaceServicesReportParams, body GenerateUnitedMarketplaceServicesReportJSONRequestBody, reqEditors ...RequestEditorFn) (*GenerateUnitedMarketplaceServicesReportResponse, error)
+
 	// GetFulfillmentWarehousesWithResponse Идентификаторы фулфилмент-складов Маркета
 	//
 	// {% include notitle [access](../../_auto/method_scopes/getFulfillmentWarehouses.md) %}
@@ -16109,6 +17119,10 @@ type ClientWithResponsesInterface interface {
 	//
 	// {% endnote %}
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Если в кабинете нет групп складов](../../step-by-step/stocks.md#no-warehouse-groups)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/getStocksOnPartnerWarehouses.md) %}
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -16127,6 +17141,10 @@ type ClientWithResponsesInterface interface {
 	// Если в кабинете есть группы складов, используйте метод [POST v2/campaigns/{campaignId}/offers/stocks](../../reference/stocks/getStocks.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
 	//
 	// {% endnote %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Если в кабинете нет групп складов](../../step-by-step/stocks.md#no-warehouse-groups)
 	//
 	// {% include notitle [limit](../../_auto/method_limits/getStocksOnPartnerWarehouses.md) %}
 	//
@@ -16149,6 +17167,10 @@ type ClientWithResponsesInterface interface {
 	//
 	// {% endnote %}
 	//
+	// **Пошаговые инструкции**
+	//
+	// * [Работа со складами](../../step-by-step/warehouses.md)
+	//
 	// {% include notitle [limit](../../_auto/method_limits/getPartnerWarehouses.md) %}
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -16169,6 +17191,10 @@ type ClientWithResponsesInterface interface {
 	// Метод возвращает только отдельные склады и не возвращает группы складов. Если в кабинете есть группы складов, используйте метод [POST v2/businesses/{businessId}/warehouses](../../reference/warehouses/getPagedWarehouses.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
 	//
 	// {% endnote %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Работа со складами](../../step-by-step/warehouses.md)
 	//
 	// {% include notitle [limit](../../_auto/method_limits/getPartnerWarehouses.md) %}
 	//
@@ -17637,6 +18663,172 @@ func (r GetOrdersStatsResponse2) ContentType() string {
 	return ""
 }
 
+type GetReportInfoResponse2 struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *GetReportInfoResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *N400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *N401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *N403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *N404
+	// JSON420 the response for an HTTP 420 `application/json` response
+	JSON420 *N420
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *N500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetReportInfoResponse2) GetJSON200() *GetReportInfoResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetReportInfoResponse2) GetJSON400() *N400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetReportInfoResponse2) GetJSON401() *N401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetReportInfoResponse2) GetJSON403() *N403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetReportInfoResponse2) GetJSON404() *N404 {
+	return r.JSON404
+}
+
+// GetJSON420 returns the response for an HTTP 420 `application/json` response
+func (r GetReportInfoResponse2) GetJSON420() *N420 {
+	return r.JSON420
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GetReportInfoResponse2) GetJSON500() *N500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r GetReportInfoResponse2) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetReportInfoResponse2) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetReportInfoResponse2) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetReportInfoResponse2) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GenerateUnitedMarketplaceServicesReportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *GenerateReportResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *N400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *N401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *N403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *N404
+	// JSON420 the response for an HTTP 420 `application/json` response
+	JSON420 *N420
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *N500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GenerateUnitedMarketplaceServicesReportResponse) GetJSON200() *GenerateReportResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GenerateUnitedMarketplaceServicesReportResponse) GetJSON400() *N400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GenerateUnitedMarketplaceServicesReportResponse) GetJSON401() *N401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GenerateUnitedMarketplaceServicesReportResponse) GetJSON403() *N403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GenerateUnitedMarketplaceServicesReportResponse) GetJSON404() *N404 {
+	return r.JSON404
+}
+
+// GetJSON420 returns the response for an HTTP 420 `application/json` response
+func (r GenerateUnitedMarketplaceServicesReportResponse) GetJSON420() *N420 {
+	return r.JSON420
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GenerateUnitedMarketplaceServicesReportResponse) GetJSON500() *N500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r GenerateUnitedMarketplaceServicesReportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GenerateUnitedMarketplaceServicesReportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GenerateUnitedMarketplaceServicesReportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GenerateUnitedMarketplaceServicesReportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetFulfillmentWarehousesResponse2 struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -17923,6 +19115,10 @@ func (r GetPartnerWarehousesResponse2) ContentType() string {
 //
 // Получить более подробную информацию о покупателе и его номере телефона можно с помощью запроса [GET v2/campaigns/{campaignId}/orders/{orderId}/buyer](../../reference/order-delivery/getOrderBuyerInfo.md).
 //
+// **Пошаговые инструкции**
+//
+// * [Получать информацию о заказах](../../step-by-step/orders-receive.md)
+//
 // {% include notitle [limit](../../_auto/method_limits/getBusinessOrders.md) %}
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -17980,6 +19176,10 @@ func (c *ClientWithResponses) GetBusinessOrdersWithBodyWithResponse(ctx context.
 //
 // Получить более подробную информацию о покупателе и его номере телефона можно с помощью запроса [GET v2/campaigns/{campaignId}/orders/{orderId}/buyer](../../reference/order-delivery/getOrderBuyerInfo.md).
 //
+// **Пошаговые инструкции**
+//
+// * [Получать информацию о заказах](../../step-by-step/orders-receive.md)
+//
 // {% include notitle [limit](../../_auto/method_limits/getBusinessOrders.md) %}
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
@@ -18029,6 +19229,10 @@ func (c *ClientWithResponses) GetAuthTokenInfoWithResponse(ctx context.Context, 
 //
 // Чтобы получить категорийные характеристики товаров, воспользуйтесь методом [POST v2/businesses/{businessId}/offer-cards](../../reference/content/getOfferCardsContentStatus.md).
 //
+// **Пошаговые инструкции**
+//
+// * [Посмотреть товары в архиве](../../step-by-step/assortment-archive.md)
+//
 // {% include notitle [limit](../../_auto/method_limits/getOfferMappings.md) %}
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -18055,6 +19259,10 @@ func (c *ClientWithResponses) GetOfferMappingsWithBodyWithResponse(ctx context.C
 //
 // Чтобы получить категорийные характеристики товаров, воспользуйтесь методом [POST v2/businesses/{businessId}/offer-cards](../../reference/content/getOfferCardsContentStatus.md).
 //
+// **Пошаговые инструкции**
+//
+// * [Посмотреть товары в архиве](../../step-by-step/assortment-archive.md)
+//
 // {% include notitle [limit](../../_auto/method_limits/getOfferMappings.md) %}
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
@@ -18080,6 +19288,10 @@ func (c *ClientWithResponses) GetOfferMappingsWithResponse(ctx context.Context, 
 //
 // {% endnote %}
 //
+// **Пошаговые инструкции**
+//
+// * [Работа со складами](../../step-by-step/warehouses.md)
+//
 // {% include notitle [limit](../../_auto/method_limits/getPagedWarehouses.md) %}
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -18104,6 +19316,10 @@ func (c *ClientWithResponses) GetPagedWarehousesWithBodyWithResponse(ctx context
 // Метод актуален для кабинетов с группами складов. Если в кабинете нет групп складов, используйте метод [POST v3/businesses/{businessId}/warehouses](../../reference/warehouses/getPartnerWarehouses.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
 //
 // {% endnote %}
+//
+// **Пошаговые инструкции**
+//
+// * [Работа со складами](../../step-by-step/warehouses.md)
 //
 // {% include notitle [limit](../../_auto/method_limits/getPagedWarehouses.md) %}
 //
@@ -18700,6 +19916,12 @@ func (c *ClientWithResponses) GetStocksWithResponse(ctx context.Context, campaig
 //
 // {% endcut %}
 //
+// **Пошаговые инструкции**
+//
+// * [Обработка FBS-заказов](../../step-by-step/fbs.md)
+// * [Обработка Экспресс-заказов](../../step-by-step/express.md)
+// * [Передать маркировку для заказа от юридического лица](../../step-by-step/business-info.md)
+//
 // {% include notitle [limit](../../_auto/method_limits/setOrderBoxLayout.md) %}
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -18998,6 +20220,12 @@ func (c *ClientWithResponses) SetOrderBoxLayoutWithBodyWithResponse(ctx context.
 //
 // {% endcut %}
 //
+// **Пошаговые инструкции**
+//
+// * [Обработка FBS-заказов](../../step-by-step/fbs.md)
+// * [Обработка Экспресс-заказов](../../step-by-step/express.md)
+// * [Передать маркировку для заказа от юридического лица](../../step-by-step/business-info.md)
+//
 // {% include notitle [limit](../../_auto/method_limits/setOrderBoxLayout.md) %}
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
@@ -19048,6 +20276,11 @@ func (c *ClientWithResponses) GenerateOrderLabelWithResponse(ctx context.Context
 //
 // 2. Все коды маркировки успешно пройдут проверку.
 //
+// **Пошаговые инструкции**
+//
+// * [Проверить коды маркировки FBS-заказа](../../step-by-step/fbs.md#order-info)
+// * [Проверить коды маркировки Экспресс-заказа](../../step-by-step/express.md#marking-codes)
+//
 // {% include notitle [limit](../../_auto/method_limits/getOrderIdentifiersStatus.md) %}
 //
 // Returns a wrapper object for the known response body format(s).
@@ -19075,6 +20308,10 @@ func (c *ClientWithResponses) GetOrderIdentifiersStatusWithResponse(ctx context.
 //
 // {% endnote %}
 //
+// **Пошаговые инструкции**
+//
+// * [Невыкупы и возвраты](../../step-by-step/returns.md)
+//
 // {% include notitle [limit](../../_auto/method_limits/getReturn.md) %}
 //
 // Returns a wrapper object for the known response body format(s).
@@ -19098,8 +20335,6 @@ func (c *ClientWithResponses) GetReturnWithResponse(ctx context.Context, campaig
 // * Если магазин подтвердил заказ, но не может его выполнить (например, товар числится в базе, но отсутствует на складе или нет нужного цвета), то заказ из статуса `"status": "PROCESSING"` и этапа обработки `"substatus": "STARTED"` нужно перевести в статус `"status": "CANCELLED"` с причиной отмены заказа `"substatus": "SHOP_FAILED"`.
 // * Если магазин подготовил заказ к отгрузке, но не может его выполнить (например, последний товар был поврежден или оказался с браком), то заказ из статуса `"status": "PROCESSING"` и этапа обработки `"substatus": "READY_TO_SHIP"` нужно перевести в статус `"status": "CANCELLED"` с причиной отмены заказа `"substatus": "SHOP_FAILED"`.
 //
-// Полная информация о статусной модели DBS-заказов: [Как изменяются статусы заказов](../../concepts/dbs-order-status-model.md).
-//
 // {% cut "**Как подтвердить LaaS-заказ**" %}
 //
 // Для подтверждения черновика заказа передайте статус `"status": "PROCESSING"` с подстатусом `"substatus": "STARTED"`.
@@ -19115,6 +20350,15 @@ func (c *ClientWithResponses) GetReturnWithResponse(ctx context.Context, campaig
 // При успешном выполнении запроса отмена произойдет через некоторое время. [Как проверить статус операции](../../reference/operations/getOperations.md)
 //
 // {% endcut %}
+//
+// **Пошаговые инструкции**
+//
+// * [Обработка FBS-заказов](../../step-by-step/fbs.md)
+// * [Обработка Экспресс-заказов](../../step-by-step/express.md)
+// * [Изменить статус DBS-заказа](../../concepts/dbs-order-status-model.md)
+// * [Обработка заказов с цифровыми товарами](../../step-by-step/digital.md)
+// * [Работа с LaaS-заказом](../../step-by-step/laas-order.md)
+// * [Изменить статус LaaS-заказа](../../step-by-step/laas-order-status-model.md)
 //
 // {% include notitle [limit](../../_auto/method_limits/updateOrderStatus.md) %}
 //
@@ -19139,8 +20383,6 @@ func (c *ClientWithResponses) UpdateOrderStatusWithBodyWithResponse(ctx context.
 // * Если магазин подтвердил заказ, но не может его выполнить (например, товар числится в базе, но отсутствует на складе или нет нужного цвета), то заказ из статуса `"status": "PROCESSING"` и этапа обработки `"substatus": "STARTED"` нужно перевести в статус `"status": "CANCELLED"` с причиной отмены заказа `"substatus": "SHOP_FAILED"`.
 // * Если магазин подготовил заказ к отгрузке, но не может его выполнить (например, последний товар был поврежден или оказался с браком), то заказ из статуса `"status": "PROCESSING"` и этапа обработки `"substatus": "READY_TO_SHIP"` нужно перевести в статус `"status": "CANCELLED"` с причиной отмены заказа `"substatus": "SHOP_FAILED"`.
 //
-// Полная информация о статусной модели DBS-заказов: [Как изменяются статусы заказов](../../concepts/dbs-order-status-model.md).
-//
 // {% cut "**Как подтвердить LaaS-заказ**" %}
 //
 // Для подтверждения черновика заказа передайте статус `"status": "PROCESSING"` с подстатусом `"substatus": "STARTED"`.
@@ -19156,6 +20398,15 @@ func (c *ClientWithResponses) UpdateOrderStatusWithBodyWithResponse(ctx context.
 // При успешном выполнении запроса отмена произойдет через некоторое время. [Как проверить статус операции](../../reference/operations/getOperations.md)
 //
 // {% endcut %}
+//
+// **Пошаговые инструкции**
+//
+// * [Обработка FBS-заказов](../../step-by-step/fbs.md)
+// * [Обработка Экспресс-заказов](../../step-by-step/express.md)
+// * [Изменить статус DBS-заказа](../../concepts/dbs-order-status-model.md)
+// * [Обработка заказов с цифровыми товарами](../../step-by-step/digital.md)
+// * [Работа с LaaS-заказом](../../step-by-step/laas-order.md)
+// * [Изменить статус LaaS-заказа](../../step-by-step/laas-order-status-model.md)
 //
 // {% include notitle [limit](../../_auto/method_limits/updateOrderStatus.md) %}
 //
@@ -19190,6 +20441,10 @@ func (c *ClientWithResponses) UpdateOrderStatusWithResponse(ctx context.Context,
 //
 //	Параметр `eacType` возвращается при статусах заказа `COURIER_FOUND`, `COURIER_ARRIVED_TO_SENDER` и `DELIVERY_SERVICE_UNDELIVERED`. Если заказ в других статусах, параметр может отсутствовать.
 //
+// **Пошаговые инструкции**
+//
+// * [Передача кода подтверждения и заказа курьеру](../../step-by-step/express.md#verifyOrderEac)
+//
 // {% include notitle [limit](../../_auto/method_limits/verifyOrderEac.md) %}
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -19223,6 +20478,10 @@ func (c *ClientWithResponses) VerifyOrderEacWithBodyWithResponse(ctx context.Con
 //
 //	Параметр `eacType` возвращается при статусах заказа `COURIER_FOUND`, `COURIER_ARRIVED_TO_SENDER` и `DELIVERY_SERVICE_UNDELIVERED`. Если заказ в других статусах, параметр может отсутствовать.
 //
+// **Пошаговые инструкции**
+//
+// * [Передача кода подтверждения и заказа курьеру](../../step-by-step/express.md#verifyOrderEac)
+//
 // {% include notitle [limit](../../_auto/method_limits/verifyOrderEac.md) %}
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
@@ -19251,6 +20510,10 @@ func (c *ClientWithResponses) VerifyOrderEacWithResponse(ctx context.Context, ca
 // [{#T}](../../push-notifications/index.md)
 //
 // {% endnote %}
+//
+// **Пошаговые инструкции**
+//
+// * [Невыкупы и возвраты](../../step-by-step/returns.md)
 //
 // {% include notitle [limit](../../_auto/method_limits/getReturns.md) %}
 //
@@ -19323,6 +20586,103 @@ func (c *ClientWithResponses) GetOrdersStatsWithResponse(ctx context.Context, ca
 	return ParseGetOrdersStatsResponse2(rsp)
 }
 
+// GetReportInfoWithResponse Получение заданного отчета или документа
+//
+// {% include notitle [access](../../_auto/method_scopes/getReportInfo.md) %}
+//
+// Возвращает статус генерации заданного отчета или документа и, если он готов, ссылку для скачивания.
+//
+// Чтобы воспользоваться этим запросом, вначале нужно запустить генерацию отчета или документа.
+//
+// **Пошаговые инструкции**
+//
+// * [Проверить готовность отчёта или документа](../../step-by-step/reports.md#status)
+//
+// {% include notitle [limit](../../_auto/method_limits/getReportInfo.md) %}
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v2/reports/info/{reportId} (the `GetReportInfo` operationId).
+func (c *ClientWithResponses) GetReportInfoWithResponse(ctx context.Context, reportId ReportId, params *GetReportInfoParams, reqEditors ...RequestEditorFn) (*GetReportInfoResponse2, error) {
+	rsp, err := c.GetReportInfo(ctx, reportId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetReportInfoResponse2(rsp)
+}
+
+// GenerateUnitedMarketplaceServicesReportWithBodyWithResponse Отчет по стоимости услуг
+//
+// {% include notitle [access](../../_auto/method_scopes/generateUnitedMarketplaceServicesReport.md) %}
+//
+// Запускает генерацию отчета по стоимости услуг за заданный период. [Что это за отчет](https://yandex.ru/support/marketplace/ru/accounting/transactions#reports)
+//
+// Тип отчета зависит от того, какие поля заполнены в запросе:
+//
+// |**Тип отчета**               |**Какие поля нужны**             |
+// |-----------------------------|---------------------------------|
+// |По дате начисления услуги    |`dateFrom` и `dateTo`            |
+// |По дате формирования акта    |`year` и `month`                 |
+//
+// Заказать отчеты обоих типов одним запросом нельзя.
+//
+// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+//
+// {% include notitle [reports](../../_auto/reports/united/services/generator/united_marketplace_services.md) %}
+//
+// **Пошаговые инструкции**
+//
+// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+//
+// {% include notitle [limit](../../_auto/method_limits/generateUnitedMarketplaceServicesReport.md) %}
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v2/reports/united-marketplace-services/generate (the `GenerateUnitedMarketplaceServicesReport` operationId).
+func (c *ClientWithResponses) GenerateUnitedMarketplaceServicesReportWithBodyWithResponse(ctx context.Context, params *GenerateUnitedMarketplaceServicesReportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GenerateUnitedMarketplaceServicesReportResponse, error) {
+	rsp, err := c.GenerateUnitedMarketplaceServicesReportWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGenerateUnitedMarketplaceServicesReportResponse(rsp)
+}
+
+// GenerateUnitedMarketplaceServicesReportWithResponse Отчет по стоимости услуг
+//
+// {% include notitle [access](../../_auto/method_scopes/generateUnitedMarketplaceServicesReport.md) %}
+//
+// Запускает генерацию отчета по стоимости услуг за заданный период. [Что это за отчет](https://yandex.ru/support/marketplace/ru/accounting/transactions#reports)
+//
+// Тип отчета зависит от того, какие поля заполнены в запросе:
+//
+// |**Тип отчета**               |**Какие поля нужны**             |
+// |-----------------------------|---------------------------------|
+// |По дате начисления услуги    |`dateFrom` и `dateTo`            |
+// |По дате формирования акта    |`year` и `month`                 |
+//
+// Заказать отчеты обоих типов одним запросом нельзя.
+//
+// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+//
+// {% include notitle [reports](../../_auto/reports/united/services/generator/united_marketplace_services.md) %}
+//
+// **Пошаговые инструкции**
+//
+// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+//
+// {% include notitle [limit](../../_auto/method_limits/generateUnitedMarketplaceServicesReport.md) %}
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v2/reports/united-marketplace-services/generate (the `GenerateUnitedMarketplaceServicesReport` operationId).
+func (c *ClientWithResponses) GenerateUnitedMarketplaceServicesReportWithResponse(ctx context.Context, params *GenerateUnitedMarketplaceServicesReportParams, body GenerateUnitedMarketplaceServicesReportJSONRequestBody, reqEditors ...RequestEditorFn) (*GenerateUnitedMarketplaceServicesReportResponse, error) {
+	rsp, err := c.GenerateUnitedMarketplaceServicesReport(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGenerateUnitedMarketplaceServicesReportResponse(rsp)
+}
+
 // GetFulfillmentWarehousesWithResponse Идентификаторы фулфилмент-складов Маркета
 //
 // {% include notitle [access](../../_auto/method_scopes/getFulfillmentWarehouses.md) %}
@@ -19354,6 +20714,10 @@ func (c *ClientWithResponses) GetFulfillmentWarehousesWithResponse(ctx context.C
 //
 // {% endnote %}
 //
+// **Пошаговые инструкции**
+//
+// * [Если в кабинете нет групп складов](../../step-by-step/stocks.md#no-warehouse-groups)
+//
 // {% include notitle [limit](../../_auto/method_limits/getStocksOnPartnerWarehouses.md) %}
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -19378,6 +20742,10 @@ func (c *ClientWithResponses) GetStocksOnPartnerWarehousesWithBodyWithResponse(c
 // Если в кабинете есть группы складов, используйте метод [POST v2/campaigns/{campaignId}/offers/stocks](../../reference/stocks/getStocks.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
 //
 // {% endnote %}
+//
+// **Пошаговые инструкции**
+//
+// * [Если в кабинете нет групп складов](../../step-by-step/stocks.md#no-warehouse-groups)
 //
 // {% include notitle [limit](../../_auto/method_limits/getStocksOnPartnerWarehouses.md) %}
 //
@@ -19406,6 +20774,10 @@ func (c *ClientWithResponses) GetStocksOnPartnerWarehousesWithResponse(ctx conte
 //
 // {% endnote %}
 //
+// **Пошаговые инструкции**
+//
+// * [Работа со складами](../../step-by-step/warehouses.md)
+//
 // {% include notitle [limit](../../_auto/method_limits/getPartnerWarehouses.md) %}
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -19432,6 +20804,10 @@ func (c *ClientWithResponses) GetPartnerWarehousesWithBodyWithResponse(ctx conte
 // Метод возвращает только отдельные склады и не возвращает группы складов. Если в кабинете есть группы складов, используйте метод [POST v2/businesses/{businessId}/warehouses](../../reference/warehouses/getPagedWarehouses.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
 //
 // {% endnote %}
+//
+// **Пошаговые инструкции**
+//
+// * [Работа со складами](../../step-by-step/warehouses.md)
 //
 // {% include notitle [limit](../../_auto/method_limits/getPartnerWarehouses.md) %}
 //
@@ -20590,6 +21966,142 @@ func ParseGetOrdersStatsResponse2(rsp *http.Response) (*GetOrdersStatsResponse2,
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest ApiClientDataErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest N401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest N403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest N404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 420:
+		var dest N420
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON420 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest N500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetReportInfoResponse2 parses an HTTP response from a GetReportInfoWithResponse call
+func ParseGetReportInfoResponse2(rsp *http.Response) (*GetReportInfoResponse2, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetReportInfoResponse2{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GetReportInfoResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest N400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest N401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest N403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest N404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 420:
+		var dest N420
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON420 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest N500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGenerateUnitedMarketplaceServicesReportResponse parses an HTTP response from a GenerateUnitedMarketplaceServicesReportWithResponse call
+func ParseGenerateUnitedMarketplaceServicesReportResponse(rsp *http.Response) (*GenerateUnitedMarketplaceServicesReportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GenerateUnitedMarketplaceServicesReportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GenerateReportResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest N400
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

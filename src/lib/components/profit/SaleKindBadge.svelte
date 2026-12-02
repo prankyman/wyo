@@ -7,25 +7,31 @@
 
     /**
      * The kind of a record of «Продажи и возвраты»: a sale, a return, or a refusal before receipt — each a badge in its own tone
-     * with a «?» that says what it is and how wyo counts it. The same badge in the table and in a record's details.
+     * with a «?» that says what it is and how wyo counts it. A row of a money document whose meaning the marketplace did not
+     * document (`rowKind`) is shown in the marketplace's own words, and its «?» says that wyo counts it nowhere. The same badge in
+     * the table and in a record's details.
      */
     interface IProps {
         lang: TLocale;
         kind: TSaleKind;
+        /** The marketplace's own words for a row it did not describe; they replace the kind. */
+        rowKind?: string;
         size?: 'sm' | 'md';
         /** The badge is `<testId>`, its «?» `<testId>-help`. */
         testId?: string;
     }
 
-    let { lang, kind, size = 'sm', testId }: IProps = $props();
+    let { lang, kind, rowKind, size = 'sm', testId }: IProps = $props();
+
+    const own = $derived(rowKind !== undefined && rowKind !== '');
 
     const TONE: Readonly<Record<TSaleKind, TTone>> = { sale: 'ok', return: 'warn', refusal: 'off' };
 </script>
 
 <StatusBadgeWithHelp
-    label={t(`sales.kind.${kind}`, lang)}
-    tone={TONE[kind]}
-    help={t(`sales.kind.${kind}.help`, lang)}
+    label={own ? (rowKind ?? '') : t(`sales.kind.${kind}`, lang)}
+    tone={own ? 'off' : TONE[kind]}
+    help={t(own ? 'sales.rowKind.help' : `sales.kind.${kind}.help`, lang)}
     {size}
     {testId}
 />

@@ -254,6 +254,28 @@ export async function addFakeOzonFboPosting(apiKey: string, posting: IFakeOzonFb
     await control(apiKey, 'fbo-postings', posting);
 }
 
+/**
+ * The accruals of the day the fake's clock stands at for a posting made with its money (`POST /__control/accruals/settle`): the
+ * sale, the commission and one delivery service of each product, an ITEM fee of each product and one NON_ITEM fee that belongs to no
+ * product (the amounts are the fake's choice: delivery -60,00 ₽, item fee -15,00 ₽, non-item fee -100,00 ₽).
+ */
+export async function settleFakeOzonPosting(apiKey: string, postingNumber: string): Promise<void> {
+    await control(apiKey, 'accruals/settle', { posting_number: postingNumber });
+}
+
+/** One more ITEM fee (-5,00 ₽) of the posting's first product on the same day: Ozon corrects a day it already gave. */
+export async function correctFakeOzonPosting(apiKey: string, postingNumber: string): Promise<void> {
+    await control(apiKey, 'accruals/correct', { posting_number: postingNumber });
+}
+
+/**
+ * The amount (text such as `"10.00"`) the balance of the month adds to the sum of the accruals, so that the balance disagrees with
+ * the days (`POST /__control/balance`).
+ */
+export async function shiftFakeOzonBalance(apiKey: string, shift: string): Promise<void> {
+    await control(apiKey, 'balance', { shift });
+}
+
 /** Empties the key's state, call list and faults: the key is refused as an invalid one until it is set up again. */
 export async function resetFakeOzon(apiKey: string): Promise<void> {
     await control(apiKey, 'reset');

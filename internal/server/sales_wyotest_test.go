@@ -16,24 +16,27 @@ import (
 	"github.com/prankyman/wyo/internal/testkit/synckit"
 )
 
-// seedWildberriesSales sells the size of seedWildberriesStock at the fake Wildberries behind control and returns it, so that
-// the day's readings of the sales find a sale and a return.
+// seedWildberriesSales sells the size of seedWildberriesStock at the fake Wildberries behind control, puts the sale into the
+// weekly report with a fine without a product (Plan 11) and returns it, so that the day's readings of the sales find a sale and
+// a return and its reading of the money documents a report.
 func seedWildberriesSales(t *testing.T, control *fakekit.Control) {
 	t.Helper()
 
 	var sold struct {
 		SaleID string `json:"sale_id"`
+		Srid   string `json:"srid"`
 	}
 
 	controlDo(t, control, "/__control/sales", map[string]any{
 		"article": "SHIRT", "barcode": "4600001", "tech_size": "M", "total_price": 150000, "price_with_disc": 120000,
 		"finished_price": 110000, "for_pay": 100000,
 	}, &sold)
+	controlDo(t, control, "/__control/finance/settle", map[string]any{"srid": sold.Srid}, nil)
 	controlDo(t, control, "/__control/sales/"+sold.SaleID+"/return", map[string]any{}, nil)
 }
 
-// seedOzonSales delivers a posting of the product of seedOzonStock with its money at the fake Ozon behind control, and the
-// buyer returns it.
+// seedOzonSales delivers a posting of the product of seedOzonStock with its money at the fake Ozon behind control, books its
+// accruals of the day (Plan 11), and the buyer returns it.
 func seedOzonSales(t *testing.T, control *fakekit.Control) {
 	t.Helper()
 
@@ -47,6 +50,7 @@ func seedOzonSales(t *testing.T, control *fakekit.Control) {
 			"sku": 2001, "price": json.Number("1000.00"), "commission": json.Number("200.00"), "payout": json.Number("800.00"), "currency": "RUB",
 		}},
 	}, nil)
+	controlDo(t, control, "/__control/accruals/settle", map[string]any{"posting_number": "9001-0001-1"}, nil)
 	controlDo(t, control, "/__control/returns", map[string]any{
 		"posting_number": "9001-0001-1", "type": "ClientReturn",
 		"product": map[string]any{"sku": 2001, "offer_id": "SHIRT", "name": "Рубашка", "quantity": 1, "price": json.Number("1000.00")},
@@ -54,7 +58,8 @@ func seedOzonSales(t *testing.T, control *fakekit.Control) {
 }
 
 // seedYandexSales makes an order of the shop of FBS at the fake Яндекс Маркет behind control, delivers it with its prices and a
-// fee, and the buyer returns it and is refunded; each step notifies the wyo server's address, which no one listens to here.
+// fee, puts its services into the report «Отчет по стоимости услуг» (Plan 11), and the buyer returns it and is refunded; each
+// step notifies the wyo server's address, which no one listens to here.
 func seedYandexSales(t *testing.T, control *fakekit.Control) {
 	t.Helper()
 
@@ -70,6 +75,7 @@ func seedYandexSales(t *testing.T, control *fakekit.Control) {
 		"prices":   []map[string]any{{"offer_id": "SHIRT", "buyer": "1500.00", "cashback": "0", "marketplace": "0"}},
 		"fees":     []map[string]any{{"type": "FEE", "actual": "150.00"}},
 	}, nil)
+	controlDo(t, control, "/__control/money/settle", map[string]any{"order_id": order.OrderID}, nil)
 
 	var made struct {
 		ReturnID int64 `json:"return_id"`

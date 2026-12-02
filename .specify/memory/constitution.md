@@ -1,6 +1,16 @@
 <!--
 Sync Impact Report:
-- Version change: 1.11.0 → 1.12.0 (MINOR) — Plan 10
+- Version change: 1.12.0 → 1.13.0 (MINOR) — Plan 11
+  (`.agents/plans/wyo-money-the-marketplaces-financial-reports-final-numbers-delivery-storage-fines-and-every-other-charge.md`,
+  section F). A principle widened, nothing removed: XIV «Sales and money» gains the money documents — Wildberries' weekly
+  realization report, Ozon's accruals of a day, Яндекс Маркет's report «Отчет по стоимости услуг» — read once a day and for 12
+  months back; a final amount from a money document replaces the preliminary one and the quick reading never undoes it; a document
+  read again replaces its rows whole; a charge counts once, from one source, never from two documents that show the same money; a
+  charge beyond the payouts is subtracted from the profit, and one without a product counts in the marketplace's profit only; a
+  control total marks a document and never corrects it; a file of a marketplace is fetched through the one gate without the key, and
+  a link on a host the adapter does not declare is refused and journaled by its host alone; its tests named. Principle X names the
+  part `money.read`. «Where code lives» gained `internal/money`.
+- Earlier: 1.11.0 → 1.12.0 (MINOR) — Plan 10
   (`.agents/plans/wyo-sales-returns-order-prices-cost-price-and-the-profit-page-with-preliminary-numbers.md`). A principle added,
   nothing removed: XIV «Sales and money» — sales, returns and money are read from every marketplace and shown, never written;
   money is whole kopecks, never a floating-point number; an amount the marketplace does not give is empty and never worked out,
@@ -430,7 +440,8 @@ This is rule R3 seen from the Go side.
 ### X. One adapter contract, one contract test suite (NON-NEGOTIABLE)
 
 `internal/marketplace` holds the one list of things every marketplace adapter can be asked to do (`key.check`, `warehouses.read`,
-`orders.new`, `orders.states`, `orders.feed`, `products.read`, `stock.read`, `sales.read`, `sales.named`, and the parts of later plans
+`orders.new`, `orders.states`, `orders.feed`, `products.read`, `stock.read`, `sales.read`, `sales.named`, `money.read`, and the parts of
+later plans
 and stages, named; the parts that would write stock or make supplies are not in it, principle XIII, nor any that would write prices or
 returns, principle XIV). An adapter says which parts it supports;
 the wyo interface draws a marketplace's key form, mark and capability-bound columns from `GET /api/v1/marketplaces`, never from a
@@ -810,6 +821,28 @@ never writes a marketplace's prices, discounts or returns, and no writing method
   `TestAPriceIsKeptAgainstEveryBarcodeAndAKeyThatJoinsLaterGetsTheHistory` (`internal/sales`); `TestATestOrderIsCountedInNoTotal`
   (`internal/store`); the contract suite's cases `sales.read` and `sales.named` (`RunAdapterContract`) for the three adapters; the hour
   tests of rule R5.
+- **The money documents (Plan 11)** — Wildberries' weekly realization report, Ozon's accruals of a day with the balance as a control
+  total, Яндекс Маркет's report «Отчет по стоимости услуг» — are read through the contract's part `money.read`, once a day for the
+  recent days the marketplace may still change, and for the 12 months before them once, a few documents at a time; a refusal for
+  age ends the history in the marketplace's own words and leaves the account working.
+    - **A final amount replaces the preliminary one** and the quick reading never undoes it. **A document read again replaces its rows
+      whole.** **A charge counts once, from one source** — never from two documents that show the same money (the marketplaces'
+      other reports of storage, acceptance or realization are not read beside these).
+    - **Every charge counts, in its kind** (commission, delivery, storage, acceptance, fines, loyalty, deductions, other), in the
+      marketplace's own words: a charge inside a payout is shown and never subtracted again; a charge beyond the payouts is subtracted
+      from the profit; **a charge without a product counts in the marketplace's profit only.** A row whose meaning the marketplace
+      does not document is listed in its words and counted nowhere.
+    - **A control total marks a document and never corrects it** («Сходится», «Не сходится на … ₽», or not compared while the
+      period's days are not all read).
+    - **A file of a marketplace is fetched through the one gate without the key**; a link on a host the adapter does not declare is
+      refused before anything leaves and journaled by its host alone, never by its path or its signature.
+    - **Tests:** `TestNoWritingMethodOfMoneyIsGeneratedInThisRepository` (`internal/archtest`);
+      `TestNoMoneyDocumentIsWrittenToAnyMarketplace` and the canary tests of rule R4 with the money readings and the report file's
+      download (`internal/server`); `TestAReportFileOnAHostOutsideTheListIsRefusedAndItsHostJournaled`
+      (`internal/marketplace/yandex`, through the one caller);
+      `TestAFinalAmountReplacesThePreliminaryOneAndTheQuickReadingNeverUndoesIt` and
+      `TestADocumentReadTwiceIsCountedOnceAndItsTotalIsItsPayoutsLessItsCharges` (`internal/store`);
+      `TestAChargeWithoutAProductCountsInTheMarketplacesProfitAndInNoProducts` (`internal/profit`); the contract suite's case `money.read` for the three adapters; the hour tests of rule R5.
 
 ### Where code lives
 
@@ -836,6 +869,7 @@ internal/journal/             the journal of every request sent to a marketplace
 internal/stock/               the one matching rule of products and the views of «Остатки» (principle XIII)
 internal/sales/               the catalogue of matched products, the cost prices and their file, a period's records (XIV)
 internal/profit/              the one profit function and the tax (principle XIV)
+internal/money/               the control totals of the money documents and their marks (principle XIV, Plan 11)
 internal/accounts/            the seller's marketplace accounts
 internal/fulfilment/          the one fulfilment-centre client; fcapi/ is generated from api/fulfilment-centre.yaml; fcswitch/ is the switch (XII)
 internal/exchange/, handover/ the exchange with a fulfilment centre and the hand-overs' steps (principle XII)
@@ -978,4 +1012,4 @@ file records every amendment with its version change and the request that caused
 pull request's description. The version follows semantic versioning of the rules: a principle added or a rule tightened raises the
 second number, a wording change the third; the first number is raised only by the maintainer.
 
-**Version**: 1.12.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-12-02
+**Version**: 1.13.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-12-02

@@ -32,9 +32,9 @@ A smoke test that passed is not repeated without a reason.
 | `/`                    | «Обзор»: the strip of steps, then cards of the version, the certificate and the last copy     |
 | `/settings`            | «Настройки»: «Обновления», «Резервные копии», «Вход и безопасность», each folded              |
 | `/account`             | «Мой профиль»: change the password, «Выйти», «Выйти на всех устройствах»                      |
-| `/profit`              | «Прибыль»: the period, «Обновить продажи» (once in 5 minutes), notes about each account's reading, tabs «По маркетплейсам», «По товарам» (cost price typed in a row's details, «Себестоимость из файла»), «Продажи и возвраты» |
+| `/profit`              | «Прибыль»: the period, «Обновить продажи» (once in 5 minutes), notes about each account's reading, tabs «По маркетплейсам» (charges by kind, «Не относится к товару», the section «Отчёты маркетплейса» with «Сходится» / «Не сходится на … ₽»), «По товарам» (cost price typed in a row's details, «Себестоимость из файла»), «Продажи и возвраты» («окончательно» / «предварительно» on each sale) |
 | `/orders`              | «Заказы»: a row shows «Цена для покупателя» and «Вам перечислят»; the details too            |
-| `/marketplaces`        | «Маркетплейсы» (on a phone in «Ещё»): each account's card has the line «Продажи» and a note for a missing category |
+| `/marketplaces`        | «Маркетплейсы» (on a phone in «Ещё»): each account's card has the lines «Продажи» and «Финансовые отчёты» and a note for a missing category |
 | the bell (top bar)     | Notices from the updater, the certificate and the copies                                      |
 | `/showcase`            | Every component of the library in each of its states (only in a wyo server built for tests)   |
 | `GET /api/v1/meta`     | Public: `{ "name", "version", "mode" }`; every other call of `api/wyo.yaml` needs a session     |
@@ -43,7 +43,8 @@ A smoke test that passed is not repeated without a reason.
 
 Each plan that adds a screen adds its rows here and its steps to Phase 2, in the same plan. Plan 2 added sign-in and the three pages;
 Plan 3 adds the keys and the order list; Plan 10 «Прибыль», the prices on «Заказы», «Налог» on «Настройки», the card «Продажи за 30
-дней» on «Обзор» and the line «Продажи» of an account's card; Plan 4 «External API», which Plan 8a switched off in every release and hid: the smoke test
+дней» on «Обзор» and the line «Продажи» of an account's card; Plan 11 the money documents on «Прибыль» and the line «Финансовые
+отчёты»; Plan 4 «External API», which Plan 8a switched off in every release and hid: the smoke test
 of a release-like run (the wyo server started without `--test-fulfilment-centre`) finds none of it, and a run started with the flag
 finds it as before (`docs/development.md`, «The connection to a fulfilment centre»).
 
@@ -162,7 +163,19 @@ Test the screens in this order — each step leaves the browser in the state the
    details. «Настройки» «Налог» 6 % shows «Налог» and «Прибыль после налога» on the business card; «Заказы» shows an order's
    «Цена для покупателя»; the phone strip holds «Прибыль», and «Маркетплейсы» is in «Ещё». Read each fake's `/__control/calls`:
    every call reads (the fake Яндекс Маркет's writing paths end in `/boxes`, `/status`, `/verifyEac`, `/confirm`).
-9. **Two people at once** (only when more than one person can sign in; Plan 2 has one owner): use a second browser **context** per person, never a
+9. **The money documents** (Plan 11). Before the readings, put each fake sale's money into its document: the fake Wildberries
+   `/__control/finance/settle` with the sale's `srid` (a weekly report with the sale, its commissions, a delivery and a fine without a
+   product); the fake Ozon `/__control/accruals/settle` with the posting's number (the day's accruals); the fake Яндекс Маркет
+   `/__control/money/settle` with a delivered order (the report «Отчет по стоимости услуг»). Add one Яндекс Маркет token without the
+   level «Просмотр финансовой информации и отчётности». The documents are read once a day: make the wyo server read them at once with
+   `POST /__test/money/run` on its own address. Then: «Прибыль» «По маркетплейсам» — the amounts lose «предварительно», each card's
+   «Удержано маркетплейсом» splits into kinds, «Не относится к товару» shows the fine, «Отчёты маркетплейса» lists each document with
+   its mark (Ozon's days stand as their months with the balance, none listed apart); change a document so it does not agree (the
+   fake Wildberries `/__control/finance/{reportId}/bank-payment`), read again, and see «Не сходится на … ₽»; «Продажи и возвраты»
+   says «окончательно» on the documented sale; «Маркетплейсы» — the line «Финансовые отчёты» and the note of the missing level. A Яндекс Маркет report link on another host (`/__control/money/report` with
+   `foreign_host`) is refused and its host alone is in «Журнал запросов». Every fake's `/__control/calls` holds only readings of the
+   money (`/api/finance/v1/sales-reports/…`, `/v1/finance/accrual/…`, `/v1/finance/balance`, `/v2/reports/…`).
+10. **Two people at once** (only when more than one person can sign in; Plan 2 has one owner): use a second browser **context** per person, never a
    second browser, and open them one after another.
 
 A check that only a human can do (a printed sticker on paper, a phone camera, a real marketplace account) is reported as **waiting for the

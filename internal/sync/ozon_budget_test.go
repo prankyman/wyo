@@ -31,6 +31,14 @@ import (
 // and the returns, in pages of a hundred postings), one window of the history, and, at the first reading only, the FBO postings of
 // the last 90 days: the daily reading. The fake never answers 429, the sales job asks each list as often as the readings make
 // it, and every record is stored once.
+//
+// Widened by plan 11 (section E): the engine's money job also wakes every 10 minutes, as it does, six times in the hour. The first
+// wake reads the 14 recent days of accruals, the names of the accrual types and the three balances of the control totals (October
+// takes two requests of at most 30 days, November one), and starts the history of 12 months, listed with no request; each wake,
+// the first included, reads 14 days of the history, a day a request, the newest first. The fake holds one accrual of a fee for
+// each of the 90 days up to the one of the hour, so each request of a day gives one accrual and no second page. The fake never
+// answers 429 to them beside the postings, the money job asked the accruals of 14 + 6 * 14 = 98 days (the 14 recent days are the
+// first 14 of the history too, read again) and stored 84 days, each with its one charge.
 func TestAnHourOfReadingsOf500OzonPostingsNeverExceedsOzonsLimit(t *testing.T) {
 	t.Parallel()
 
@@ -44,6 +52,7 @@ func TestAnHourOfReadingsOf500OzonPostingsNeverExceedsOzonsLimit(t *testing.T) {
 	ozonPostings(t, kit, key, 500)
 	ozonCatalogue(t, fakekit.NewControl(kit.URL+"/api-seller.ozon.ru", key["api_key"], kit.HTTP), hourProducts)
 	ozonSold(t, kit, key, "30000000", 5, kit.Clock.Now().Add(-10*24*time.Hour))
+	ozonAccrualDays(t, kit, key, 90)
 
 	if err := engine.RunWarehouses(t.Context()); err != nil {
 		t.Fatalf("RunWarehouses: %v", err)
@@ -52,7 +61,7 @@ func TestAnHourOfReadingsOf500OzonPostingsNeverExceedsOzonsLimit(t *testing.T) {
 	end := kit.Clock.Now().Add(time.Hour)
 	nextProducts := kit.Clock.Now()
 
-	readings := 0
+	readings, wakes := 0, 0
 	salesAsked := map[string]int{}
 
 	for kit.Clock.Now().Before(end) {
@@ -86,7 +95,16 @@ func TestAnHourOfReadingsOf500OzonPostingsNeverExceedsOzonsLimit(t *testing.T) {
 		}
 
 		readings++
-		kit.Clock.Advance(30 * time.Minute)
+
+		for range 3 {
+			if err := engine.RunMoney(t.Context()); err != nil {
+				t.Fatalf("RunMoney: %v", err)
+			}
+
+			wakes++
+
+			kit.Clock.Advance(10 * time.Minute)
+		}
 	}
 
 	calls, err := fakekit.NewControl(kit.URL+"/api-seller.ozon.ru", key["api_key"], kit.HTTP).Calls(t.Context())
@@ -140,10 +158,46 @@ func TestAnHourOfReadingsOf500OzonPostingsNeverExceedsOzonsLimit(t *testing.T) {
 		}
 	}
 
+	// What the money job asked beside them, 6 wakes in the hour: no request for the lists of days, the days one request each, the
+	// names once, the balances of the two months once.
+	for path, want := range map[string]int{
+		"/v1/finance/accrual/by-day": 14 + 6*14, "/v1/finance/accrual/types": 1, "/v1/finance/balance": 3,
+	} {
+		if got := callsTo(calls, path); got != want {
+			t.Errorf("the money job asked %s %d times in the hour, want %d", path, got, want)
+		}
+	}
+
+	if documents, err := kit.Store.Read().MoneyDocumentsOfAccount(t.Context(), account.ID); err != nil || wakes != 6 || len(documents) != 6*14 {
+		t.Fatalf("%d money documents stored (%v) after %d wakes, want the 84 days of the history, the recent 14 among them", len(documents), err, wakes)
+	}
+
 	// Each posting delivered and each return is one record: 5 and 120 and 120 of each of the three kinds, 735 in all, none twice
 	// (the postings the quick list and the daily reading find again are the same records).
 	if stored, err := kit.Store.Read().CountSalesOfAccount(t.Context(), account.ID); err != nil || stored != 3*(5+120+120) {
 		t.Fatalf("%d sales stored (%v), want %d: the FBS postings, the FBO postings and the returns, each once", stored, err, 3*(5+120+120))
+	}
+}
+
+// ozonAccrualDays makes the fake Ozon hold one accrual of a fee for each of the days up to the one the clock stands in (the
+// days of Ozon are UTC days) and the days before it, n days in all.
+func ozonAccrualDays(t *testing.T, kit *synckit.Kit, key marketplace.Key, n int) {
+	t.Helper()
+
+	today := kit.Clock.Now().UTC()
+	accruals := make([]map[string]any, 0, n)
+
+	for i := range n {
+		day := today.AddDate(0, 0, -i).Format(time.DateOnly)
+		accruals = append(accruals, map[string]any{
+			"date": day, "unit_number": "fee-" + day, "accrued_category": "NON_ITEM",
+			"non_item_fee": map[string]any{"type_id": 301, "accrued": map[string]any{"amount": "-100.00"}},
+		})
+	}
+
+	if err := fakekit.NewControl(kit.URL+"/api-seller.ozon.ru", key["api_key"], kit.HTTP).Do(
+		t.Context(), http.MethodPost, "/__control/accruals", map[string]any{"accruals": accruals}, nil); err != nil {
+		t.Fatalf("accruals: %v", err)
 	}
 }
 

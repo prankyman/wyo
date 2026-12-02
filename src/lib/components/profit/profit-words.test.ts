@@ -13,7 +13,8 @@ import {
     profitCountedKey,
     profitProductLines,
     rublesText,
-    saleProductLine
+    saleProductLine,
+    saleStage
 } from './profit-words';
 
 const spaced = (text: string) => text.replace(/\s/g, ' ');
@@ -30,6 +31,24 @@ describe('chargeWords', () => {
         expect(
             chargeWords('AGENCY', [MARKETPLACE_CODE, SECOND_MARKETPLACE_CODE, THIRD_MARKETPLACE_CODE], 'ru').label
         ).toBe('Приём платежа покупателя');
+    });
+
+    it('words a numbered kind with the marketplace’s own name and description when the wyo server gave them, before any text of wyo', () => {
+        const names = [
+            {
+                marketplace: SECOND_MARKETPLACE_CODE,
+                number: '42',
+                name: 'Логистика',
+                description: 'Плата за доставку.'
+            },
+            { marketplace: THIRD_MARKETPLACE_CODE, number: '42', name: 'Чужое имя', description: 'Не то.' }
+        ];
+
+        expect(chargeWords('42', [SECOND_MARKETPLACE_CODE], 'ru', names)).toEqual({
+            label: 'Логистика',
+            help: 'Плата за доставку.'
+        });
+        expect(chargeWords('43', [SECOND_MARKETPLACE_CODE], 'ru', names).label).toBe('43');
     });
 
     it('shows a kind no text knows as the marketplace wrote it, with the general explanation', () => {
@@ -95,5 +114,16 @@ describe('the product lines', () => {
             quantity: 3
         });
         expect(saleProductLine(saleOf({ barcode: '' })).barcodes).toEqual([]);
+    });
+});
+
+describe('saleStage', () => {
+    it.each([
+        ['a row of a money document whose meaning is not documented', { rowKind: 'Прочее', waiting: true }, 'rowKind'],
+        ['a record the marketplace has not named a payout for', { waiting: true }, 'waiting'],
+        ['a record a money document made final', { final: true }, 'final'],
+        ['a record only the quick list has given', {}, 'preliminary']
+    ])('says the stage of %s', (_case, change, stage) => {
+        expect(saleStage(saleOf(change))).toBe(stage);
     });
 });

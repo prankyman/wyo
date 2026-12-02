@@ -147,6 +147,14 @@ export async function deliverFakeYandexOrder(key: string, delivery: IFakeYandexD
     await control(key, 'sales/deliver', delivery);
 }
 
+/**
+ * The money of a delivered order goes into the services report (`POST /__control/money/settle`): a row of «Размещение» for each
+ * line, one row of «Доставка» and one row of a subscription that belongs to no order (the amounts are the fake's choice).
+ */
+export async function settleFakeYandexOrder(key: string, orderId: number): Promise<void> {
+    await control(key, 'money/settle', { order_id: orderId });
+}
+
 /** Cancels an order with a reason (Яндекс Маркет's substatus), notified as above. */
 export async function cancelFakeYandexOrder(key: string, orderId: number, substatus: string): Promise<void> {
     await control(key, 'orders/cancel', { order_id: orderId, substatus });

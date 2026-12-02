@@ -3,8 +3,8 @@ SELECT * FROM sales WHERE account_id = ? AND number = ?;
 
 -- name: InsertSale :one
 INSERT INTO sales (account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue,
-                   payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                   payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 RETURNING id;
 
 -- name: UpdateSale :exec
@@ -17,7 +17,7 @@ WHERE id = ?;
 DELETE FROM sale_charges WHERE sale_id = ?;
 
 -- name: InsertSaleCharge :exec
-INSERT INTO sale_charges (sale_id, line, kind, amount, counted) VALUES (?, ?, ?, ?, ?);
+INSERT INTO sale_charges (sale_id, line, kind, amount, counted, charge_group) VALUES (?, ?, ?, ?, ?, ?);
 
 -- name: ListSaleChargesOf :many
 SELECT * FROM sale_charges WHERE sale_id IN (sqlc.slice(sale_ids)) ORDER BY sale_id, line;
@@ -27,6 +27,9 @@ SELECT * FROM sales WHERE day BETWEEN sqlc.arg(from_day) AND sqlc.arg(to_day) OR
 
 -- name: ListCountedSalesOfDays :many
 SELECT * FROM sales WHERE day BETWEEN sqlc.arg(from_day) AND sqlc.arg(to_day) AND test = 0 AND waiting = 0 ORDER BY at, id;
+
+-- name: ListFinalSalesOfOrder :many
+SELECT * FROM sales WHERE account_id = ? AND order_number = ? AND kind = ? AND final = 1 AND row_kind = '' ORDER BY id;
 
 -- name: ListSalesOfOrder :many
 SELECT * FROM sales WHERE account_id = ? AND order_number = ? ORDER BY at, id;

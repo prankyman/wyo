@@ -75,6 +75,10 @@ func (failingRefresher) SalesHistory(context.Context, int64) (sync.SalesHistoryS
 	return sync.SalesHistoryState{}, nil
 }
 
+func (failingRefresher) MoneyHistory(context.Context, int64) (sync.MoneyHistoryState, error) {
+	return sync.MoneyHistoryState{}, nil
+}
+
 func TestARefreshThatCannotStartIsAnsweredInternal(t *testing.T) {
 	t.Parallel()
 

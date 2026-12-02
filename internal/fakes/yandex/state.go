@@ -171,6 +171,9 @@ type state struct {
 	returns     []*returnRecord
 	nextReturn  int64
 	statsWindow int
+
+	// money is what the key keeps of the services report (money.go).
+	money moneyState
 }
 
 // The numbering of what the fake numbers itself. The first order of a key is 1000000001, and the first shipment 4000001.

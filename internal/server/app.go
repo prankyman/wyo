@@ -213,7 +213,7 @@ func (a *App) assembleMarketplaces(opts Options) (*marketplace.Registry, error) 
 		testBase = gate.MarketplaceURL()
 	}
 
-	registry, err := adapters(testBase, a.clock)
+	registry, err := adapters(testBase, a.clock, a.wait)
 	if err != nil {
 		return nil, err
 	}
@@ -322,6 +322,15 @@ func (a *App) routes(api, web http.Handler) http.Handler {
 		mux.HandleFunc("POST /__test/orders/run", func(w http.ResponseWriter, r *http.Request) {
 			if err := a.Engine.RunOrders(r.Context()); err != nil {
 				a.log.Warn("the readings of the orders run on request failed", "err", err)
+			}
+
+			w.WriteHeader(http.StatusNoContent)
+		})
+
+		// And the money documents (Plan 11), read once a day otherwise: the recent ones at once, and the next of the history.
+		mux.HandleFunc("POST /__test/money/run", func(w http.ResponseWriter, r *http.Request) {
+			if err := a.Engine.ReadMoneyNow(r.Context()); err != nil {
+				a.log.Warn("the readings of the money documents run on request failed", "err", err)
 			}
 
 			w.WriteHeader(http.StatusNoContent)

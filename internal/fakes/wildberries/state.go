@@ -172,6 +172,7 @@ type state struct {
 	supplyList     []*supply
 	feed           []*feedRow
 	sales          []*saleRow
+	reports        []*financeReport
 	cards          []*card
 	sellerStock    map[int64]map[uint64]int // seller warehouse -> size -> the number the seller set
 	ownRows        []*ownRow
@@ -179,6 +180,8 @@ type state struct {
 	nextChrt       uint64
 	nextOrder      int64
 	nextSale       int64
+	nextReport     int64
+	nextRrd        int
 	nextSupply     int64
 	nextSticker    int
 	nextTrbx       int
@@ -209,6 +212,8 @@ func newState(c clock.Clock) *state {
 		nextChrt:       300000000,
 		nextOrder:      100000000,
 		nextSale:       9993700000,
+		nextReport:     307400000,
+		nextRrd:        1000,
 		nextSupply:     1000000,
 		nextSticker:    1000000000,
 		nextTrbx:       1000000,

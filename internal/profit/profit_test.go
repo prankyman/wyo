@@ -137,6 +137,49 @@ func TestTheOneProfitFunctionCountsEachNumberOfAPeriod(t *testing.T) {
 				Profit: ptr(90000), AfterTax: ptr(90000), Preliminary: true, PayoutWorkedOut: true,
 			},
 		},
+		{
+			name: "a final sale and the charges beyond the payouts: profit is payout less those charges less cost, and the period is final",
+			in: profit.Input{
+				Records: []profit.Record{func() profit.Record {
+					r := sale("o1", "2026-11-10", 1, 150000, 118000)
+					r.Final, r.Charges = true, []profit.Charge{{Kind: "vw", Group: "commission", Amount: 32000}}
+
+					return r
+				}()},
+				Beyond: []profit.Beyond{
+					{Account: 1, Marketplace: "wb", Product: "P", Kind: "deliveryService", Group: "delivery", Amount: 9000, Currency: profit.Rouble},
+					{Account: 1, Marketplace: "wb", Product: "P", Kind: "deliveryService", Group: "delivery", Amount: 1000, Currency: profit.Rouble},
+					{Account: 1, Marketplace: "wb", Kind: "penalty", Group: "fines", Amount: 1000, Currency: profit.Rouble},
+					{Account: 1, Marketplace: "wb", Kind: "additionalPayment", Group: "commission", Amount: -500, Currency: profit.Rouble},
+				},
+				Prices: twoPrices,
+			},
+			want: profit.Totals{
+				Sold: 1, Revenue: 150000, Payout: 118000, Charges: []profit.Charge{{Kind: "vw", Group: "commission", Amount: 32000}},
+				Beyond: []profit.Charge{
+					{Kind: "deliveryService", Group: "delivery", Amount: 10000},
+					{Kind: "penalty", Group: "fines", Amount: 1000},
+					{Kind: "additionalPayment", Group: "commission", Amount: -500},
+				},
+				BeyondTotal: 10500, WithoutProduct: 500, Cost: 30000, Profit: ptr(118000 - 10500 - 30000), AfterTax: ptr(118000 - 10500 - 30000),
+				Final: true,
+			},
+		},
+		{
+			name: "a period half final says both, and a charge in another currency is counted by its currency",
+			in: profit.Input{
+				Records: []profit.Record{
+					func() profit.Record { r := sale("o1", "2026-11-10", 1, 150000, 120000); r.Final = true; return r }(),
+					sale("o2", "2026-11-11", 1, 150000, 120000),
+				},
+				Beyond: []profit.Beyond{{Account: 1, Marketplace: "wb", Kind: "storage", Group: "storage", Amount: 700, Currency: "KZT"}},
+				Prices: twoPrices,
+			},
+			want: profit.Totals{
+				Sold: 2, Revenue: 300000, Payout: 240000, Charges: []profit.Charge{{Kind: "Комиссия", Amount: 60000}}, Cost: 60000,
+				OtherCurrency: map[string]int{"KZT": 1}, Profit: ptr(180000), AfterTax: ptr(180000), Preliminary: true, Final: true,
+			},
+		},
 	}
 
 	for _, tc := range cases {
@@ -252,5 +295,34 @@ func TestEachProductAndEachMarketplaceSaysHowManyProductsLackACostPrice(t *testi
 	if r.Marketplaces["wb"].WithoutCost != 1 || r.Products["P"].WithoutCost != 1 || r.Products["R"].Profit == nil ||
 		!reflect.DeepEqual(r.WithoutCost, []string{"P"}) || r.Business.Profit != nil {
 		t.Fatalf("without a cost price: wb %+v, P %+v, R %+v, list %v", r.Marketplaces["wb"], r.Products["P"], r.Products["R"], r.WithoutCost)
+	}
+}
+
+func TestAChargeWithoutAProductCountsInTheMarketplacesProfitAndInNoProducts(t *testing.T) {
+	t.Parallel()
+
+	r := profit.Count(profit.Input{
+		Records: []profit.Record{sale("o1", "2026-11-10", 1, 100000, 80000)},
+		Beyond: []profit.Beyond{
+			{Account: 1, Marketplace: "wb", Kind: "subscription", Group: "other", Amount: 5000, Currency: profit.Rouble},
+			{Account: 1, Marketplace: "wb", Product: "S", Kind: "paidStorage", Group: "storage", Amount: 2000, Currency: profit.Rouble},
+		},
+		Prices: map[string]profit.CostPrice{"P": {Prices: []profit.DayPrice{{From: "2026-01-01", Price: 30000}}}},
+	})
+
+	wb, p, s := r.Marketplaces["wb"], r.Products["P"], r.Products["S"]
+	if wb.Profit == nil || *wb.Profit != 80000-30000-7000 || wb.WithoutProduct != 5000 || wb.BeyondTotal != 7000 {
+		t.Fatalf("the marketplace %+v", wb)
+	}
+
+	// The product sold carries no charge; the product only stored carries its storage, has no unit to price and so a profit.
+	if p.Profit == nil || *p.Profit != 50000 || p.BeyondTotal != 0 || s.Profit == nil || *s.Profit != -2000 || s.Sold != 0 ||
+		r.ProductMarketplaces["S"]["wb"].BeyondTotal != 2000 {
+		t.Fatalf("the products P %+v, S %+v", p, s)
+	}
+
+	// The products' profits add up to more than the marketplace's: the subscription is in no product's.
+	if *p.Profit+*s.Profit-*wb.Profit != 5000 {
+		t.Fatalf("the products' profits %d and %d against the marketplace's %d", *p.Profit, *s.Profit, *wb.Profit)
 	}
 }

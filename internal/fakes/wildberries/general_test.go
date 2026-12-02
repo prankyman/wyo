@@ -98,6 +98,7 @@ func TestEachHostOfWildberriesIsAPrefixOfTheFakesAddress(t *testing.T) {
 		{path: "/ping", want: 200},
 		{path: "/marketplace-api.wildberries.ru/ping", want: 200},
 		{path: "/common-api.wildberries.ru/ping", want: 200},
+		{path: "/finance-api.wildberries.ru/ping", want: 200},
 		{path: "/statistics-api.wildberries.ru/ping", want: 403},
 		{path: "/marketplace-api.wildberries.ru/api/v3/warehouses", want: 200},
 		{path: "/common-api.wildberries.ru/api/v1/seller-info", want: 200},

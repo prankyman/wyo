@@ -1,5 +1,10 @@
 import type {
+    TControlMark,
     TCostPriceProduct,
+    TMoneyAccountDocuments,
+    TMoneyDocumentList,
+    TMoneyDocumentRow,
+    TMoneyPeriodRow,
     TProfitAnswer,
     TProfitProduct,
     TProfitTotals,
@@ -36,7 +41,11 @@ export function totalsOf(overrides: Partial<TProfitTotals> = {}): TProfitTotals 
         tax: 7000,
         afterTax: 51000,
         preliminary: true,
+        final: false,
         payoutWorkedOut: false,
+        beyond: [],
+        beyondTotal: 0,
+        withoutProduct: 0,
         ...overrides
     };
 }
@@ -148,8 +157,60 @@ export function profitAnswerOf(overrides: Partial<TProfitAnswer> = {}): TProfitA
         taxBase: 'revenue',
         readings: [readingOf()],
         refresh: {},
+        moneyReadings: [],
+        chargeNames: [],
         ...overrides
     };
+}
+
+/** The wyo server's sum against the marketplace's control total: it agrees. */
+export function controlMarkOf(overrides: Partial<TControlMark> = {}): TControlMark {
+    return { state: 'agrees', difference: 0, ...overrides };
+}
+
+/** A weekly report of a marketplace: the 10th to the 16th of November, 12 345,00 ₽ against the control total of 12 345,00 ₽. */
+export function moneyDocumentOf(overrides: Partial<TMoneyDocumentRow> = {}): TMoneyDocumentRow {
+    return {
+        number: '5001',
+        from: '2026-11-10',
+        to: '2026-11-16',
+        readAt: '2026-11-18T12:00:00',
+        control: 1234500,
+        total: 1234500,
+        mark: controlMarkOf(),
+        ...overrides
+    };
+}
+
+/** A month a marketplace's balance covers: November, 30 days read, 50 000,00 ₽ against its balance of 50 000,00 ₽. */
+export function moneyPeriodOf(overrides: Partial<TMoneyPeriodRow> = {}): TMoneyPeriodRow {
+    return {
+        from: '2026-11-01',
+        to: '2026-11-30',
+        readAt: '2026-11-18T12:00:00',
+        control: 5000000,
+        total: 5000000,
+        documents: 30,
+        mark: controlMarkOf(),
+        ...overrides
+    };
+}
+
+/** The documents of one account: the weekly report and no month. */
+export function moneyAccountOf(overrides: Partial<TMoneyAccountDocuments> = {}): TMoneyAccountDocuments {
+    return {
+        accountId: 7,
+        accountName: 'Магазин одежды',
+        marketplace: MARKETPLACE_CODE,
+        documents: [moneyDocumentOf()],
+        periods: [],
+        ...overrides
+    };
+}
+
+/** The answer of `GET /api/v1/money/documents` for the 30 days up to the 18th of November: one account. */
+export function moneyDocumentListOf(overrides: Partial<TMoneyDocumentList> = {}): TMoneyDocumentList {
+    return { from: '2026-10-20', to: '2026-11-18', accounts: [moneyAccountOf()], ...overrides };
 }
 
 /** The card «Продажи за 30 дней»: 9 units, 3 000 ₽ revenue, 1 200 ₽ profit, preliminary. */

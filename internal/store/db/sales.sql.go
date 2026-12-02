@@ -46,7 +46,7 @@ func (q *Queries) DeleteSaleCharges(ctx context.Context, saleID int64) error {
 }
 
 const getSaleByNumber = `-- name: GetSaleByNumber :one
-SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at FROM sales WHERE account_id = ? AND number = ?
+SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind FROM sales WHERE account_id = ? AND number = ?
 `
 
 type GetSaleByNumberParams struct {
@@ -82,14 +82,16 @@ func (q *Queries) GetSaleByNumber(ctx context.Context, arg GetSaleByNumberParams
 		&i.Waiting,
 		&i.Test,
 		&i.ReadAt,
+		&i.DocumentID,
+		&i.RowKind,
 	)
 	return i, err
 }
 
 const insertSale = `-- name: InsertSale :one
 INSERT INTO sales (account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue,
-                   payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                   payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 RETURNING id
 `
 
@@ -117,6 +119,8 @@ type InsertSaleParams struct {
 	Waiting         int64
 	Test            int64
 	ReadAt          int64
+	DocumentID      sql.NullInt64
+	RowKind         string
 }
 
 func (q *Queries) InsertSale(ctx context.Context, arg InsertSaleParams) (int64, error) {
@@ -144,6 +148,8 @@ func (q *Queries) InsertSale(ctx context.Context, arg InsertSaleParams) (int64, 
 		arg.Waiting,
 		arg.Test,
 		arg.ReadAt,
+		arg.DocumentID,
+		arg.RowKind,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -151,15 +157,16 @@ func (q *Queries) InsertSale(ctx context.Context, arg InsertSaleParams) (int64, 
 }
 
 const insertSaleCharge = `-- name: InsertSaleCharge :exec
-INSERT INTO sale_charges (sale_id, line, kind, amount, counted) VALUES (?, ?, ?, ?, ?)
+INSERT INTO sale_charges (sale_id, line, kind, amount, counted, charge_group) VALUES (?, ?, ?, ?, ?, ?)
 `
 
 type InsertSaleChargeParams struct {
-	SaleID  int64
-	Line    int64
-	Kind    string
-	Amount  int64
-	Counted int64
+	SaleID      int64
+	Line        int64
+	Kind        string
+	Amount      int64
+	Counted     int64
+	ChargeGroup string
 }
 
 func (q *Queries) InsertSaleCharge(ctx context.Context, arg InsertSaleChargeParams) error {
@@ -169,6 +176,7 @@ func (q *Queries) InsertSaleCharge(ctx context.Context, arg InsertSaleChargePara
 		arg.Kind,
 		arg.Amount,
 		arg.Counted,
+		arg.ChargeGroup,
 	)
 	return err
 }
@@ -208,7 +216,7 @@ func (q *Queries) ListCostPrices(ctx context.Context) ([]CostPrice, error) {
 }
 
 const listCountedSalesOfDays = `-- name: ListCountedSalesOfDays :many
-SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at FROM sales WHERE day BETWEEN ?1 AND ?2 AND test = 0 AND waiting = 0 ORDER BY at, id
+SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind FROM sales WHERE day BETWEEN ?1 AND ?2 AND test = 0 AND waiting = 0 ORDER BY at, id
 `
 
 type ListCountedSalesOfDaysParams struct {
@@ -250,6 +258,68 @@ func (q *Queries) ListCountedSalesOfDays(ctx context.Context, arg ListCountedSal
 			&i.Waiting,
 			&i.Test,
 			&i.ReadAt,
+			&i.DocumentID,
+			&i.RowKind,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listFinalSalesOfOrder = `-- name: ListFinalSalesOfOrder :many
+SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind FROM sales WHERE account_id = ? AND order_number = ? AND kind = ? AND final = 1 AND row_kind = '' ORDER BY id
+`
+
+type ListFinalSalesOfOrderParams struct {
+	AccountID   int64
+	OrderNumber string
+	Kind        string
+}
+
+func (q *Queries) ListFinalSalesOfOrder(ctx context.Context, arg ListFinalSalesOfOrderParams) ([]Sale, error) {
+	rows, err := q.db.QueryContext(ctx, listFinalSalesOfOrder, arg.AccountID, arg.OrderNumber, arg.Kind)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Sale
+	for rows.Next() {
+		var i Sale
+		if err := rows.Scan(
+			&i.ID,
+			&i.AccountID,
+			&i.Number,
+			&i.Kind,
+			&i.OrderNumber,
+			&i.Product,
+			&i.Card,
+			&i.Size,
+			&i.Barcode,
+			&i.Article,
+			&i.Name,
+			&i.Units,
+			&i.At,
+			&i.Day,
+			&i.Revenue,
+			&i.Payout,
+			&i.PayoutWorkedOut,
+			&i.BuyerPrice,
+			&i.Currency,
+			&i.Status,
+			&i.Final,
+			&i.Waiting,
+			&i.Test,
+			&i.ReadAt,
+			&i.DocumentID,
+			&i.RowKind,
 		); err != nil {
 			return nil, err
 		}
@@ -265,7 +335,7 @@ func (q *Queries) ListCountedSalesOfDays(ctx context.Context, arg ListCountedSal
 }
 
 const listSaleChargesOf = `-- name: ListSaleChargesOf :many
-SELECT sale_id, line, kind, amount, counted FROM sale_charges WHERE sale_id IN (/*SLICE:sale_ids*/?) ORDER BY sale_id, line
+SELECT sale_id, line, kind, amount, counted, charge_group FROM sale_charges WHERE sale_id IN (/*SLICE:sale_ids*/?) ORDER BY sale_id, line
 `
 
 func (q *Queries) ListSaleChargesOf(ctx context.Context, saleIds []int64) ([]SaleCharge, error) {
@@ -293,6 +363,7 @@ func (q *Queries) ListSaleChargesOf(ctx context.Context, saleIds []int64) ([]Sal
 			&i.Kind,
 			&i.Amount,
 			&i.Counted,
+			&i.ChargeGroup,
 		); err != nil {
 			return nil, err
 		}
@@ -308,7 +379,7 @@ func (q *Queries) ListSaleChargesOf(ctx context.Context, saleIds []int64) ([]Sal
 }
 
 const listSalesOfDays = `-- name: ListSalesOfDays :many
-SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at FROM sales WHERE day BETWEEN ?1 AND ?2 ORDER BY at DESC, id DESC
+SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind FROM sales WHERE day BETWEEN ?1 AND ?2 ORDER BY at DESC, id DESC
 `
 
 type ListSalesOfDaysParams struct {
@@ -350,6 +421,8 @@ func (q *Queries) ListSalesOfDays(ctx context.Context, arg ListSalesOfDaysParams
 			&i.Waiting,
 			&i.Test,
 			&i.ReadAt,
+			&i.DocumentID,
+			&i.RowKind,
 		); err != nil {
 			return nil, err
 		}
@@ -365,7 +438,7 @@ func (q *Queries) ListSalesOfDays(ctx context.Context, arg ListSalesOfDaysParams
 }
 
 const listSalesOfOrder = `-- name: ListSalesOfOrder :many
-SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at FROM sales WHERE account_id = ? AND order_number = ? ORDER BY at, id
+SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind FROM sales WHERE account_id = ? AND order_number = ? ORDER BY at, id
 `
 
 type ListSalesOfOrderParams struct {
@@ -407,6 +480,8 @@ func (q *Queries) ListSalesOfOrder(ctx context.Context, arg ListSalesOfOrderPara
 			&i.Waiting,
 			&i.Test,
 			&i.ReadAt,
+			&i.DocumentID,
+			&i.RowKind,
 		); err != nil {
 			return nil, err
 		}

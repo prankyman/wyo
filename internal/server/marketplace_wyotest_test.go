@@ -31,7 +31,7 @@ import (
 // wildberriesHosts are the hosts the Wildberries adapter calls.
 var wildberriesHosts = []string{
 	"marketplace-api.wildberries.ru", "marketplace-api-sandbox.wildberries.ru", "common-api.wildberries.ru", "statistics-api.wildberries.ru",
-	"content-api.wildberries.ru", "content-api-sandbox.wildberries.ru", "seller-analytics-api.wildberries.ru",
+	"content-api.wildberries.ru", "content-api-sandbox.wildberries.ru", "seller-analytics-api.wildberries.ru", "finance-api.wildberries.ru",
 }
 
 // ozonHost is the host the Ozon adapter calls.
@@ -183,13 +183,13 @@ func recordingGate(t *testing.T, fakeURL string) (*outbound.Gate, *addresses) {
 	return gate, record
 }
 
-// token is a made-up Personal token of the fake's seller with the four categories the wyo server reads with (the orders, the
-// statistics, the catalogue and the report of Wildberries' own warehouses), living 180 days from now; id makes it the test's
-// own (the fake keeps a state per token).
+// token is a made-up Personal token of the fake's seller with the five categories the wyo server reads with (the orders, the
+// statistics, the catalogue, the report of Wildberries' own warehouses and the realization reports), living 180 days from now; id
+// makes it the test's own (the fake keeps a state per token).
 func token(id string, now time.Time) string {
 	return fakewb.MakeToken(fakewb.TokenClaims{
 		ID: id, Seller: fakeSeller, Type: fakewb.TokenPersonal, Expires: now.Add(180 * 24 * time.Hour),
-		Categories: fakewb.CategoryMarketplace | fakewb.CategoryStatistics | fakewb.CategoryContent | fakewb.CategoryAnalytics,
+		Categories: fakewb.CategoryMarketplace | fakewb.CategoryStatistics | fakewb.CategoryContent | fakewb.CategoryAnalytics | fakewb.CategoryFinance,
 	})
 }
 
@@ -350,9 +350,10 @@ func walkTheStockAPI(t *testing.T, call func(method, path, body string) apikit.R
 	}
 }
 
-// theReadingsOfTheCatalogueAndTheStockAreInTheJournal fails unless the journal holds a finished request of the job that reads
-// the catalogue and one of the job that reads the stock: the canaries' look into the journal then covers those readings too.
-func theReadingsOfTheCatalogueAndTheStockAreInTheJournal(t *testing.T, rows []store.JournalEntry) {
+// theReadingsAreInTheJournal fails unless the journal holds a finished request of the job that reads the catalogue, one of the
+// job that reads the stock and one of the job that reads the money documents (Plan 11): the canaries' look into the journal then
+// covers those readings too.
+func theReadingsAreInTheJournal(t *testing.T, rows []store.JournalEntry) {
 	t.Helper()
 
 	finished := map[string]bool{}
@@ -363,7 +364,7 @@ func theReadingsOfTheCatalogueAndTheStockAreInTheJournal(t *testing.T, rows []st
 		}
 	}
 
-	for _, job := range []string{string(marketplace.ProductsRead), string(marketplace.StockRead)} {
+	for _, job := range []string{string(marketplace.ProductsRead), string(marketplace.StockRead), string(marketplace.MoneyRead)} {
 		if !finished[job] {
 			t.Fatalf("the journal holds no finished request of the job %q, so the canary proves less than it says", job)
 		}

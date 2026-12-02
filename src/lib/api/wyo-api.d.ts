@@ -519,6 +519,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/money/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The money documents of a period read from each account (Plan 11) - Wildberries' weekly reports, Ozon's days, Яндекс Маркет's reports - each with the day it was read, the marketplace's control total where it gives one, the wyo server's own sum and the mark that compares them; and the control totals a marketplace gives for periods (Ozon's balance of a month) with the same mark. Only read: nothing is ever written to a marketplace. */
+        get: operations["listMoneyDocuments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cost-prices": {
         parameters: {
             query?: never;
@@ -993,6 +1010,7 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             sales?: components["schemas"]["SalesReading"];
+            money?: components["schemas"]["MoneyReading"];
         };
         ShownKeyField: {
             name: string;
@@ -1266,17 +1284,30 @@ export interface components {
          * @enum {string}
          */
         SaleKind: "sale" | "return" | "refusal";
-        /** @description An amount in the marketplace's own words, in kopecks. */
+        /**
+         * @description The wyo server's kind of a charge (Plan 11); the text is `profit.group.<group>`.
+         * @enum {string}
+         */
+        ChargeGroup: "commission" | "delivery" | "storage" | "acceptance" | "fines" | "loyalty" | "deductions" | "other";
+        /** @description An amount in the marketplace's own words (`kind`; a number of a kind Ozon names in `chargeNames`), in kopecks, with the wyo server's kind of it (`group`) when known. */
         MoneyAmount: {
             kind: string;
             /** Format: int64 */
             amount: number;
+            group?: components["schemas"]["ChargeGroup"];
+        };
+        /** @description The marketplace's own name and description of a kind of charge its documents name only by a number. */
+        ChargeName: {
+            marketplace: string;
+            number: string;
+            name: string;
+            description: string;
         };
         CurrencyCount: {
             currency: string;
             count: number;
         };
-        /** @description The numbers of a group of a period, money in kopecks. `profit`, `tax` and `afterTax` are absent when they are not counted; the counts say why: products sold without a cost price (`withoutCost`) or with different ones (`different`), records whose revenue or payout the marketplace has not given (`noRevenue`, `noPayout`), returns whose sale was not read (`noSale`), records in another currency (`otherCurrency`). */
+        /** @description The numbers of a group of a period, money in kopecks. `profit`, `tax` and `afterTax` are absent when they are not counted; the counts say why: products sold without a cost price (`withoutCost`) or with different ones (`different`), records whose revenue or payout the marketplace has not given (`noRevenue`, `noPayout`), returns whose sale was not read (`noSale`), records in another currency (`otherCurrency`). `charges` are kept inside the payouts; `beyond` are the charges of the money documents beyond the payouts (delivery, storage, fines…), `beyondTotal` their sum, subtracted from the profit, and `withoutProduct` the part of it no product's. `preliminary`: some amount is a quick one; `final`: some amount is a money document's. */
         ProfitTotals: {
             sold: number;
             returned: number;
@@ -1301,7 +1332,13 @@ export interface components {
             /** Format: int64 */
             afterTax?: number;
             preliminary: boolean;
+            final: boolean;
             payoutWorkedOut: boolean;
+            beyond: components["schemas"]["MoneyAmount"][];
+            /** Format: int64 */
+            beyondTotal: number;
+            /** Format: int64 */
+            withoutProduct: number;
         };
         ProfitAccount: {
             /** Format: int64 */
@@ -1330,6 +1367,21 @@ export interface components {
             historyStoppedCode?: string;
             historyStoppedText?: string;
         };
+        /** @description How far an account's money documents have been read (Plan 11): whether it reads them at all (`reads`), when the recent documents were last read (`readAt`, once a day), and the history of 12 months - begun, the documents left to read, done, or stopped by the marketplace's refusal in its own words. */
+        MoneyReading: {
+            /** Format: int64 */
+            accountId: number;
+            accountName: string;
+            marketplace: string;
+            reads: boolean;
+            /** Format: date-time */
+            readAt?: string;
+            historyBegun: boolean;
+            historyLeft: number;
+            historyDone: boolean;
+            historyStoppedCode?: string;
+            historyStoppedText?: string;
+        };
         ProfitAnswer: {
             /** Format: date */
             from: string;
@@ -1342,6 +1394,8 @@ export interface components {
             taxBase: components["schemas"]["TaxBase"];
             readings: components["schemas"]["SalesReading"][];
             refresh: components["schemas"]["RefreshState"];
+            moneyReadings: components["schemas"]["MoneyReading"][];
+            chargeNames: components["schemas"]["ChargeName"][];
         };
         CostPriceEntry: {
             /** Format: date */
@@ -1415,6 +1469,7 @@ export interface components {
         };
         ProfitProductList: {
             products: components["schemas"]["ProfitProduct"][];
+            chargeNames: components["schemas"]["ChargeName"][];
             total: number;
             page: number;
             pageSize: number;
@@ -1460,6 +1515,8 @@ export interface components {
             final: boolean;
             waiting: boolean;
             test: boolean;
+            /** @description A row of a money document whose meaning the marketplace does not document, in its own words (Plan 11): listed and counted nowhere. */
+            rowKind?: string;
         };
         SaleList: {
             sales: components["schemas"]["SaleRow"][];
@@ -1483,6 +1540,67 @@ export interface components {
             preliminary: boolean;
             reads: boolean;
             read: boolean;
+        };
+        /** @description The wyo server's sum against the marketplace's control total: `agrees` «Сходится», `differs` «Не сходится на …» (`difference` is the wyo server's sum less the control total, in kopecks), `none` - no control total, `partial` - not every day of the period read yet. A mark never corrects a number. */
+        ControlMark: {
+            /** @enum {string} */
+            state: "agrees" | "differs" | "none" | "partial";
+            /** Format: int64 */
+            difference: number;
+        };
+        MoneyDocumentRow: {
+            /** @description The marketplace's own number of the document. */
+            number: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date-time */
+            readAt: string;
+            /**
+             * Format: int64
+             * @description The marketplace's control total, e.g. «Итого к оплате».
+             */
+            control?: number;
+            /**
+             * Format: int64
+             * @description The wyo server's own sum of the document.
+             */
+            total: number;
+            mark: components["schemas"]["ControlMark"];
+        };
+        MoneyPeriodRow: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date-time */
+            readAt: string;
+            /** Format: int64 */
+            control: number;
+            /** Format: int64 */
+            total: number;
+            /**
+             * Format: int64
+             * @description How many documents of the period's days were read.
+             */
+            documents: number;
+            mark: components["schemas"]["ControlMark"];
+        };
+        MoneyAccountDocuments: {
+            /** Format: int64 */
+            accountId: number;
+            accountName: string;
+            marketplace: string;
+            documents: components["schemas"]["MoneyDocumentRow"][];
+            periods: components["schemas"]["MoneyPeriodRow"][];
+        };
+        MoneyDocumentList: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            accounts: components["schemas"]["MoneyAccountDocuments"][];
         };
         /**
          * @description The text is `journal.outcome.<outcome>`.
@@ -2853,6 +2971,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RefreshState"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    listMoneyDocuments: {
+        parameters: {
+            query?: {
+                /** @description The first day; 30 days back by default. */
+                from?: string;
+                /** @description The last day; today by default. */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The documents. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyDocumentList"];
                 };
             };
             default: components["responses"]["Refusal"];

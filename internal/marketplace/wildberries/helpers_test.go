@@ -55,7 +55,7 @@ func (r *rig) token(t *testing.T, change ...func(*fakewb.TokenClaims)) string {
 
 	claims := fakewb.TokenClaims{
 		ID: fmt.Sprintf("%s-%d", t.Name(), r.tokens.Add(1)), Seller: fakeSeller, Type: fakewb.TokenPersonal,
-		Expires: synckit.Noon().Add(180 * 24 * time.Hour), Categories: fakewb.CategoryMarketplace | fakewb.CategoryStatistics | fakewb.CategoryContent | fakewb.CategoryAnalytics,
+		Expires: synckit.Noon().Add(180 * 24 * time.Hour), Categories: fakewb.CategoryMarketplace | fakewb.CategoryStatistics | fakewb.CategoryContent | fakewb.CategoryAnalytics | fakewb.CategoryFinance,
 	}
 
 	for _, c := range change {

@@ -1,7 +1,4 @@
 post:
-  x-resource-id: 211
-  x-personal-cleanup-enabled: false
-  x-analytical-group: CHATS
   tags:
     - chats
     - dbs
@@ -25,15 +22,16 @@ post:
       amount: 10000
       period: hours
       period-duration: 1
-  x-apphost:
-    domain: ONBOARDING
-    enabled: true
   operationId: getChatHistory
   summary: Получение истории сообщений в чате
   description: |
     {% include notitle [access](../../_auto/method_scopes/getChatHistory.md) %}
 
     Возвращает историю сообщений в чате с покупателем.
+
+    **Пошаговые инструкции**
+
+    * [Чаты с покупателями](../../step-by-step/chats.md)
 
     {% include notitle [limit](../../_auto/method_limits/getChatHistory.md) %}
   parameters:

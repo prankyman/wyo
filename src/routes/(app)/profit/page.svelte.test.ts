@@ -5,6 +5,7 @@ import {
     MARKETPLACE,
     MARKETPLACE_CODE,
     MARKETPLACE_NAME,
+    moneyReadingOf,
     SECOND_MARKETPLACE,
     SECOND_MARKETPLACE_CODE
 } from '$test/support/marketplaces';
@@ -12,6 +13,7 @@ import { renderPageWith } from '$test/support/render-page';
 import { resetPage, setPageUrl } from '$test/support/page-state.svelte';
 import {
     costProductOf,
+    moneyDocumentListOf,
     profitAnswerOf,
     profitProductOf,
     readingOf,
@@ -19,7 +21,14 @@ import {
     totalsOf,
     uncountedOf
 } from '$test/support/profit';
-import type { TProfitAnswer, TProfitProduct, TProfitProductList, TSale, TSaleList } from '$lib/components/profit/types';
+import type {
+    TMoneyDocumentList,
+    TProfitAnswer,
+    TProfitProduct,
+    TProfitProductList,
+    TSale,
+    TSaleList
+} from '$lib/components/profit/types';
 import type { TProfitFilter } from '$lib/validation/list-filters';
 
 vi.mock('$app/state', async () => {
@@ -38,6 +47,7 @@ function pageData(
         tab?: 'marketplaces' | 'products' | 'sales';
         filter?: Partial<TProfitFilter>;
         profit?: TProfitAnswer | null;
+        documents?: TMoneyDocumentList | null;
         accounts?: ReturnType<typeof accountOf>[];
         products?: TProfitProductList | null;
         sales?: TSaleList | null;
@@ -49,6 +59,7 @@ function pageData(
         tab: change.tab ?? 'marketplaces',
         filter: { from: '', to: '', q: '', filter: '', kind: '', ...change.filter },
         profit: change.profit === undefined ? profitAnswerOf() : change.profit,
+        documents: change.documents === undefined ? moneyDocumentListOf() : change.documents,
         accounts: change.accounts ?? [accountOf()],
         marketplaces: [MARKETPLACE, SECOND_MARKETPLACE],
         products: change.products ?? null,
@@ -62,7 +73,8 @@ const PRODUCTS = (products: TProfitProduct[], total = products.length): TProfitP
     products,
     total,
     page: 1,
-    pageSize: 50
+    pageSize: 50,
+    chargeNames: []
 });
 const SALES = (sales: TSale[], total = sales.length): TSaleList => ({ sales, total, page: 1, pageSize: 50 });
 
@@ -115,6 +127,39 @@ describe('«Прибыль»', () => {
             'href',
             '/profit?tab=products&filter=withoutCost'
         );
+    });
+
+    it('draws «Отчёты маркетплейса» under the cards of «По маркетплейсам» and on no other tab', () => {
+        renderPageWith(Page, pageData());
+
+        expect(screen.getByTestId('profit-documents')).not.toHaveAttribute('open');
+        expect(screen.getByTestId('profit-documents-7-name')).toHaveTextContent(`${MARKETPLACE_NAME} · Магазин одежды`);
+    });
+
+    it.each([
+        [
+            'every amount is final',
+            { preliminary: false, final: true },
+            'profit-stage-final',
+            'Все суммы за этот период окончательные'
+        ],
+        [
+            'some amounts are final and some preliminary',
+            { preliminary: true, final: true },
+            'profit-stage-partly',
+            'Часть сумм предварительная: маркетплейс ещё не прислал финансовый отчёт за последние дни'
+        ]
+    ])('says above the cards, when %s, which it is', (_case, stage, testId, words) => {
+        renderPageWith(Page, pageData({ profit: profitAnswerOf({ business: totalsOf(stage) }) }));
+
+        expect(screen.getByTestId(testId)).toHaveTextContent(words);
+    });
+
+    it('says nothing of the stage above the cards when every amount is preliminary', () => {
+        renderPageWith(Page, pageData());
+
+        expect(screen.queryByTestId('profit-stage-final')).toBeNull();
+        expect(screen.queryByTestId('profit-stage-partly')).toBeNull();
     });
 
     it('says what to do when no account is added, with the link to «Маркетплейсы», and draws neither the period nor the tabs', () => {
@@ -228,6 +273,60 @@ describe('«Прибыль»', () => {
         expect(screen.queryByTestId('profit-note-missing-7')).toBeNull();
     });
 
+    it('says, for each account, what its money documents are doing: not read yet, being read back, stopped by the marketplace, not read at all', () => {
+        renderPageWith(
+            Page,
+            pageData({
+                profit: profitAnswerOf({
+                    readings: [
+                        readingOf(),
+                        readingOf({ accountId: 8, accountName: 'Второй' }),
+                        readingOf({ accountId: 9, accountName: 'Третий' }),
+                        readingOf({ accountId: 10, accountName: 'Пробный' })
+                    ],
+                    moneyReadings: [
+                        moneyReadingOf({ readAt: undefined, historyBegun: false }),
+                        moneyReadingOf({ accountId: 8, accountName: 'Второй', historyDone: false, historyLeft: 5 }),
+                        moneyReadingOf({
+                            accountId: 9,
+                            accountName: 'Третий',
+                            historyDone: false,
+                            historyStoppedCode: 'money.too_old',
+                            historyStoppedText: 'Только за 90 дней'
+                        }),
+                        moneyReadingOf({ accountId: 10, accountName: 'Пробный', reads: false, readAt: undefined })
+                    ]
+                })
+            })
+        );
+
+        expect(screen.getByTestId('profit-note-moneyNotRead-7')).toHaveTextContent(
+            'Финансовые отчёты аккаунта «Магазин одежды» ещё не прочитаны'
+        );
+        expect(screen.getByTestId('profit-note-moneyHistory-8')).toHaveTextContent('осталось прочитать 5 документов');
+        expect(screen.getByTestId('profit-note-moneyStopped-9')).toHaveTextContent(
+            'маркетплейс ответил «Только за 90 дней»'
+        );
+        expect(screen.getByTestId('profit-note-noMoneyReads-10')).toHaveTextContent(
+            'Аккаунт «Пробный» не читает финансовые отчёты'
+        );
+    });
+
+    it('says what the key lacks for the money documents in the card’s words, in the one note beside what it lacks for the sales', () => {
+        renderPageWith(
+            Page,
+            pageData({
+                accounts: [accountOf({ missingCategories: ['statistics', 'finance'] })],
+                profit: profitAnswerOf({ readings: [readingOf()], moneyReadings: [moneyReadingOf()] })
+            })
+        );
+
+        const missing = screen.getByTestId('profit-note-missing-7');
+        expect(missing).toHaveTextContent('У ключа нет категории «Статистика»');
+        expect(missing).toHaveTextContent('Без категории «Финансы»');
+        expect(screen.queryByTestId('profit-note-moneyNotRead-7')).toBeNull();
+    });
+
     it('words the wyo server’s refusal and offers to try again', () => {
         renderPageWith(Page, pageData({ refusal: 'internal', profit: null }));
 
@@ -250,6 +349,7 @@ describe('«Прибыль»', () => {
 
             expect(screen.getByTestId('profit-tab-tab-products')).toHaveAttribute('aria-current', 'page');
             expect(screen.getByTestId('cost-file')).not.toHaveAttribute('open');
+            expect(screen.queryByTestId('profit-documents')).toBeNull();
             expect((screen.getByTestId('profit-filter') as HTMLDetailsElement).open).toBe(false);
             expect(screen.getByTestId('profit-filter-products')).toBeInTheDocument();
             expect(screen.queryByTestId('profit-filter-kind')).toBeNull();

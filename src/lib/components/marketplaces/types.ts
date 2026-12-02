@@ -10,6 +10,8 @@ export type TKeyField = components['schemas']['KeyField'];
 export type TAccount = components['schemas']['Account'];
 /** How far an account's sales have been read (`Account.sales`). */
 export type TSalesReading = components['schemas']['SalesReading'];
+/** How far an account's money documents (the marketplace's financial reports) have been read (`Account.money`). */
+export type TMoneyReading = components['schemas']['MoneyReading'];
 export type TAccountList = components['schemas']['AccountList'];
 export type TAccountState = components['schemas']['AccountState'];
 

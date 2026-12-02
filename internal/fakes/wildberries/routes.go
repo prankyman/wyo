@@ -141,6 +141,9 @@ func (s *Server) routes(mux *http.ServeMux) {
 	handle("GET /api/v1/supplier/orders", (*call).feedOrders)
 	handle("GET /api/v1/supplier/sales", (*call).salesList)
 
+	handle("POST /api/finance/v1/sales-reports/list", (*call).reportList)
+	handle("POST /api/finance/v1/sales-reports/detailed/{reportId}", (*call).reportDetails)
+
 	handle("POST /content/v2/get/cards/list", (*call).cardsList)
 	handle("POST /api/v3/stocks/{warehouseId}", (*call).sellerStock)
 	handle("POST /api/analytics/v1/stocks-report/wb-warehouses", (*call).ownStock)

@@ -8,6 +8,7 @@ import (
 	"github.com/prankyman/wyo/internal/adapterkit"
 	"github.com/prankyman/wyo/internal/marketplace"
 	"github.com/prankyman/wyo/internal/marketplace/wildberries/wbapi/analytics"
+	"github.com/prankyman/wyo/internal/marketplace/wildberries/wbapi/finances"
 	"github.com/prankyman/wyo/internal/marketplace/wildberries/wbapi/general"
 	"github.com/prankyman/wyo/internal/marketplace/wildberries/wbapi/items"
 	"github.com/prankyman/wyo/internal/marketplace/wildberries/wbapi/orders"
@@ -30,6 +31,10 @@ func analyticsClient(conn marketplace.Conn, origin string) (*analytics.ClientWit
 
 func ordersClient(conn marketplace.Conn, origin string) (*orders.ClientWithResponses, error) {
 	return orders.NewClientWithResponses(origin, orders.WithHTTPClient(conn.Doer))
+}
+
+func financesClient(conn marketplace.Conn, origin string) (*finances.ClientWithResponses, error) {
+	return finances.NewClientWithResponses(origin, finances.WithHTTPClient(conn.Doer))
 }
 
 func reportsClient(conn marketplace.Conn, origin string) (*reports.ClientWithResponses, error) {

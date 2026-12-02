@@ -122,7 +122,7 @@ func TestADeliveredFBSPostingIsOneSalePerProductWithItsAmountsTimesItsUnits(t *t
 	shirt := byNumber(t, page.Sales, "55555555-0001-1/2001")
 	want := marketplace.Sale{
 		Number: "55555555-0001-1/2001", Kind: marketplace.SaleSold, Order: "55555555-0001-1", Card: "2001", Article: "SHIRT", Name: "Товар SHIRT",
-		Units: 2, Revenue: ptr(200020), Payout: ptr(170100), Charges: []marketplace.Amount{{Kind: commissionOf, Kopecks: 30050}},
+		Units: 2, Revenue: ptr(200020), Payout: ptr(170100), Charges: []marketplace.Amount{{Kind: commissionOf, Kopecks: 30050, Group: marketplace.GroupCommission}},
 		Currency: "RUB", Status: "delivered", BuyerPrice: ptr(180100),
 	}
 
@@ -337,7 +337,7 @@ func TestAReturnTakesBackItsUnitsAtItsAmountsAndARefusalBeforeReceiptTakesBackNo
 	// The amounts of a return are taken for one unit as well: 2 units at 500.00, 425.00 and 75.00. The number is the return's own.
 	back := page.Sales[0]
 	if back.Kind != marketplace.SaleReturned || !strings.HasPrefix(back.Number, "return/") || back.Order != "1-1" || back.Units != 2 ||
-		!same(back.Revenue, ptr(100000)) || !same(back.Payout, ptr(85000)) || !slices.Equal(back.Charges, []marketplace.Amount{{Kind: commissionOf, Kopecks: 15000}}) ||
+		!same(back.Revenue, ptr(100000)) || !same(back.Payout, ptr(85000)) || !slices.Equal(back.Charges, []marketplace.Amount{{Kind: commissionOf, Kopecks: 15000, Group: marketplace.GroupCommission}}) ||
 		back.Currency != "RUB" || back.Card != "2001" || back.Article != "SHIRT" || back.Name != "Рубашка" || back.Status == "" ||
 		!back.At.Equal(synckit.Noon().Add(-3*time.Hour)) || back.Waiting || back.Test {
 		t.Fatalf("the return is %+v", back)
@@ -810,11 +810,11 @@ func TestTheKeyCheckNotesTheSalesAndTheReturnsTheKeyMayNotRead(t *testing.T) {
 		methods []string
 		want    []string
 	}{
-		{name: "neither", methods: base, want: []string{"posting_fbs_write", "sales_fbs", "returns"}},
-		{name: "the list of FBS postings only", methods: append(slices.Clone(base), pathFBSList), want: []string{"posting_fbs_write", "returns"}},
-		{name: "the list of returns only", methods: append(slices.Clone(base), pathReturns), want: []string{"posting_fbs_write", "sales_fbs"}},
-		{name: "both", methods: append(slices.Clone(base), pathFBSList, pathReturns), want: []string{"posting_fbs_write"}},
-		{name: "the beginnings of both paths", methods: append(slices.Clone(base), "/v4/posting/fbs", "/v1/returns"), want: []string{"posting_fbs_write"}},
+		{name: "neither", methods: base, want: []string{"posting_fbs_write", "sales_fbs", "returns", "accruals", "balance"}},
+		{name: "the list of FBS postings only", methods: append(slices.Clone(base), pathFBSList), want: []string{"posting_fbs_write", "returns", "accruals", "balance"}},
+		{name: "the list of returns only", methods: append(slices.Clone(base), pathReturns), want: []string{"posting_fbs_write", "sales_fbs", "accruals", "balance"}},
+		{name: "both", methods: append(slices.Clone(base), pathFBSList, pathReturns), want: []string{"posting_fbs_write", "accruals", "balance"}},
+		{name: "the beginnings of both paths", methods: append(slices.Clone(base), "/v4/posting/fbs", "/v1/returns"), want: []string{"posting_fbs_write", "accruals", "balance"}},
 	}
 
 	for _, tc := range cases {

@@ -72,4 +72,35 @@ describe('ProfitProductDetails', () => {
         expect(screen.queryByTestId('details-marketplace')).toBeNull();
         expect(screen.getByTestId('details-none')).toHaveTextContent('В этом периоде товар не продавался');
     });
+
+    it('adds a product’s charges beyond the payout (delivery, storage, fines tied to it) to its numbers at the marketplace, worded with the marketplace’s names of numbered kinds', () => {
+        render(ProfitProductDetails, {
+            props: {
+                ...PROPS,
+                chargeNames: [
+                    { marketplace: SECOND_MARKETPLACE_CODE, number: '42', name: 'Логистика', description: 'Плата.' }
+                ],
+                item: profitProductOf({
+                    marketplaces: [
+                        {
+                            marketplace: SECOND_MARKETPLACE_CODE,
+                            totals: totalsOf({
+                                final: true,
+                                beyond: [{ kind: '42', amount: 8000, group: 'delivery' }],
+                                beyondTotal: 8000
+                            })
+                        }
+                    ]
+                })
+            }
+        });
+
+        const beyond = within(screen.getByTestId(`details-${SECOND_MARKETPLACE_CODE}-beyond`));
+        expect(
+            beyond.getByTestId(`details-${SECOND_MARKETPLACE_CODE}-beyond-breakdown-delivery-kinds-42`)
+        ).toHaveTextContent('Логистика');
+        expect(
+            spaced(beyond.getByTestId(`details-${SECOND_MARKETPLACE_CODE}-beyond-breakdown-total-amount`).textContent)
+        ).toBe('80,00 ₽');
+    });
 });

@@ -8,13 +8,14 @@
     import type { TLocale } from '$lib/i18n/types';
     import MoneyAmount from './MoneyAmount.svelte';
     import SaleKindBadge from './SaleKindBadge.svelte';
+    import SaleStageBadge from './SaleStageBadge.svelte';
     import { saleProductLine } from './profit-words';
     import type { TSale } from './types';
 
     /**
      * The tab «Продажи и возвраты»: each record a marketplace made — a sale, a return, a refusal before receipt — as it came, in the
      * order the wyo server gives (newest first). A row is the moment (the link that opens the record's details), the kind, the
-     * product, the marketplace and the account, the units and the revenue and payout for them. An amount the marketplace did not
+     * product, the marketplace and the account, the units and the revenue and payout for them, and whether the amounts are final or preliminary (`SaleStageBadge`). An amount the marketplace did not
      * give is a dash, never a zero. The details of a record (every charge, the link to its order) are `SaleDetails`.
      */
     interface IProps {
@@ -47,6 +48,7 @@
         { key: 'account', labelKey: 'sales.column.account', helpKey: 'sales.column.account.help' },
         { key: 'units', labelKey: 'sales.column.units', helpKey: 'sales.column.units.help', align: 'end' },
         { key: 'status', labelKey: 'sales.column.status', helpKey: 'sales.column.status.help' },
+        { key: 'stage', labelKey: 'sales.column.stage', helpKey: 'sales.column.stage.help', custom: true },
         {
             key: 'revenue',
             labelKey: 'sales.column.revenue',
@@ -81,7 +83,9 @@
 <DataList {lang} columns={COLUMNS} {rows} {emptyKey} legend cellTestIds {dataTest}>
     {#snippet cell(row: ISaleRow, column: IDataListColumn<ISaleRow>)}
         {#if column.key === 'kind'}
-            <SaleKindBadge {lang} kind={row.sale.kind} testId="{dataTest}-kind-badge" />
+            <SaleKindBadge {lang} kind={row.sale.kind} rowKind={row.sale.rowKind} testId="{dataTest}-kind-badge" />
+        {:else if column.key === 'stage'}
+            <SaleStageBadge {lang} sale={row.sale} testId="{dataTest}-stage-badge" />
         {:else if column.key === 'product'}
             <ProductCell {lang} lines={[saleProductLine(row.sale)]} testId="{dataTest}-product-cell" />
         {:else}

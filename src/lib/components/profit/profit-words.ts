@@ -4,7 +4,7 @@ import { hasMessage, t } from '$lib/i18n/i18n';
 import { formatMoneyMajor, formatWholeMoney } from '$lib/money/format';
 import { kopecksToText } from '$lib/money/kopecks';
 import type { TLocale } from '$lib/i18n/types';
-import type { TCostPriceProduct, TProfitProduct, TSale } from './types';
+import type { TChargeName, TCostPriceProduct, TProfitProduct, TSale } from './types';
 
 /**
  * The words of the page «Прибыль» that depend on the data: how a charge a marketplace named is worded, a sum in roubles inside a
@@ -13,12 +13,21 @@ import type { TCostPriceProduct, TProfitProduct, TSale } from './types';
  */
 
 /**
- * A charge the marketplace names, worded: its name and its «?». The marketplace's own text — `marketplace.<code>.charge.<kind>`,
+ * A charge the marketplace names, worded: its name and its «?». A kind a marketplace names only by a number (`names`: the marketplace's
+ * own name and description, as the wyo server read them from its documents) is worded with that name and that description. Else the
+ * marketplace's own text — `marketplace.<code>.charge.<kind>`,
  * «Название: что это такое» — is looked for in the texts of each marketplace in `codes` (the business's card holds the charges of
  * several), and the part before the first colon is the name. A kind no text knows is shown as the marketplace wrote it, with the
  * general explanation. A marketplace is named only in its own texts, so a new marketplace adds its texts and no screen changes.
  */
-export function chargeWords(kind: string, codes: readonly string[], lang: TLocale): { label: string; help: string } {
+export function chargeWords(
+    kind: string,
+    codes: readonly string[],
+    lang: TLocale,
+    names: readonly TChargeName[] = []
+): { label: string; help: string } {
+    const named = names.find((name) => name.number === kind && codes.includes(name.marketplace));
+    if (named) return { label: named.name, help: named.description };
     for (const code of codes) {
         const key = `marketplace.${code}.charge.${kind}`;
         if (!hasMessage(key, lang)) continue;
@@ -27,6 +36,24 @@ export function chargeWords(kind: string, codes: readonly string[], lang: TLocal
         return { label: colon > 0 ? text.slice(0, colon) : text, help: text };
     }
     return { label: kind, help: t('profit.charge.help', lang) };
+}
+
+/**
+ * A «?» text that may carry a marketplace's own words: the general text `baseKey`, then, for each marketplace of `codes` that has
+ * one, its own sentence (`ownKey` gives the key of it for a marketplace's code). A marketplace is named only in its own texts
+ * (rule R6), so an example or a term that names a marketplace stands in its family and the general text names none.
+ */
+export function helpWithOwnWords(
+    baseKey: string,
+    ownKey: (code: string) => string,
+    codes: readonly string[],
+    lang: TLocale
+): string {
+    const own = codes
+        .map(ownKey)
+        .filter((key) => hasMessage(key, lang))
+        .map((key) => t(key, lang));
+    return [t(baseKey, lang), ...own].join(' ');
 }
 
 /** The key of what a marketplace's quick reading counts and what it leaves out («Что учтено»), in the marketplace's own texts. */
@@ -59,6 +86,19 @@ export function profitProductLines(item: TProfitProduct): TOrderLine[] {
     return item.products.length > 0
         ? item.products.map((product) => stockProductLine(product))
         : [costProductLine(item.product)];
+}
+
+/**
+ * The stage of a record's amounts: `rowKind` — a row of a money document whose meaning the marketplace did not document, counted
+ * nowhere; `waiting` — the marketplace has not named the payout; `final` — a money document gave the amounts; `preliminary` — only
+ * the quick list did. One place, so the table, the badge and the details word the same stage.
+ */
+export function saleStage(
+    sale: Pick<TSale, 'rowKind' | 'waiting' | 'final'>
+): 'rowKind' | 'waiting' | 'final' | 'preliminary' {
+    if (sale.rowKind !== undefined && sale.rowKind !== '') return 'rowKind';
+    if (sale.waiting) return 'waiting';
+    return sale.final ? 'final' : 'preliminary';
 }
 
 /** The line `ProductCell` draws for a sale: its product with the units sold. */

@@ -180,6 +180,15 @@ type state struct {
 	// part first, without additional_data.
 	splitBare bool
 
+	// The money documents (accruals.go): the accruals of the key's days, the number of the last one, the types a setup replaced the
+	// made-up ones with (nil: the made-up ones), the largest page of the accruals of a day (0: the fake's own) and the shift the
+	// balance adds to the sum of the accruals.
+	accruals     []wireAccrual
+	nextAccrual  int64
+	accrualKinds []accrualType
+	accrualPage  int
+	balanceShift int64
+
 	// The shipments (carriage.go) and what a test commanded for them.
 	carriages    []*carriage
 	nextCarriage int64

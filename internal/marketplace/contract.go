@@ -53,7 +53,7 @@ const (
 	SalesRead  Capability = "sales.read"
 	SalesNamed Capability = "sales.named"
 
-	// Plan 11 (the marketplaces' financial reports): named, not supported by any adapter yet.
+	// Plan 11: the marketplaces' money documents (financial reports), only read.
 	MoneyRead Capability = "money.read"
 )
 
@@ -62,14 +62,12 @@ var supportedNow = []Capability{
 	KeyCheck, WarehousesRead, OrdersNew, OrdersStates, OrdersFeed,
 	OrdersConfirm, LabelsFetch, CodesReport, CodesVerdict, HandoverGroup, HandoverClose, HandoverDocuments, OrdersPack,
 	OrdersChanges, OrdersNamed, NotificationsReceive, OrdersReady, OrdersCourierCode, ProductsRead, StockRead,
-	SalesRead, SalesNamed,
+	SalesRead, SalesNamed, MoneyRead,
 }
 
 // AllCapabilities lists every part of the contract, the supported ones first.
 func AllCapabilities() []Capability {
-	return append(slices.Clone(supportedNow),
-		MoneyRead,
-	)
+	return slices.Clone(supportedNow)
 }
 
 // Supported says whether the engine drives a part today.
@@ -160,6 +158,15 @@ type Description struct {
 	// OwnOrdersWindow is how far back the orders of the marketplace's own warehouses are read again (its DailySalesReader):
 	// an older one whose state is not final says that the marketplace no longer tells its state. Zero: no such limit.
 	OwnOrdersWindow time.Duration
+	// MoneyHistory is how far back the history of money.read is listed, once for each account: as far as the marketplace keeps
+	// its money documents and at most 12 months. Zero: no history is read.
+	MoneyHistory time.Duration
+	// MoneyPerReading is how many money documents one reading of an account reads at most, so that a marketplace that allows
+	// one request a minute holds the account's other readings up for a few minutes at most. Zero is one.
+	MoneyPerReading int
+	// MoneyByDays says a money document replaces every row of the account's earlier documents in its days, not only its own
+	// earlier rows: the marketplace gives the same days anew in each document (Яндекс Маркет's report for a span of days).
+	MoneyByDays bool
 }
 
 // MessageKey is the family of the adapter's texts in messages/: <family>.name, <family>.help, <family>.key.<field>.*.
@@ -232,12 +239,22 @@ type Doer interface {
 // Conn is what an adapter is given to reach its marketplace for one account and one job: the caller, which adds the
 // key, keeps the budget and writes the journal, whether the account's key is a test key, the categories (the
 // adapter's own codes) its key was found to lack at its last check, so that the part needing one is not asked, and the
-// seller profile the account's key was found to belong to (empty for a key checked before it is saved).
+// seller profile the account's key was found to belong to (empty for a key checked before it is saved). OnRefused, set by
+// the caller, journals a request the adapter refused before it left (Refused).
 type Conn struct {
-	Doer    Doer
-	Test    bool
-	Missing []string
-	Profile string
+	Doer      Doer
+	Test      bool
+	Missing   []string
+	Profile   string
+	OnRefused func(ctx context.Context, method, host string)
+}
+
+// Refused journals a request the adapter refused before anything left — a file link on a host it does not declare (Plan 11)
+// — by its method and its host alone: the link's path and query hold its signature and are never written.
+func (c Conn) Refused(ctx context.Context, method, host string) {
+	if c.OnRefused != nil {
+		c.OnRefused(ctx, method, host)
+	}
 }
 
 // Lacks says whether the account's key lacks a category.

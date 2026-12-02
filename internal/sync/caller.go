@@ -30,6 +30,8 @@ const (
 	maxErrorBody = 64 * 1024
 	// redirectCode is the journal's error code of a redirect, which the caller refuses.
 	redirectCode = "redirect"
+	// hostNotDeclared is the journal's error code of a request an adapter refused before it left, for its host.
+	hostNotDeclared = "host_not_declared"
 	// fileLinkPath is how the journal names the path of a request to a file link (a route with NoKey): the link holds a
 	// token, so neither its path nor its query is ever written.
 	fileLinkPath = "{label file}"
@@ -112,11 +114,27 @@ type Target struct {
 	Missing []string
 	// Profile is the seller profile the account's key belongs to (marketplace.Conn.Profile).
 	Profile string
+	// MaxWait is the longest this target's requests wait in place for the budget or a 429 before the job comes back at its next
+	// moment; zero is the caller's own 30 seconds. The money documents' job waits longer (Plan 11): a marketplace that allows
+	// one request of them a minute would otherwise never read a document of two requests.
+	MaxWait time.Duration
 }
 
 // Conn gives an adapter the caller for one target.
 func (c *Caller) Conn(t Target) marketplace.Conn {
-	return marketplace.Conn{Doer: &doer{caller: c, target: t, desc: t.Adapter.Describe()}, Test: t.Test, Missing: t.Missing, Profile: t.Profile}
+	d := &doer{caller: c, target: t, desc: t.Adapter.Describe()}
+
+	return marketplace.Conn{Doer: d, Test: t.Test, Missing: t.Missing, Profile: t.Profile, OnRefused: d.refused}
+}
+
+// refused writes the journal's row of a request the adapter refused before it left: its method, that it was a file link,
+// and its host; never its path or query, which hold the link's signature.
+func (d *doer) refused(ctx context.Context, method, host string) {
+	d.caller.opts.Journal.Record(ctx, journal.Entry{
+		AccountID: d.target.AccountID, Marketplace: d.desc.Code, Method: method, Path: fileLinkPath, Outcome: journal.Refused,
+		ErrorCode: hostNotDeclared, ErrorText: "refused before sending: the host " + host + " is not one the marketplace's adapter declares",
+		Job: d.target.Job,
+	})
 }
 
 type doer struct {
@@ -158,7 +176,7 @@ func (d *doer) Do(req *http.Request) (*http.Response, error) {
 	repeats := 0
 
 	for {
-		if err := d.caller.takeBudget(req.Context(), key, limit); err != nil {
+		if err := d.caller.takeBudget(req.Context(), key, limit, d.maxWait()); err != nil {
 			return nil, err
 		}
 
@@ -200,7 +218,7 @@ func (d *doer) decide(req *http.Request, route marketplace.Route, a attempt, rep
 	switch a.outcome {
 	case journal.Limited:
 		retryAt := d.caller.opts.Clock.Now().Add(a.retry429)
-		if route.Write || a.retry429 > maxWaitInPlace {
+		if route.Write || a.retry429 > d.maxWait() {
 			return false, &marketplace.CallError{Outcome: journal.Limited, Status: a.status, Code: a.code, RetryAt: retryAt}
 		}
 
@@ -223,15 +241,24 @@ func (d *doer) decide(req *http.Request, route marketplace.Route, a attempt, rep
 	return false, nil
 }
 
-// takeBudget waits until the budget allows a call, or gives up when the wait is longer than the caller waits in place.
-func (c *Caller) takeBudget(ctx context.Context, key BudgetKey, limit marketplace.LimitGroup) error {
+// maxWait is the longest the target's requests wait in place.
+func (d *doer) maxWait() time.Duration {
+	if d.target.MaxWait > 0 {
+		return d.target.MaxWait
+	}
+
+	return maxWaitInPlace
+}
+
+// takeBudget waits until the budget allows a call, or gives up when the wait is longer than the target waits in place.
+func (c *Caller) takeBudget(ctx context.Context, key BudgetKey, limit marketplace.LimitGroup, maxWait time.Duration) error {
 	for {
 		wait := c.budget.Take(key, limit, c.opts.Clock.Now())
 		if wait == 0 {
 			return nil
 		}
 
-		if wait > maxWaitInPlace {
+		if wait > maxWait {
 			return &marketplace.CallError{Outcome: journal.Limited, RetryAt: c.opts.Clock.Now().Add(wait)}
 		}
 

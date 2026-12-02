@@ -289,7 +289,7 @@ func storedSales(list []marketplace.Sale) []store.Sale {
 func storedAmounts(list []marketplace.Amount) []store.SaleAmount {
 	out := make([]store.SaleAmount, 0, len(list))
 	for _, a := range list {
-		out = append(out, store.SaleAmount{Kind: a.Kind, Amount: a.Kopecks})
+		out = append(out, store.SaleAmount{Kind: a.Kind, Amount: a.Kopecks, Group: string(a.Group)})
 	}
 
 	return out

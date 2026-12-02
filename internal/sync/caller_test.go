@@ -394,3 +394,31 @@ func TestATargetWithAClientOfItsOwnIsSentThroughItAndStillWritesTheJournal(t *te
 		t.Fatalf("the target's own client sent %d requests and the journal has %d rows; want 1 and 1", own.calls, len(k.Rows(t)))
 	}
 }
+
+// A target that may wait longer in place (the money documents' job, Plan 11: one request a minute at Wildberries) waits a
+// limit of 40 seconds out where another target comes back later, and still comes back later for one longer than its own wait.
+func TestATargetThatMayWaitLongerWaitsALimitOutInPlaceUpToItsOwnWait(t *testing.T) {
+	t.Parallel()
+
+	side := &script{statuses: []int{429}, extra: http.Header{"X-Ratelimit-Retry": {"40"}}}
+	k := synckit.New(t, side)
+	target := savedTarget(t, k)
+	target.MaxWait = 3 * time.Minute
+
+	res, err := send(t, k, target, http.MethodGet, "/api/orders/new", "")
+	if err != nil || res.StatusCode != http.StatusOK || side.calls() != 2 || !reflect.DeepEqual(k.Waits(), []time.Duration{40 * time.Second}) {
+		t.Fatalf("a wait of 40 s with 3 minutes allowed: %v, %v, calls %d, waits %v", res, err, side.calls(), k.Waits())
+	}
+
+	longer := &script{statuses: []int{429}, extra: http.Header{"X-Ratelimit-Retry": {"200"}}}
+	k = synckit.New(t, longer)
+	target = savedTarget(t, k)
+	target.MaxWait = 3 * time.Minute
+
+	_, err = send(t, k, target, http.MethodGet, "/api/orders/new", "")
+
+	var callErr *marketplace.CallError
+	if !errors.As(err, &callErr) || callErr.Outcome != journal.Limited || longer.calls() != 1 || len(k.Waits()) != 0 {
+		t.Fatalf("a wait of 200 s with 3 minutes allowed: %v, calls %d, waits %v", err, longer.calls(), k.Waits())
+	}
+}

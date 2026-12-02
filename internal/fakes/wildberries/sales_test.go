@@ -54,8 +54,8 @@ func (r *rig) sell(spec map[string]any) (string, string) {
 	return out.SaleID, out.Srid
 }
 
-// slowSales moves the clock past the one request a minute of the sales list after every call.
-func (r *rig) slowSales() *rig {
+// oneRequestAMinute moves the clock past the one request a minute of the sales list and of the finance reports after every call.
+func (r *rig) oneRequestAMinute() *rig {
 	*r.pace = time.Minute
 
 	return r
@@ -100,7 +100,7 @@ func TestTheSalesListIsReadByPagesAndEndsWithAnEmptyArray(t *testing.T) {
 	t.Parallel()
 
 	r := newRigWith(t, func(o *wildberries.Options) { o.SalesPage = 2 })
-	r.slowSales()
+	r.oneRequestAMinute()
 
 	var ids []string
 
@@ -202,7 +202,7 @@ func TestAUnitOfAnOrderOfTheFakeIsSoldByItsSrid(t *testing.T) {
 func TestFlagOneAsksForTheSalesOfOneDay(t *testing.T) {
 	t.Parallel()
 
-	r := newRig(t).slowSales()
+	r := newRig(t).oneRequestAMinute()
 	r.sell(map[string]any{})
 	r.clock.Advance(24 * time.Hour)
 	r.sell(map[string]any{})
@@ -239,7 +239,7 @@ func TestTheSalesListIsCountedInABudgetOfItsOwnOfOneRequestAMinute(t *testing.T)
 func TestABadSalesRequestIsRefusedAndAKeyWithoutStatisticsIsDenied(t *testing.T) {
 	t.Parallel()
 
-	r := newRig(t).slowSales()
+	r := newRig(t).oneRequestAMinute()
 
 	for name, query := range map[string]string{"no date": "", "a date nobody can read": "dateFrom=yesterday"} {
 		status, _, body := r.raw(http.MethodGet, "/api/v1/supplier/sales?"+query, "")

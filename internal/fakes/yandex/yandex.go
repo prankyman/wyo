@@ -71,11 +71,17 @@ type Server struct {
 
 	parallelMu sync.Mutex
 	parallel   map[string]int
+
+	// files are the files of the reports (money.go), kept by the server and not by a key's state, because they are asked for
+	// without a key.
+	filesMu sync.Mutex
+	fileSeq int
+	files   map[string]reportFileEntry
 }
 
 // New returns a fake Яндекс Маркет.
 func New(o Options) *Server {
-	s := &Server{opts: o, client: o.Client, parallel: map[string]int{}}
+	s := &Server{opts: o, client: o.Client, parallel: map[string]int{}, files: map[string]reportFileEntry{}}
 
 	if s.client == nil {
 		s.client = &http.Client{Timeout: 10 * time.Second}
@@ -102,7 +108,7 @@ func New(o Options) *Server {
 	control := http.NewServeMux()
 	s.controlRoutes(control)
 
-	s.handler = withoutHost(s.limitParallel(s.kit.Wrap(control, api)))
+	s.handler = withoutHost(s.withReportFiles(s.limitParallel(s.kit.Wrap(control, api))))
 
 	return s
 }
@@ -192,6 +198,10 @@ func (s *Server) routes(mux *http.ServeMux) {
 	}
 
 	for pattern, rt := range salesTable() {
+		table[pattern] = rt
+	}
+
+	for pattern, rt := range moneyTable() {
 		table[pattern] = rt
 	}
 

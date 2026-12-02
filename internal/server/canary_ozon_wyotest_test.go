@@ -109,6 +109,7 @@ func TestAnOzonKeyStaysInTheApiKeyHeaderAndTheBuyerNowhere(t *testing.T) {
 		run("products", app.Engine.RunProducts)
 		run("stock", app.Engine.RunStock)
 		run("sales", app.Engine.RunSales)
+		run("money", app.Engine.ReadMoneyNow)
 		run("key checks", app.Engine.RunKeyChecks)
 	}
 	fault := func(f fakekit.Fault) {
@@ -194,7 +195,7 @@ func TestAnOzonKeyStaysInTheApiKeyHeaderAndTheBuyerNowhere(t *testing.T) {
 		}
 	}
 
-	theReadingsOfTheCatalogueAndTheStockAreInTheJournal(t, rows)
+	theReadingsAreInTheJournal(t, rows)
 
 	if orders := call(http.MethodGet, "/api/v1/orders", ""); !strings.Contains(orders.Body, "12345678-0001-1") ||
 		strings.Contains(orders.Body, "12345678-0002-1") || !strings.Contains(orders.Body, "87654321-0001-1") {

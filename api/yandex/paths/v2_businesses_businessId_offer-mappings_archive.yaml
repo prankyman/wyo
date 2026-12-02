@@ -1,7 +1,4 @@
 post:
-  x-resource-id: 205
-  x-personal-cleanup-enabled: false
-  x-analytical-group: CATALOG
   tags:
     - business-offer-mappings
     - dbs
@@ -24,9 +21,6 @@ post:
       amount: 10000
       period: minutes
       period-duration: 1
-  x-apphost:
-    domain: OFFERS_CATALOG
-    enabled: false
   operationId: addOffersToArchive
   summary: Добавление товаров в архив
   description: >
@@ -46,6 +40,12 @@ post:
 
 
     {% endnote %}
+
+
+    **Пошаговые инструкции**
+
+
+    * [Управление товарами в архиве](../../step-by-step/assortment-archive.md)
 
 
     {% include notitle [limit](../../_auto/method_limits/addOffersToArchive.md)

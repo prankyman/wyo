@@ -52,6 +52,25 @@ describe('SalesTable', () => {
         expect(within(rows[1]).getByTestId('sales-status')).toHaveTextContent('—');
     });
 
+    it('says in each row whether its amounts are final or preliminary, and lists a row of a money document in the marketplace’s words as counted nowhere', () => {
+        render(SalesTable, {
+            props: {
+                ...PROPS,
+                sales: [
+                    saleOf({ final: true }),
+                    saleOf({ id: 45 }),
+                    saleOf({ id: 46, rowKind: 'Прочие операции', waiting: true })
+                ]
+            }
+        });
+
+        const rows = within(screen.getByTestId('sales-table')).getAllByTestId('sales-row');
+        expect(within(rows[0]).getByTestId('sales-stage-badge')).toHaveTextContent('Окончательно');
+        expect(within(rows[1]).getByTestId('sales-stage-badge')).toHaveTextContent('Предварительно');
+        expect(within(rows[2]).getByTestId('sales-kind-badge')).toHaveTextContent('Прочие операции');
+        expect(within(rows[2]).getByTestId('sales-stage-badge')).toHaveTextContent('Нигде не считается');
+    });
+
     it('shows a dash for an amount the marketplace did not give, never a zero', () => {
         render(SalesTable, { props: { ...PROPS, sales: [REFUSAL] } });
 
@@ -65,7 +84,7 @@ describe('SalesTable', () => {
     it('explains every column in its «?»', () => {
         render(SalesTable, { props: { ...PROPS, sales: [SALE] } });
 
-        for (const column of ['at', 'kind', 'product', 'account', 'units', 'status', 'revenue', 'payout']) {
+        for (const column of ['at', 'kind', 'product', 'account', 'units', 'status', 'stage', 'revenue', 'payout']) {
             expect(screen.getByTestId(`sales-${column}-help-button`)).toBeInTheDocument();
         }
     });

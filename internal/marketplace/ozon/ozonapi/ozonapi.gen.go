@@ -365,6 +365,33 @@ func (e WarehouseWorkingDaysEnum) Valid() bool {
 	}
 }
 
+// Defines values for FinanceV1GetFinanceAccrualByDayResponseAccrualAccruedCategoryEnum.
+const (
+	FinanceV1GetFinanceAccrualByDayResponseAccrualAccruedCategoryEnumCONTAINERFEES FinanceV1GetFinanceAccrualByDayResponseAccrualAccruedCategoryEnum = "CONTAINER_FEES"
+	FinanceV1GetFinanceAccrualByDayResponseAccrualAccruedCategoryEnumITEM          FinanceV1GetFinanceAccrualByDayResponseAccrualAccruedCategoryEnum = "ITEM"
+	FinanceV1GetFinanceAccrualByDayResponseAccrualAccruedCategoryEnumNONITEM       FinanceV1GetFinanceAccrualByDayResponseAccrualAccruedCategoryEnum = "NON_ITEM"
+	FinanceV1GetFinanceAccrualByDayResponseAccrualAccruedCategoryEnumPOSTING       FinanceV1GetFinanceAccrualByDayResponseAccrualAccruedCategoryEnum = "POSTING"
+	FinanceV1GetFinanceAccrualByDayResponseAccrualAccruedCategoryEnumUNSPECIFIED   FinanceV1GetFinanceAccrualByDayResponseAccrualAccruedCategoryEnum = "UNSPECIFIED"
+)
+
+// Valid indicates whether the value is a known member of the FinanceV1GetFinanceAccrualByDayResponseAccrualAccruedCategoryEnum enum.
+func (e FinanceV1GetFinanceAccrualByDayResponseAccrualAccruedCategoryEnum) Valid() bool {
+	switch e {
+	case FinanceV1GetFinanceAccrualByDayResponseAccrualAccruedCategoryEnumCONTAINERFEES:
+		return true
+	case FinanceV1GetFinanceAccrualByDayResponseAccrualAccruedCategoryEnumITEM:
+		return true
+	case FinanceV1GetFinanceAccrualByDayResponseAccrualAccruedCategoryEnumNONITEM:
+		return true
+	case FinanceV1GetFinanceAccrualByDayResponseAccrualAccruedCategoryEnumPOSTING:
+		return true
+	case FinanceV1GetFinanceAccrualByDayResponseAccrualAccruedCategoryEnumUNSPECIFIED:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PostingV3FbsPostingContainerCargoTypeEnum.
 const (
 	PostingV3FbsPostingContainerCargoTypeEnumBOX    PostingV3FbsPostingContainerCargoTypeEnum = "BOX"
@@ -996,6 +1023,90 @@ type FbsPostingShipV4ResponseShipAdditionalData struct {
 
 // FirstMileTypeEnum Тип первой мили — `PICK_UP` или `DROP_OFF`.
 type FirstMileTypeEnum string
+
+// GetFinanceBalanceV1ResponseCashflows Информация о доходах и расходах.
+type GetFinanceBalanceV1ResponseCashflows struct {
+	// Returns Начисления за возвраты.
+	Returns *GetFinanceBalanceV1ResponseReturns `json:"returns,omitempty"`
+
+	// Sales Начисления за продажи.
+	Sales *GetFinanceBalanceV1ResponseSales `json:"sales,omitempty"`
+
+	// Services Начисления за другие услуги.
+	Services *[]GetFinanceBalanceV1ResponseService `json:"services,omitempty"`
+}
+
+// GetFinanceBalanceV1ResponseReturns Начисления за возвраты.
+type GetFinanceBalanceV1ResponseReturns struct {
+	// Amount Сумма возвратов.
+	Amount *V1GetFinanceBalanceV1ResponseReturnsMoney `json:"amount,omitempty"`
+
+	// AmountDetails Детализация суммы возвратов.
+	AmountDetails *GetFinanceBalanceV1ResponseReturnsDetails `json:"amount_details,omitempty"`
+
+	// Fee Сумма вознаграждения Ozon.
+	Fee *V1GetFinanceBalanceV1ResponseFeeMoney `json:"fee,omitempty"`
+}
+
+// GetFinanceBalanceV1ResponseReturnsDetails Детализация суммы возвратов.
+type GetFinanceBalanceV1ResponseReturnsDetails struct {
+	// PartnerPrograms Выплаты по механикам лояльности партнёров.
+	PartnerPrograms *V1GetFinanceBalanceV1ResponsePartnerMoney `json:"partner_programs,omitempty"`
+
+	// PointsForDiscounts Баллы за скидки.
+	PointsForDiscounts *string `json:"points_for_discounts,omitempty"`
+
+	// Revenue Сумма, которую оплатили покупатели.
+	Revenue *V1GetFinanceBalanceV1ResponseRevenueMoney `json:"revenue,omitempty"`
+}
+
+// GetFinanceBalanceV1ResponseSales Начисления за продажи.
+type GetFinanceBalanceV1ResponseSales struct {
+	// Amount Сумма продаж.
+	Amount *V1GetFinanceBalanceV1ResponseSalesMoney `json:"amount,omitempty"`
+
+	// AmountDetails Детализация суммы продаж.
+	AmountDetails *GetFinanceBalanceV1ResponseSalesDetails `json:"amount_details,omitempty"`
+
+	// Fee Сумма вознаграждения Ozon.
+	Fee *V1GetFinanceBalanceV1ResponseFeeMoney `json:"fee,omitempty"`
+}
+
+// GetFinanceBalanceV1ResponseSalesDetails Детализация суммы продаж.
+type GetFinanceBalanceV1ResponseSalesDetails struct {
+	// PartnerPrograms Выплаты по механикам лояльности партнёров.
+	PartnerPrograms *V1GetFinanceBalanceV1ResponsePartnerMoney `json:"partner_programs,omitempty"`
+
+	// PointsForDiscounts Баллы за скидки.
+	PointsForDiscounts *string `json:"points_for_discounts,omitempty"`
+
+	// Revenue Сумма, которую оплатили покупатели.
+	Revenue *V1GetFinanceBalanceV1ResponseRevenueMoney `json:"revenue,omitempty"`
+}
+
+// GetFinanceBalanceV1ResponseService defines model for GetFinanceBalanceV1ResponseService.
+type GetFinanceBalanceV1ResponseService struct {
+	// Amount Сумма начислений за другие услуги.
+	Amount *V1GetFinanceBalanceV1ResponseServicesMoney `json:"amount,omitempty"`
+
+	// Name Cистемное название услуги.
+	Name *string `json:"name,omitempty"`
+}
+
+// GetFinanceBalanceV1ResponseTotal Общие данные по балансу за период.
+type GetFinanceBalanceV1ResponseTotal struct {
+	// Accrued Начислено за период.
+	Accrued *V1GetFinanceBalanceV1ResponseAccruedMoney `json:"accrued,omitempty"`
+
+	// ClosingBalance Баланс на конец периода.
+	ClosingBalance *V1GetFinanceBalanceV1ResponseClosingBalanceMoney `json:"closing_balance,omitempty"`
+
+	// OpeningBalance Баланс на начало периода.
+	OpeningBalance *V1GetFinanceBalanceV1ResponseOpeningBalanceMoney `json:"opening_balance,omitempty"`
+
+	// Payments Выплаты за период.
+	Payments *[]V1GetFinanceBalanceV1ResponsePaymentsMoney `json:"payments,omitempty"`
+}
 
 // GetProductInfoListResponseAvailability defines model for GetProductInfoListResponseAvailability.
 type GetProductInfoListResponseAvailability struct {
@@ -2213,6 +2324,218 @@ type Fbsv4PostingProductDetailWithoutDimensions struct {
 	Sku *int64 `json:"sku,omitempty"`
 }
 
+// FinanceV1GetFinanceAccrualByDayRequest defines model for finance.v1.GetFinanceAccrualByDayRequest.
+type FinanceV1GetFinanceAccrualByDayRequest struct {
+	// Date Дата начислений. Самая ранняя — 1 января 2022 года.
+	//
+	// Если укажете `last_id`, передайте значение `date` из предыдущего запроса.
+	Date string `json:"date"`
+
+	// LastId Идентификатор последнего значения на странице. При первом запросе оставьте это поле пустым.
+	//
+	// Чтобы получить следующие значения, укажите `last_id` из ответа предыдущего запроса.
+	//
+	// Срок жизни идентификатора — 15 минут.
+	LastId string `json:"last_id"`
+}
+
+// FinanceV1GetFinanceAccrualByDayResponse defines model for finance.v1.GetFinanceAccrualByDayResponse.
+type FinanceV1GetFinanceAccrualByDayResponse struct {
+	// Accruals Список начислений по отправлению.
+	Accruals *[]FinanceV1GetFinanceAccrualByDayResponseAccrual `json:"accruals,omitempty"`
+
+	// LastId Идентификатор последнего значения на странице.
+	//
+	// Срок жизни идентификатора — 15 минут.
+	//
+	// Если параметр пустой, начислений больше нет.
+	LastId *string `json:"last_id,omitempty"`
+}
+
+// FinanceV1GetFinanceAccrualByDayResponseAccrual defines model for finance.v1.GetFinanceAccrualByDayResponse.Accrual.
+type FinanceV1GetFinanceAccrualByDayResponseAccrual struct {
+	// AccrualId Идентификатор начисления.
+	AccrualId *int64 `json:"accrual_id,omitempty"`
+
+	// AccruedCategory Тип начисления:
+	// - `UNSPECIFIED` — не определён;
+	// - `POSTING` — начисление по отправлению;
+	// - `ITEM` — начисление по товару;
+	// - `NON_ITEM` — начисление по продавцу без привязки к товару;
+	// - `CONTAINER_FEES` — начисление по контейнеру.
+	AccruedCategory *FinanceV1GetFinanceAccrualByDayResponseAccrualAccruedCategoryEnum `json:"accrued_category,omitempty"`
+
+	// ContainerFees Начисления по контейнеру.
+	ContainerFees *FinanceV1GetFinanceAccrualByDayResponseAccrualContainerFees `json:"container_fees,omitempty"`
+
+	// Date Дата начислений.
+	Date *string `json:"date,omitempty"`
+
+	// ItemFees Начисления по товарам.
+	ItemFees *FinanceV1GetFinanceAccrualByDayResponseAccrualItemFees `json:"item_fees,omitempty"`
+
+	// NonItemFee Начисление по продавцу без привязки к товару.
+	NonItemFee *FinanceV1GetFinanceAccrualByDayResponseAccrualNonItemFee `json:"non_item_fee,omitempty"`
+
+	// Posting Начисления по отправлению.
+	Posting *FinanceV1GetFinanceAccrualByDayResponseAccrualPosting `json:"posting,omitempty"`
+
+	// TotalAmount Общая сумма начислений.
+	TotalAmount *MoneyMoneyTotalAmount `json:"total_amount,omitempty"`
+
+	// UnitNumber Идентификатор заказа или услуги. Например, номер отправления или номер рекламного договора.
+	UnitNumber *string `json:"unit_number,omitempty"`
+}
+
+// FinanceV1GetFinanceAccrualByDayResponseAccrualAccruedCategoryEnum Тип начисления:
+// - `UNSPECIFIED` — не определён;
+// - `POSTING` — начисление по отправлению;
+// - `ITEM` — начисление по товару;
+// - `NON_ITEM` — начисление по продавцу без привязки к товару;
+// - `CONTAINER_FEES` — начисление по контейнеру.
+type FinanceV1GetFinanceAccrualByDayResponseAccrualAccruedCategoryEnum string
+
+// FinanceV1GetFinanceAccrualByDayResponseAccrualContainerFees Начисления по контейнеру.
+type FinanceV1GetFinanceAccrualByDayResponseAccrualContainerFees struct {
+	// Fees Начисления.
+	Fees *[]FinanceV1GetFinanceAccrualByDayResponseAccrualContainerFeesContainerFee `json:"fees,omitempty"`
+}
+
+// FinanceV1GetFinanceAccrualByDayResponseAccrualContainerFeesContainerFee defines model for finance.v1.GetFinanceAccrualByDayResponse.Accrual.ContainerFees.ContainerFee.
+type FinanceV1GetFinanceAccrualByDayResponseAccrualContainerFeesContainerFee struct {
+	// Accrued Начислено за услугу.
+	Accrued *MoneyMoneyAccrued `json:"accrued,omitempty"`
+
+	// TypeId Идентификатор типа начисления. Получите значение параметра методом [/v1/finance/accrual/types](#operation/GetFinanceAccrualTypes).
+	TypeId *int32 `json:"type_id,omitempty"`
+}
+
+// FinanceV1GetFinanceAccrualByDayResponseAccrualItemFees Начисления по товарам.
+type FinanceV1GetFinanceAccrualByDayResponseAccrualItemFees struct {
+	// Fees Начисления по товару.
+	Fees *[]FinanceV1GetFinanceAccrualByDayResponseAccrualItemFeesItemFee `json:"fees,omitempty"`
+}
+
+// FinanceV1GetFinanceAccrualByDayResponseAccrualItemFeesItemFee defines model for finance.v1.GetFinanceAccrualByDayResponse.Accrual.ItemFees.ItemFee.
+type FinanceV1GetFinanceAccrualByDayResponseAccrualItemFeesItemFee struct {
+	// Fees Начисления.
+	Fees *[]FinanceV1GetFinanceAccrualByDayResponseAccrualItemFeesItemFeeFee `json:"fees,omitempty"`
+
+	// Quantity Количество товара.
+	Quantity *int32 `json:"quantity,omitempty"`
+
+	// Sku Идентификатор товара в системе Ozon — SKU.
+	Sku *int64 `json:"sku,omitempty"`
+}
+
+// FinanceV1GetFinanceAccrualByDayResponseAccrualItemFeesItemFeeFee defines model for finance.v1.GetFinanceAccrualByDayResponse.Accrual.ItemFees.ItemFee.Fee.
+type FinanceV1GetFinanceAccrualByDayResponseAccrualItemFeesItemFeeFee struct {
+	// Accrued Начислено за услугу.
+	Accrued *MoneyMoneyAccrued `json:"accrued,omitempty"`
+
+	// TypeId Идентификатор типа начисления. Получите значение параметра методом [/v1/finance/accrual/types](#operation/GetFinanceAccrualTypes).
+	TypeId *int32 `json:"type_id,omitempty"`
+}
+
+// FinanceV1GetFinanceAccrualByDayResponseAccrualNonItemFee Начисление по продавцу без привязки к товару.
+type FinanceV1GetFinanceAccrualByDayResponseAccrualNonItemFee struct {
+	// Accrued Начислено за услугу.
+	Accrued *MoneyMoneyAccrued `json:"accrued,omitempty"`
+
+	// TypeId Идентификатор типа начисления. Можно получить методом [/v1/finance/accrual/types](#operation/GetFinanceAccrualTypes).
+	TypeId *int32 `json:"type_id,omitempty"`
+}
+
+// FinanceV1GetFinanceAccrualByDayResponseAccrualPosting Начисления по отправлению.
+type FinanceV1GetFinanceAccrualByDayResponseAccrualPosting struct {
+	// DeliverySchema Схема продаж.
+	DeliverySchema *string `json:"delivery_schema,omitempty"`
+
+	// DeliverySpeed Скорость доставки.
+	DeliverySpeed *int32 `json:"delivery_speed,omitempty"`
+
+	// Products Данные по товарам из отправления.
+	Products *[]FinanceV1GetFinanceAccrualByDayResponseAccrualPostingProduct `json:"products,omitempty"`
+}
+
+// FinanceV1GetFinanceAccrualByDayResponseAccrualPostingProduct defines model for finance.v1.GetFinanceAccrualByDayResponse.Accrual.Posting.Product.
+type FinanceV1GetFinanceAccrualByDayResponseAccrualPostingProduct struct {
+	// Commission Итоговая комиссия с учётом скидок и наценки.
+	Commission *FinanceV1GetFinanceAccrualByDayResponseAccrualPostingProductCommission `json:"commission,omitempty"`
+
+	// Delivery Начисления по доставке.
+	Delivery *FinanceV1GetFinanceAccrualByDayResponseAccrualPostingProductDelivery `json:"delivery,omitempty"`
+
+	// Quantity Количество товара.
+	Quantity *int32 `json:"quantity,omitempty"`
+
+	// Sku Идентификатор товара в системе Ozon — SKU.
+	Sku *int64 `json:"sku,omitempty"`
+}
+
+// FinanceV1GetFinanceAccrualByDayResponseAccrualPostingProductCommission Итоговая комиссия с учётом скидок и наценки.
+type FinanceV1GetFinanceAccrualByDayResponseAccrualPostingProductCommission struct {
+	// Bonus Начислено баллов за скидки.
+	Bonus *MoneyMoneyBonus `json:"bonus,omitempty"`
+
+	// Coinvestment Начислено по программе партнёров.
+	Coinvestment *MoneyMoneyCoinvestment `json:"coinvestment,omitempty"`
+
+	// Commission Итоговая комиссия с учётом скидок и наценки.
+	Commission *MoneyMoneyCommission `json:"commission,omitempty"`
+
+	// CommissionRatio Доля комиссии за продажу по категории.
+	CommissionRatio *string `json:"commission_ratio,omitempty"`
+
+	// SaleAmount Реализовано на сумму.
+	SaleAmount *MoneyMoneySaleAmount `json:"sale_amount,omitempty"`
+
+	// SaleCommission Комиссия по прайс-листу.
+	SaleCommission *MoneyMoneySaleCommission `json:"sale_commission,omitempty"`
+
+	// SalePrice Цена покупателя.
+	SalePrice *MoneyMoneySalePrice `json:"sale_price,omitempty"`
+
+	// SellerPrice Цена за единицу.
+	SellerPrice *MoneyMoneySellerPrice `json:"seller_price,omitempty"`
+}
+
+// FinanceV1GetFinanceAccrualByDayResponseAccrualPostingProductDelivery Начисления по доставке.
+type FinanceV1GetFinanceAccrualByDayResponseAccrualPostingProductDelivery struct {
+	// Services Начисления по услугам доставки.
+	Services *[]FinanceV1GetFinanceAccrualByDayResponseAccrualPostingProductDeliveryService `json:"services,omitempty"`
+
+	// TotalAccrued Общая сумма начислений за услугу.
+	TotalAccrued *MoneyMoneyTotalAccrued `json:"total_accrued,omitempty"`
+}
+
+// FinanceV1GetFinanceAccrualByDayResponseAccrualPostingProductDeliveryService defines model for finance.v1.GetFinanceAccrualByDayResponse.Accrual.Posting.Product.Delivery.Service.
+type FinanceV1GetFinanceAccrualByDayResponseAccrualPostingProductDeliveryService struct {
+	// Accrued Начислено за услугу.
+	Accrued *MoneyMoneyAccrued `json:"accrued,omitempty"`
+
+	// TypeId Идентификатор типа начисления. Получите значение параметра методом [/v1/finance/accrual/types](#operation/GetFinanceAccrualTypes).
+	TypeId *int32 `json:"type_id,omitempty"`
+}
+
+// FinanceV1GetFinanceAccrualTypesResponse defines model for finance.v1.GetFinanceAccrualTypesResponse.
+type FinanceV1GetFinanceAccrualTypesResponse struct {
+	// AccrualTypes Информация о начислениях.
+	AccrualTypes *[]FinanceV1GetFinanceAccrualTypesResponseAccrualType `json:"accrual_types,omitempty"`
+}
+
+// FinanceV1GetFinanceAccrualTypesResponseAccrualType Информация о начислении.
+type FinanceV1GetFinanceAccrualTypesResponseAccrualType struct {
+	// Description Описание начисления.
+	Description *string `json:"description,omitempty"`
+
+	// Id Идентификатор начисления.
+	Id *int32 `json:"id,omitempty"`
+
+	// Name Название начисления.
+	Name *string `json:"name,omitempty"`
+}
+
 // GooglerpcStatus defines model for googlerpcStatus.
 type GooglerpcStatus struct {
 	// Code Код ошибки.
@@ -2254,6 +2577,96 @@ type MoneyMoneyNextTariffCharge struct {
 
 // MoneyMoneyNextTariffMinCharge Минимальная скидка или надбавка через время из параметра `next_tariff_starts_at`.
 type MoneyMoneyNextTariffMinCharge struct {
+	// Amount Сумма.
+	Amount *string `json:"amount,omitempty"`
+
+	// Currency Валюта.
+	Currency *string `json:"currency,omitempty"`
+}
+
+// MoneyMoneyAccrued Начислено за услугу.
+type MoneyMoneyAccrued struct {
+	// Amount Сумма. Значение может быть отрицательным.
+	Amount *string `json:"amount,omitempty"`
+
+	// Currency Валюта.
+	Currency *string `json:"currency,omitempty"`
+}
+
+// MoneyMoneyBonus Начислено баллов за скидки.
+type MoneyMoneyBonus struct {
+	// Amount Сумма. Значение может быть отрицательным.
+	Amount *string `json:"amount,omitempty"`
+
+	// Currency Валюта.
+	Currency *string `json:"currency,omitempty"`
+}
+
+// MoneyMoneyCoinvestment Начислено по программе партнёров.
+type MoneyMoneyCoinvestment struct {
+	// Amount Сумма. Значение может быть отрицательным.
+	Amount *string `json:"amount,omitempty"`
+
+	// Currency Валюта.
+	Currency *string `json:"currency,omitempty"`
+}
+
+// MoneyMoneyCommission Итоговая комиссия с учётом скидок и наценки.
+type MoneyMoneyCommission struct {
+	// Amount Сумма. Значение может быть отрицательным.
+	Amount *string `json:"amount,omitempty"`
+
+	// Currency Валюта.
+	Currency *string `json:"currency,omitempty"`
+}
+
+// MoneyMoneySaleAmount Реализовано на сумму.
+type MoneyMoneySaleAmount struct {
+	// Amount Сумма. Значение может быть отрицательным.
+	Amount *string `json:"amount,omitempty"`
+
+	// Currency Валюта.
+	Currency *string `json:"currency,omitempty"`
+}
+
+// MoneyMoneySaleCommission Комиссия по прайс-листу.
+type MoneyMoneySaleCommission struct {
+	// Amount Сумма. Значение может быть отрицательным.
+	Amount *string `json:"amount,omitempty"`
+
+	// Currency Валюта.
+	Currency *string `json:"currency,omitempty"`
+}
+
+// MoneyMoneySalePrice Цена покупателя.
+type MoneyMoneySalePrice struct {
+	// Amount Сумма. Значение может быть отрицательным.
+	Amount *string `json:"amount,omitempty"`
+
+	// Currency Валюта.
+	Currency *string `json:"currency,omitempty"`
+}
+
+// MoneyMoneySellerPrice Цена за единицу.
+type MoneyMoneySellerPrice struct {
+	// Amount Сумма. Значение может быть отрицательным, если начисляется комиссия за продажу.
+	Amount *string `json:"amount,omitempty"`
+
+	// Currency Валюта.
+	Currency *string `json:"currency,omitempty"`
+}
+
+// MoneyMoneyTotalAccrued Общая сумма начислений за услугу.
+type MoneyMoneyTotalAccrued struct {
+	// Amount Сумма. Значение может быть отрицательным.
+	Amount *string `json:"amount,omitempty"`
+
+	// Currency Валюта.
+	Currency *string `json:"currency,omitempty"`
+}
+
+// MoneyMoneyTotalAmount Общая сумма начислений.
+type MoneyMoneyTotalAmount struct {
 	// Amount Сумма.
 	Amount *string `json:"amount,omitempty"`
 
@@ -4644,6 +5057,114 @@ type V1CarriageCreateResponse struct {
 	CarriageId *int64 `json:"carriage_id,omitempty"`
 }
 
+// V1GetFinanceBalanceV1Request defines model for v1GetFinanceBalanceV1Request.
+type V1GetFinanceBalanceV1Request struct {
+	// DateFrom Дата начала отчётного периода в формате `YYYY-MM-DD`.
+	DateFrom time.Time `json:"date_from"`
+
+	// DateTo Дата окончания отчётного периода в формате `YYYY-MM-DD`. Максимальный период между `date_from` и `date_to` — 30 дней.
+	DateTo time.Time `json:"date_to"`
+}
+
+// V1GetFinanceBalanceV1Response Отчёт о балансе.
+type V1GetFinanceBalanceV1Response struct {
+	// Cashflows Информация о доходах и расходах.
+	Cashflows *GetFinanceBalanceV1ResponseCashflows `json:"cashflows,omitempty"`
+
+	// Total Общие данные по балансу за период.
+	Total *GetFinanceBalanceV1ResponseTotal `json:"total,omitempty"`
+}
+
+// V1GetFinanceBalanceV1ResponseAccruedMoney Начислено за период.
+type V1GetFinanceBalanceV1ResponseAccruedMoney struct {
+	// CurrencyCode Валюта.
+	CurrencyCode *string `json:"currency_code,omitempty"`
+
+	// Value Сумма.
+	Value *float64 `json:"value,omitempty"`
+}
+
+// V1GetFinanceBalanceV1ResponseClosingBalanceMoney Баланс на конец периода.
+type V1GetFinanceBalanceV1ResponseClosingBalanceMoney struct {
+	// CurrencyCode Валюта.
+	CurrencyCode *string `json:"currency_code,omitempty"`
+
+	// Value Сумма.
+	Value *float64 `json:"value,omitempty"`
+}
+
+// V1GetFinanceBalanceV1ResponseFeeMoney Сумма вознаграждения Ozon.
+type V1GetFinanceBalanceV1ResponseFeeMoney struct {
+	// CurrencyCode Валюта.
+	CurrencyCode *string `json:"currency_code,omitempty"`
+
+	// Value Сумма.
+	Value *float64 `json:"value,omitempty"`
+}
+
+// V1GetFinanceBalanceV1ResponseOpeningBalanceMoney Баланс на начало периода.
+type V1GetFinanceBalanceV1ResponseOpeningBalanceMoney struct {
+	// CurrencyCode Валюта.
+	CurrencyCode *string `json:"currency_code,omitempty"`
+
+	// Value Сумма.
+	Value *float64 `json:"value,omitempty"`
+}
+
+// V1GetFinanceBalanceV1ResponsePartnerMoney Выплаты по механикам лояльности партнёров.
+type V1GetFinanceBalanceV1ResponsePartnerMoney struct {
+	// CurrencyCode Валюта.
+	CurrencyCode *string `json:"currency_code,omitempty"`
+
+	// Value Сумма.
+	Value *float64 `json:"value,omitempty"`
+}
+
+// V1GetFinanceBalanceV1ResponsePaymentsMoney Выплачено за период.
+type V1GetFinanceBalanceV1ResponsePaymentsMoney struct {
+	// CurrencyCode Валюта.
+	CurrencyCode *string `json:"currency_code,omitempty"`
+
+	// Value Сумма.
+	Value *float64 `json:"value,omitempty"`
+}
+
+// V1GetFinanceBalanceV1ResponseReturnsMoney Сумма возвратов.
+type V1GetFinanceBalanceV1ResponseReturnsMoney struct {
+	// CurrencyCode Валюта.
+	CurrencyCode *string `json:"currency_code,omitempty"`
+
+	// Value Сумма.
+	Value *float64 `json:"value,omitempty"`
+}
+
+// V1GetFinanceBalanceV1ResponseRevenueMoney Сумма, которую оплатили покупатели.
+type V1GetFinanceBalanceV1ResponseRevenueMoney struct {
+	// CurrencyCode Валюта.
+	CurrencyCode *string `json:"currency_code,omitempty"`
+
+	// Value Сумма.
+	Value *float64 `json:"value,omitempty"`
+}
+
+// V1GetFinanceBalanceV1ResponseSalesMoney Сумма продаж.
+type V1GetFinanceBalanceV1ResponseSalesMoney struct {
+	// CurrencyCode Валюта.
+	CurrencyCode *string `json:"currency_code,omitempty"`
+
+	// Value Сумма.
+	Value *float64 `json:"value,omitempty"`
+}
+
+// V1GetFinanceBalanceV1ResponseServicesMoney Сумма начислений за другие услуги.
+type V1GetFinanceBalanceV1ResponseServicesMoney struct {
+	// CurrencyCode Валюта.
+	CurrencyCode *string `json:"currency_code,omitempty"`
+
+	// Value Сумма.
+	Value *float64 `json:"value,omitempty"`
+}
+
 // V1GetReturnsListRequest defines model for v1GetReturnsListRequest.
 type V1GetReturnsListRequest struct {
 	// Filter Фильтры. Используйте только один фильтр в запросе: `logistic_return_date`, `storage_tariffication_start_date` или `visual_status_change_moment`, иначе вернётся ошибка.
@@ -6023,6 +6544,24 @@ type CarriageAPISetPostingsParams struct {
 	ApiKey ApiKey `json:"Api-Key"`
 }
 
+// GetFinanceAccrualByDayParams defines parameters for GetFinanceAccrualByDay.
+type GetFinanceAccrualByDayParams struct {
+	// ClientId Идентификатор клиента.
+	ClientId ClientId `json:"Client-Id"`
+
+	// ApiKey API-ключ.
+	ApiKey ApiKey `json:"Api-Key"`
+}
+
+// GetFinanceAccrualTypesParams defines parameters for GetFinanceAccrualTypes.
+type GetFinanceAccrualTypesParams struct {
+	// ClientId Идентификатор клиента.
+	ClientId ClientId `json:"Client-Id"`
+
+	// ApiKey API-ключ.
+	ApiKey ApiKey `json:"Api-Key"`
+}
+
 // AccessAPIRolesByTokenParams defines parameters for AccessAPIRolesByToken.
 type AccessAPIRolesByTokenParams struct {
 	// ClientId Идентификатор клиента.
@@ -6235,6 +6774,12 @@ type CarriageGetJSONRequestBody = CarriageCarriageGetRequest
 
 // CarriageAPISetPostingsJSONRequestBody defines body for CarriageAPISetPostings for application/json ContentType.
 type CarriageAPISetPostingsJSONRequestBody = V1SetPostingsRequest
+
+// GetFinanceAccrualByDayJSONRequestBody defines body for GetFinanceAccrualByDay for application/json ContentType.
+type GetFinanceAccrualByDayJSONRequestBody = FinanceV1GetFinanceAccrualByDayRequest
+
+// GetFinanceBalanceV1JSONRequestBody defines body for GetFinanceBalanceV1 for application/json ContentType.
+type GetFinanceBalanceV1JSONRequestBody = V1GetFinanceBalanceV1Request
 
 // GetProductInfoStocksByWarehouseFboJSONRequestBody defines body for GetProductInfoStocksByWarehouseFbo for application/json ContentType.
 type GetProductInfoStocksByWarehouseFboJSONRequestBody = ProductV1GetProductInfoStocksByWarehouseFboRequest
@@ -6514,6 +7059,65 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /v1/carriage/set-postings (the `CarriageAPISetPostings` operationId).
 	CarriageAPISetPostings(ctx context.Context, params *CarriageAPISetPostingsParams, body CarriageAPISetPostingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetFinanceAccrualByDayWithBody Получить начисления за день
+	//
+	// Чтобы получить полный список начислений, используйте вместе с методом [/v1/finance/accrual/postings](#operation/GetFinanceAccrualPostings).
+	//
+	// Если укажете `last_id` в запросе, передайте значение `date` из предыдущего запроса, иначе вернётся ошибка `400 Bad Request`.
+	//
+	// Если вы запрашиваете информацию о начислениях за недавнюю дату, состав ответа может меняться из-за появления новых начислений.
+	//
+	// Вы можете оставить обратную связь о работе метода в [комментариях](https://dev.ozon.ru/community/2008-Novye-beta-metody-dlia-polucheniia-nachislenii/) в сообществе разработчиков Ozon for dev.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/finance/accrual/by-day (the `GetFinanceAccrualByDay` operationId).
+	GetFinanceAccrualByDayWithBody(ctx context.Context, params *GetFinanceAccrualByDayParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetFinanceAccrualByDay Получить начисления за день
+	//
+	// Чтобы получить полный список начислений, используйте вместе с методом [/v1/finance/accrual/postings](#operation/GetFinanceAccrualPostings).
+	//
+	// Если укажете `last_id` в запросе, передайте значение `date` из предыдущего запроса, иначе вернётся ошибка `400 Bad Request`.
+	//
+	// Если вы запрашиваете информацию о начислениях за недавнюю дату, состав ответа может меняться из-за появления новых начислений.
+	//
+	// Вы можете оставить обратную связь о работе метода в [комментариях](https://dev.ozon.ru/community/2008-Novye-beta-metody-dlia-polucheniia-nachislenii/) в сообществе разработчиков Ozon for dev.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/finance/accrual/by-day (the `GetFinanceAccrualByDay` operationId).
+	GetFinanceAccrualByDay(ctx context.Context, params *GetFinanceAccrualByDayParams, body GetFinanceAccrualByDayJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetFinanceAccrualTypes Получить справочник начислений
+	//
+	// Вы можете оставить обратную связь о работе метода в [комментариях](https://dev.ozon.ru/community/2008-Novye-beta-metody-dlia-polucheniia-nachislenii/) в сообществе разработчиков Ozon for dev.
+	//
+	// Corresponds with POST /v1/finance/accrual/types (the `GetFinanceAccrualTypes` operationId).
+	GetFinanceAccrualTypes(ctx context.Context, params *GetFinanceAccrualTypesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetFinanceBalanceV1WithBody Получить отчёт о балансе
+	//
+	// Соответствует разделу **Финансы → Баланс** в личном кабинете.
+	//
+	// Вы можете оставить обратную связь по этому методу в комментариях к [обсуждению](https://dev.ozon.ru/community/1732-Novyi-metod-polucheniia-dannykh-po-balansu/) в сообществе разработчиков Ozon for dev.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/finance/balance (the `GetFinanceBalanceV1` operationId).
+	GetFinanceBalanceV1WithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetFinanceBalanceV1 Получить отчёт о балансе
+	//
+	// Соответствует разделу **Финансы → Баланс** в личном кабинете.
+	//
+	// Вы можете оставить обратную связь по этому методу в комментариях к [обсуждению](https://dev.ozon.ru/community/1732-Novyi-metod-polucheniia-dannykh-po-balansu/) в сообществе разработчиков Ozon for dev.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/finance/balance (the `GetFinanceBalanceV1` operationId).
+	GetFinanceBalanceV1(ctx context.Context, body GetFinanceBalanceV1JSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetProductInfoStocksByWarehouseFboWithBody Получить информацию об остатках на складах FBO
 	//
@@ -7414,6 +8018,115 @@ func (c *Client) CarriageAPISetPostingsWithBody(ctx context.Context, params *Car
 // Corresponds with POST /v1/carriage/set-postings (the `CarriageAPISetPostings` operationId).
 func (c *Client) CarriageAPISetPostings(ctx context.Context, params *CarriageAPISetPostingsParams, body CarriageAPISetPostingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCarriageAPISetPostingsRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetFinanceAccrualByDayWithBody Получить начисления за день
+//
+// Чтобы получить полный список начислений, используйте вместе с методом [/v1/finance/accrual/postings](#operation/GetFinanceAccrualPostings).
+//
+// Если укажете `last_id` в запросе, передайте значение `date` из предыдущего запроса, иначе вернётся ошибка `400 Bad Request`.
+//
+// Если вы запрашиваете информацию о начислениях за недавнюю дату, состав ответа может меняться из-за появления новых начислений.
+//
+// Вы можете оставить обратную связь о работе метода в [комментариях](https://dev.ozon.ru/community/2008-Novye-beta-metody-dlia-polucheniia-nachislenii/) в сообществе разработчиков Ozon for dev.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/finance/accrual/by-day (the `GetFinanceAccrualByDay` operationId).
+func (c *Client) GetFinanceAccrualByDayWithBody(ctx context.Context, params *GetFinanceAccrualByDayParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetFinanceAccrualByDayRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetFinanceAccrualByDay Получить начисления за день
+//
+// Чтобы получить полный список начислений, используйте вместе с методом [/v1/finance/accrual/postings](#operation/GetFinanceAccrualPostings).
+//
+// Если укажете `last_id` в запросе, передайте значение `date` из предыдущего запроса, иначе вернётся ошибка `400 Bad Request`.
+//
+// Если вы запрашиваете информацию о начислениях за недавнюю дату, состав ответа может меняться из-за появления новых начислений.
+//
+// Вы можете оставить обратную связь о работе метода в [комментариях](https://dev.ozon.ru/community/2008-Novye-beta-metody-dlia-polucheniia-nachislenii/) в сообществе разработчиков Ozon for dev.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/finance/accrual/by-day (the `GetFinanceAccrualByDay` operationId).
+func (c *Client) GetFinanceAccrualByDay(ctx context.Context, params *GetFinanceAccrualByDayParams, body GetFinanceAccrualByDayJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetFinanceAccrualByDayRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetFinanceAccrualTypes Получить справочник начислений
+//
+// Вы можете оставить обратную связь о работе метода в [комментариях](https://dev.ozon.ru/community/2008-Novye-beta-metody-dlia-polucheniia-nachislenii/) в сообществе разработчиков Ozon for dev.
+//
+// Corresponds with POST /v1/finance/accrual/types (the `GetFinanceAccrualTypes` operationId).
+func (c *Client) GetFinanceAccrualTypes(ctx context.Context, params *GetFinanceAccrualTypesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetFinanceAccrualTypesRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetFinanceBalanceV1WithBody Получить отчёт о балансе
+//
+// Соответствует разделу **Финансы → Баланс** в личном кабинете.
+//
+// Вы можете оставить обратную связь по этому методу в комментариях к [обсуждению](https://dev.ozon.ru/community/1732-Novyi-metod-polucheniia-dannykh-po-balansu/) в сообществе разработчиков Ozon for dev.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/finance/balance (the `GetFinanceBalanceV1` operationId).
+func (c *Client) GetFinanceBalanceV1WithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetFinanceBalanceV1RequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetFinanceBalanceV1 Получить отчёт о балансе
+//
+// Соответствует разделу **Финансы → Баланс** в личном кабинете.
+//
+// Вы можете оставить обратную связь по этому методу в комментариях к [обсуждению](https://dev.ozon.ru/community/1732-Novyi-metod-polucheniia-dannykh-po-balansu/) в сообществе разработчиков Ozon for dev.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/finance/balance (the `GetFinanceBalanceV1` operationId).
+func (c *Client) GetFinanceBalanceV1(ctx context.Context, body GetFinanceBalanceV1JSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetFinanceBalanceV1Request(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8878,6 +9591,157 @@ func NewCarriageAPISetPostingsRequestWithBody(server string, params *CarriageAPI
 		req.Header.Set("Api-Key", headerParam1)
 
 	}
+
+	return req, nil
+}
+
+// NewGetFinanceAccrualByDayRequest calls the generic GetFinanceAccrualByDay builder with application/json body
+func NewGetFinanceAccrualByDayRequest(server string, params *GetFinanceAccrualByDayParams, body GetFinanceAccrualByDayJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewGetFinanceAccrualByDayRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewGetFinanceAccrualByDayRequestWithBody constructs an http.Request for the GetFinanceAccrualByDay method, with any body, and a specified content type
+func NewGetFinanceAccrualByDayRequestWithBody(server string, params *GetFinanceAccrualByDayParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/finance/accrual/by-day")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Client-Id", params.ClientId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Client-Id", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Api-Key", params.ApiKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Api-Key", headerParam1)
+
+	}
+
+	return req, nil
+}
+
+// NewGetFinanceAccrualTypesRequest constructs an http.Request for the GetFinanceAccrualTypes method
+func NewGetFinanceAccrualTypesRequest(server string, params *GetFinanceAccrualTypesParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/finance/accrual/types")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Client-Id", params.ClientId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Client-Id", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Api-Key", params.ApiKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Api-Key", headerParam1)
+
+	}
+
+	return req, nil
+}
+
+// NewGetFinanceBalanceV1Request calls the generic GetFinanceBalanceV1 builder with application/json body
+func NewGetFinanceBalanceV1Request(server string, body GetFinanceBalanceV1JSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewGetFinanceBalanceV1RequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewGetFinanceBalanceV1RequestWithBody constructs an http.Request for the GetFinanceBalanceV1 method, with any body, and a specified content type
+func NewGetFinanceBalanceV1RequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/finance/balance")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -10520,6 +11384,67 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /v1/carriage/set-postings (the `CarriageAPISetPostings` operationId).
 	CarriageAPISetPostingsWithResponse(ctx context.Context, params *CarriageAPISetPostingsParams, body CarriageAPISetPostingsJSONRequestBody, reqEditors ...RequestEditorFn) (*CarriageAPISetPostingsResponse, error)
 
+	// GetFinanceAccrualByDayWithBodyWithResponse Получить начисления за день
+	//
+	// Чтобы получить полный список начислений, используйте вместе с методом [/v1/finance/accrual/postings](#operation/GetFinanceAccrualPostings).
+	//
+	// Если укажете `last_id` в запросе, передайте значение `date` из предыдущего запроса, иначе вернётся ошибка `400 Bad Request`.
+	//
+	// Если вы запрашиваете информацию о начислениях за недавнюю дату, состав ответа может меняться из-за появления новых начислений.
+	//
+	// Вы можете оставить обратную связь о работе метода в [комментариях](https://dev.ozon.ru/community/2008-Novye-beta-metody-dlia-polucheniia-nachislenii/) в сообществе разработчиков Ozon for dev.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/finance/accrual/by-day (the `GetFinanceAccrualByDay` operationId).
+	GetFinanceAccrualByDayWithBodyWithResponse(ctx context.Context, params *GetFinanceAccrualByDayParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetFinanceAccrualByDayResponse, error)
+
+	// GetFinanceAccrualByDayWithResponse Получить начисления за день
+	//
+	// Чтобы получить полный список начислений, используйте вместе с методом [/v1/finance/accrual/postings](#operation/GetFinanceAccrualPostings).
+	//
+	// Если укажете `last_id` в запросе, передайте значение `date` из предыдущего запроса, иначе вернётся ошибка `400 Bad Request`.
+	//
+	// Если вы запрашиваете информацию о начислениях за недавнюю дату, состав ответа может меняться из-за появления новых начислений.
+	//
+	// Вы можете оставить обратную связь о работе метода в [комментариях](https://dev.ozon.ru/community/2008-Novye-beta-metody-dlia-polucheniia-nachislenii/) в сообществе разработчиков Ozon for dev.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/finance/accrual/by-day (the `GetFinanceAccrualByDay` operationId).
+	GetFinanceAccrualByDayWithResponse(ctx context.Context, params *GetFinanceAccrualByDayParams, body GetFinanceAccrualByDayJSONRequestBody, reqEditors ...RequestEditorFn) (*GetFinanceAccrualByDayResponse, error)
+
+	// GetFinanceAccrualTypesWithResponse Получить справочник начислений
+	//
+	// Вы можете оставить обратную связь о работе метода в [комментариях](https://dev.ozon.ru/community/2008-Novye-beta-metody-dlia-polucheniia-nachislenii/) в сообществе разработчиков Ozon for dev.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/finance/accrual/types (the `GetFinanceAccrualTypes` operationId).
+	GetFinanceAccrualTypesWithResponse(ctx context.Context, params *GetFinanceAccrualTypesParams, reqEditors ...RequestEditorFn) (*GetFinanceAccrualTypesResponse, error)
+
+	// GetFinanceBalanceV1WithBodyWithResponse Получить отчёт о балансе
+	//
+	// Соответствует разделу **Финансы → Баланс** в личном кабинете.
+	//
+	// Вы можете оставить обратную связь по этому методу в комментариях к [обсуждению](https://dev.ozon.ru/community/1732-Novyi-metod-polucheniia-dannykh-po-balansu/) в сообществе разработчиков Ozon for dev.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/finance/balance (the `GetFinanceBalanceV1` operationId).
+	GetFinanceBalanceV1WithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetFinanceBalanceV1Response, error)
+
+	// GetFinanceBalanceV1WithResponse Получить отчёт о балансе
+	//
+	// Соответствует разделу **Финансы → Баланс** в личном кабинете.
+	//
+	// Вы можете оставить обратную связь по этому методу в комментариях к [обсуждению](https://dev.ozon.ru/community/1732-Novyi-metod-polucheniia-dannykh-po-balansu/) в сообществе разработчиков Ozon for dev.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/finance/balance (the `GetFinanceBalanceV1` operationId).
+	GetFinanceBalanceV1WithResponse(ctx context.Context, body GetFinanceBalanceV1JSONRequestBody, reqEditors ...RequestEditorFn) (*GetFinanceBalanceV1Response, error)
+
 	// GetProductInfoStocksByWarehouseFboWithBodyWithResponse Получить информацию об остатках на складах FBO
 	//
 	// Передайте в запросе `offer_ids` или `skus`.
@@ -11547,6 +12472,150 @@ func (r CarriageAPISetPostingsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CarriageAPISetPostingsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetFinanceAccrualByDayResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FinanceV1GetFinanceAccrualByDayResponse
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *GooglerpcStatus
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetFinanceAccrualByDayResponse) GetJSON200() *FinanceV1GetFinanceAccrualByDayResponse {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r GetFinanceAccrualByDayResponse) GetJSONDefault() *GooglerpcStatus {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetFinanceAccrualByDayResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetFinanceAccrualByDayResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetFinanceAccrualByDayResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetFinanceAccrualByDayResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetFinanceAccrualTypesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FinanceV1GetFinanceAccrualTypesResponse
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *GooglerpcStatus
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetFinanceAccrualTypesResponse) GetJSON200() *FinanceV1GetFinanceAccrualTypesResponse {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r GetFinanceAccrualTypesResponse) GetJSONDefault() *GooglerpcStatus {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetFinanceAccrualTypesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetFinanceAccrualTypesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetFinanceAccrualTypesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetFinanceAccrualTypesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetFinanceBalanceV1Response struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *V1GetFinanceBalanceV1Response
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *RpcStatus
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetFinanceBalanceV1Response) GetJSON200() *V1GetFinanceBalanceV1Response {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r GetFinanceBalanceV1Response) GetJSONDefault() *RpcStatus {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetFinanceBalanceV1Response) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetFinanceBalanceV1Response) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetFinanceBalanceV1Response) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetFinanceBalanceV1Response) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -13316,6 +14385,97 @@ func (c *ClientWithResponses) CarriageAPISetPostingsWithResponse(ctx context.Con
 	return ParseCarriageAPISetPostingsResponse(rsp)
 }
 
+// GetFinanceAccrualByDayWithBodyWithResponse Получить начисления за день
+//
+// Чтобы получить полный список начислений, используйте вместе с методом [/v1/finance/accrual/postings](#operation/GetFinanceAccrualPostings).
+//
+// Если укажете `last_id` в запросе, передайте значение `date` из предыдущего запроса, иначе вернётся ошибка `400 Bad Request`.
+//
+// Если вы запрашиваете информацию о начислениях за недавнюю дату, состав ответа может меняться из-за появления новых начислений.
+//
+// Вы можете оставить обратную связь о работе метода в [комментариях](https://dev.ozon.ru/community/2008-Novye-beta-metody-dlia-polucheniia-nachislenii/) в сообществе разработчиков Ozon for dev.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/finance/accrual/by-day (the `GetFinanceAccrualByDay` operationId).
+func (c *ClientWithResponses) GetFinanceAccrualByDayWithBodyWithResponse(ctx context.Context, params *GetFinanceAccrualByDayParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetFinanceAccrualByDayResponse, error) {
+	rsp, err := c.GetFinanceAccrualByDayWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetFinanceAccrualByDayResponse(rsp)
+}
+
+// GetFinanceAccrualByDayWithResponse Получить начисления за день
+//
+// Чтобы получить полный список начислений, используйте вместе с методом [/v1/finance/accrual/postings](#operation/GetFinanceAccrualPostings).
+//
+// Если укажете `last_id` в запросе, передайте значение `date` из предыдущего запроса, иначе вернётся ошибка `400 Bad Request`.
+//
+// Если вы запрашиваете информацию о начислениях за недавнюю дату, состав ответа может меняться из-за появления новых начислений.
+//
+// Вы можете оставить обратную связь о работе метода в [комментариях](https://dev.ozon.ru/community/2008-Novye-beta-metody-dlia-polucheniia-nachislenii/) в сообществе разработчиков Ozon for dev.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/finance/accrual/by-day (the `GetFinanceAccrualByDay` operationId).
+func (c *ClientWithResponses) GetFinanceAccrualByDayWithResponse(ctx context.Context, params *GetFinanceAccrualByDayParams, body GetFinanceAccrualByDayJSONRequestBody, reqEditors ...RequestEditorFn) (*GetFinanceAccrualByDayResponse, error) {
+	rsp, err := c.GetFinanceAccrualByDay(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetFinanceAccrualByDayResponse(rsp)
+}
+
+// GetFinanceAccrualTypesWithResponse Получить справочник начислений
+//
+// Вы можете оставить обратную связь о работе метода в [комментариях](https://dev.ozon.ru/community/2008-Novye-beta-metody-dlia-polucheniia-nachislenii/) в сообществе разработчиков Ozon for dev.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/finance/accrual/types (the `GetFinanceAccrualTypes` operationId).
+func (c *ClientWithResponses) GetFinanceAccrualTypesWithResponse(ctx context.Context, params *GetFinanceAccrualTypesParams, reqEditors ...RequestEditorFn) (*GetFinanceAccrualTypesResponse, error) {
+	rsp, err := c.GetFinanceAccrualTypes(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetFinanceAccrualTypesResponse(rsp)
+}
+
+// GetFinanceBalanceV1WithBodyWithResponse Получить отчёт о балансе
+//
+// Соответствует разделу **Финансы → Баланс** в личном кабинете.
+//
+// Вы можете оставить обратную связь по этому методу в комментариях к [обсуждению](https://dev.ozon.ru/community/1732-Novyi-metod-polucheniia-dannykh-po-balansu/) в сообществе разработчиков Ozon for dev.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/finance/balance (the `GetFinanceBalanceV1` operationId).
+func (c *ClientWithResponses) GetFinanceBalanceV1WithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetFinanceBalanceV1Response, error) {
+	rsp, err := c.GetFinanceBalanceV1WithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetFinanceBalanceV1Response(rsp)
+}
+
+// GetFinanceBalanceV1WithResponse Получить отчёт о балансе
+//
+// Соответствует разделу **Финансы → Баланс** в личном кабинете.
+//
+// Вы можете оставить обратную связь по этому методу в комментариях к [обсуждению](https://dev.ozon.ru/community/1732-Novyi-metod-polucheniia-dannykh-po-balansu/) в сообществе разработчиков Ozon for dev.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/finance/balance (the `GetFinanceBalanceV1` operationId).
+func (c *ClientWithResponses) GetFinanceBalanceV1WithResponse(ctx context.Context, body GetFinanceBalanceV1JSONRequestBody, reqEditors ...RequestEditorFn) (*GetFinanceBalanceV1Response, error) {
+	rsp, err := c.GetFinanceBalanceV1(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetFinanceBalanceV1Response(rsp)
+}
+
 // GetProductInfoStocksByWarehouseFboWithBodyWithResponse Получить информацию об остатках на складах FBO
 //
 // Передайте в запросе `offer_ids` или `skus`.
@@ -14569,6 +15729,105 @@ func ParseCarriageAPISetPostingsResponse(rsp *http.Response) (*CarriageAPISetPos
 			return nil, err
 		}
 		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetFinanceAccrualByDayResponse parses an HTTP response from a GetFinanceAccrualByDayWithResponse call
+func ParseGetFinanceAccrualByDayResponse(rsp *http.Response) (*GetFinanceAccrualByDayResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetFinanceAccrualByDayResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FinanceV1GetFinanceAccrualByDayResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest GooglerpcStatus
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetFinanceAccrualTypesResponse parses an HTTP response from a GetFinanceAccrualTypesWithResponse call
+func ParseGetFinanceAccrualTypesResponse(rsp *http.Response) (*GetFinanceAccrualTypesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetFinanceAccrualTypesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FinanceV1GetFinanceAccrualTypesResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest GooglerpcStatus
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetFinanceBalanceV1Response parses an HTTP response from a GetFinanceBalanceV1WithResponse call
+func ParseGetFinanceBalanceV1Response(rsp *http.Response) (*GetFinanceBalanceV1Response, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetFinanceBalanceV1Response{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest V1GetFinanceBalanceV1Response
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest RpcStatus
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
 
 	}
 

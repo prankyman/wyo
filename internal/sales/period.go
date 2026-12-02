@@ -8,13 +8,14 @@ import (
 )
 
 // Data is what a period is counted from: the accounts, every account's products, the records the totals count (no test
-// record and no waiting one) of the period's days, the sales of the returns' orders whatever their day, the cost prices
-// kept and the tax.
+// record and no waiting one) of the period's days, the sales of the returns' orders whatever their day, the charges beyond
+// the payouts of the period's days (Plan 11), the cost prices kept and the tax.
 type Data struct {
 	Accounts []store.Account
 	Products []store.Product
 	Records  []store.Sale
 	Sales    []store.Sale
+	Charges  []store.Charge
 	Prices   []store.CostPrice
 	Tax      profit.Tax
 }
@@ -37,6 +38,10 @@ func Read(ctx context.Context, q *store.Queries, from, to string, tax profit.Tax
 	}
 
 	if d.Sales, err = salesOfReturns(ctx, q, d.Records); err != nil {
+		return d, err
+	}
+
+	if d.Charges, err = q.ChargesOfDays(ctx, from, to); err != nil {
 		return d, err
 	}
 
@@ -95,6 +100,7 @@ func Count(d Data) Counted {
 	keys := map[string][]Key{}
 	records := recordsOf(c, codes, d.Records, keys)
 	sold := recordsOf(c, codes, d.Sales, keys)
+	beyond := beyondOf(c, codes, d.Charges, keys)
 
 	for _, p := range c.Products() {
 		keys[p.ID] = p.Keys
@@ -103,7 +109,7 @@ func Count(d Data) Counted {
 	prices := PricesOf(d.Prices, keys)
 
 	return Counted{
-		Result:    profit.Count(profit.Input{Records: records, Sales: sold, Prices: prices, Tax: d.Tax}),
+		Result:    profit.Count(profit.Input{Records: records, Sales: sold, Beyond: beyond, Prices: prices, Tax: d.Tax}),
 		Catalogue: c,
 		Prices:    prices,
 	}
@@ -115,20 +121,49 @@ func recordsOf(c Catalogue, codes map[int64]string, list []store.Sale, keys map[
 	out := make([]profit.Record, 0, len(list))
 
 	for _, s := range list {
-		id := c.Find(s)
-		if _, ok := keys[id]; !ok {
-			keys[id] = c.KeysOf(id)
-		}
+		id := found(c, s, keys)
 
 		charges := make([]profit.Charge, 0, len(s.Charges))
 		for _, a := range s.Charges {
-			charges = append(charges, profit.Charge{Kind: a.Kind, Amount: a.Amount})
+			charges = append(charges, profit.Charge{Kind: a.Kind, Group: a.Group, Amount: a.Amount})
 		}
 
 		out = append(out, profit.Record{
 			Account: s.AccountID, Marketplace: codes[s.AccountID], Kind: s.Kind, Order: s.Order, Product: id, Units: s.Units, Day: s.Day,
 			Revenue: s.Revenue, Payout: s.Payout, PayoutWorkedOut: s.PayoutWorkedOut, Charges: charges, Currency: s.Currency,
 			Final: s.Final, Test: s.Test, Waiting: s.Waiting,
+		})
+	}
+
+	return out
+}
+
+// found names a record's matched product and notes the product's keys.
+func found(c Catalogue, s store.Sale, keys map[string][]Key) string {
+	id := c.Find(s)
+	if _, ok := keys[id]; !ok {
+		keys[id] = c.KeysOf(id)
+	}
+
+	return id
+}
+
+// beyondOf turns the charges beyond the payouts into the profit function's, each named by its matched product by the one
+// rule of the records; a charge that names no product stays without one.
+func beyondOf(c Catalogue, codes map[int64]string, list []store.Charge, keys map[string][]Key) []profit.Beyond {
+	out := make([]profit.Beyond, 0, len(list))
+
+	for _, ch := range list {
+		id := ""
+		if ch.Product != "" || ch.Card != "" || ch.Barcode != "" || ch.Article != "" {
+			id = found(c, store.Sale{
+				AccountID: ch.AccountID, Product: ch.Product, Card: ch.Card, Size: ch.Size, Barcode: ch.Barcode, Article: ch.Article,
+			}, keys)
+		}
+
+		out = append(out, profit.Beyond{
+			Account: ch.AccountID, Marketplace: codes[ch.AccountID], Product: id, Kind: ch.Kind, Group: ch.Group, Amount: ch.Amount,
+			Currency: ch.Currency,
 		})
 	}
 

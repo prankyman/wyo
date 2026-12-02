@@ -39,6 +39,7 @@ func TestEveryPartOfTheContractIsNamedAndOnlyThisStagesPartsAreSupported(t *test
 		marketplace.HandoverDocuments: true, marketplace.OrdersChanges: true, marketplace.OrdersNamed: true,
 		marketplace.NotificationsReceive: true, marketplace.OrdersReady: true, marketplace.OrdersCourierCode: true,
 		marketplace.ProductsRead: true, marketplace.StockRead: true, marketplace.SalesRead: true, marketplace.SalesNamed: true,
+		marketplace.MoneyRead: true,
 	}
 
 	if !reflect.DeepEqual(supported, want) {
@@ -52,16 +53,9 @@ func TestEveryPartOfTheContractIsNamedAndOnlyThisStagesPartsAreSupported(t *test
 		}
 	}
 
-	// The financial reports are Plan 11's: named, not supported yet.
-	for _, c := range []marketplace.Capability{marketplace.MoneyRead} {
-		found := false
-		for _, named := range all {
-			found = found || named == c
-		}
-
-		if !found || marketplace.Supported(c) {
-			t.Fatalf("%s: named %v, supported %v; want named and not supported", c, found, marketplace.Supported(c))
-		}
+	// Every part named is driven: the last one named, money.read, arrived with Plan 11.
+	if len(supported) != len(all) {
+		t.Fatalf("%d parts named, %d of them supported; want every part named supported", len(all), len(supported))
 	}
 }
 

@@ -39,12 +39,12 @@ func TestASaleIsOneRecordForEachRealItemAndNeverForTheDeliveryItem(t *testing.T)
 		{
 			Number: number + "/SHIRT", Kind: marketplace.SaleSold, Order: number, Product: "SHIRT", Article: "SHIRT", Name: "Товар SHIRT",
 			Units: 2, At: list[0].At, Revenue: kop(165000), Payout: kop(165000 - 7674 - 4604), PayoutWorkedOut: true, Currency: "RUB", Status: "DELIVERED",
-			Charges: []marketplace.Amount{{Kind: "FEE", Kopecks: 7674}, {Kind: "DELIVERY_TO_CUSTOMER", Kopecks: 4604}},
+			Charges: []marketplace.Amount{{Kind: "FEE", Kopecks: 7674, Group: marketplace.GroupCommission}, {Kind: "DELIVERY_TO_CUSTOMER", Kopecks: 4604, Group: marketplace.GroupDelivery}},
 		},
 		{
 			Number: number + "/SOCKS", Kind: marketplace.SaleSold, Order: number, Product: "SOCKS", Article: "SOCKS", Name: "Товар SOCKS",
 			Units: 1, At: list[1].At, Revenue: kop(50000), Payout: kop(50000 - 2326 - 1396), PayoutWorkedOut: true, Currency: "RUB", Status: "DELIVERED",
-			Charges: []marketplace.Amount{{Kind: "FEE", Kopecks: 2326}, {Kind: "DELIVERY_TO_CUSTOMER", Kopecks: 1396}},
+			Charges: []marketplace.Amount{{Kind: "FEE", Kopecks: 2326, Group: marketplace.GroupCommission}, {Kind: "DELIVERY_TO_CUSTOMER", Kopecks: 1396, Group: marketplace.GroupDelivery}},
 		},
 	}
 
@@ -66,7 +66,7 @@ func TestTheFeesOfAnOrderOfOneLineAreAllItsOwnAndACorrectionKeepsItsSign(t *test
 
 	list, _ := r.salesOf(t, r.conn(t, key), "")
 	if len(list) != 1 || list[0].Number != number+"/SHIRT" || list[0].Units != 2 || *list[0].Revenue != 165000 ||
-		!reflect.DeepEqual(list[0].Charges, []marketplace.Amount{{Kind: "FEE", Kopecks: 15025}, {Kind: "SHOP_SERVICE_PLACEMENT", Kopecks: -2010}}) ||
+		!reflect.DeepEqual(list[0].Charges, []marketplace.Amount{{Kind: "FEE", Kopecks: 15025, Group: marketplace.GroupCommission}, {Kind: "SHOP_SERVICE_PLACEMENT", Kopecks: -2010, Group: marketplace.GroupCommission}}) ||
 		*list[0].Payout != 165000-15025+2010 || !list[0].PayoutWorkedOut || list[0].Test || list[0].Waiting {
 		t.Fatalf("the sale: %+v", list)
 	}

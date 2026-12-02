@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
-import { MARKETPLACE_NAME, THIRD_MARKETPLACE_CODE } from '$test/support/marketplaces';
+import { MARKETPLACE_NAME, SECOND_MARKETPLACE_CODE, THIRD_MARKETPLACE_CODE } from '$test/support/marketplaces';
 import { saleOf } from '$test/support/profit';
 import SaleDetails from './SaleDetails.svelte';
 
@@ -29,8 +29,8 @@ describe('SaleDetails', () => {
         expect(screen.getByTestId('sale-facts-units')).toHaveTextContent('2');
         expect(spaced(screen.getByTestId('sale-facts-buyerPrice').textContent)).toBe('2 200,00 ₽');
         expect(spaced(screen.getByTestId('sale-facts-revenue').textContent)).toBe('2 000,00 ₽');
-        expect(spaced(screen.getByTestId('sale-facts-charge-0').textContent)).toBe('240,00 ₽');
-        expect(screen.getByTestId('sale-facts-charge-0-help-button')).toBeInTheDocument();
+        expect(spaced(screen.getByTestId('sale-facts-charges-breakdown-other-amount').textContent)).toBe('240,00 ₽');
+        expect(screen.getByTestId('sale-facts-charges-breakdown-other-kinds-Комиссия')).toBeInTheDocument();
         expect(spaced(screen.getByTestId('sale-facts-shown-0').textContent)).toBe('200,00 ₽');
         expect(spaced(screen.getByTestId('sale-facts-payout').textContent)).toBe('1 760,00 ₽');
         expect(screen.getByTestId('sale-facts-status')).toHaveTextContent('sale');
@@ -44,10 +44,32 @@ describe('SaleDetails', () => {
             }
         });
 
-        expect(screen.getByTestId('sale-facts-charge-0-help-button')).toBeInTheDocument();
+        const kind = 'sale-facts-charges-breakdown-other-kinds-FEE';
         expect(screen.getByTestId('sale-facts')).toHaveTextContent('Размещение товара на Маркете');
-        await fireEvent.click(screen.getByTestId('sale-facts-charge-0-help-button'));
-        expect(screen.getByTestId('sale-facts-charge-0-help-tooltip')).toHaveTextContent('плата, которую');
+        await fireEvent.click(screen.getByTestId(`${kind}-help-button`));
+        expect(screen.getByTestId(`${kind}-help-tooltip`)).toHaveTextContent('плата, которую');
+    });
+
+    it('groups the charges by kind and words a numbered kind with the marketplace’s own name when the wyo server gave it', () => {
+        render(SaleDetails, {
+            props: {
+                ...PROPS,
+                chargeNames: [
+                    { marketplace: SECOND_MARKETPLACE_CODE, number: '42', name: 'Логистика', description: 'Плата.' }
+                ],
+                sale: saleOf({
+                    marketplace: SECOND_MARKETPLACE_CODE,
+                    final: true,
+                    charges: [
+                        { kind: '42', amount: 8000, group: 'delivery' },
+                        { kind: 'commission', amount: 12000, group: 'commission' }
+                    ]
+                })
+            }
+        });
+
+        expect(screen.getByTestId('sale-facts-charges-breakdown-delivery-kinds-42')).toHaveTextContent('Логистика');
+        expect(spaced(screen.getByTestId('sale-facts-charges-breakdown-total-amount').textContent)).toBe('200,00 ₽');
     });
 
     it('leaves out an amount the marketplace did not give, and marks a payout wyo worked out', () => {
@@ -80,6 +102,15 @@ describe('SaleDetails', () => {
         second.unmount();
         render(SaleDetails, { props: { ...PROPS, sale: saleOf() } });
         expect(screen.getByTestId('sale-stage')).toHaveTextContent('Суммы предварительные');
+    });
+
+    it('lists a row of a money document in the marketplace’s own words and says it is counted nowhere', () => {
+        render(SaleDetails, { props: { ...PROPS, sale: saleOf({ rowKind: 'Прочие операции', waiting: true }) } });
+
+        expect(screen.getByTestId('sale-kind')).toHaveTextContent('Прочие операции');
+        expect(screen.getByTestId('sale-stage')).toHaveTextContent(
+            'не считает ни в выручку, ни в выплату, ни в прибыль'
+        );
     });
 
     it('marks a test record and explains each figure in its «?»', async () => {

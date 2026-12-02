@@ -53,6 +53,7 @@ func (s *Server) controlRoutes(mux *http.ServeMux) {
 	s.writingControlRoutes(mux)
 	s.stockControlRoutes(mux)
 	s.salesControlRoutes(mux)
+	s.accrualControlRoutes(mux)
 
 	mux.HandleFunc("POST /__control/setup", controlCall(s, (*state).setUp))
 	mux.HandleFunc("POST /__control/postings", controlCall(s, (*state).addPosting))
@@ -102,6 +103,8 @@ type setupRequest struct {
 	ProductPage *int `json:"product_page"`
 	// StockPage is the largest page of the two stock methods, 1 to 1000 (0 is Ozon's own, a thousand).
 	StockPage *int `json:"stock_page"`
+	// AccrualPage is the largest page of the accruals of a day (accruals.go), 1 or more (0 is the fake's own).
+	AccrualPage *int `json:"accrual_page"`
 }
 
 // setUp checks the whole setup before it changes anything, so that a setup that is refused changes nothing.
@@ -132,6 +135,14 @@ func (st *state) setUp(in setupRequest) error {
 
 	if in.StockPage != nil && (*in.StockPage < 0 || *in.StockPage > largestStockPage) {
 		return fmt.Errorf("stock_page is from 0 to %d", largestStockPage)
+	}
+
+	if in.AccrualPage != nil && *in.AccrualPage < 0 {
+		return errors.New("accrual_page cannot be negative")
+	}
+
+	if in.AccrualPage != nil {
+		st.accrualPage = *in.AccrualPage
 	}
 
 	if in.ClientID != nil {

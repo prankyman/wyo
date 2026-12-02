@@ -23,6 +23,7 @@ import (
 	"github.com/prankyman/wyo/internal/clock"
 	"github.com/prankyman/wyo/internal/marketplace"
 	"github.com/prankyman/wyo/internal/marketplace/yandex/yandexapi"
+	"github.com/prankyman/wyo/internal/schedule"
 )
 
 // Code is the adapter's code (the registry takes lower-case letters only).
@@ -84,6 +85,15 @@ const (
 	pathShipment = "/v2/campaigns/{campaignId}/first-mile/shipments/{shipmentId}"
 	pathConfirm  = "/v2/campaigns/{campaignId}/first-mile/shipments/{shipmentId}/confirm"
 	pathShipAct  = "/v2/campaigns/{campaignId}/first-mile/shipments/{shipmentId}/act"
+
+	// The two methods of Plan 11, both reading (YSM B1): the report «Отчет по стоимости услуг» is generated for a business and its
+	// state is read until its file is ready.
+	pathReportGenerate = "/v2/reports/united-marketplace-services/generate"
+	pathReportInfo     = "/v2/reports/info/{reportId}"
+
+	// pathReportFile is the one extra route: the file of a report, a GET of a link on the host of the API with no key (the link is
+	// signed). The link's path has no fixed shape, YSM «Not documented» 1.
+	pathReportFile = "/{file...}"
 )
 
 // The headers by which Яндекс Маркет tells its limit: «X-RateLimit-Resource-Remaining» on every answer, and with «420
@@ -137,6 +147,14 @@ var groups = map[string]marketplace.LimitGroup{
 	"shipment": limitOf("shipment", 19*time.Second, 10),
 	"confirm":  limitOf("confirm", 19*time.Second, 10),
 	"act":      limitOf("act", 19*time.Second, 10),
+
+	// The two methods of Plan 11 (x-resource-limit-config of their description files): generateUnitedMarketplaceServicesReport one
+	// request in two minutes (without the subscription «Медиум», one in a minute with it: the adapter cannot tell which, and takes the
+	// slower), getReportInfo 100 a minute (10 + 89 = 99), and the file of a report, whose limit is not documented (YSM «Not
+	// documented» 1): one a second with a burst of ten, which is far above the one file a report is.
+	"report":     limitOf("report", 2*time.Minute, 1),
+	"reportInfo": limitOf("reportInfo", 667*time.Millisecond, 10),
+	"reportFile": limitOf("reportFile", time.Second, 10),
 }
 
 // Options builds the adapter.
@@ -146,6 +164,8 @@ type Options struct {
 	TestBase string
 	// Clock gives the moments the warehouses' memory and the first reading's window are counted from.
 	Clock clock.Clock
+	// Wait waits between two looks at a report that is being made (getReportInfo); nil is a timer that ends with the context.
+	Wait schedule.Waiter
 }
 
 // Adapter is the Яндекс Маркет adapter.
@@ -170,6 +190,10 @@ func New(o Options) *Adapter {
 		o.Clock = clock.Real{}
 	}
 
+	if o.Wait == nil {
+		o.Wait = schedule.TimerWaiter
+	}
+
 	return &Adapter{opts: o, barcodes: map[string][]string{}, warehouses: map[int64]cachedWarehouses{}}
 }
 
@@ -184,7 +208,7 @@ func (a *Adapter) Describe() marketplace.Description {
 			marketplace.KeyCheck, marketplace.WarehousesRead, marketplace.OrdersChanges, marketplace.OrdersNamed,
 			marketplace.NotificationsReceive, marketplace.ProductsRead, marketplace.StockRead, marketplace.SalesRead, marketplace.SalesNamed,
 			marketplace.OrdersPack, marketplace.OrdersReady, marketplace.LabelsFetch, marketplace.CodesVerdict, marketplace.OrdersCourierCode,
-			marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments,
+			marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments, marketplace.MoneyRead,
 		},
 		// The boxes go with their marking codes in one report, and a later report replaces the earlier (YMC §10).
 		CodesInPack: true, CodesReplace: true,
@@ -204,16 +228,20 @@ func (a *Adapter) Describe() marketplace.Description {
 		// The history of sales is read 12 months back, a month a window (the maintainer, 2026-12-02); Яндекс Маркет writes no limit of
 		// how far back (YSM, «Not documented» 3), so a window it refuses ends the history.
 		SalesHistory: salesHistory,
+		// The report of a span of days is read once a day for the last 40 days, 12 months back for the history, in spans of 90 days
+		// and one at a time (one in two minutes), and replaces every row of the days it covers: Яндекс Маркет gives the same days anew in
+		// each report (Plan 11, section D).
+		MoneyHistory: moneyHistory, MoneyPerReading: 1, MoneyByDays: true,
 	}
 }
 
-// Routes implements marketplace.Adapter: the five reading methods of YMC §5, the four of Plan 9, the three of Plan 10 and the nine of Plan 8, each in a limit group of its
+// Routes implements marketplace.Adapter: the five reading methods of YMC §5, the four of Plan 9, the three of Plan 10, the two of Plan 11 and the nine of Plan 8, each in a limit group of its
 // own. Four of the nine change something at Яндекс Маркет and are marked as writes: the boxes, the status, the courier's code
 // and the confirmation of a shipment; the verdicts, the labels, the search and the reading of a shipment, and the act, only
 // read or make a file. The levels are those of x-auth-scopes of each description file: the reading ones need the level for
 // reading orders, the others «Обработка заказов и учёт товаров».
 func (a *Adapter) Routes() []marketplace.Route {
-	return []marketplace.Route{
+	routes := []marketplace.Route{
 		{Method: http.MethodPost, Template: pathToken, Group: "token"},
 		{Method: http.MethodGet, Template: pathCampaigns, Group: "campaigns"},
 		{Method: http.MethodPost, Template: pathOrders, Group: "orders", Category: categoryOrders},
@@ -235,7 +263,19 @@ func (a *Adapter) Routes() []marketplace.Route {
 		{Method: http.MethodGet, Template: pathShipment, Group: "shipment", Category: categoryOrders},
 		{Method: http.MethodPost, Template: pathConfirm, Group: "confirm", Category: categoryOrdersWrite, Write: true},
 		{Method: http.MethodGet, Template: pathShipAct, Group: "act", Category: categoryOrdersWrite},
+		{Method: http.MethodPost, Template: pathReportGenerate, Group: "report", Category: categoryFinance},
+		{Method: http.MethodGet, Template: pathReportInfo, Group: "reportInfo", Category: categoryFinance},
+		// The file of a report goes last, so that no call of the API is ever taken for it: a GET on the host of the API with no key.
+		{Method: http.MethodGet, Template: pathReportFile, Group: "reportFile", NoKey: true},
 	}
+
+	// Every route names the host of the API. A route that names a host is the only one that may be sent to it (marketplace.Route), and
+	// the file of a report is sent to the host of the API too, with no key; so the routes that carry the key name it as well.
+	for i := range routes {
+		routes[i].Host = host
+	}
+
+	return routes
 }
 
 // Limit implements marketplace.Adapter.
@@ -279,8 +319,9 @@ func (a *Adapter) client(conn marketplace.Conn) (*yandexapi.ClientWithResponses,
 
 // levels are the access levels a seller ticks (YMC §2), by the categories each opens.
 var levels = map[yandexapi.ApiKeyScopeType][]string{
-	yandexapi.ALLMETHODS:                          {categoryOrders, categoryProducts, categoryOrdersWrite},
-	yandexapi.ALLMETHODSREADONLY:                  {categoryOrders, categoryProducts},
+	yandexapi.ALLMETHODS:                          {categoryOrders, categoryProducts, categoryOrdersWrite, categoryFinance},
+	yandexapi.ALLMETHODSREADONLY:                  {categoryOrders, categoryProducts, categoryFinance},
+	yandexapi.FINANCEANDACCOUNTING:                {categoryFinance},
 	yandexapi.INVENTORYANDORDERPROCESSING:         {categoryOrders, categoryOrdersWrite},
 	yandexapi.INVENTORYANDORDERPROCESSINGREADONLY: {categoryOrders},
 	yandexapi.OFFERSANDCARDSMANAGEMENT:            {categoryProducts},
@@ -293,6 +334,7 @@ var levelNames = map[string]string{
 	categoryOrders:      "Просмотр информации о заказах",
 	categoryProducts:    "Просмотр товаров и карточек",
 	categoryOrdersWrite: "Обработка заказов и учёт товаров",
+	categoryFinance:     "Просмотр финансовой информации и отчётности",
 }
 
 // opens says whether a key's levels open a category.

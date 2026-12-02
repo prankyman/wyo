@@ -37,3 +37,6 @@ output-options:
         - getOrdersStats
         - getReturns
         - getReturn
+        # Plan 11, only reading: the report «Отчет по стоимости услуг» is generated and its state read until its file is ready.
+        - generateUnitedMarketplaceServicesReport
+        - getReportInfo
