@@ -116,31 +116,20 @@ func (a *Adapter) orders(ctx context.Context, conn marketplace.Conn, business in
 		return nil, err
 	}
 
-	var (
-		list  []yandexapi.BusinessOrderDTO
-		token *string
-	)
-
-	for {
+	return readPages(func(token *string) ([]yandexapi.BusinessOrderDTO, *string, error) {
 		limit := yandexapi.PageLimit50Truncate(ordersPage)
 
 		res, err := client.GetBusinessOrdersWithResponse(ctx, business, &yandexapi.GetBusinessOrdersParams{PageToken: token, Limit: &limit}, body)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 
 		if res.StatusCode() != http.StatusOK || res.JSON200 == nil {
-			return nil, refusalOf(res.StatusCode(), res.Body, categoryOrders)
+			return nil, nil, refusalOf(res.StatusCode(), res.Body, categoryOrders)
 		}
 
-		list = append(list, res.JSON200.Orders...)
-
-		if res.JSON200.Paging == nil || adapterkit.Value(res.JSON200.Paging.NextPageToken) == "" {
-			return list, nil
-		}
-
-		token = res.JSON200.Paging.NextPageToken
-	}
+		return res.JSON200.Orders, nextToken(res.JSON200.Paging), nil
+	})
 }
 
 // ordersOf turns Яндекс Маркет's orders into the connector's: each order once, of a scheme the connector reads, with its
@@ -175,7 +164,7 @@ func (a *Adapter) ordersOf(ctx context.Context, conn marketplace.Conn, business 
 }
 
 // knownWarehouses are the cabinet's warehouses, read again when the ones kept are older than an hour.
-func (a *Adapter) knownWarehouses(ctx context.Context, conn marketplace.Conn, business int64) ([]yandexapi.PartnerWarehouseDTO, error) {
+func (a *Adapter) knownWarehouses(ctx context.Context, conn marketplace.Conn, business int64) ([]cabinetWarehouse, error) {
 	a.mu.Lock()
 	kept, ok := a.warehouses[business]
 	a.mu.Unlock()
@@ -204,14 +193,14 @@ func schemeOf(p *yandexapi.SellingProgramType) (marketplace.Scheme, bool) {
 
 // orderOf turns one order into the connector's: its number, scheme, creation, last change, the shipment's day and time as
 // its deadline, its state, its test mark, its lines and the identifiers its lines require.
-func orderOf(o yandexapi.BusinessOrderDTO, scheme marketplace.Scheme, warehouses []yandexapi.PartnerWarehouseDTO) marketplace.Order {
+func orderOf(o yandexapi.BusinessOrderDTO, scheme marketplace.Scheme, warehouses []cabinetWarehouse) marketplace.Order {
 	out := marketplace.Order{
 		Number: strconv.FormatInt(o.OrderId, 10), Scheme: scheme, CreatedAt: o.CreationDate, ChangedAt: adapterkit.Value(o.UpdateDate),
 		ShipBy: shipBy(o.Delivery.Shipment), Status: statusOf(string(o.Status), string(o.Substatus)), Test: o.Fake,
 	}
 
 	if w, ok := warehouseOf(o.CampaignId, adapterkit.Value(o.ProgramType), warehouses); ok {
-		out.WarehouseNumber, out.WarehouseName = strconv.FormatInt(w.Id, 10), w.Name
+		out.WarehouseNumber, out.WarehouseName = strconv.FormatInt(w.ID, 10), w.Name
 	} else if scheme.Base() == marketplace.SchemeFBS {
 		// «Идентификатор склада в системе магазина» (YMC §7), kept for the details: the warehouse is not told.
 		out.WarehouseText = adapterkit.Value(o.Delivery.WarehouseId)
@@ -255,10 +244,10 @@ func identifierOf(kind yandexapi.OrderItemInstanceType) (string, bool) {
 	return "", false
 }
 
-// warehouseOf is the warehouse whose model names the order's shop with the order's scheme; none when no warehouse or
-// several do, because which of Яндекс Маркет's numbers ties an order to its warehouse is not sourced (YMC §14, point 1). An
-// FBY order lies in Яндекс Маркет's own warehouse and has none of the seller's.
-func warehouseOf(shop int64, program yandexapi.SellingProgramType, warehouses []yandexapi.PartnerWarehouseDTO) (yandexapi.PartnerWarehouseDTO, bool) {
+// warehouseOf is the warehouse that serves the order's shop with the order's scheme (cabinetWarehouse.serves); none when no
+// warehouse or several do, because which of Яндекс Маркет's numbers ties an order to its warehouse is not sourced (YMC §14, point
+// 1). An FBY order lies in Яндекс Маркет's own warehouse and has none of the seller's.
+func warehouseOf(shop int64, program yandexapi.SellingProgramType, warehouses []cabinetWarehouse) (cabinetWarehouse, bool) {
 	var want yandexapi.WarehouseProgramType
 
 	switch program {
@@ -267,23 +256,21 @@ func warehouseOf(shop int64, program yandexapi.SellingProgramType, warehouses []
 	case yandexapi.SellingProgramTypeEXPRESS:
 		want = yandexapi.WarehouseProgramTypeEXPRESS
 	case yandexapi.SellingProgramTypeFBY, yandexapi.SellingProgramTypeDBS, yandexapi.SellingProgramTypeLAAS:
-		return yandexapi.PartnerWarehouseDTO{}, false
+		return cabinetWarehouse{}, false
 	default:
-		return yandexapi.PartnerWarehouseDTO{}, false
+		return cabinetWarehouse{}, false
 	}
 
-	var found []yandexapi.PartnerWarehouseDTO
+	var found []cabinetWarehouse
 
 	for _, w := range warehouses {
-		if slices.ContainsFunc(w.Models, func(m yandexapi.PartnerWarehouseModelDTO) bool {
-			return m.PlacementType == want && adapterkit.Value(m.CampaignId) == shop
-		}) {
+		if w.serves(shop, want) {
 			found = append(found, w)
 		}
 	}
 
 	if len(found) != 1 {
-		return yandexapi.PartnerWarehouseDTO{}, false
+		return cabinetWarehouse{}, false
 	}
 
 	return found[0], true
@@ -387,21 +374,9 @@ func (a *Adapter) addBarcodes(ctx context.Context, conn marketplace.Conn, busine
 
 // readBarcodes reads the barcodes of some articles and keeps them; an article Яндекс Маркет does not know is kept with none.
 func (a *Adapter) readBarcodes(ctx context.Context, conn marketplace.Conn, business int64, articles []string) error {
-	client, err := a.client(conn)
+	offers, _, err := a.readOffers(ctx, conn, business, "", articles)
 	if err != nil {
 		return err
-	}
-
-	limit := yandexapi.PageLimit100Truncate(offersPart)
-
-	res, err := client.GetOfferMappingsWithResponse(ctx, business, &yandexapi.GetOfferMappingsParams{Limit: &limit},
-		yandexapi.GetOfferMappingsRequest{OfferIds: &articles})
-	if err != nil {
-		return err
-	}
-
-	if res.StatusCode() != http.StatusOK || res.JSON200 == nil || res.JSON200.Result == nil {
-		return refusalOf(res.StatusCode(), res.Body, categoryProducts)
 	}
 
 	prefix := strconv.FormatInt(business, 10) + "/"
@@ -413,9 +388,9 @@ func (a *Adapter) readBarcodes(ctx context.Context, conn marketplace.Conn, busin
 		a.barcodes[prefix+article] = nil
 	}
 
-	for _, m := range res.JSON200.Result.OfferMappings {
-		if m.Offer != nil {
-			a.barcodes[prefix+m.Offer.OfferId] = adapterkit.Value(m.Offer.Barcodes)
+	for _, m := range offers {
+		if p, ok := productOf(m); ok {
+			a.barcodes[prefix+p.Article] = p.Barcodes
 		}
 	}
 

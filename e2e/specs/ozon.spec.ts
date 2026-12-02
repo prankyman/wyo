@@ -160,7 +160,16 @@ test('a key without the FBO level is accepted, and its card says what will not b
         roles: [
             {
                 name: 'Custom',
-                methods: ['/v4/posting', '/v3/posting/fbs', '/v2/warehouse', '/v3/product', '/v1/seller']
+                // «/v1/product» and «/v1/warehouse» hold the readings of the page «Остатки», so this key lacks the FBO level only.
+                methods: [
+                    '/v4/posting',
+                    '/v3/posting/fbs',
+                    '/v2/warehouse',
+                    '/v3/product',
+                    '/v1/product',
+                    '/v1/warehouse',
+                    '/v1/seller'
+                ]
             }
         ]
     });
@@ -171,6 +180,36 @@ test('a key without the FBO level is accepted, and its card says what will not b
     await expect(page.getByTestId('account-note-missing-posting_fbo')).toHaveText(
         ruText('marketplace.ozon.note.missing.posting_fbo')
     );
+    for (const category of ['product', 'product_list', 'stock_fbs', 'stock_fbo']) {
+        await expect(page.getByTestId(`account-note-missing-${category}`), `the key holds ${category}`).toHaveCount(0);
+    }
+});
+
+test('a key without the levels of the products and of the stock is accepted, and its card says what the page «Остатки» will not show', async ({
+    ownerPage: page,
+    server
+}) => {
+    const key = await freshKey({
+        roles: [
+            {
+                name: 'Custom',
+                methods: ['/v4/posting', '/v3/posting', '/v2/warehouse', '/v3/posting/fbo/list', '/v1/seller']
+            }
+        ]
+    });
+    await addOzonAccountThroughApi(page.context(), server, 'Без остатков', key);
+
+    await openScreen(page, '/marketplaces');
+
+    await expect(page.getByTestId('account-note-missing-product')).toHaveText(
+        ruText('marketplace.ozon.note.missing.product')
+    );
+    for (const category of ['product_list', 'stock_fbs', 'stock_fbo']) {
+        await expect(page.getByTestId(`account-note-missing-${category}`)).toHaveText(
+            ruText(`marketplace.ozon.note.missing.${category}`)
+        );
+    }
+    await expect(page.getByTestId('account-note-missing-posting_fbo')).toHaveCount(0);
 });
 
 test('a key that may only read is accepted, and its card says so and names the level to add', async ({
@@ -186,6 +225,10 @@ test('a key that may only read is accepted, and its card says so and names the l
     await expect(page.getByTestId('account-note-missing-posting_fbs_write')).toHaveText(
         ruText('marketplace.ozon.note.missing.posting_fbs_write')
     );
+    // The key reads everything the wyo server reads, the page «Остатки» included: it lacks the writing level only.
+    for (const category of ['product', 'product_list', 'stock_fbs', 'stock_fbo']) {
+        await expect(page.getByTestId(`account-note-missing-${category}`), `the key holds ${category}`).toHaveCount(0);
+    }
     await sweepScreen(page, screenOf('/marketplaces'));
 });
 

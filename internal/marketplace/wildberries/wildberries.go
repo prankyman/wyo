@@ -11,6 +11,7 @@ package wildberries
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"net/http"
 	"slices"
@@ -30,12 +31,17 @@ const (
 	hostMarketplaceSandbox = "marketplace-api-sandbox.wildberries.ru"
 	hostCommon             = "common-api.wildberries.ru"
 	hostStatistics         = "statistics-api.wildberries.ru"
+	hostContent            = "content-api.wildberries.ru"
+	hostContentSandbox     = "content-api-sandbox.wildberries.ru"
+	hostAnalytics          = "seller-analytics-api.wildberries.ru"
 )
 
 // The token categories the adapter needs (WBT §2.2), by their codes in the connector's data.
 const (
 	categoryMarketplace = "marketplace"
 	categoryStatistics  = "statistics"
+	categoryContent     = "content"
+	categoryAnalytics   = "analytics"
 )
 
 // The limit groups (WBC §2). A group is counted per host by the engine.
@@ -44,6 +50,9 @@ const (
 	groupPing        = "ping"
 	groupSellerInfo  = "seller_info"
 	groupStatistics  = "statistics"
+	// groupContent is the catalogue's list of cards; groupOwnStock the report of Wildberries' own warehouses.
+	groupContent  = "content"
+	groupOwnStock = "analytics_stock"
 )
 
 // The paths of the routes, as the description files write them.
@@ -54,6 +63,9 @@ const (
 	pathOrdersNew   = "/api/v3/orders/new"
 	pathOrderStates = "/api/v3/orders/status"
 	pathFeed        = "/api/v1/supplier/orders"
+	pathCards       = "/content/v2/get/cards/list"
+	pathStock       = "/api/v3/stocks/{warehouseId}"
+	pathOwnStock    = "/api/analytics/v1/stocks-report/wb-warehouses"
 )
 
 // Options builds the adapter.
@@ -61,15 +73,21 @@ type Options struct {
 	// TestBase is the fake Wildberries' address of a test build (outbound.Gate.MarketplaceURL); each host's name is put
 	// after it. Empty means the real hosts.
 	TestBase string
+	// OwnStockPage is how many rows of the report of Wildberries' own warehouses one request asks for. Empty means the most
+	// Wildberries gives (250 000); a test sets less to read a second page without making a quarter of a million rows.
+	OwnStockPage int
 }
 
 // Adapter is the Wildberries adapter.
 type Adapter struct {
-	testBase string
+	testBase     string
+	ownStockPage int
 }
 
 // New returns the adapter.
-func New(o Options) *Adapter { return &Adapter{testBase: o.TestBase} }
+func New(o Options) *Adapter {
+	return &Adapter{testBase: o.TestBase, ownStockPage: cmp.Or(o.OwnStockPage, maxOwnStockRows)}
+}
 
 // Describe implements marketplace.Adapter. The key form has one field, the token; the colour mark is the theme's
 // "plum".
@@ -79,7 +97,7 @@ func (a *Adapter) Describe() marketplace.Description {
 		Capabilities: []marketplace.Capability{
 			marketplace.KeyCheck, marketplace.WarehousesRead, marketplace.OrdersNew, marketplace.OrdersStates, marketplace.OrdersFeed,
 			marketplace.OrdersConfirm, marketplace.LabelsFetch, marketplace.CodesReport, marketplace.CodesVerdict,
-			marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments,
+			marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments, marketplace.ProductsRead, marketplace.StockRead,
 		},
 		HandoverSettings: handoverSettings(),
 		// A supply takes the orders put into it, is given its boxes and its shipping, is closed and then has its documents:
@@ -87,6 +105,8 @@ func (a *Adapter) Describe() marketplace.Description {
 		HandoverSteps: slices.Clone(marketplace.HandoverStepsAll),
 		OrdersPeriod:  time.Minute,
 		StatesPeriod:  5 * time.Minute,
+		// The list of cards is read on from the cursor of its last answer: only the cards changed since (STK W§3).
+		ProductChanges: true,
 	}
 }
 
@@ -100,6 +120,11 @@ func (a *Adapter) Routes() []marketplace.Route {
 		{Method: http.MethodGet, Template: pathOrdersNew, Group: groupMarketplace, Category: categoryMarketplace},
 		{Method: http.MethodPost, Template: pathOrderStates, Group: groupMarketplace, Category: categoryMarketplace},
 		{Method: http.MethodGet, Template: pathFeed, Group: groupStatistics, Category: categoryStatistics},
+		// The catalogue and the stock are only read: the reading methods of the files (x-readonly-method: true). The stock of a
+		// seller's warehouse counts in the pool of the category «Маркетплейс», with the orders.
+		{Method: http.MethodPost, Template: pathCards, Group: groupContent, Category: categoryContent},
+		{Method: http.MethodPost, Template: pathStock, Group: groupMarketplace, Category: categoryMarketplace},
+		{Method: http.MethodPost, Template: pathOwnStock, Group: groupOwnStock, Category: categoryAnalytics},
 	}, writingRoutes()...)
 }
 
@@ -112,6 +137,10 @@ var limits = map[string]marketplace.LimitGroup{
 	groupPing:        withHeaders(marketplace.LimitGroup{Name: groupPing, Interval: 10 * time.Second, Burst: 99, ErrorCost: 1}),
 	groupSellerInfo:  withHeaders(marketplace.LimitGroup{Name: groupSellerInfo, Interval: time.Minute, Burst: 10, ErrorCost: 1}),
 	groupStatistics:  withHeaders(marketplace.LimitGroup{Name: groupStatistics, Interval: time.Minute, Burst: 10, ErrorCost: 1}),
+	// «1 мин | 80 запросов | 750 мс | 5 запросов» (STK W§3); the files say nothing of a 4xx counting more, so one is counted.
+	groupContent: withHeaders(marketplace.LimitGroup{Name: groupContent, Interval: 750 * time.Millisecond, Burst: 5, ErrorCost: 1}),
+	// «1 мин | 3 запроса | 20 сек | 1 запрос» (STK W§4.1).
+	groupOwnStock: withHeaders(marketplace.LimitGroup{Name: groupOwnStock, Interval: 20 * time.Second, Burst: 1, ErrorCost: 1}),
 }
 
 // The headers by which Wildberries tells its budget (WBC §5): X-Ratelimit-Remaining on every answer but 429;
@@ -133,10 +162,16 @@ func withHeaders(l marketplace.LimitGroup) marketplace.LimitGroup {
 // (WBC §5) the sandbox really keeps is a check of the first test token (WBC §7, point 7); the stricter one is kept.
 var sandboxMarketplace = withHeaders(marketplace.LimitGroup{Name: groupMarketplace, Interval: time.Second, Burst: 1, ErrorCost: 10})
 
+// sandboxContent is the sandbox's limit of the list of cards: «максимум 1 запрос в секунду суммарно для всех методов» (02-items.yaml).
+var sandboxContent = withHeaders(marketplace.LimitGroup{Name: groupContent, Interval: time.Second, Burst: 1, ErrorCost: 1})
+
+// sandboxLimits are the limits a test key's groups have instead of the real ones.
+var sandboxLimits = map[string]marketplace.LimitGroup{groupMarketplace: sandboxMarketplace, groupContent: sandboxContent}
+
 // Limit implements marketplace.Adapter.
 func (a *Adapter) Limit(group string, test bool) (marketplace.LimitGroup, bool) {
-	if test && group == groupMarketplace {
-		return sandboxMarketplace, true
+	if l, ok := sandboxLimits[group]; ok && test {
+		return l, true
 	}
 
 	l, ok := limits[group]
@@ -168,7 +203,7 @@ func (a *Adapter) Authorize(h http.Header, key marketplace.Key) {
 
 // Hosts implements marketplace.Adapter: every host the adapter calls; the outbound gate lists them.
 func (a *Adapter) Hosts() []string {
-	return []string{hostMarketplace, hostMarketplaceSandbox, hostCommon, hostStatistics}
+	return []string{hostMarketplace, hostMarketplaceSandbox, hostCommon, hostStatistics, hostContent, hostContentSandbox, hostAnalytics}
 }
 
 // origin is the address of a host for this build.

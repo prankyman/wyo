@@ -59,6 +59,12 @@ func (failingRefresher) Refresh(context.Context) (sync.RefreshState, error) {
 
 func (failingRefresher) RefreshState() sync.RefreshState { return sync.RefreshState{} }
 
+func (failingRefresher) RefreshStock(context.Context) (sync.RefreshState, error) {
+	return sync.RefreshState{}, errors.New("the readings could not start")
+}
+
+func (failingRefresher) StockRefreshState() sync.RefreshState { return sync.RefreshState{} }
+
 func TestARefreshThatCannotStartIsAnsweredInternal(t *testing.T) {
 	t.Parallel()
 

@@ -21,15 +21,16 @@ const (
 // generatedOwners says which packages may import each generated package. A generated package that is not listed here
 // fails the test, so a new generator is a decision about its owner.
 var generatedOwners = map[string][]string{
-	"internal/httpapi/gen":                           {"internal/httpapi"},
-	"internal/store/db":                              {"internal/store"},
-	"internal/fulfilment/fcapi":                      {"internal/fulfilment", "internal/fakes/fulfilment"},
-	"internal/marketplace/wildberries/wbapi/general": {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
-	"internal/marketplace/wildberries/wbapi/items":   {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
-	"internal/marketplace/wildberries/wbapi/orders":  {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
-	"internal/marketplace/wildberries/wbapi/reports": {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
-	"internal/marketplace/ozon/ozonapi":              {"internal/marketplace/ozon", "internal/fakes/ozon"},
-	"internal/marketplace/yandex/yandexapi":          {"internal/marketplace/yandex", "internal/fakes/yandex"},
+	"internal/httpapi/gen":                             {"internal/httpapi"},
+	"internal/store/db":                                {"internal/store"},
+	"internal/fulfilment/fcapi":                        {"internal/fulfilment", "internal/fakes/fulfilment"},
+	"internal/marketplace/wildberries/wbapi/general":   {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
+	"internal/marketplace/wildberries/wbapi/items":     {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
+	"internal/marketplace/wildberries/wbapi/orders":    {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
+	"internal/marketplace/wildberries/wbapi/reports":   {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
+	"internal/marketplace/wildberries/wbapi/analytics": {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
+	"internal/marketplace/ozon/ozonapi":                {"internal/marketplace/ozon", "internal/fakes/ozon"},
+	"internal/marketplace/yandex/yandexapi":            {"internal/marketplace/yandex", "internal/fakes/yandex"},
 }
 
 func loadRepository(t *testing.T) []archtest.Package {
@@ -301,6 +302,8 @@ var ozonMethods = []string{
 	"PostingFbsPackageLabelGet", "CarriageAPI_CarriageDeliveryListV2", "CarriageAPI_CarriageCreate", "CarriageAPI_SetPostings",
 	"CarriageAPI_CarriageApprove", "CarriageGet", "CarriageAPI_CarriageCancel", "PostingAPI_PostingFBSActCheckStatus",
 	"PostingAPI_ActPostingList", "PostingAPI_PostingFBSGetAct", "PostingAPI_PostingFBSGetBarcode", "PostingAPI_PostingFBSGetBarcodeText",
+	// Plan 9: the catalogue and the stock, only read.
+	"ProductAPI_GetProductList", "ProductInfoWarehouseStocks", "GetProductInfoStocksByWarehouseFbo", "WarehouseOZONList",
 }
 
 func TestTheGeneratorsListOfOzonMethodsNamesExactlyTheMethodsThePlansNeed(t *testing.T) {
@@ -322,6 +325,8 @@ var yandexMethods = []string{
 	"getAuthTokenInfo", "getCampaigns", "getBusinessOrders", "getPartnerWarehouses", "getOfferMappings",
 	"setOrderBoxLayout", "getOrderIdentifiersStatus", "generateOrderLabel", "updateOrderStatus", "verifyOrderEac", "searchShipments",
 	"getShipment", "confirmShipment", "downloadShipmentAct",
+	// Plan 9: the catalogue and the stock, only read, and the list of warehouses with their groups.
+	"getStocksOnPartnerWarehouses", "getStocks", "getFulfillmentWarehouses", "getPagedWarehouses",
 }
 
 // yandexStatus are the fragments of the names of the generated method that changes an order's status, which can cancel an order

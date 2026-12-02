@@ -12,6 +12,16 @@ This file exists because a request the maintainer makes while testing one plan m
 
 ## Open
 
+### 45. The checks of Plan 9 on the first real accounts (2026-11-29)
+
+Plan 9 is built against the fakes only; its readings are reading calls, so the checks are safe on a working shop (the plan's
+«After the release»): whether Wildberries' stock of a seller's warehouse leaves out a size without a record or answers 0 (STK W§7
+gap 5); which token types reach `wb-warehouses` and whether «Контент» alone opens it (its `x-category` is `contentanalytics`);
+whether the cursor of the cards list is inclusive; which Ozon role opens each new method (STK O§8 gap 1), whether a product never
+stocked has a row (gap 10) and how the end of `/v3/product/list` is shown (gap 9); which of Яндекс Маркет's seven kinds an FBS
+warehouse returns (STK Y§7 gap 4), whether `getPagedWarehouses` lists a cabinet's warehouses without a group too, and which
+warehouse's number `getStocks` carries for a group; the real limit headers against the budget.
+
 ### 44. The connection to a fulfilment centre switched off and hidden (2026-11-29)
 
 The maintainer, 2026-11-29: «there is no need to deal with the fulfillment center any longer. This feature will be, most probably -
@@ -79,6 +89,10 @@ Let's Encrypt certificate for notifications (YMC §14 point 2) and calls only fr
 as entered or adds `/notification` (YMC §15; both are answered); the `PING` and the order notifications as they really come;
 whether `orderIds` alone returns a test order (both kinds are asked); the real limit headers and the budget's agreement with them;
 how a shop with its API off answers. What they find becomes Plan 8's premises.
+
+2026-11-29: «что wyo покажет для кабинета с группами складов» is built by Plan 9 (the maintainer: «include»): `getPagedWarehouses`
+beside `getPartnerWarehouses`, the stock of a group's warehouse by `getStocks`; what a real cabinet returns is its check after the
+release.
 
 ### 39. The final tests on the Mac mini, none in GitHub Actions (2026-11-19)
 
@@ -212,41 +226,6 @@ compare (then the FBO window may become a mark); whether the unprocessed list ho
 split made in the cabinet shows (the parts' numbers, the original's status); the real limit headers and the budget's agreement with
 them. What they find becomes Plan 6's premises.
 
-### 29. Stock (2026-11-18)
-
-Register item 1's second half, left out of Plan 5: what lies in each marketplace's warehouses and the fulfilment centre's free stock
-sent to every marketplace. A plan of its own after Яндекс Маркет, with the stock part of the neutral fulfilment-centre API first.
-
-**2026-11-21 — written as three plans, not started** (the maintainer: «Go ahead and create a plan», «2 plans», then «3 plans»).
-His answers: with a fulfilment centre, its number as it comes («The fulfillment center's number if there is FO plugged in. if not -
-then it is wyo that takes care of it … this software may not have the FO plugged in and function purely stand-alone so the business
-logic must take it into consideration»); three modes, mixed per marketplace («WYO only reads data from Marketplaces while the WMS for
-the same seller is integrated with marketplaces but not with WYO; WYO reads and writes the products because it itself takes care of
-product counts …; and WYO reads and writes the product counts but writes only via integrated WMS», and the fulfilment centre's system
-may write Ozon's and Яндекс Маркет's stock itself «even if the integration from WYO to WMS is off»); a switch, nothing written by
-default («Let's make a switch»); the choice «Остатки этого склада» per seller's warehouse — «Yes»; the warning «Остатки этого склада
-меняет кто-то ещё» — «Yes»; own warehouses as a list — «A list»; the first count typed, from a file and from a marketplace — «All
-three»; a product the fulfilment centre does not know — «Writing 0». Research:
-`.agents/research/marketplaces-stock-official-documents-check-2026-11-21.md`. The plans, in order, each after the release of the one
-before:
-
-- Plan 9 `.agents/plans/wyo-stock-part-1-of-3-products-and-stock-read-from-the-marketplaces-and-the-fulfilment-centre-stock-page-wildberries-product-names.md`
-  — products and stock read from the three marketplaces and the fulfilment centre, the one matching rule, the page «Остатки» that only
-  shows, Wildberries names in order lines (item 20);
-- Plan 10 `.agents/plans/wyo-stock-part-2-of-3-the-choice-per-warehouse-and-sending-the-fulfilment-centres-free-stock-to-the-marketplaces.md`
-  — the choice per warehouse, the fulfilment centre's numbers written as they come, 0 for a product it does not know, the warning;
-- Plan 11 `.agents/plans/wyo-stock-part-3-of-3-own-warehouses-and-own-count-without-a-fulfilment-centre-lowered-by-orders-written-to-the-marketplaces.md`
-  — «Мои склады», wyo's own count lowered by orders and raised by cancellations, every change recorded, written to the chosen warehouses.
-
-**2026-11-29 — rewritten as one plan** (item 44; the maintainer: wyo only reads and shows stock and never writes a number to a
-marketplace — «Yes»). Plans 10 and 11 above are dropped and their files deleted; the answers about writing (the modes, «Let's make a
-switch», own warehouses, the first count, «Writing 0») no longer apply. Plan 9 is now
-`.agents/plans/wyo-stock-products-and-stock-read-from-the-marketplaces-stock-page-that-only-shows-wildberries-product-names.md` —
-products and stock read from the three marketplaces, the page «Остатки» that only shows, Wildberries names in order lines (item 20); no
-fulfilment centre and no matching. It starts after Plan 8a is released.
-
-This item and item 1's stock half close at Plan 9's merge.
-
 ### 27. Several fulfilment centres at once (2026-11-18)
 
 **On hold since 2026-11-29:** the connection to a fulfilment centre is switched off and hidden (item 44); the maintainer, that day:
@@ -305,18 +284,14 @@ supply on a real account (the sandbox has neither, so a test token is not capabl
 hand-over's request and its documents; notifications received at a real address behind a real certificate. Register item 5's points 1
 to 6 and 8 are the same checks. What they find becomes the next plan's premises.
 
-### 21. The phone's menu strip cuts long labels (2026-11-18)
-
-Found by the smoke test of Plan 3: at 390 × 844 the strip at the bottom holds five items and «Ещё», so «Маркетплейсы» and «Журнал
-запросов» are drawn cut («Маркетп…», «Журнал з…»). It is the library's rule as copied from the maintainer's other repository (five
-items, a label cut to its width), so Plan 3 did not change it. To decide: a short label of its own for the strip (a key such as
-`nav.journal.short`), fewer items in the strip, or two lines of small letters.
-
 ### 20. Wildberries' product cards, prices of orders, old orders (2026-11-18)
 
 Taken into Plan 9 (2026-11-21, the maintainer: «Yes, include the names»; the plan rewritten on 2026-11-29 keeps it, item 29): a
 Wildberries order line gets its product's name from the
 product cards (the contract part `products.read`). Prices of orders and orders older than 90 days stay open here.
+
+**2026-11-29 — names built by Plan 9** (pull request #20): a Wildberries order line without a name is named from the catalogue by
+its card after each reading of it. Prices of orders and orders older than 90 days stay open (Stage 3, not asked).
 
 Widened by Plan 7 (2026-11-19): Яндекс Маркет's product cards and prices; an order's lines show the article, the name and the
 barcodes (read by `getOfferMappings` when the key has the level «Просмотр товаров и карточек»).
@@ -472,6 +447,52 @@ last at the present speed of sales, what to buy and when, a purchase list as a f
 before it is released. Left out on purpose (other products do them, each adds a risky write to a marketplace): automatic price changes,
 advertising bid management, automatic answers to reviews, competitor tracking.
 
+## Closed
+
+### 29. Stock (2026-11-18)
+
+Register item 1's second half, left out of Plan 5: what lies in each marketplace's warehouses and the fulfilment centre's free stock
+sent to every marketplace. A plan of its own after Яндекс Маркет, with the stock part of the neutral fulfilment-centre API first.
+
+**2026-11-21 — written as three plans, not started** (the maintainer: «Go ahead and create a plan», «2 plans», then «3 plans»).
+His answers: with a fulfilment centre, its number as it comes («The fulfillment center's number if there is FO plugged in. if not -
+then it is wyo that takes care of it … this software may not have the FO plugged in and function purely stand-alone so the business
+logic must take it into consideration»); three modes, mixed per marketplace («WYO only reads data from Marketplaces while the WMS for
+the same seller is integrated with marketplaces but not with WYO; WYO reads and writes the products because it itself takes care of
+product counts …; and WYO reads and writes the product counts but writes only via integrated WMS», and the fulfilment centre's system
+may write Ozon's and Яндекс Маркет's stock itself «even if the integration from WYO to WMS is off»); a switch, nothing written by
+default («Let's make a switch»); the choice «Остатки этого склада» per seller's warehouse — «Yes»; the warning «Остатки этого склада
+меняет кто-то ещё» — «Yes»; own warehouses as a list — «A list»; the first count typed, from a file and from a marketplace — «All
+three»; a product the fulfilment centre does not know — «Writing 0». Research:
+`.agents/research/marketplaces-stock-official-documents-check-2026-11-21.md`. The plans, in order, each after the release of the one
+before:
+
+- Plan 9 `.agents/plans/wyo-stock-part-1-of-3-products-and-stock-read-from-the-marketplaces-and-the-fulfilment-centre-stock-page-wildberries-product-names.md`
+  — products and stock read from the three marketplaces and the fulfilment centre, the one matching rule, the page «Остатки» that only
+  shows, Wildberries names in order lines (item 20);
+- Plan 10 `.agents/plans/wyo-stock-part-2-of-3-the-choice-per-warehouse-and-sending-the-fulfilment-centres-free-stock-to-the-marketplaces.md`
+  — the choice per warehouse, the fulfilment centre's numbers written as they come, 0 for a product it does not know, the warning;
+- Plan 11 `.agents/plans/wyo-stock-part-3-of-3-own-warehouses-and-own-count-without-a-fulfilment-centre-lowered-by-orders-written-to-the-marketplaces.md`
+  — «Мои склады», wyo's own count lowered by orders and raised by cancellations, every change recorded, written to the chosen warehouses.
+
+**2026-11-29 — rewritten as one plan** (item 44; the maintainer: wyo only reads and shows stock and never writes a number to a
+marketplace — «Yes»). Plans 10 and 11 above are dropped and their files deleted; the answers about writing (the modes, «Let's make a
+switch», own warehouses, the first count, «Writing 0») no longer apply. Plan 9 is now
+`.agents/plans/wyo-stock-products-and-stock-read-from-the-marketplaces-stock-page-that-only-shows-wildberries-product-names.md` —
+products and stock read from the three marketplaces, the page «Остатки» that only shows, Wildberries names in order lines (item 20); no
+fulfilment centre and no matching. It starts after Plan 8a is released.
+
+**2026-11-29 — widened at Plan 9's start** (the maintainer, answering three of its «Not in this plan» items): one product in every
+place — «across marketplaces, matched by barcode, then article»; Яндекс Маркет cabinets with groups of warehouses — «include»; the
+phone's strip — item 21.
+
+This item and item 1's stock half close at Plan 9's merge.
+
+**Closed 2026-12-02 by Plan 9** (pull request #20): products and stock read from the three marketplaces and shown on
+«Остатки», only read; one product across marketplaces matched by barcode, then article; Яндекс Маркет groups of warehouses;
+Wildberries product names in order lines. The checks on the first real accounts are item 45.
+
+
 ### 1. Stage 2 — Ozon and Яндекс Маркет; stock (2026-11-17)
 
 **2026-11-29:** the exchange with a fulfilment centre built for Ozon and Яндекс Маркет (Plans 6, 6a, 8) is switched off with the
@@ -497,7 +518,26 @@ size of each warehouse, orders a courier collects after a code check, and the te
 maintainer's other repository). Research: `.agents/research/yandex-market-official-partner-api-check-2026-11-19.md`. Stock stays open
 here after both.
 
-## Closed
+**Closed 2026-12-02 by Plan 9** (pull request #20): the stock half is built (item 29); the keys and orders of Ozon and
+Яндекс Маркет were built by Plans 5 and 7, their exchange by Plans 6, 6a and 8, switched off by Plan 8a (item 44).
+
+### 21. The phone's menu strip cuts long labels (2026-11-18)
+
+Found by the smoke test of Plan 3: at 390 × 844 the strip at the bottom holds five items and «Ещё», so «Маркетплейсы» and «Журнал
+запросов» are drawn cut («Маркетп…», «Журнал з…»). It is the library's rule as copied from the maintainer's other repository (five
+items, a label cut to its width), so Plan 3 did not change it. To decide: a short label of its own for the strip (a key such as
+`nav.journal.short`), fewer items in the strip, or two lines of small letters.
+
+**2026-11-29 — taken into Plan 9** (the maintainer: «put «Остатки» on the strip in place of «Журнал запросов»», which moves the
+journal to «Ещё»). Whether «Маркетплейсы» is still cut is measured by Plan 9's smoke test and asked at once. Built by Plan 9
+(pull request #20): the strip holds «Обзор», «Заказы», «Площадки», «Остатки», «Настройки»; «Журнал запросов» is in «Ещё».
+
+**2026-12-02 — «Маркетплейсы» was still cut:** Plan 9's smoke test measured it at 71 px in a label of 57 px at 390 × 844. The
+maintainer chose a short label for the strip: «Use "Площадки"». The strip writes «Площадки» (`phoneLabelKey`, the text
+`nav.marketplacesPhone`); the left column, the «Ещё» sheet, the page's heading and the help texts keep «Маркетплейсы». A browser
+test of the strip fails when any of its labels is cut.
+
+**Closed 2026-12-02 by Plan 9** (pull request #20): no label of the strip is cut.
 
 ### 3. Stage 5 — supplies to marketplace warehouses through the fulfilment centre (2026-11-17)
 

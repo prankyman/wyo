@@ -18,7 +18,7 @@ func (q *Queries) insertLines(ctx context.Context, orderID int64, lines []OrderL
 		}
 	}
 
-	return nil
+	return q.nameLinesOfOrder(ctx, orderID)
 }
 
 // ReplaceOrderLines writes an order's lines anew: the ones kept are deleted and the ones given added.

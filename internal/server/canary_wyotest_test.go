@@ -47,6 +47,8 @@ func TestAMarketplaceTokenStaysInTheAuthorizationHeader(t *testing.T) {
 	payload := strings.Split(canary, ".")[1]
 	control := fakekit.NewControl(fake.URL, canary, fake.Client())
 
+	seedWildberriesStock(t, control)
+
 	if err := app.Auth.CreateOwner(ctx, "anna", "a long enough password"); err != nil {
 		t.Fatalf("CreateOwner: %v", err)
 	}
@@ -81,6 +83,8 @@ func TestAMarketplaceTokenStaysInTheAuthorizationHeader(t *testing.T) {
 	jobs := func() {
 		run("orders", app.Engine.RunOrders)
 		run("warehouses", app.Engine.RunWarehouses)
+		run("products", app.Engine.RunProducts)
+		run("stock", app.Engine.RunStock)
 		run("key checks", app.Engine.RunKeyChecks)
 	}
 	setup := func(in map[string]any) {
@@ -106,6 +110,8 @@ func TestAMarketplaceTokenStaysInTheAuthorizationHeader(t *testing.T) {
 	setup(map[string]any{"denied": []string{"statistics"}}) // 403 on the feed
 	jobs()
 	setup(map[string]any{"denied": []string{"marketplace"}}) // 403 on everything the account needs
+	jobs()
+	setup(map[string]any{"denied": []string{"content", "analytics"}}) // 403 on the catalogue and on Wildberries' own warehouses
 	jobs()
 	setup(map[string]any{"denied": []string{}})
 
@@ -134,6 +140,12 @@ func TestAMarketplaceTokenStaysInTheAuthorizationHeader(t *testing.T) {
 		call(http.MethodGet, path, "")
 	}
 
+	// The stock page's calls of the wyo server's own API, over the stock the readings kept: the seller's warehouse and one of
+	// Wildberries' own.
+	walkTheStockAPI(t, call, 2)
+
+	app.Engine.Wait()
+
 	rows, err := app.Store.Read().JournalEntries(ctx, store.JournalFilter{PageSize: 100000})
 	if err != nil {
 		t.Fatalf("JournalEntries: %v", err)
@@ -153,6 +165,8 @@ func TestAMarketplaceTokenStaysInTheAuthorizationHeader(t *testing.T) {
 			t.Fatalf("no journal row with the outcome %q, so the canary proves less than it says:\n%s", outcome, journalText.String())
 		}
 	}
+
+	theReadingsOfTheCatalogueAndTheStockAreInTheJournal(t, rows)
 
 	if !strings.Contains(logs.String(), `"msg":"a reading failed"`) {
 		t.Fatalf("the log has no failed reading, so the check of the log proves nothing:\n%s", logs.String())

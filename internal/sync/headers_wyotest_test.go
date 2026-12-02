@@ -21,13 +21,15 @@ import (
 	"github.com/prankyman/wyo/internal/version"
 )
 
-// headerRow is one adapter of the header test: its fake, how its account and orders are made, the control address of its
-// fake, and what its requests carry beside User-Agent.
+// headerRow is one adapter of the header test: its fake, how its account, orders, catalogue and stock are made, the control
+// address of its fake, the methods of the catalogue and the stock its run must reach (the end of their paths), and what its
+// requests carry beside User-Agent.
 type headerRow struct {
 	name     string
 	fake     func(clk *clock.Fixed) http.Handler
 	prepare  func(t *testing.T, kit *synckit.Kit) (engine *sync.Engine, code string, id int64, key marketplace.Key, control *fakekit.Control)
 	minCalls int
+	reaches  []string
 	carries  func(h http.Header, key marketplace.Key) bool
 }
 
@@ -38,8 +40,12 @@ var headerRows = []headerRow{
 			r := newEngineRigOn(t, kit)
 			a := r.account(t)
 			r.newOrder(t, a.ID, nil)
+			wildberriesCatalogue(t, fakekit.NewControl(kit.URL, r.token(a.ID), kit.HTTP), 2)
 
 			return r.engine, "wildberries", a.ID, marketplace.Key{"token": r.token(a.ID)}, fakekit.NewControl(kit.URL, r.token(a.ID), kit.HTTP)
+		},
+		reaches: []string{
+			"/content/v2/get/cards/list", "/api/v3/stocks/1001", "/api/v3/stocks/1003", "/api/analytics/v1/stocks-report/wb-warehouses",
 		},
 		// The fake Wildberries drops the Authorization header from its call log.
 		carries: func(h http.Header, _ marketplace.Key) bool { return h.Get("Authorization") == "" },
@@ -54,8 +60,13 @@ var headerRows = []headerRow{
 			engine, _ := kit.Engine(t, adapter)
 			account, key := ozonAccount(t, kit, adapter, "headers")
 			ozonPostings(t, kit, key, 2)
+			ozonCatalogue(t, fakekit.NewControl(kit.URL+"/api-seller.ozon.ru", key["api_key"], kit.HTTP), 2)
 
 			return engine, ozon.Code, account.ID, key, fakekit.NewControl(kit.URL, key["api_key"], kit.HTTP)
+		},
+		reaches: []string{
+			"/v3/product/list", "/v3/product/info/list", "/v1/product/info/warehouse/stocks", "/v1/product/info/stocks-by-warehouse/fbo",
+			"/v1/warehouse/ozon/list",
 		},
 		carries: func(h http.Header, key marketplace.Key) bool {
 			return h.Get("Api-Key") == "[redacted]" && h.Get("Client-Id") == key["client_id"] && h.Get("Authorization") == ""
@@ -71,8 +82,13 @@ var headerRows = []headerRow{
 			engine, _ := kit.Engine(t, adapter)
 			account, key := yandexAccount(t, kit, adapter, "headers")
 			yandexOrders(t, kit, key, 2)
+			yandexCatalogue(t, yandexControl(kit, key), 2)
 
 			return engine, yandex.Code, account.ID, key, fakekit.NewControl(kit.URL, key["api_key"], kit.HTTP)
+		},
+		reaches: []string{
+			"/v2/businesses/7001/offer-mappings", "/v3/businesses/7001/offers/stocks", "/v2/campaigns/5002/offers/stocks", "/v2/warehouses",
+			"/v2/businesses/7001/warehouses",
 		},
 		// Яндекс Маркет's own header names the program too (YMC §3).
 		carries: func(h http.Header, _ marketplace.Key) bool {
@@ -82,8 +98,8 @@ var headerRows = []headerRow{
 }
 
 // TestEveryRequestNamesTheProgramAndCarriesTheKeyOnlyInItsHeader is rule R5's header test, one row for every adapter with its
-// fake: through the real gate of internal/outbound pointed at the fake, the engine checks a key and reads warehouses and
-// orders; every request the fake received names the program, its version and where it is published, carries what its
+// fake: through the real gate of internal/outbound pointed at the fake, the engine checks a key and reads warehouses, orders,
+// the catalogue and the stock (plan 9: the catalogue's and the report's hosts of Wildberries among the routes); every request the fake received names the program, its version and where it is published, carries what its
 // marketplace wants beside (a marketplace's own program header among it), and has the key only in its header — in no
 // address, query or body (the fakes' call logs blank a key they find there).
 func TestEveryRequestNamesTheProgramAndCarriesTheKeyOnlyInItsHeader(t *testing.T) {
@@ -120,6 +136,8 @@ func TestEveryRequestNamesTheProgramAndCarriesTheKeyOnlyInItsHeader(t *testing.T
 			for _, run := range []func() error{
 				func() error { return engine.RunWarehouses(ctx) },
 				func() error { return engine.RunOrders(ctx) },
+				func() error { return engine.RunProducts(ctx) },
+				func() error { return engine.RunStock(ctx) },
 			} {
 				if err := run(); err != nil {
 					t.Fatalf("run: %v", err)
@@ -129,6 +147,12 @@ func TestEveryRequestNamesTheProgramAndCarriesTheKeyOnlyInItsHeader(t *testing.T
 			calls, err := control.Calls(ctx)
 			if err != nil || len(calls) < row.minCalls {
 				t.Fatalf("calls %d, %v; want the check, the warehouses and the orders", len(calls), err)
+			}
+
+			for _, end := range row.reaches {
+				if answeredAt(calls, end) == 0 {
+					t.Errorf("no call to %s was answered: the catalogue's and the stock's route is not among the requests looked at", end)
+				}
 			}
 
 			// The secret field of each key: Wildberries' token, Ozon's and Яндекс Маркет's API key.
@@ -157,4 +181,18 @@ func TestEveryRequestNamesTheProgramAndCarriesTheKeyOnlyInItsHeader(t *testing.T
 			}
 		})
 	}
+}
+
+// answeredAt counts the calls a fake received at a method, given as the end of its path (a call in an in-process fake's log may
+// begin with the host), that it answered with 200.
+func answeredAt(calls []fakekit.Call, end string) int {
+	n := 0
+
+	for _, c := range calls {
+		if strings.HasSuffix(c.Path, end) && c.Status == http.StatusOK {
+			n++
+		}
+	}
+
+	return n
 }

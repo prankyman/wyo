@@ -152,9 +152,9 @@ func TestWalkEveryPathWithEveryMethod(t *testing.T) {
 		}
 
 		// A path with a parameter is walked with a value in it: a settings group, and the account, the order and the
-		// hand-over the fixture holds (an id that names nothing would be answered 404, which the walk refuses), and a
-		// notification address text nobody made.
-		target := strings.NewReplacer("{group}", "updates", "{id}", "1", "{text}", "nobody-made-this").Replace(path)
+		// hand-over the fixture holds (an id that names nothing would be answered 404, which the walk refuses), the stock
+		// place of the account's warehouse, and a notification address text nobody made.
+		target := strings.NewReplacer("{group}", "updates", "{id}", "1", "{place}", "1.s.1", "{text}", "nobody-made-this").Replace(path)
 
 		for _, method := range methods {
 			t.Run(method+" "+path, func(t *testing.T) {

@@ -113,31 +113,20 @@ func (a *Adapter) campaigns(ctx context.Context, conn marketplace.Conn) ([]yande
 		return nil, err
 	}
 
-	var (
-		list  []yandexapi.CampaignDTO
-		token *string
-	)
-
-	for {
+	return readPages(func(token *string) ([]yandexapi.CampaignDTO, *string, error) {
 		limit := yandexapi.PageLimit100WithoutDefault(campaignsPage)
 
 		res, err := client.GetCampaignsWithResponse(ctx, &yandexapi.GetCampaignsParams{PageToken: token, Limit: &limit})
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 
 		if res.StatusCode() != http.StatusOK || res.JSON200 == nil {
-			return nil, refusalOf(res.StatusCode(), res.Body, "")
+			return nil, nil, refusalOf(res.StatusCode(), res.Body, "")
 		}
 
-		list = append(list, res.JSON200.Campaigns...)
-
-		if res.JSON200.Paging == nil || adapterkit.Value(res.JSON200.Paging.NextPageToken) == "" {
-			return list, nil
-		}
-
-		token = res.JSON200.Paging.NextPageToken
-	}
+		return res.JSON200.Campaigns, nextToken(res.JSON200.Paging), nil
+	})
 }
 
 // shopsOf turns the shops into the connector's: the number, the name (Яндекс Маркет's «domain»), the scheme in Яндекс
@@ -153,7 +142,7 @@ func shopsOf(campaigns []yandexapi.CampaignDTO) []marketplace.Shop {
 		availability := adapterkit.Value(c.ApiAvailability)
 		shops = append(shops, marketplace.Shop{
 			Number: strconv.FormatInt(*c.Id, 10), Name: adapterkit.Value(c.Domain), Scheme: string(adapterkit.Value(c.PlacementType)),
-			APIOff: availability != "" && availability != yandexapi.AVAILABLE,
+			APIOff: availability != "" && availability != yandexapi.ApiAvailabilityStatusTypeAVAILABLE,
 		})
 	}
 
@@ -189,75 +178,4 @@ func (a *Adapter) business(ctx context.Context, conn marketplace.Conn) (int64, e
 	}
 
 	return 0, &marketplace.Refusal{Code: codeNoShops, Field: fieldPathAPIKey}
-}
-
-// Warehouses implements marketplace.WarehouseReader: getPartnerWarehouses, every page. A warehouse whose every model is DBS
-// is one whose orders the seller delivers to the buyer itself (they are never read); one with an EXPRESS model is an
-// Express warehouse.
-func (a *Adapter) Warehouses(ctx context.Context, conn marketplace.Conn) ([]marketplace.Warehouse, error) {
-	business, err := a.business(ctx, conn)
-	if err != nil {
-		return nil, err
-	}
-
-	raw, err := a.readWarehouses(ctx, conn, business)
-	if err != nil {
-		return nil, err
-	}
-
-	list := make([]marketplace.Warehouse, 0, len(raw))
-
-	for _, w := range raw {
-		dbs, express := len(w.Models) > 0, false
-
-		for _, m := range w.Models {
-			dbs = dbs && m.PlacementType == yandexapi.WarehouseProgramTypeDBS
-			express = express || m.PlacementType == yandexapi.WarehouseProgramTypeEXPRESS
-		}
-
-		list = append(list, marketplace.Warehouse{Number: strconv.FormatInt(w.Id, 10), Name: w.Name, SellerDelivers: dbs, Express: express})
-	}
-
-	return list, nil
-}
-
-// readWarehouses reads a cabinet's warehouses, page by page, and keeps them for finding an order's warehouse.
-func (a *Adapter) readWarehouses(ctx context.Context, conn marketplace.Conn, business int64) ([]yandexapi.PartnerWarehouseDTO, error) {
-	client, err := a.client(conn)
-	if err != nil {
-		return nil, err
-	}
-
-	var (
-		list  []yandexapi.PartnerWarehouseDTO
-		token *string
-	)
-
-	for {
-		limit := yandexapi.PageLimit30(warehousesPage)
-
-		res, err := client.GetPartnerWarehousesWithResponse(ctx, business,
-			&yandexapi.GetPartnerWarehousesParams{PageToken: token, Limit: &limit}, yandexapi.GetPartnerWarehousesRequest{})
-		if err != nil {
-			return nil, err
-		}
-
-		if res.StatusCode() != http.StatusOK || res.JSON200 == nil || res.JSON200.Result == nil {
-			return nil, refusalOf(res.StatusCode(), res.Body, categoryOrders)
-		}
-
-		list = append(list, res.JSON200.Result.Warehouses...)
-
-		if res.JSON200.Result.Paging == nil || adapterkit.Value(res.JSON200.Result.Paging.NextPageToken) == "" {
-			break
-		}
-
-		token = res.JSON200.Result.Paging.NextPageToken
-	}
-
-	a.mu.Lock()
-	a.warehouses[business] = cachedWarehouses{at: a.opts.Clock.Now(), list: list}
-	a.mu.Unlock()
-
-	return list, nil
 }

@@ -23,6 +23,7 @@ var limits = []struct {
 	name   string
 	method string
 	path   string
+	body   any
 	amount int
 	window time.Duration
 }{
@@ -31,6 +32,11 @@ var limits = []struct {
 	{name: "the orders", method: http.MethodPost, path: pathOrders, amount: 10000, window: time.Hour},
 	{name: "the warehouses", method: http.MethodPost, path: pathWarehouses, amount: 100, window: time.Hour},
 	{name: "the offer mappings", method: http.MethodPost, path: pathOffers, amount: 100, window: time.Minute},
+
+	// The four reading methods of Plan 9 that are counted by calls (getStocks is counted by products, in stock_test.go).
+	{name: "the stock of a warehouse", method: http.MethodPost, path: pathPartnerStocks, body: map[string]any{"partnerWarehouseId": 301}, amount: 500, window: time.Minute},
+	{name: "the paged warehouses", method: http.MethodPost, path: pathPagedWarehouses, amount: 100, window: time.Hour},
+	{name: "the fulfilment warehouses", method: http.MethodGet, path: pathFulfilmentWarehouses, amount: 100, window: time.Hour},
 }
 
 func TestEveryMethodAnswers420WhenItsLimitIsUsedUpAndAnswersAgainWhenTheWindowEnds(t *testing.T) {
@@ -43,8 +49,13 @@ func TestEveryMethodAnswers420WhenItsLimitIsUsedUpAndAnswersAgainWhenTheWindowEn
 			r := newReadyRig(t)
 			start := r.clock.Now()
 
+			body := tc.body
+			if body == nil {
+				body = map[string]any{}
+			}
+
 			for i := 1; i <= tc.amount; i++ {
-				got := r.call(tc.method, tc.path, map[string]any{})
+				got := r.call(tc.method, tc.path, body)
 				if got.status != http.StatusOK || got.header.Get(headerRemaining) != strconv.Itoa(tc.amount-i) {
 					t.Fatalf("call %d answered %d with %s %q, want 200 and %d", i, got.status, headerRemaining, got.header.Get(headerRemaining), tc.amount-i)
 				}
@@ -52,7 +63,7 @@ func TestEveryMethodAnswers420WhenItsLimitIsUsedUpAndAnswersAgainWhenTheWindowEn
 
 			r.clock.Advance(tc.window / 2)
 
-			got := r.call(tc.method, tc.path, map[string]any{})
+			got := r.call(tc.method, tc.path, body)
 			refused(t, got, 420, "Resource limit is exceeded")
 			same(t, headerLimit, got.header.Get(headerLimit), strconv.Itoa(tc.amount))
 			same(t, headerRemaining, got.header.Get(headerRemaining), "0")
@@ -60,7 +71,7 @@ func TestEveryMethodAnswers420WhenItsLimitIsUsedUpAndAnswersAgainWhenTheWindowEn
 
 			r.clock.Advance(tc.window / 2)
 
-			got = r.call(tc.method, tc.path, map[string]any{})
+			got = r.call(tc.method, tc.path, body)
 			if got.status != http.StatusOK || got.header.Get(headerRemaining) != strconv.Itoa(tc.amount-1) {
 				t.Fatalf("a call at the end of the window answered %d with %s %q, want 200 and %d", got.status, headerRemaining, got.header.Get(headerRemaining), tc.amount-1)
 			}

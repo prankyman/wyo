@@ -4,11 +4,14 @@ import (
 	"net/http"
 	"path/filepath"
 	"reflect"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/getkin/kin-openapi/openapi3"
 
+	fakewb "github.com/prankyman/wyo/internal/fakes/wildberries"
 	"github.com/prankyman/wyo/internal/marketplace"
 	"github.com/prankyman/wyo/internal/marketplace/contracttest"
 	"github.com/prankyman/wyo/internal/marketplace/wildberries"
@@ -54,7 +57,46 @@ func TestTheAdapterKeepsTheContractAgainstTheFake(t *testing.T) {
 			r.verdict(t, key["token"], number, "sgtin", verdictWords[kind])
 		},
 		HandoverSettings: settings,
+		Stock:            stockFixture(r),
 	})
+}
+
+// ownWarehouse is the number and the name of the warehouse of Wildberries the contract case sets stock in: an example of
+// 11-analytics.yaml's kind (a Wildberries warehouse with its own number and name).
+const (
+	ownWarehouse     = "507"
+	ownWarehouseName = "Коледино"
+)
+
+// stockFixture is the control calls of the fake Wildberries for the cases of products.read and stock.read. A page of the
+// catalogue is a hundred cards, the most Wildberries gives (fakewb.CardsPageLimit).
+func stockFixture(r *rig) contracttest.StockFixture {
+	return contracttest.StockFixture{
+		PageSize: fakewb.CardsPageLimit,
+		NewProduct: func(t *testing.T, key map[string]string, p marketplace.Product) string {
+			chrt, _ := r.newProduct(t, key["token"], map[string]any{"article": p.Article, "title": p.Name, "skus": p.Barcodes})
+
+			return chrt
+		},
+		RemoveProduct: func(t *testing.T, key map[string]string, number string) {
+			r.control(t, key["token"], http.MethodPost, "/__control/products/"+number+"/trash", nil, nil)
+		},
+		SetStock: func(t *testing.T, key map[string]string, own bool, warehouse, product string, count int64) {
+			if !own {
+				r.setSellerStock(t, key["token"], product, int(count))
+
+				return
+			}
+
+			id, err := strconv.ParseInt(warehouse, 10, 64)
+			if err != nil {
+				t.Fatalf("the warehouse number %q: %v", warehouse, err)
+			}
+
+			r.setOwnStock(t, key["token"], product, map[string]any{"warehouse_id": id, "warehouse_name": ownWarehouseName, "quantity": count})
+		},
+		OwnWarehouse: ownWarehouse,
+	}
 }
 
 // TestEveryRouteIsAMethodOfWildberriesOwnDescriptionFiles ties the adapter's routes, and so the journal's paths with
@@ -62,7 +104,7 @@ func TestTheAdapterKeepsTheContractAgainstTheFake(t *testing.T) {
 func TestEveryRouteIsAMethodOfWildberriesOwnDescriptionFiles(t *testing.T) {
 	t.Parallel()
 
-	files := []string{"01-general.yaml", "02-items.yaml", "03-orders-fbs.yaml", "12-reports.yaml"}
+	files := []string{"01-general.yaml", "02-items.yaml", "03-orders-fbs.yaml", "11-analytics.yaml", "12-reports.yaml"}
 	docs := make([]*openapi3.T, 0, len(files))
 
 	for _, file := range files {
@@ -112,11 +154,15 @@ func TestTheAdapterClaimsTheWritingPartsAndDeclaresItsHandoverSettings(t *testin
 
 	for _, c := range []marketplace.Capability{
 		marketplace.OrdersConfirm, marketplace.LabelsFetch, marketplace.CodesReport, marketplace.CodesVerdict,
-		marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments,
+		marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments, marketplace.ProductsRead, marketplace.StockRead,
 	} {
 		if !desc.Supports(c) {
 			t.Errorf("the adapter does not claim %s", c)
 		}
+	}
+
+	if !desc.ProductChanges {
+		t.Error("the adapter reads the catalogue by its changes (the cursor of the list of cards), and its description does not say so")
 	}
 
 	want := []marketplace.SettingField{
@@ -169,6 +215,18 @@ func TestATestKeyReadsNoFeedAndTalksToTheSandboxAtItsLimit(t *testing.T) {
 
 	if h.Get("Authorization") != "the-token" {
 		t.Fatalf("Authorization %q: Wildberries takes the token as it is", h.Get("Authorization"))
+	}
+}
+
+func TestTheHostsIncludeTheCatalogueAndTheAnalytics(t *testing.T) {
+	t.Parallel()
+
+	hosts := wildberries.New(wildberries.Options{}).Hosts()
+
+	for _, want := range []string{"content-api.wildberries.ru", "content-api-sandbox.wildberries.ru", "seller-analytics-api.wildberries.ru"} {
+		if !slices.Contains(hosts, want) {
+			t.Errorf("the hosts %v lack %s", hosts, want)
+		}
 	}
 }
 

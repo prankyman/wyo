@@ -261,7 +261,12 @@ export const OZON_READING_METHODS: string[] = [
     '/v4/posting/fbs/unfulfilled/list',
     '/v3/posting/fbs/get',
     '/v3/posting/fbo/list',
-    '/v3/product/info/list'
+    '/v3/product/info/list',
+    // The readings of the page «Остатки»: the catalogue, the stock of the seller's warehouses, the stock of Ozon's own and their names.
+    '/v3/product/list',
+    '/v1/product/info/warehouse/stocks',
+    '/v1/product/info/stocks-by-warehouse/fbo',
+    '/v1/warehouse/ozon/list'
 ];
 
 /** `quantity` units of `product` as a line of a posting. */

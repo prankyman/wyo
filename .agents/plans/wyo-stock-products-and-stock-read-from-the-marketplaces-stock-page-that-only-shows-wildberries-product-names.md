@@ -55,6 +55,10 @@ found on the way is fixed in this plan at once** (constitution, «Plan Implement
   20).
 - 2026-11-17, still true: no real account — everything is built and tested against the fakes; the checks on real ones are listed in
   «After the release».
+- **2026-11-29, at the plan's start — three items of «Not in this plan» taken in:** one product in every place («где лежит этот
+  товар») — «across marketplaces, matched by barcode, then article» (section G2); the phone's menu strip (register item 21) — «put
+  «Остатки» on the strip in place of «Журнал запросов»», which moves the journal to «Ещё» (section G); Яндекс Маркет cabinets with
+  groups of warehouses — «include» (section D).
 
 ## Today (to be checked again on the day the plan starts)
 
@@ -157,8 +161,23 @@ found on the way is fixed in this plan at once** (constitution, «Plan Implement
   (`GET /v2/warehouses`, 100 requests an hour), read once a day (STK Y§2.3, §3).
 - **The key:** the level «Просмотр товаров и карточек» or a higher one opens the catalogue and both stock readings (STK Y§2.1, §4) —
   the level Plan 7 already notes for barcodes; a key without it gets the same note, widened to the stock.
-- **A cabinet with groups of warehouses** stays as Plan 7 left it (`docs/yandex.md`; register item 40): its warehouses are not read
-  for stock, and the account's card says so.
+- **A cabinet with groups of warehouses** (the maintainer, 2026-11-29: «include»). In such a cabinet several of the seller's
+  warehouses share one stock: Яндекс Маркет: «Для группы складов передавайте остатки только для одного любого склада». The list of
+  Plan 7, `getPartnerWarehouses`, «возвращает только отдельные склады и не возвращает группы складов»; for a cabinet with groups
+  Яндекс Маркет names `getPagedWarehouses` (`POST /v2/businesses/{businessId}/warehouses`,
+  `api/yandex/paths/v2_businesses_businessId_warehouses.yaml`, read 2026-11-29: «Метод актуален для кабинетов с группами складов»;
+  30 a page, `pageToken`, **100 requests an hour**; access `all-methods`, `inventory-and-order-processing` and their `:read-only`):
+  each warehouse with `id`, `name`, `campaignId`, `express` and, only for a warehouse in a group, `groupInfo` {`id`, `name`}. So
+  `warehouses.read` reads `getPagedWarehouses` beside `getPartnerWarehouses`, once a day and when an account is added: a warehouse
+  it names that the other list lacks is kept, and a warehouse with `groupInfo` keeps its group's number and name (the orders of
+  Plan 7 then find such a warehouse too). The stock of a warehouse in a group is read by `getStocks` of its shop (`campaignId`;
+  «для моделей FBS, DBS и Экспресс, если в кабинете есть группы складов», STK Y§2.1), the stock of a warehouse without a group by
+  `getStocksOnPartnerWarehouses` as above. On «Остатки» each warehouse of a group is its own place, marked «в группе «<name>»» with
+  «?»: «Склады этой группы продают из одного общего остатка: Яндекс Маркет хранит одно число для всех складов группы, поэтому у
+  каждого склада группы здесь одинаковые числа». Whether `getPagedWarehouses` also lists a cabinet's warehouses without groups is
+  not documented: wyo joins both lists by the warehouse's number and never drops a warehouse one of them names («After the
+  release»). The fake Яндекс Маркет gains the method and a cabinet with a group; `docs/yandex.md`, «Склады без групп», is
+  rewritten.
 
 ## E. How often, and the budget
 
@@ -187,7 +206,11 @@ analytics 3 a minute), `TestAnHourOfReadingsOf500OzonPostingsNeverExceedsOzonsLi
 
 ## G. The owner's view and the instructions
 
-- **«Остатки»** — a new menu item after «Заказы», in «Ещё» on the phone (register item 21: no new tab on the strip). Its intro: «Здесь
+- **«Остатки»** — a new menu item after «Заказы»; on the phone's strip it is tab 4 in place of «Журнал запросов», which moves to
+  «Ещё» (the maintainer, 2026-11-29, register item 21). The labels of the strip are measured at 390 × 844 by the smoke test; a label
+  still cut there («Маркетплейсы») is asked of the maintainer at once. **2026-12-02:** it was cut (71 px in 57 px); the maintainer
+  chose «Use "Площадки"» — the strip writes the short label «Площадки» (`phoneLabelKey` of the menu item, text
+  `nav.marketplacesPhone`), every other place keeps «Маркетплейсы», and a browser test fails when a label of the strip is cut. Its intro: «Здесь
   видно, сколько товара лежит на складах маркетплейсов и на ваших складах у маркетплейсов. wyo здесь только показывает числа и ничего
   не меняет у маркетплейсов: остатки ваших складов маркетплейсу сообщаете вы сами в его кабинете или программа вашего склада».
 - **The list of places** (`StockPlaceList`), in two groups, each card naming the account, the place, how many products have a number,
@@ -204,6 +227,17 @@ analytics 3 a minute), `TestAnHourOfReadingsOf500OzonPostingsNeverExceedsOzonsLi
 - **Empty states that teach:** no account — «Добавьте аккаунт маркетплейса в разделе «Маркетплейсы»»; a token without «Контент» — the
   card's sentence of section B; a place not read yet — «Ещё не прочитано: wyo читает остатки раз в 30 минут, или нажмите «Обновить»».
 - **«Обновить»** (`RefreshButton`, Plan 3) reads every place again at once, at most once in 5 minutes.
+- **G2. «Где лежит этот товар»** (the maintainer, 2026-11-29: «across marketplaces, matched by barcode, then article»). «Остатки»
+  has two views, «По складам» (the list of places above) and «По товарам»: one row per product, named by `ProductCell`, with every
+  place that holds it — the account, the marketplace, the place and its numbers — and the units «Доступно» in all places together.
+  **The one matching rule** (`internal/stock`, one function, its table test): two marketplace products of any accounts are one
+  product when they share a barcode; a product with no barcode at all is joined to a product with the same article (the article
+  compared without the spaces around it and without regard to capital letters); two products that both have barcodes and share none
+  are two products even when their articles are equal, because Wildberries gives every size of one card the card's article
+  (`vendorCode`) and a barcode of its own (STK W§3). A product that matches nothing is a row of its own. Its «?»: «wyo считает
+  товары разных маркетплейсов одним товаром, когда у них общий штрихкод. Если у товара нет штрихкода, wyo сравнивает артикулы.
+  Например, у товара на Wildberries и на Ozon штрихкод 4601234567890 — это одна строка с двумя складами.» Search by article, name or
+  barcode; `Pagination`. The wyo server's own API: `GET /api/v1/stock/products` (search, cursor).
 - **«Маркетплейсы»** — each account's card gains a line «Товары и остатки» with the notes of sections B to D.
 - **`README.md`** gains a section «Остатки»: what each kind of place is; what each number means in each marketplace's words; that wyo
   only shows stock and never changes it at a marketplace; what the token or key needs for it (Wildberries «Контент» and «Аналитика»,
@@ -236,8 +270,8 @@ The upgrade test runs from the database snapshot of the last release before this
 snapshot), written first, as Plans 5 and 7 did.
 
 **The wyo server's own API** (`api/wyo.yaml`): `GET /api/v1/stock/places` (the places with their totals and read times),
-`GET /api/v1/stock/places/{place}/products` (search, cursor), `POST /api/v1/stock/refresh` (the answer names when it may be asked
-again).
+`GET /api/v1/stock/places/{place}/products` (search, cursor), `GET /api/v1/stock/products` (the products matched across places,
+section G2; search, cursor), `POST /api/v1/stock/refresh` (the answer names when it may be asked again).
 
 **Code — where things live:** `internal/marketplace` (the two parts), `internal/marketplace/wildberries`, `…/ozon`, `…/yandex` (each
 its readings), `internal/stock` (new: the readings' jobs and the store's queries; names no marketplace), `internal/fakes/wildberries`,
@@ -246,7 +280,8 @@ its readings), `internal/stock` (new: the readings' jobs and the store's queries
 
 **Components created** (each once, with its test file in every state): `StockPlaceList` (the two groups of places),
 `StockPlaceCard` (one place: account, totals, read time), `StockTable` (a place's products, columns from what the place gives),
-`StockNumbers` (one product's numbers with their «?» in the marketplace's words). **Components reused:** `ProductCell`, `OrderLines`,
+`StockNumbers` (one product's numbers with their «?» in the marketplace's words), `StockProductTable` (view «По товарам»: one
+matched product per row with its places, section G2). **Components reused:** `ProductCell`, `OrderLines`,
 `WarehouseCell`, `RefreshButton`, `DataList`, `ColumnHeading`, `ColumnLegend`, `Pagination`, `RowDetailsPanel`, `PageHeading`,
 `HeadingWithHelp`, `HelpTooltip`, `StatusBadge` with the tones, `NoteBox`, `EmptyState`, `FactList`, `MarketplacesSection`; in Go the
 one caller, the one budget, the one journal, the one contract suite, the one reading of a wait header.
@@ -257,6 +292,12 @@ one caller, the one budget, the one journal, the one contract suite, the one rea
   reading; each stock reading of each kind of warehouse, every page; a product absent from an answer kept without a number; each
   missing category, role or level giving its note and nothing else; each documented refusal (STK W§1.3, O§2, Y§2.1) in the
   marketplace's words; the contract suite's new cases for the three adapters; the contract without the three dropped parts.
+- **Go, matching (G2):** one table test of the one matching rule — a shared barcode joins across accounts and marketplaces, a product
+  without barcodes joins by its article with spaces and capitals ignored, two products with barcodes and none shared stay two even
+  with one article (the sizes of one Wildberries card), a chain of shared barcodes makes one product.
+- **Go, Яндекс Маркет groups (D):** a cabinet with a group — its warehouses read from `getPagedWarehouses` and kept with the group,
+  their stock read by `getStocks` of the shop, a warehouse without a group by `getStocksOnPartnerWarehouses`; both lists joined by
+  number, none dropped; `getPagedWarehouses` within its 100 an hour.
 - **Go, names:** a Wildberries line named after the catalogue reading; Ozon's and Яндекс Маркет's lines unchanged; the architecture test
   that the product details of Ozon and Яндекс Маркет are read by one function each.
 - **The tests of section H; the hour tests of section E; the upgrade test.**
@@ -264,7 +305,8 @@ one caller, the one budget, the one journal, the one contract suite, the one rea
   marketplace-name policy among them; `readme-policy`.
 - **Browser tests** (the built wyo server in test mode with the fakes, each worker with its own data): «Остатки» with a place of each
   kind of each marketplace; search and a row's details; a token without «Контент» and its notes; «Обновить» pressed twice; a
-  Wildberries order's line with its name; every new state swept at 390 × 844 and the wider widths.
+  Wildberries order's line with its name; «По товарам» with one product found in two marketplaces; a warehouse of a Яндекс Маркет
+  group; «Остатки» on the phone's strip and «Журнал запросов» in «Ещё»; every new state swept at 390 × 844 and the wider widths.
 
 ## Stages, smoke test, gate
 
@@ -287,17 +329,14 @@ one caller, the one budget, the one journal, the one contract suite, the one rea
 Only reading calls, so safe on a working shop: whether Wildberries' stock reading omits a size without a record or answers 0 (STK W§7
 gap 5); which token types reach `wb-warehouses` (gap 11); which Ozon role opens each new method (STK O§8 gap 1) and whether a row exists
 for a product never stocked (gap 10); which of Яндекс Маркет's seven kinds an FBS warehouse returns (STK Y§7 gap 4); the real limit
-headers against the budget.
+headers against the budget; whether `getPagedWarehouses` lists a cabinet's warehouses without a group too, and what `getStocks`
+returns for a warehouse in a group.
 
 ## Not in this plan (each goes to the register at the merge, with its reason)
 
 - **Writing any stock or any product to a marketplace** — never (the maintainer, 2026-11-29: «WYO now only reads and analyzes»);
   section A drops `stock.push`, and section H's architecture test keeps it so.
-- **A view of one product across all places** («где лежит этот товар») — not asked; later, with Stage 4's planning, which needs the
-  same numbers per product.
 - **Prices of orders and orders older than 90 days** (register item 20's other parts) — Stage 3 and not asked.
-- **The phone strip's cut labels** (register item 21) — a decision of the maintainer's; «Остатки» takes no tab.
-- **Яндекс Маркет cabinets with groups of warehouses** — register item 40 first.
 - **A new register item, «The checks of Plan 9 on the first real accounts»,** holds «After the release».
 
 ## Rules for every AI agent implementing this plan

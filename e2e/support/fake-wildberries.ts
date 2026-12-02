@@ -16,16 +16,20 @@ export const FAKE_SELLER = { id: '00000000-0000-0000-0000-000000000001', name: '
 /** The field `acc` of a token: its type (`TokenType` of `internal/fakes/wildberries/token.go`). */
 export const TOKEN_TYPE = { base: 1, test: 2, personal: 3, service: 4 } as const;
 
-/** The bits of the field `s` the connector reads: the categories «Маркетплейс» and «Статистика», and «только на чтение». */
-export const CATEGORY = { marketplace: 1 << 4, statistics: 1 << 5 } as const;
+/**
+ * The bits of the field `s` the connector reads: the categories «Контент», «Аналитика», «Маркетплейс» and «Статистика», and «только
+ * на чтение» (`internal/fakes/wildberries/token.go`).
+ */
+export const CATEGORY = { content: 1 << 1, analytics: 1 << 2, marketplace: 1 << 4, statistics: 1 << 5 } as const;
 const READ_ONLY_BIT = 1 << 30;
+const ALL_CATEGORIES = CATEGORY.content | CATEGORY.analytics | CATEGORY.marketplace | CATEGORY.statistics;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface ITokenClaims {
     /** The token's type; a Personal token when left out. */
     type?: (typeof TOKEN_TYPE)[keyof typeof TOKEN_TYPE];
-    /** The categories it opens; «Маркетплейс» and «Статистика» when left out. */
+    /** The categories it opens; all four of `CATEGORY` when left out. */
     categories?: number;
     /** When it stops working; 180 days from now when left out. */
     expiresAt?: Date;
@@ -43,8 +47,7 @@ const base64url = (text: string): string => Buffer.from(text, 'utf8').toString('
  */
 export function makeToken(claims: ITokenClaims = {}): string {
     const type = claims.type ?? TOKEN_TYPE.personal;
-    const categories =
-        (claims.categories ?? CATEGORY.marketplace | CATEGORY.statistics) | (claims.readOnly ? READ_ONLY_BIT : 0);
+    const categories = (claims.categories ?? ALL_CATEGORIES) | (claims.readOnly ? READ_ONLY_BIT : 0);
     const expiresAt = claims.expiresAt ?? new Date(Date.now() + 180 * DAY_MS);
     const payload: Record<string, string | number | boolean> = {
         id: randomUUID(),
@@ -103,7 +106,7 @@ export async function setUpFake(token: string, setup: IFakeSetup): Promise<void>
  */
 export async function makeFakeOrder(
     token: string,
-    order: { article: string; skus: string[]; required_meta?: string[] }
+    order: { article: string; skus: string[]; required_meta?: string[]; chrt_id?: number; nm_id?: number }
 ): Promise<number> {
     const answer = (await control(token, 'orders', order)) as { id: number };
     return answer.id;
@@ -129,4 +132,42 @@ export interface IFakeFeedRow {
 
 export async function addFakeFboOrder(token: string, row: IFakeFeedRow): Promise<void> {
     await control(token, 'feed', { rows: [{ ...row, warehouse_type: 'Склад WB', nm_id: 55555555 }] });
+}
+
+/** A product of the token's seller: a card with one size; the fake gives it its size's number (`chrt_id`) and the card's (`nm_id`). */
+export interface IFakeWbProduct {
+    article: string;
+    title: string;
+    tech_size?: string;
+    skus: string[];
+}
+
+export async function addFakeWbProduct(
+    token: string,
+    product: IFakeWbProduct
+): Promise<{ chrt_id: number; nm_id: number }> {
+    return (await control(token, 'products', product)) as { chrt_id: number; nm_id: number };
+}
+
+/** The number the seller set for a size in one of the seller's warehouses (`/__control/stocks`). */
+export async function setFakeWbSellerStock(
+    token: string,
+    stock: { warehouse_id: number; chrt_id: number; amount: number }
+): Promise<void> {
+    await control(token, 'stocks', stock);
+}
+
+/** A row of the report of Wildberries' own warehouses: a size in a warehouse with its numbers (`/__control/wb-stock`). */
+export interface IFakeWbOwnStock {
+    chrt_id: number;
+    warehouse_id: number;
+    warehouse_name: string;
+    region_name?: string;
+    quantity: number;
+    in_way_to_client?: number;
+    in_way_from_client?: number;
+}
+
+export async function setFakeWbOwnStock(token: string, row: IFakeWbOwnStock): Promise<void> {
+    await control(token, 'wb-stock', row);
 }

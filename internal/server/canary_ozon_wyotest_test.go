@@ -64,6 +64,8 @@ func TestAnOzonKeyStaysInTheApiKeyHeaderAndTheBuyerNowhere(t *testing.T) {
 		"products":   []map[string]any{{"sku": 2001, "offer_id": "SHIRT", "name": "Рубашка", "barcodes": []string{"4600001"}}},
 	})
 
+	seedOzonStock(t, control)
+
 	if err := app.Auth.CreateOwner(ctx, "anna", "a long enough password"); err != nil {
 		t.Fatalf("CreateOwner: %v", err)
 	}
@@ -103,6 +105,8 @@ func TestAnOzonKeyStaysInTheApiKeyHeaderAndTheBuyerNowhere(t *testing.T) {
 	jobs := func() {
 		run("orders", app.Engine.RunOrders)
 		run("warehouses", app.Engine.RunWarehouses)
+		run("products", app.Engine.RunProducts)
+		run("stock", app.Engine.RunStock)
 		run("key checks", app.Engine.RunKeyChecks)
 	}
 	fault := func(f fakekit.Fault) {
@@ -160,6 +164,12 @@ func TestAnOzonKeyStaysInTheApiKeyHeaderAndTheBuyerNowhere(t *testing.T) {
 		call(http.MethodGet, path, "")
 	}
 
+	// The stock page's calls of the wyo server's own API, over the stock the readings kept: the seller's two warehouses (the
+	// FBS and the rFBS one) and one of Ozon's own.
+	walkTheStockAPI(t, call, 3)
+
+	app.Engine.Wait()
+
 	rows, err := app.Store.Read().JournalEntries(ctx, store.JournalFilter{PageSize: 100000})
 	if err != nil {
 		t.Fatalf("JournalEntries: %v", err)
@@ -178,6 +188,8 @@ func TestAnOzonKeyStaysInTheApiKeyHeaderAndTheBuyerNowhere(t *testing.T) {
 			t.Fatalf("no journal row with the outcome %q, so the canary proves less than it says:\n%s", outcome, journalText.String())
 		}
 	}
+
+	theReadingsOfTheCatalogueAndTheStockAreInTheJournal(t, rows)
 
 	if orders := call(http.MethodGet, "/api/v1/orders", ""); !strings.Contains(orders.Body, "12345678-0001-1") ||
 		strings.Contains(orders.Body, "12345678-0002-1") || !strings.Contains(orders.Body, "87654321-0001-1") {

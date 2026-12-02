@@ -17,6 +17,7 @@ const ROOT = path.resolve(__dirname, '../../../..');
 const SECTION_FILES: readonly string[] = [
     'src/lib/components/settings/SettingsSection.svelte',
     'src/lib/components/settings/BackupsSection.svelte',
+    'src/lib/components/stock/StockPlaceList.svelte',
     'src/routes/(app)/account/+page.svelte'
 ];
 

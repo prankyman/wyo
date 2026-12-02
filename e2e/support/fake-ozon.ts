@@ -56,6 +56,8 @@ export interface IFakeOzonProduct {
     name: string;
     barcodes?: string[];
     mark?: 'needed' | 'possible';
+    /** The product is in the archive (the stock reading still lists it). */
+    archived?: boolean;
 }
 
 /**
@@ -244,4 +246,25 @@ export async function addFakeOzonFboPosting(apiKey: string, posting: IFakeOzonFb
 /** Empties the key's state, call list and faults: the key is refused as an invalid one until it is set up again. */
 export async function resetFakeOzon(apiKey: string): Promise<void> {
     await control(apiKey, 'reset');
+}
+
+/** The number the fake gives the product `index` (from 0) of a setup's `products`: the first product of a key is 1000001. */
+export function fakeOzonProductId(index: number): number {
+    return 1_000_001 + index;
+}
+
+/** The numbers of a product in a warehouse of the seller (FBS or rFBS): `free_stock` is `present` minus `reserved` when left out. */
+export async function setFakeOzonSellerStock(
+    apiKey: string,
+    stock: { warehouse_id: number; product_id: number; present: number; reserved: number; free_stock?: number }
+): Promise<void> {
+    await control(apiKey, 'stock/seller', stock);
+}
+
+/** The numbers of a product in a warehouse Ozon runs itself (FBO); `name` is needed when the warehouse is new. */
+export async function setFakeOzonOwnStock(
+    apiKey: string,
+    stock: { warehouse_id: number; name: string; product_id: number; present: number; reserved: number }
+): Promise<void> {
+    await control(apiKey, 'stock/ozon', stock);
 }

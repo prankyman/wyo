@@ -97,6 +97,11 @@ func New(o Options) *Server {
 		"/v3/posting/fbo/list":             (*call).fboPostings,
 		"/v3/product/info/list":            (*call).productInfo,
 
+		"/v3/product/list":                         (*call).productList,
+		"/v1/product/info/warehouse/stocks":        (*call).sellerStockList,
+		"/v1/product/info/stocks-by-warehouse/fbo": (*call).ozonStockList,
+		"/v1/warehouse/ozon/list":                  (*call).ozonWarehouseList,
+
 		"/v6/fbs/posting/product/exemplar/create-or-get": (*call).exemplarGet,
 		pathExemplarSet:        (*call).exemplarSet,
 		"/v4/posting/fbs/ship": (*call).ship,

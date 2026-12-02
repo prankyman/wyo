@@ -71,6 +71,8 @@ func TestAYandexMarketKeyStaysInTheApiKeyHeaderItsNotificationsBringOrdersAndThe
 		"offers": []map[string]any{{"offer_id": "SHIRT", "barcodes": []string{"4600001"}}},
 	})
 
+	seedYandexStock(t, control)
+
 	if err := app.Auth.CreateOwner(ctx, "anna", "a long enough password"); err != nil {
 		t.Fatalf("CreateOwner: %v", err)
 	}
@@ -141,6 +143,8 @@ func TestAYandexMarketKeyStaysInTheApiKeyHeaderItsNotificationsBringOrdersAndThe
 		run("changes", app.Engine.RunChangesDue)
 		run("notified", app.Engine.ReadNotified)
 		run("warehouses", app.Engine.RunWarehouses)
+		run("products", app.Engine.RunProducts)
+		run("stock", app.Engine.RunStock)
 		run("key checks", app.Engine.RunKeyChecks)
 	}
 	fault := func(f fakekit.Fault) {
@@ -192,6 +196,12 @@ func TestAYandexMarketKeyStaysInTheApiKeyHeaderItsNotificationsBringOrdersAndThe
 		call(http.MethodGet, path, "")
 	}
 
+	// The stock page's calls of the wyo server's own API, over the stock the readings kept: the seller's two warehouses (the
+	// FBS and the DBS one) and one of Яндекс Маркет's own.
+	walkTheStockAPI(t, call, 3)
+
+	app.Engine.Wait()
+
 	rows, err := app.Store.Read().JournalEntries(ctx, store.JournalFilter{PageSize: 100000})
 	if err != nil {
 		t.Fatalf("JournalEntries: %v", err)
@@ -210,6 +220,8 @@ func TestAYandexMarketKeyStaysInTheApiKeyHeaderItsNotificationsBringOrdersAndThe
 			t.Fatalf("no journal row with the outcome %q, so the canary proves less than it says:\n%s", outcome, journalText.String())
 		}
 	}
+
+	theReadingsOfTheCatalogueAndTheStockAreInTheJournal(t, rows)
 
 	places := map[string]string{
 		"a log line": logs.String(), "a journal row": journalText.String(), "an answer": answers.String(), "an error text": errorTexts.String(),

@@ -16,6 +16,8 @@ export type TNavSection = string;
 export interface INavItemData {
     /** The key of the label in `messages/`. */
     labelKey: string;
+    /** The key of a shorter label for the phone strip, where the full one does not fit in its tab; the full label otherwise. */
+    phoneLabelKey?: string;
     /** The address, without a language prefix; the menu writes the prefix. */
     href: string;
     /** The item's `data-test`, and the id a menu token names (`{menu:nav-settings}`, `menu-places.ts`). */

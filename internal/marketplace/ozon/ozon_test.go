@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -36,7 +37,7 @@ func TestTheAdapterKeepsTheContractAgainstTheFake(t *testing.T) {
 	contracttest.RunAdapterContract(t, contracttest.Fixture{
 		Adapter: r.adapter,
 		Now:     synckit.Noon(),
-		Key:     func(t *testing.T) map[string]string { return r.key(t, withWriting) },
+		Key:     func(t *testing.T) map[string]string { return r.key(t, withWriting, withSmallPages) },
 		Conn:    func(t *testing.T, key map[string]string) marketplace.Conn { return r.conn(t, key) },
 		NewOrder: func(t *testing.T, key map[string]string) string {
 			return newPosting(t, key, product(2001, "SHIRT", 1))
@@ -75,6 +76,39 @@ func TestTheAdapterKeepsTheContractAgainstTheFake(t *testing.T) {
 			r.control(t, key, "/__control/postings/status", map[string]any{
 				"posting_number": number, "status": "cancelled", "cancellation_type": "customer",
 			})
+		},
+		Stock: contracttest.StockFixture{
+			PageSize: smallPage,
+			NewProduct: func(t *testing.T, key map[string]string, p marketplace.Product) string {
+				var made struct {
+					ProductID int64 `json:"product_id"`
+				}
+
+				r.controlAnswer(t, key, "/__control/products", map[string]any{"offer_id": p.Article, "name": p.Name, "barcodes": p.Barcodes}, &made)
+
+				return fmt.Sprint(made.ProductID)
+			},
+			RemoveProduct: func(t *testing.T, key map[string]string, number string) {
+				id, _ := strconv.ParseInt(number, 10, 64)
+				r.control(t, key, "/__control/products/remove", map[string]any{"product_id": id})
+			},
+			SetStock: func(t *testing.T, key map[string]string, own bool, warehouse, product string, count int64) {
+				id, _ := strconv.ParseInt(product, 10, 64)
+				warehouseID, _ := strconv.ParseInt(warehouse, 10, 64)
+
+				if own {
+					r.control(t, key, "/__control/stock/ozon", map[string]any{
+						"warehouse_id": warehouseID, "name": "Хоругвино", "product_id": id, "present": count, "reserved": 0,
+					})
+
+					return
+				}
+
+				r.control(t, key, "/__control/stock/seller", map[string]any{"warehouse_id": warehouseID, "product_id": id, "present": count, "reserved": 0})
+			},
+			OwnWarehouse: "20001",
+			// Ozon's own warehouses give «present» and «reserved», never a free number.
+			OwnGivesTotal: true,
 		},
 		NewFeedOrder: func(t *testing.T, key map[string]string) string {
 			r.control(t, key, "/__control/fbo-postings", map[string]any{

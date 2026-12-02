@@ -18,7 +18,10 @@ import (
 //	POST /__control/setup               business {id, name}, scopes [] (the key's access levels, as getAuthTokenInfo reports them),
 //	                                    token_name, key_state ("", "invalid" or "revoked"), campaigns [{id, name, placement_type
 //	                                    (FBS, FBY, DBS or LAAS; FBS when left out), api_off}], warehouses [{id, name, models
-//	                                    [{placement_type (FBS, DBS or EXPRESS), campaign_id}]}], offers [{offer_id, barcodes}]:
+//	                                    [{placement_type (FBS, DBS or EXPRESS), campaign_id}], campaign_id, group_id, group_name, express,
+//	                                    in_paged_list (a warehouse in a group of warehouses is in the list of getPagedWarehouses and not
+//	                                    in that of getPartnerWarehouses; one of no group is in the paged list only with in_paged_list)}],
+//	                                    offers [{offer_id, name, barcodes, market_sku, archived}]:
 //	                                    replaces the parts it names. Until a setup is made, every call of the key is refused as
 //	                                    an invalid key.
 //	POST /__control/orders              (notifies ORDER_CREATED) a new order: order_id (numbered by the fake when left out),
@@ -43,6 +46,10 @@ import (
 //	                                    (WITHDRAW or IMPORT), order_ids (they join it, and the order shows its number),
 //	                                    cutoff_passed, excluding_order_ids (orders Яндекс Маркет is taking out of it)
 //	POST /__control/shipments/update    shipment_id, and any of cutoff_passed, excluding_order_ids, order_ids (replaces the list)
+//	POST /__control/products            the products and the stock (control_stock.go): add a product, remove it, set a product's numbers in a
+//	POST /__control/products/remove     warehouse of the seller (or of its group) and in a warehouse of Яндекс Маркет
+//	POST /__control/stock
+//	POST /__control/stock/own
 //
 // Every change of an order moves its updateDate to the clock's now.
 func (s *Server) controlRoutes(mux *http.ServeMux) {
@@ -54,6 +61,7 @@ func (s *Server) controlRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/__control/notifications", controlCall(s, true, (*state).setNotifications))
 	mux.HandleFunc("/__control/campaigns/api-off", controlCall(s, false, (*state).setAPIOff))
 	s.writingControlRoutes(mux)
+	s.stockControlRoutes(mux)
 	mux.HandleFunc("/__control/", func(w http.ResponseWriter, _ *http.Request) {
 		fakekit.ControlError(w, http.StatusNotFound, "no such control call")
 	})
@@ -234,6 +242,10 @@ func checkWarehouses(warehouses []warehouse) error {
 			return fmt.Errorf("the warehouse number %d is not a positive number used once", w.ID)
 		}
 
+		if w.GroupID < 0 || w.GroupID > 0 && (w.GroupName == "" || w.shop() <= 0) {
+			return fmt.Errorf("a warehouse %d in a group needs a positive group_id, a group_name and the shop campaign_id", w.ID)
+		}
+
 		for _, m := range w.Models {
 			if !yandexapi.WarehouseProgramType(m.PlacementType).Valid() {
 				return fmt.Errorf("placement_type %q of a model of the warehouse %d is not FBS, DBS or EXPRESS", m.PlacementType, w.ID)
@@ -256,6 +268,10 @@ func checkOffers(offers []offer) error {
 	for _, o := range offers {
 		if o.OfferID == "" || seen[o.OfferID] {
 			return fmt.Errorf("the article %q is not a text used once", o.OfferID)
+		}
+
+		if o.MarketSku < 0 {
+			return fmt.Errorf("market_sku of the article %q cannot be negative", o.OfferID)
 		}
 
 		seen[o.OfferID] = true

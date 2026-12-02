@@ -12,14 +12,21 @@ import type { INavItemData, TNavSection } from './types';
 export const NAV_ITEM_DATA = [
     { labelKey: 'nav.overview', href: '/', testId: 'nav-overview', phoneTab: 1 },
     { labelKey: 'nav.orders', href: '/orders', testId: 'nav-orders', phoneTab: 2 },
+    { labelKey: 'nav.stock', href: '/stock', testId: 'nav-stock', phoneTab: 4 },
     { labelKey: 'nav.handovers', href: '/handovers', testId: 'nav-handovers', needs: 'fulfilmentCentre' },
-    { labelKey: 'nav.marketplaces', href: '/marketplaces', testId: 'nav-marketplaces', phoneTab: 3 },
+    {
+        labelKey: 'nav.marketplaces',
+        phoneLabelKey: 'nav.marketplacesPhone',
+        href: '/marketplaces',
+        testId: 'nav-marketplaces',
+        phoneTab: 3
+    },
     { labelKey: 'nav.externalApi', href: '/external-api', testId: 'nav-external-api', needs: 'fulfilmentCentre' },
-    { labelKey: 'nav.journal', href: '/journal', testId: 'nav-journal', phoneTab: 4 },
+    { labelKey: 'nav.journal', href: '/journal', testId: 'nav-journal' },
     { labelKey: 'nav.settings', href: '/settings', testId: 'nav-settings', phoneTab: 5 }
 ] as const satisfies readonly INavItemData[];
 
-/** The menu's groups in the order they are drawn. None is needed for seven items. */
+/** The menu's groups in the order they are drawn. None is needed for eight items. */
 export const NAV_SECTIONS: readonly TNavSection[] = [];
 
 /** The label of each group, written out so the check for unused message keys finds every one. */

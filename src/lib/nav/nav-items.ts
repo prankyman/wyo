@@ -2,6 +2,7 @@ import ClockCounterClockwiseIcon from 'phosphor-svelte/lib/ClockCounterClockwise
 import GearSixIcon from 'phosphor-svelte/lib/GearSixIcon';
 import GaugeIcon from 'phosphor-svelte/lib/GaugeIcon';
 import PackageIcon from 'phosphor-svelte/lib/PackageIcon';
+import StackIcon from 'phosphor-svelte/lib/StackIcon';
 import PlugsConnectedIcon from 'phosphor-svelte/lib/PlugsConnectedIcon';
 import StorefrontIcon from 'phosphor-svelte/lib/StorefrontIcon';
 import TruckIcon from 'phosphor-svelte/lib/TruckIcon';
@@ -18,6 +19,7 @@ export const PHONE_TAB_LIMIT = 5;
 const NAV_ICONS: Record<(typeof NAV_ITEM_DATA)[number]['testId'], TIconComponent> = {
     'nav-overview': GaugeIcon,
     'nav-orders': PackageIcon,
+    'nav-stock': StackIcon,
     'nav-handovers': TruckIcon,
     'nav-marketplaces': StorefrontIcon,
     'nav-external-api': PlugsConnectedIcon,

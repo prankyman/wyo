@@ -36,19 +36,47 @@ type warehouseModel struct {
 	CampaignID    int64  `json:"campaign_id"`
 }
 
-// warehouse is a warehouse of the cabinet.
+// warehouse is a warehouse of the cabinet. A warehouse in a group of warehouses (GroupID) is not in the list of getPartnerWarehouses
+// (YMC section 6: «не возвращает группы складов») but in the list of getPagedWarehouses, which names its shop (CampaignID).
+// A warehouse of no group is in the paged list only when InPagedList says so, because the documents do not say whether
+// getPagedWarehouses lists it; its shop is then the shop of its first model.
 type warehouse struct {
 	ID     int64            `json:"id"`
 	Name   string           `json:"name"`
 	Models []warehouseModel `json:"models"`
 
+	CampaignID  int64  `json:"campaign_id"`
+	GroupID     int64  `json:"group_id"`
+	GroupName   string `json:"group_name"`
+	Express     bool   `json:"express"`
+	InPagedList bool   `json:"in_paged_list"`
+
 	seq int
 }
 
-// offer is an article of the catalogue with its barcodes.
+// shop is the shop the paged list gives the warehouse: its own, or its first model's.
+func (w warehouse) shop() int64 {
+	if w.CampaignID > 0 {
+		return w.CampaignID
+	}
+
+	for _, m := range w.Models {
+		if m.CampaignID > 0 {
+			return m.CampaignID
+		}
+	}
+
+	return 0
+}
+
+// offer is a product of the catalogue (Яндекс Маркет's «предложение»): its article, name, barcodes and the card's number
+// (marketSku, none when 0), and whether it is in the archive.
 type offer struct {
-	OfferID  string   `json:"offer_id"`
-	Barcodes []string `json:"barcodes"`
+	OfferID   string   `json:"offer_id"`
+	Name      string   `json:"name"`
+	Barcodes  []string `json:"barcodes"`
+	MarketSku int64    `json:"market_sku"`
+	Archived  bool     `json:"archived"`
 
 	seq int
 }
@@ -112,6 +140,19 @@ type state struct {
 	offers     []offer
 	orders     []*order
 
+	// sellerStock, ownStock and fulfilment are the stock the control calls of stock.go set: the numbers of the seller's warehouses
+	// (a group of warehouses shares one), the numbers of Яндекс Маркет's own warehouses at each shop of FBY, and the names of
+	// those warehouses.
+	sellerStock map[sellerKey]stockKinds
+	ownStock    []*ownStockRow
+	fulfilment  []fulfilmentWarehouse
+
+	// offerAt finds an offer's place in offers by its article (offerOf) and ownAt a row of ownStock by its place (ownRowOf), so that a
+	// catalogue of 10 000 offers is not searched through for each of them. offerAt is checked at each use and made again when it is
+	// stale; ownAt is made again (set to nil) wherever a row leaves ownStock.
+	offerAt map[string]int
+	ownAt   map[ownKey]*ownStockRow
+
 	nextSeq   int
 	shipments map[string]int64
 	nextShip  int64
@@ -137,13 +178,14 @@ const (
 // warehouses, offers or orders.
 func newState(c clock.Clock) *state {
 	return &state{
-		now:       func() time.Time { return c.Now().UTC() },
-		business:  business{ID: 1_000_001, Name: "Test business"},
-		scopes:    []string{"ALL_METHODS"},
-		tokenName: "Test token",
-		shipments: map[string]int64{},
-		windows:   map[string]*window{},
-		notify:    notifier{nextChat: chatNumberBase},
+		now:         func() time.Time { return c.Now().UTC() },
+		business:    business{ID: 1_000_001, Name: "Test business"},
+		scopes:      []string{"ALL_METHODS"},
+		tokenName:   "Test token",
+		shipments:   map[string]int64{},
+		sellerStock: map[sellerKey]stockKinds{},
+		windows:     map[string]*window{},
+		notify:      notifier{nextChat: chatNumberBase},
 	}
 }
 

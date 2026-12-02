@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"slices"
 	"testing"
 	"time"
 
@@ -78,8 +79,16 @@ func TestAKitOverAGivenDatabaseBuildsTheEngineOfTheGivenAdapters(t *testing.T) {
 		t.Fatalf("the registry holds %d adapters", len(registry.All()))
 	}
 
-	// The orders, the safety read of the accounts read by changes (Plan 7), the warehouses, the key check, the journal's prune.
-	if jobs := engine.Jobs(); len(jobs) != 5 {
-		t.Fatalf("the engine has %d jobs", len(jobs))
+	// The orders, the safety read of the accounts read by changes (Plan 7), the warehouses, the catalogue and the stock (Plan 9),
+	// the key check, the journal's prune.
+	want := []string{"orders", "orders.changes", "warehouses", "products", "stock", "key.check", "journal.prune"}
+
+	var names []string
+	for _, job := range engine.Jobs() {
+		names = append(names, job.Name)
+	}
+
+	if !slices.Equal(names, want) {
+		t.Fatalf("the engine's jobs are %v, want %v", names, want)
 	}
 }

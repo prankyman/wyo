@@ -28,6 +28,13 @@ const (
 	pathWarehouses = "/v3/businesses/7001/warehouses"
 	pathOrders     = "/v1/businesses/7001/orders"
 	pathOffers     = "/v2/businesses/7001/offer-mappings"
+
+	// The four reading methods of Plan 9: the stock of a warehouse without a group, the stock of a shop (a shop's own FBY
+	// warehouses, and the groups of warehouses), Яндекс Маркет's own warehouses, and the warehouses of a cabinet with groups.
+	pathPartnerStocks        = "/v3/businesses/7001/offers/stocks"
+	pathShopStocks           = "/v2/campaigns/5001/offers/stocks"
+	pathFulfilmentWarehouses = "/v2/warehouses"
+	pathPagedWarehouses      = "/v2/businesses/7001/warehouses"
 )
 
 // moscow is the zone the tests' moments are written in; the fake answers dates in it.

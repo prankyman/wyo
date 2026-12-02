@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oapi-codegen/oapi-codegen/v2.8.2/configuration-schema.json
+# Wildberries' description file api/wildberries/11-analytics.yaml, limited to the one method Plan 9 uses (the stock in
+# Wildberries' own warehouses, STK W§4.1 of .agents/research/marketplaces-stock-official-documents-check-2026-11-21.md): the
+# types and a client.
+package: analytics
+output: internal/marketplace/wildberries/wbapi/analytics/analytics.gen.go
+generate:
+    models: true
+    client: true
+output-options:
+    resolve-type-name-collisions: true
+    include-operation-ids:
+        - postV1StocksReportWbWarehouses

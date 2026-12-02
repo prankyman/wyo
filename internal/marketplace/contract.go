@@ -45,27 +45,26 @@ const (
 	OrdersReady       Capability = "orders.ready"
 	OrdersCourierCode Capability = "orders.courier_code"
 
-	// Stages 2 to 5 of the high-level plan: named, not supported by any adapter yet.
-	StockPush        Capability = "stock.push"
-	StockRead        Capability = "stock.read"
-	SalesRead        Capability = "sales.read"
-	MoneyRead        Capability = "money.read"
-	ProductsRead     Capability = "products.read"
-	SuppliesRequest  Capability = "supplies.request"
-	SuppliesContents Capability = "supplies.contents"
+	// Plan 9: the account's catalogue of products, and the stock of each warehouse, only read.
+	ProductsRead Capability = "products.read"
+	StockRead    Capability = "stock.read"
+
+	// Stage 3 of the high-level plan: named, not supported by any adapter yet.
+	SalesRead Capability = "sales.read"
+	MoneyRead Capability = "money.read"
 )
 
 // supportedNow are the parts the engine can drive today. An adapter that claims another part fails the contract suite.
 var supportedNow = []Capability{
 	KeyCheck, WarehousesRead, OrdersNew, OrdersStates, OrdersFeed,
 	OrdersConfirm, LabelsFetch, CodesReport, CodesVerdict, HandoverGroup, HandoverClose, HandoverDocuments, OrdersPack,
-	OrdersChanges, OrdersNamed, NotificationsReceive, OrdersReady, OrdersCourierCode,
+	OrdersChanges, OrdersNamed, NotificationsReceive, OrdersReady, OrdersCourierCode, ProductsRead, StockRead,
 }
 
 // AllCapabilities lists every part of the contract, the supported ones first.
 func AllCapabilities() []Capability {
 	return append(slices.Clone(supportedNow),
-		StockPush, StockRead, SalesRead, MoneyRead, ProductsRead, SuppliesRequest, SuppliesContents,
+		SalesRead, MoneyRead,
 	)
 }
 
@@ -148,6 +147,9 @@ type Description struct {
 	// while the connection to a fulfilment centre is switched off, which it is in every release, a key that lacks one lacks
 	// nothing wyo uses, and the owner is not asked to add it.
 	WriteCategories []string
+	// ProductChanges says products.read, read on from the mark of a last page, gives only the products changed since; a
+	// marketplace without it is read whole every time.
+	ProductChanges bool
 }
 
 // MessageKey is the family of the adapter's texts in messages/: <family>.name, <family>.help, <family>.key.<field>.*.

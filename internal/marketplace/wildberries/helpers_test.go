@@ -41,13 +41,13 @@ func newRig(t *testing.T) *rig {
 }
 
 // token makes a token of its own for the test (the fake keeps a state per token): a Personal one of the fake's seller
-// with both categories, living 180 days, unless change says otherwise.
+// with every category the adapter uses, living 180 days, unless change says otherwise.
 func (r *rig) token(t *testing.T, change ...func(*fakewb.TokenClaims)) string {
 	t.Helper()
 
 	claims := fakewb.TokenClaims{
 		ID: fmt.Sprintf("%s-%d", t.Name(), r.tokens.Add(1)), Seller: fakeSeller, Type: fakewb.TokenPersonal,
-		Expires: synckit.Noon().Add(180 * 24 * time.Hour), Categories: fakewb.CategoryMarketplace | fakewb.CategoryStatistics,
+		Expires: synckit.Noon().Add(180 * 24 * time.Hour), Categories: fakewb.CategoryMarketplace | fakewb.CategoryStatistics | fakewb.CategoryContent | fakewb.CategoryAnalytics,
 	}
 
 	for _, c := range change {
@@ -61,6 +61,13 @@ func (r *rig) token(t *testing.T, change ...func(*fakewb.TokenClaims)) string {
 func (r *rig) conn(t *testing.T, token string, test bool) marketplace.Conn {
 	t.Helper()
 
+	return r.connLacking(t, token, test)
+}
+
+// connLacking is conn for an account whose key was found at its last check to lack the categories.
+func (r *rig) connLacking(t *testing.T, token string, test bool, missing ...string) marketplace.Conn {
+	t.Helper()
+
 	id := r.account.Add(1)
 	name := fmt.Sprintf("account.%d.key", id)
 
@@ -68,7 +75,7 @@ func (r *rig) conn(t *testing.T, token string, test bool) marketplace.Conn {
 		t.Fatalf("Vault.Put: %v", err)
 	}
 
-	return r.kit.Caller.Conn(sync.Target{Adapter: r.adapter, AccountID: id, Test: test, Job: "test", SecretName: name})
+	return r.kit.Caller.Conn(sync.Target{Adapter: r.adapter, AccountID: id, Test: test, Job: "test", SecretName: name, Missing: missing})
 }
 
 // control drives the fake for the seller of the token.

@@ -104,11 +104,24 @@ describe('AccountCard', () => {
     });
 
     it('says that a test key reads only the sandbox, and what a missing category hides', () => {
-        render(AccountCard, { props: props({ test: true, missingCategories: ['statistics', 'content'] }) });
+        render(AccountCard, { props: props({ test: true, missingCategories: ['statistics', 'nobody_worded'] }) });
 
         expect(screen.getByTestId('account-note-test')).toHaveTextContent('только к песочнице маркетплейса');
         expect(screen.getByTestId('account-note-missing-statistics')).toHaveTextContent('нет категории «Статистика»');
-        expect(screen.getByTestId('account-note-missing-content')).toHaveTextContent('нет категории «content»');
+        expect(screen.getByTestId('account-note-missing-nobody_worded')).toHaveTextContent(
+            'нет категории «nobody_worded»'
+        );
+    });
+
+    it('says in the marketplace’s own words what a token without the categories «Контент» and «Аналитика» hides from the page «Остатки»', () => {
+        render(AccountCard, { props: props({ missingCategories: ['content', 'analytics'] }) });
+
+        expect(screen.getByTestId('account-note-missing-content')).toHaveTextContent(
+            'Без категории «Контент» wyo не видит товары и остатки ваших складов'
+        );
+        expect(screen.getByTestId('account-note-missing-analytics')).toHaveTextContent(
+            'Без категории «Аналитика» wyo не видит остатки на складах'
+        );
     });
 
     it('says «ещё не было» before the first reading, and names no seller, end day or refusal it does not know', () => {
@@ -239,6 +252,31 @@ describe('AccountCard', () => {
         expect(screen.queryByTestId('account-note-test')).toBeNull();
     });
 
+    it('says in the marketplace’s own words what a key without access to the list of products and to the stock hides from the page «Остатки», and that the orders stay', () => {
+        render(AccountCard, {
+            props: secondProps({ missingCategories: ['product', 'product_list', 'stock_fbs', 'stock_fbo'] })
+        });
+
+        expect(screen.getByTestId('account-note-missing-product')).toHaveTextContent(
+            'названия товаров на странице «Остатки»'
+        );
+        expect(screen.getByTestId('account-note-missing-product_list')).toHaveTextContent(
+            'нет доступа к списку товаров'
+        );
+        expect(screen.getByTestId('account-note-missing-stock_fbs')).toHaveTextContent(
+            'остаткам на складах, с которых вы сами отгружаете заказы'
+        );
+        expect(screen.getByTestId('account-note-missing-stock_fbo')).toHaveTextContent(
+            `остаткам на складах ${SECOND_MARKETPLACE_NAME} (FBO)`
+        );
+        for (const category of ['product_list', 'stock_fbs', 'stock_fbo']) {
+            expect(screen.getByTestId(`account-note-missing-${category}`)).toHaveTextContent(
+                'Заказы это не затрагивает'
+            );
+            expect(screen.getByTestId(`account-note-missing-${category}`)).toHaveTextContent('Заменить ключ');
+        }
+    });
+
     it.each([
         [1, 'У аккаунта 1 склад, с которого'],
         [2, 'У аккаунта 2 склада, с которых'],
@@ -344,6 +382,9 @@ describe('AccountCard', () => {
         expect(screen.getByTestId('account-mark')).toHaveTextContent(THIRD_MARKETPLACE_NAME);
         expect(screen.getByTestId('account-note-missing-products')).toHaveTextContent('Просмотр товаров и карточек');
         expect(screen.getByTestId('account-note-missing-products')).toHaveTextContent('штрихкоды');
+        expect(screen.getByTestId('account-note-missing-products')).toHaveTextContent(
+            'каталог товаров и остатки на складах'
+        );
         expect(screen.getByTestId('account-note-missing-orders_write')).toHaveTextContent(
             'Обработка заказов и учёт товаров'
         );

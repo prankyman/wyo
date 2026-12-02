@@ -196,6 +196,25 @@ type MarketplaceNotification struct {
 	ReadAt    sql.NullInt64
 }
 
+type MarketplaceOwnWarehouse struct {
+	AccountID int64
+	Number    string
+	Name      string
+	ReadAt    int64
+}
+
+type MarketplaceProduct struct {
+	AccountID int64
+	Number    string
+	Card      string
+	Article   string
+	Name      string
+	Size      string
+	Barcodes  string
+	Archived  int64
+	ReadAt    int64
+}
+
 type MarketplaceShop struct {
 	AccountID int64
 	Number    string
@@ -203,6 +222,27 @@ type MarketplaceShop struct {
 	Scheme    string
 	ApiOff    int64
 	UpdatedAt int64
+}
+
+type MarketplaceStock struct {
+	AccountID  int64
+	Own        int64
+	Warehouse  string
+	Product    string
+	Available  sql.NullInt64
+	Reserved   sql.NullInt64
+	Total      sql.NullInt64
+	ToBuyers   sql.NullInt64
+	FromBuyers sql.NullInt64
+	Other      string
+	ReadAt     int64
+}
+
+type MarketplaceStockRead struct {
+	AccountID int64
+	Own       int64
+	Warehouse string
+	ReadAt    int64
 }
 
 type MarketplaceSupply struct {
@@ -227,6 +267,9 @@ type MarketplaceWarehouse struct {
 	LabelType      string
 	AutoAssembly   int64
 	Express        int64
+	GroupNumber    string
+	GroupName      string
+	Shop           string
 }
 
 type Order struct {

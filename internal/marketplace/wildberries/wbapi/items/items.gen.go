@@ -4,6 +4,7 @@
 package items
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -12,6 +13,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/oapi-codegen/runtime"
 )
 
 // Defines values for OfficeCargoType.
@@ -101,6 +104,30 @@ func (e WarehouseDeliveryType) Valid() bool {
 	case WarehouseDeliveryTypeN5:
 		return true
 	case WarehouseDeliveryTypeN6:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PostV2GetCardsListJSONBodySettingsFilterWithPhoto.
+const (
+	PostV2GetCardsListJSONBodySettingsFilterWithPhotoMinus1 PostV2GetCardsListJSONBodySettingsFilterWithPhoto = -1
+	PostV2GetCardsListJSONBodySettingsFilterWithPhotoN0     PostV2GetCardsListJSONBodySettingsFilterWithPhoto = 0
+	PostV2GetCardsListJSONBodySettingsFilterWithPhotoN1     PostV2GetCardsListJSONBodySettingsFilterWithPhoto = 1
+	PostV2GetCardsListJSONBodySettingsFilterWithPhotoN2     PostV2GetCardsListJSONBodySettingsFilterWithPhoto = 2
+)
+
+// Valid indicates whether the value is a known member of the PostV2GetCardsListJSONBodySettingsFilterWithPhoto enum.
+func (e PostV2GetCardsListJSONBodySettingsFilterWithPhoto) Valid() bool {
+	switch e {
+	case PostV2GetCardsListJSONBodySettingsFilterWithPhotoMinus1:
+		return true
+	case PostV2GetCardsListJSONBodySettingsFilterWithPhotoN0:
+		return true
+	case PostV2GetCardsListJSONBodySettingsFilterWithPhotoN1:
+		return true
+	case PostV2GetCardsListJSONBodySettingsFilterWithPhotoN2:
 		return true
 	default:
 		return false
@@ -296,6 +323,72 @@ type WarehouseCargoType int
 // Example: 1
 type WarehouseDeliveryType int
 
+// ReasonDocument Ошибка при проверке, возвращается для `status: 2`. <br>
+// Возможные значения:
+//   - `document_missing` — Документ не загружен
+//   - `document_not_found` — Документ не найден в реестре
+//   - `document_inactive` — У документа нет юридической силы
+//   - `document_expired` — Истёк срок действия документа
+//   - `applicant_mismatch` — Данные заявителя в документе и карточке различаются
+//   - `trade_name_mismatch` — Торговое наименование в карточке отличается от документа
+//   - `unknown` — Проверка не пройдена
+//   - `document_type_mismatch` — Номер документа не соответствует указанному типу документа
+//   - `document_dates_mismatch` — Неверная дата регистрации или окончания действия документа
+type ReasonDocument = string
+
+// ReasonListing Ошибка при проверке, возвращается для `status: 2`. <br>
+// Указывается только 1 причина. Если карточка не прошла проверку по нескольким причинам, то после исправления первой причины, вернётся следующая.<br>
+// Возможные значения:
+//   - `tnved_missing` — Не указан код ТН ВЭД
+//   - `supplier_inn_missing` — Не указан ИНН
+//   - `supplier_not_registered` — Поставщик не найден в реестре
+//   - `supplier_inactive` — Ошибка в статусе поставщика, проверьте его в реестре
+//   - `product_group_not_registered` — Добавлена неверная товарная группа в системе маркировки
+//   - `kiz_required` — Этот товар нельзя продавать в России без кода маркировки Честного Знака
+//   - `kiz_certificate_missing` — Нет подтверждения, что на товар нанесена необходимая маркировка
+type ReasonListing = string
+
+// ResponseBodyContentError400 defines model for responseBodyContentError400.
+type ResponseBodyContentError400 struct {
+	// AdditionalErrors Дополнительные ошибки
+	//
+	// Example: {}
+	AdditionalErrors *map[string]interface{} `json:"additionalErrors,omitempty"`
+
+	// Data Данные ошибки
+	//
+	// Example: {}
+	Data *map[string]interface{} `json:"data,omitempty"`
+
+	// Error Флаг ошибки
+	//
+	// Example: true
+	Error *bool `json:"error,omitempty"`
+
+	// ErrorText Описание ошибки
+	//
+	// Example: Bad request
+	ErrorText *string `json:"errorText,omitempty"`
+}
+
+// ResponseBodyContentError403 Example: {"additionalErrors":"Access denied","data":null,"error":true,"errorText":"Access denied"}
+type ResponseBodyContentError403 struct {
+	// AdditionalErrors Дополнительные ошибки
+	AdditionalErrors *string `json:"additionalErrors,omitempty"`
+
+	// Data Данные ошибки
+	Data *map[string]interface{} `json:"data,omitempty"`
+
+	// Error Флаг ошибки
+	Error *bool `json:"error,omitempty"`
+
+	// ErrorText Описание ошибки
+	ErrorText *string `json:"errorText,omitempty"`
+}
+
+// WarehouseParameter Example: 1
+type WarehouseParameter = int64
+
 // N401 defines model for 401.
 type N401 struct {
 	// Code Внутренний код ошибки
@@ -358,6 +451,93 @@ type N429 struct {
 	// Title Заголовок ошибки
 	Title *string `json:"title,omitempty"`
 }
+
+// NotFound defines model for NotFound.
+type NotFound = Error
+
+// PostV3StocksWarehouseIdJSONBody defines parameters for PostV3StocksWarehouseId.
+type PostV3StocksWarehouseIdJSONBody struct {
+	// ChrtIds Массив ID размеров товаров
+	ChrtIds []uint64 `json:"chrtIds"`
+}
+
+// PostV2GetCardsListJSONBody defines parameters for PostV2GetCardsList.
+type PostV2GetCardsListJSONBody struct {
+	// Settings Настройки
+	Settings *struct {
+		// Cursor Курсор
+		Cursor *struct {
+			// Limit Сколько карточек товаров выдать в ответе
+			Limit *int `json:"limit,omitempty"`
+
+			// NmID Артикул WB, с которого надо запрашивать следующий список карточек товаров
+			NmID *int `json:"nmID,omitempty"`
+
+			// UpdatedAt Дата и время изменения
+			UpdatedAt *string `json:"updatedAt,omitempty"`
+		} `json:"cursor,omitempty"`
+
+		// Filter Параметры фильтрации
+		Filter *struct {
+			// AllowedCategoriesOnly Фильтр по категории:
+			//   - `true` — только разрешённые
+			//   - `false` — все
+			//
+			//   Не используется в песочнице
+			AllowedCategoriesOnly *bool `json:"allowedCategoriesOnly,omitempty"`
+
+			// Brands Поиск по брендам
+			Brands *[]string `json:"brands,omitempty"`
+
+			// ImtID Поиск по [ID для объединённых карточек товаров](/knowledge-base/articles/019d49a4-1320-71bb-9dac-8ba07e7177ce/rabota-s-tovarami#obuedinenie-i-razuedinenie-kartochek-tovarov)
+			ImtID *int64 `json:"imtID,omitempty"`
+
+			// ObjectIDs Поиск по ID предметов
+			ObjectIDs *[]int `json:"objectIDs,omitempty"`
+
+			// TagIDs Поиск по ID ярлыков
+			TagIDs *[]int `json:"tagIDs,omitempty"`
+
+			// TextSearch Поиск по артикулу продавца, артикулу WB, баркоду
+			TextSearch *string `json:"textSearch,omitempty"`
+
+			// WithPhoto Фильтр по фото:
+			//   * `-1` — любые карточки товаров
+			//   * `0` — любые карточки товаров
+			//   * `1` — только карточки с фото
+			//   * `2` — только карточки без фото
+			WithPhoto *PostV2GetCardsListJSONBodySettingsFilterWithPhoto `json:"withPhoto,omitempty"`
+		} `json:"filter,omitempty"`
+
+		// Sort Сортировка по дате и времени изменения карточек товаров `updatedAt`
+		Sort *struct {
+			// Ascending Порядок сортировки:
+			//   - `false` — по убыванию
+			//   - `true` — по возрастанию
+			Ascending *bool `json:"ascending,omitempty"`
+		} `json:"sort,omitempty"`
+	} `json:"settings,omitempty"`
+}
+
+// PostV2GetCardsListParams defines parameters for PostV2GetCardsList.
+type PostV2GetCardsListParams struct {
+	// Locale Язык полей ответа `name`, `value` и `object`:
+	//   - `ru` — русский
+	//   - `en` — английский
+	//   - `zh` — китайский
+	//
+	// Не используется в песочнице. Данные песочницы возвращаются только на русском языке
+	Locale *string `form:"locale,omitempty" json:"locale,omitempty"`
+}
+
+// PostV2GetCardsListJSONBodySettingsFilterWithPhoto defines parameters for PostV2GetCardsList.
+type PostV2GetCardsListJSONBodySettingsFilterWithPhoto int
+
+// PostV3StocksWarehouseIdJSONRequestBody defines body for PostV3StocksWarehouseId for application/json ContentType.
+type PostV3StocksWarehouseIdJSONRequestBody PostV3StocksWarehouseIdJSONBody
+
+// PostV2GetCardsListJSONRequestBody defines body for PostV2GetCardsList for application/json ContentType.
+type PostV2GetCardsListJSONRequestBody PostV2GetCardsListJSONBody
 
 // RequestEditorFn is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
@@ -455,6 +635,54 @@ type ClientInterface interface {
 	// Corresponds with GET /api/v3/offices (the `GetV3Offices` operationId).
 	GetV3Offices(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// PostV3StocksWarehouseIdWithBody Получить остатки товаров
+	//
+	// Метод возвращает данные об остатках товаров на [складах продавца](/openapi/item-management#tag/sellerWarehouses).
+	//
+	// <div class="description_limit">
+	// <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца для всех методов <strong>остатков на складах продавца</strong> кроме метода <a href="/openapi/item-management#tag/sellerWarehousesInventory/operation/deleteV3StocksWarehouseId">удаления остатков</a>:
+	//
+	// | Период | Лимит | Интервал | Всплеск |
+	// | --- | --- | --- | --- |
+	// | 1 мин | 300 запросов | 200 мс | 20 запросов |
+	//
+	// Один запрос с кодами ответов <code>4XX</code> учитывается как 10 запросов
+	//
+	// <hr>
+	//
+	// В <a href='/sandbox'>песочнице</a> — максимум 1 запрос в секунду суммарно для всех методов <strong>Маркетплейса</strong>.
+	//
+	// </div>
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v3/stocks/{warehouseId} (the `PostV3StocksWarehouseId` operationId).
+	PostV3StocksWarehouseIdWithBody(ctx context.Context, warehouseId WarehouseParameter, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PostV3StocksWarehouseId Получить остатки товаров
+	//
+	// Метод возвращает данные об остатках товаров на [складах продавца](/openapi/item-management#tag/sellerWarehouses).
+	//
+	// <div class="description_limit">
+	// <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца для всех методов <strong>остатков на складах продавца</strong> кроме метода <a href="/openapi/item-management#tag/sellerWarehousesInventory/operation/deleteV3StocksWarehouseId">удаления остатков</a>:
+	//
+	// | Период | Лимит | Интервал | Всплеск |
+	// | --- | --- | --- | --- |
+	// | 1 мин | 300 запросов | 200 мс | 20 запросов |
+	//
+	// Один запрос с кодами ответов <code>4XX</code> учитывается как 10 запросов
+	//
+	// <hr>
+	//
+	// В <a href='/sandbox'>песочнице</a> — максимум 1 запрос в секунду суммарно для всех методов <strong>Маркетплейса</strong>.
+	//
+	// </div>
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v3/stocks/{warehouseId} (the `PostV3StocksWarehouseId` operationId).
+	PostV3StocksWarehouseId(ctx context.Context, warehouseId WarehouseParameter, body PostV3StocksWarehouseIdJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetV3Warehouses Получить список складов продавца
 	//
 	// Метод возвращает список всех складов продавца. Может использоваться для работы с [остатками товаров](/openapi/item-management#tag/sellerWarehousesInventory).
@@ -476,6 +704,130 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /api/v3/warehouses (the `GetV3Warehouses` operationId).
 	GetV3Warehouses(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PostV2GetCardsListWithBody Список карточек товаров
+	//
+	// Метод возвращает список созданных карточек товаров.
+	//
+	// <div class="description_important">
+	//   В ответе метода не будет карточек, находящихся в корзине. Получить такие карточки можно через <a href="/openapi/item-management#tag/listings/operation/postV2GetCardsTrash">отдельный метод</a>
+	// </div>
+	//
+	// Чтобы получить **больше 100** карточек товаров, используйте пагинацию:
+	//   1. Сделайте первый запрос: <br>
+	//       <pre style="background-color: rgb(38 50 56 / 5%); color: #e53935">
+	//         {
+	//           "settings": {
+	//             "sort": {
+	//               "ascending": true
+	//             },
+	//             "cursor": {
+	//               "limit": 100
+	//             },
+	//             "filter": {
+	//               "withPhoto": -1
+	//             }
+	//           }
+	//         }</pre>
+	//      Чтобы после выгрузки получать только новые или обновлённые карточки товаров, используйте сортировку по возрастанию: `"sort":{"ascending":true}`.
+	//   2. Скопируйте `"updatedAt":"***","nmID":"***"` из `cursor` ответа и вставьте в `cursor` запроса.
+	//   3. Повторите запрос.
+	//   4. Повторяйте пункты 2 и 3, пока значение `total` в ответе не станет меньше, чем значение `limit` в запросе. Это будет означать, что вы получили все карточки.
+	//
+	// Чтобы получать только карточки товаров, которые были созданы или обновлены после предыдущей выгрузки данных:
+	//   1. Сохраните поля `"cursor":{"updatedAt":"***","nmID":"***"}` из последнего ответа предыдущей выгрузки. При выгрузке используйте сортировку по возрастанию: `"sort":{"ascending":true}`.
+	//   2. Укажите в первом запросе сохранённые поля `"cursor":{"updatedAt":"***","nmID":"***"}`. Продолжайте использовать сортировку по возрастанию.
+	//   3. Сохраните поля `"cursor":{"updatedAt":"***","nmID":"***"}` из последнего ответа текущей выгрузки.
+	//
+	// <br><br>
+	// В объекте `documents` метод возвращает:
+	//   - информацию о переданных документах — массив `items`
+	//   - результаты проверки по каждому документу — объект `verdict` в `items`. Если `verdict` не возвращается в ответе — проверка документа ещё не завершена
+	//   - результат проверки всей карточки — объект `overallVerdict`. Проверка всей карточки включает проверку не только документов, но и других данных. Например, наличия обязательной маркировки и сведений из внешних реестров. Если `overallVerdict` не возвращается в ответе — проверка карточки ещё не завершена
+	//
+	// Проверки документов и карточки выполняются асинхронно и могут занимать до 3 дней.
+	// Каждое изменение результата проверки обновляет дату и время изменения карточки в поле ответа `updatedAt`. <br>
+	// Чтобы получить новые результаты проверки, используйте выгрузку с пагинацией с сортировкой по возрастанию.
+	//
+	// <div class="description_limit">
+	// <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
+	//
+	// | Период | Лимит | Интервал | Всплеск |
+	// | --- | --- | --- | --- |
+	// | 1 мин | 80 запросов | 750 мс | 5 запросов |
+	//
+	// <hr>
+	//
+	// В <a href='/sandbox'>песочнице</a> — максимум 1 запрос в секунду суммарно для всех методов.
+	//
+	// </div>
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /content/v2/get/cards/list (the `PostV2GetCardsList` operationId).
+	PostV2GetCardsListWithBody(ctx context.Context, params *PostV2GetCardsListParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PostV2GetCardsList Список карточек товаров
+	//
+	// Метод возвращает список созданных карточек товаров.
+	//
+	// <div class="description_important">
+	//   В ответе метода не будет карточек, находящихся в корзине. Получить такие карточки можно через <a href="/openapi/item-management#tag/listings/operation/postV2GetCardsTrash">отдельный метод</a>
+	// </div>
+	//
+	// Чтобы получить **больше 100** карточек товаров, используйте пагинацию:
+	//   1. Сделайте первый запрос: <br>
+	//       <pre style="background-color: rgb(38 50 56 / 5%); color: #e53935">
+	//         {
+	//           "settings": {
+	//             "sort": {
+	//               "ascending": true
+	//             },
+	//             "cursor": {
+	//               "limit": 100
+	//             },
+	//             "filter": {
+	//               "withPhoto": -1
+	//             }
+	//           }
+	//         }</pre>
+	//      Чтобы после выгрузки получать только новые или обновлённые карточки товаров, используйте сортировку по возрастанию: `"sort":{"ascending":true}`.
+	//   2. Скопируйте `"updatedAt":"***","nmID":"***"` из `cursor` ответа и вставьте в `cursor` запроса.
+	//   3. Повторите запрос.
+	//   4. Повторяйте пункты 2 и 3, пока значение `total` в ответе не станет меньше, чем значение `limit` в запросе. Это будет означать, что вы получили все карточки.
+	//
+	// Чтобы получать только карточки товаров, которые были созданы или обновлены после предыдущей выгрузки данных:
+	//   1. Сохраните поля `"cursor":{"updatedAt":"***","nmID":"***"}` из последнего ответа предыдущей выгрузки. При выгрузке используйте сортировку по возрастанию: `"sort":{"ascending":true}`.
+	//   2. Укажите в первом запросе сохранённые поля `"cursor":{"updatedAt":"***","nmID":"***"}`. Продолжайте использовать сортировку по возрастанию.
+	//   3. Сохраните поля `"cursor":{"updatedAt":"***","nmID":"***"}` из последнего ответа текущей выгрузки.
+	//
+	// <br><br>
+	// В объекте `documents` метод возвращает:
+	//   - информацию о переданных документах — массив `items`
+	//   - результаты проверки по каждому документу — объект `verdict` в `items`. Если `verdict` не возвращается в ответе — проверка документа ещё не завершена
+	//   - результат проверки всей карточки — объект `overallVerdict`. Проверка всей карточки включает проверку не только документов, но и других данных. Например, наличия обязательной маркировки и сведений из внешних реестров. Если `overallVerdict` не возвращается в ответе — проверка карточки ещё не завершена
+	//
+	// Проверки документов и карточки выполняются асинхронно и могут занимать до 3 дней.
+	// Каждое изменение результата проверки обновляет дату и время изменения карточки в поле ответа `updatedAt`. <br>
+	// Чтобы получить новые результаты проверки, используйте выгрузку с пагинацией с сортировкой по возрастанию.
+	//
+	// <div class="description_limit">
+	// <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
+	//
+	// | Период | Лимит | Интервал | Всплеск |
+	// | --- | --- | --- | --- |
+	// | 1 мин | 80 запросов | 750 мс | 5 запросов |
+	//
+	// <hr>
+	//
+	// В <a href='/sandbox'>песочнице</a> — максимум 1 запрос в секунду суммарно для всех методов.
+	//
+	// </div>
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /content/v2/get/cards/list (the `PostV2GetCardsList` operationId).
+	PostV2GetCardsList(ctx context.Context, params *PostV2GetCardsListParams, body PostV2GetCardsListJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
 
 // GetV3Offices Получить список складов WB
@@ -500,6 +852,74 @@ type ClientInterface interface {
 // Corresponds with GET /api/v3/offices (the `GetV3Offices` operationId).
 func (c *Client) GetV3Offices(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetV3OfficesRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PostV3StocksWarehouseIdWithBody Получить остатки товаров
+//
+// Метод возвращает данные об остатках товаров на [складах продавца](/openapi/item-management#tag/sellerWarehouses).
+//
+// <div class="description_limit">
+// <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца для всех методов <strong>остатков на складах продавца</strong> кроме метода <a href="/openapi/item-management#tag/sellerWarehousesInventory/operation/deleteV3StocksWarehouseId">удаления остатков</a>:
+//
+// | Период | Лимит | Интервал | Всплеск |
+// | --- | --- | --- | --- |
+// | 1 мин | 300 запросов | 200 мс | 20 запросов |
+//
+// Один запрос с кодами ответов <code>4XX</code> учитывается как 10 запросов
+//
+// <hr>
+//
+// В <a href='/sandbox'>песочнице</a> — максимум 1 запрос в секунду суммарно для всех методов <strong>Маркетплейса</strong>.
+//
+// </div>
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v3/stocks/{warehouseId} (the `PostV3StocksWarehouseId` operationId).
+func (c *Client) PostV3StocksWarehouseIdWithBody(ctx context.Context, warehouseId WarehouseParameter, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostV3StocksWarehouseIdRequestWithBody(c.Server, warehouseId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PostV3StocksWarehouseId Получить остатки товаров
+//
+// Метод возвращает данные об остатках товаров на [складах продавца](/openapi/item-management#tag/sellerWarehouses).
+//
+// <div class="description_limit">
+// <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца для всех методов <strong>остатков на складах продавца</strong> кроме метода <a href="/openapi/item-management#tag/sellerWarehousesInventory/operation/deleteV3StocksWarehouseId">удаления остатков</a>:
+//
+// | Период | Лимит | Интервал | Всплеск |
+// | --- | --- | --- | --- |
+// | 1 мин | 300 запросов | 200 мс | 20 запросов |
+//
+// Один запрос с кодами ответов <code>4XX</code> учитывается как 10 запросов
+//
+// <hr>
+//
+// В <a href='/sandbox'>песочнице</a> — максимум 1 запрос в секунду суммарно для всех методов <strong>Маркетплейса</strong>.
+//
+// </div>
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v3/stocks/{warehouseId} (the `PostV3StocksWarehouseId` operationId).
+func (c *Client) PostV3StocksWarehouseId(ctx context.Context, warehouseId WarehouseParameter, body PostV3StocksWarehouseIdJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostV3StocksWarehouseIdRequest(c.Server, warehouseId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -542,6 +962,154 @@ func (c *Client) GetV3Warehouses(ctx context.Context, reqEditors ...RequestEdito
 	return c.Client.Do(req)
 }
 
+// PostV2GetCardsListWithBody Список карточек товаров
+//
+// Метод возвращает список созданных карточек товаров.
+//
+// <div class="description_important">
+//
+//	В ответе метода не будет карточек, находящихся в корзине. Получить такие карточки можно через <a href="/openapi/item-management#tag/listings/operation/postV2GetCardsTrash">отдельный метод</a>
+//
+// </div>
+//
+// Чтобы получить **больше 100** карточек товаров, используйте пагинацию:
+//  1. Сделайте первый запрос: <br>
+//     <pre style="background-color: rgb(38 50 56 / 5%); color: #e53935">
+//     {
+//     "settings": {
+//     "sort": {
+//     "ascending": true
+//     },
+//     "cursor": {
+//     "limit": 100
+//     },
+//     "filter": {
+//     "withPhoto": -1
+//     }
+//     }
+//     }</pre>
+//     Чтобы после выгрузки получать только новые или обновлённые карточки товаров, используйте сортировку по возрастанию: `"sort":{"ascending":true}`.
+//  2. Скопируйте `"updatedAt":"***","nmID":"***"` из `cursor` ответа и вставьте в `cursor` запроса.
+//  3. Повторите запрос.
+//  4. Повторяйте пункты 2 и 3, пока значение `total` в ответе не станет меньше, чем значение `limit` в запросе. Это будет означать, что вы получили все карточки.
+//
+// Чтобы получать только карточки товаров, которые были созданы или обновлены после предыдущей выгрузки данных:
+//  1. Сохраните поля `"cursor":{"updatedAt":"***","nmID":"***"}` из последнего ответа предыдущей выгрузки. При выгрузке используйте сортировку по возрастанию: `"sort":{"ascending":true}`.
+//  2. Укажите в первом запросе сохранённые поля `"cursor":{"updatedAt":"***","nmID":"***"}`. Продолжайте использовать сортировку по возрастанию.
+//  3. Сохраните поля `"cursor":{"updatedAt":"***","nmID":"***"}` из последнего ответа текущей выгрузки.
+//
+// <br><br>
+// В объекте `documents` метод возвращает:
+//   - информацию о переданных документах — массив `items`
+//   - результаты проверки по каждому документу — объект `verdict` в `items`. Если `verdict` не возвращается в ответе — проверка документа ещё не завершена
+//   - результат проверки всей карточки — объект `overallVerdict`. Проверка всей карточки включает проверку не только документов, но и других данных. Например, наличия обязательной маркировки и сведений из внешних реестров. Если `overallVerdict` не возвращается в ответе — проверка карточки ещё не завершена
+//
+// Проверки документов и карточки выполняются асинхронно и могут занимать до 3 дней.
+// Каждое изменение результата проверки обновляет дату и время изменения карточки в поле ответа `updatedAt`. <br>
+// Чтобы получить новые результаты проверки, используйте выгрузку с пагинацией с сортировкой по возрастанию.
+//
+// <div class="description_limit">
+// <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
+//
+// | Период | Лимит | Интервал | Всплеск |
+// | --- | --- | --- | --- |
+// | 1 мин | 80 запросов | 750 мс | 5 запросов |
+//
+// <hr>
+//
+// В <a href='/sandbox'>песочнице</a> — максимум 1 запрос в секунду суммарно для всех методов.
+//
+// </div>
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /content/v2/get/cards/list (the `PostV2GetCardsList` operationId).
+func (c *Client) PostV2GetCardsListWithBody(ctx context.Context, params *PostV2GetCardsListParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostV2GetCardsListRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PostV2GetCardsList Список карточек товаров
+//
+// Метод возвращает список созданных карточек товаров.
+//
+// <div class="description_important">
+//
+//	В ответе метода не будет карточек, находящихся в корзине. Получить такие карточки можно через <a href="/openapi/item-management#tag/listings/operation/postV2GetCardsTrash">отдельный метод</a>
+//
+// </div>
+//
+// Чтобы получить **больше 100** карточек товаров, используйте пагинацию:
+//  1. Сделайте первый запрос: <br>
+//     <pre style="background-color: rgb(38 50 56 / 5%); color: #e53935">
+//     {
+//     "settings": {
+//     "sort": {
+//     "ascending": true
+//     },
+//     "cursor": {
+//     "limit": 100
+//     },
+//     "filter": {
+//     "withPhoto": -1
+//     }
+//     }
+//     }</pre>
+//     Чтобы после выгрузки получать только новые или обновлённые карточки товаров, используйте сортировку по возрастанию: `"sort":{"ascending":true}`.
+//  2. Скопируйте `"updatedAt":"***","nmID":"***"` из `cursor` ответа и вставьте в `cursor` запроса.
+//  3. Повторите запрос.
+//  4. Повторяйте пункты 2 и 3, пока значение `total` в ответе не станет меньше, чем значение `limit` в запросе. Это будет означать, что вы получили все карточки.
+//
+// Чтобы получать только карточки товаров, которые были созданы или обновлены после предыдущей выгрузки данных:
+//  1. Сохраните поля `"cursor":{"updatedAt":"***","nmID":"***"}` из последнего ответа предыдущей выгрузки. При выгрузке используйте сортировку по возрастанию: `"sort":{"ascending":true}`.
+//  2. Укажите в первом запросе сохранённые поля `"cursor":{"updatedAt":"***","nmID":"***"}`. Продолжайте использовать сортировку по возрастанию.
+//  3. Сохраните поля `"cursor":{"updatedAt":"***","nmID":"***"}` из последнего ответа текущей выгрузки.
+//
+// <br><br>
+// В объекте `documents` метод возвращает:
+//   - информацию о переданных документах — массив `items`
+//   - результаты проверки по каждому документу — объект `verdict` в `items`. Если `verdict` не возвращается в ответе — проверка документа ещё не завершена
+//   - результат проверки всей карточки — объект `overallVerdict`. Проверка всей карточки включает проверку не только документов, но и других данных. Например, наличия обязательной маркировки и сведений из внешних реестров. Если `overallVerdict` не возвращается в ответе — проверка карточки ещё не завершена
+//
+// Проверки документов и карточки выполняются асинхронно и могут занимать до 3 дней.
+// Каждое изменение результата проверки обновляет дату и время изменения карточки в поле ответа `updatedAt`. <br>
+// Чтобы получить новые результаты проверки, используйте выгрузку с пагинацией с сортировкой по возрастанию.
+//
+// <div class="description_limit">
+// <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
+//
+// | Период | Лимит | Интервал | Всплеск |
+// | --- | --- | --- | --- |
+// | 1 мин | 80 запросов | 750 мс | 5 запросов |
+//
+// <hr>
+//
+// В <a href='/sandbox'>песочнице</a> — максимум 1 запрос в секунду суммарно для всех методов.
+//
+// </div>
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /content/v2/get/cards/list (the `PostV2GetCardsList` operationId).
+func (c *Client) PostV2GetCardsList(ctx context.Context, params *PostV2GetCardsListParams, body PostV2GetCardsListJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostV2GetCardsListRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // NewGetV3OfficesRequest constructs an http.Request for the GetV3Offices method
 func NewGetV3OfficesRequest(server string) (*http.Request, error) {
 	var err error
@@ -569,6 +1137,53 @@ func NewGetV3OfficesRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewPostV3StocksWarehouseIdRequest calls the generic PostV3StocksWarehouseId builder with application/json body
+func NewPostV3StocksWarehouseIdRequest(server string, warehouseId WarehouseParameter, body PostV3StocksWarehouseIdJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPostV3StocksWarehouseIdRequestWithBody(server, warehouseId, "application/json", bodyReader)
+}
+
+// NewPostV3StocksWarehouseIdRequestWithBody constructs an http.Request for the PostV3StocksWarehouseId method, with any body, and a specified content type
+func NewPostV3StocksWarehouseIdRequestWithBody(server string, warehouseId WarehouseParameter, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "warehouseId", warehouseId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v3/stocks/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetV3WarehousesRequest constructs an http.Request for the GetV3Warehouses method
 func NewGetV3WarehousesRequest(server string) (*http.Request, error) {
 	var err error
@@ -592,6 +1207,73 @@ func NewGetV3WarehousesRequest(server string) (*http.Request, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewPostV2GetCardsListRequest calls the generic PostV2GetCardsList builder with application/json body
+func NewPostV2GetCardsListRequest(server string, params *PostV2GetCardsListParams, body PostV2GetCardsListJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPostV2GetCardsListRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewPostV2GetCardsListRequestWithBody constructs an http.Request for the PostV2GetCardsList method, with any body, and a specified content type
+func NewPostV2GetCardsListRequestWithBody(server string, params *PostV2GetCardsListParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/content/v2/get/cards/list")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Locale != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "locale", *params.Locale, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -664,6 +1346,54 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/v3/offices (the `GetV3Offices` operationId).
 	GetV3OfficesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetV3OfficesResponse, error)
 
+	// PostV3StocksWarehouseIdWithBodyWithResponse Получить остатки товаров
+	//
+	// Метод возвращает данные об остатках товаров на [складах продавца](/openapi/item-management#tag/sellerWarehouses).
+	//
+	// <div class="description_limit">
+	// <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца для всех методов <strong>остатков на складах продавца</strong> кроме метода <a href="/openapi/item-management#tag/sellerWarehousesInventory/operation/deleteV3StocksWarehouseId">удаления остатков</a>:
+	//
+	// | Период | Лимит | Интервал | Всплеск |
+	// | --- | --- | --- | --- |
+	// | 1 мин | 300 запросов | 200 мс | 20 запросов |
+	//
+	// Один запрос с кодами ответов <code>4XX</code> учитывается как 10 запросов
+	//
+	// <hr>
+	//
+	// В <a href='/sandbox'>песочнице</a> — максимум 1 запрос в секунду суммарно для всех методов <strong>Маркетплейса</strong>.
+	//
+	// </div>
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v3/stocks/{warehouseId} (the `PostV3StocksWarehouseId` operationId).
+	PostV3StocksWarehouseIdWithBodyWithResponse(ctx context.Context, warehouseId WarehouseParameter, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostV3StocksWarehouseIdResponse, error)
+
+	// PostV3StocksWarehouseIdWithResponse Получить остатки товаров
+	//
+	// Метод возвращает данные об остатках товаров на [складах продавца](/openapi/item-management#tag/sellerWarehouses).
+	//
+	// <div class="description_limit">
+	// <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца для всех методов <strong>остатков на складах продавца</strong> кроме метода <a href="/openapi/item-management#tag/sellerWarehousesInventory/operation/deleteV3StocksWarehouseId">удаления остатков</a>:
+	//
+	// | Период | Лимит | Интервал | Всплеск |
+	// | --- | --- | --- | --- |
+	// | 1 мин | 300 запросов | 200 мс | 20 запросов |
+	//
+	// Один запрос с кодами ответов <code>4XX</code> учитывается как 10 запросов
+	//
+	// <hr>
+	//
+	// В <a href='/sandbox'>песочнице</a> — максимум 1 запрос в секунду суммарно для всех методов <strong>Маркетплейса</strong>.
+	//
+	// </div>
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v3/stocks/{warehouseId} (the `PostV3StocksWarehouseId` operationId).
+	PostV3StocksWarehouseIdWithResponse(ctx context.Context, warehouseId WarehouseParameter, body PostV3StocksWarehouseIdJSONRequestBody, reqEditors ...RequestEditorFn) (*PostV3StocksWarehouseIdResponse, error)
+
 	// GetV3WarehousesWithResponse Получить список складов продавца
 	//
 	// Метод возвращает список всех складов продавца. Может использоваться для работы с [остатками товаров](/openapi/item-management#tag/sellerWarehousesInventory).
@@ -687,6 +1417,130 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /api/v3/warehouses (the `GetV3Warehouses` operationId).
 	GetV3WarehousesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetV3WarehousesResponse, error)
+
+	// PostV2GetCardsListWithBodyWithResponse Список карточек товаров
+	//
+	// Метод возвращает список созданных карточек товаров.
+	//
+	// <div class="description_important">
+	//   В ответе метода не будет карточек, находящихся в корзине. Получить такие карточки можно через <a href="/openapi/item-management#tag/listings/operation/postV2GetCardsTrash">отдельный метод</a>
+	// </div>
+	//
+	// Чтобы получить **больше 100** карточек товаров, используйте пагинацию:
+	//   1. Сделайте первый запрос: <br>
+	//       <pre style="background-color: rgb(38 50 56 / 5%); color: #e53935">
+	//         {
+	//           "settings": {
+	//             "sort": {
+	//               "ascending": true
+	//             },
+	//             "cursor": {
+	//               "limit": 100
+	//             },
+	//             "filter": {
+	//               "withPhoto": -1
+	//             }
+	//           }
+	//         }</pre>
+	//      Чтобы после выгрузки получать только новые или обновлённые карточки товаров, используйте сортировку по возрастанию: `"sort":{"ascending":true}`.
+	//   2. Скопируйте `"updatedAt":"***","nmID":"***"` из `cursor` ответа и вставьте в `cursor` запроса.
+	//   3. Повторите запрос.
+	//   4. Повторяйте пункты 2 и 3, пока значение `total` в ответе не станет меньше, чем значение `limit` в запросе. Это будет означать, что вы получили все карточки.
+	//
+	// Чтобы получать только карточки товаров, которые были созданы или обновлены после предыдущей выгрузки данных:
+	//   1. Сохраните поля `"cursor":{"updatedAt":"***","nmID":"***"}` из последнего ответа предыдущей выгрузки. При выгрузке используйте сортировку по возрастанию: `"sort":{"ascending":true}`.
+	//   2. Укажите в первом запросе сохранённые поля `"cursor":{"updatedAt":"***","nmID":"***"}`. Продолжайте использовать сортировку по возрастанию.
+	//   3. Сохраните поля `"cursor":{"updatedAt":"***","nmID":"***"}` из последнего ответа текущей выгрузки.
+	//
+	// <br><br>
+	// В объекте `documents` метод возвращает:
+	//   - информацию о переданных документах — массив `items`
+	//   - результаты проверки по каждому документу — объект `verdict` в `items`. Если `verdict` не возвращается в ответе — проверка документа ещё не завершена
+	//   - результат проверки всей карточки — объект `overallVerdict`. Проверка всей карточки включает проверку не только документов, но и других данных. Например, наличия обязательной маркировки и сведений из внешних реестров. Если `overallVerdict` не возвращается в ответе — проверка карточки ещё не завершена
+	//
+	// Проверки документов и карточки выполняются асинхронно и могут занимать до 3 дней.
+	// Каждое изменение результата проверки обновляет дату и время изменения карточки в поле ответа `updatedAt`. <br>
+	// Чтобы получить новые результаты проверки, используйте выгрузку с пагинацией с сортировкой по возрастанию.
+	//
+	// <div class="description_limit">
+	// <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
+	//
+	// | Период | Лимит | Интервал | Всплеск |
+	// | --- | --- | --- | --- |
+	// | 1 мин | 80 запросов | 750 мс | 5 запросов |
+	//
+	// <hr>
+	//
+	// В <a href='/sandbox'>песочнице</a> — максимум 1 запрос в секунду суммарно для всех методов.
+	//
+	// </div>
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /content/v2/get/cards/list (the `PostV2GetCardsList` operationId).
+	PostV2GetCardsListWithBodyWithResponse(ctx context.Context, params *PostV2GetCardsListParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostV2GetCardsListResponse, error)
+
+	// PostV2GetCardsListWithResponse Список карточек товаров
+	//
+	// Метод возвращает список созданных карточек товаров.
+	//
+	// <div class="description_important">
+	//   В ответе метода не будет карточек, находящихся в корзине. Получить такие карточки можно через <a href="/openapi/item-management#tag/listings/operation/postV2GetCardsTrash">отдельный метод</a>
+	// </div>
+	//
+	// Чтобы получить **больше 100** карточек товаров, используйте пагинацию:
+	//   1. Сделайте первый запрос: <br>
+	//       <pre style="background-color: rgb(38 50 56 / 5%); color: #e53935">
+	//         {
+	//           "settings": {
+	//             "sort": {
+	//               "ascending": true
+	//             },
+	//             "cursor": {
+	//               "limit": 100
+	//             },
+	//             "filter": {
+	//               "withPhoto": -1
+	//             }
+	//           }
+	//         }</pre>
+	//      Чтобы после выгрузки получать только новые или обновлённые карточки товаров, используйте сортировку по возрастанию: `"sort":{"ascending":true}`.
+	//   2. Скопируйте `"updatedAt":"***","nmID":"***"` из `cursor` ответа и вставьте в `cursor` запроса.
+	//   3. Повторите запрос.
+	//   4. Повторяйте пункты 2 и 3, пока значение `total` в ответе не станет меньше, чем значение `limit` в запросе. Это будет означать, что вы получили все карточки.
+	//
+	// Чтобы получать только карточки товаров, которые были созданы или обновлены после предыдущей выгрузки данных:
+	//   1. Сохраните поля `"cursor":{"updatedAt":"***","nmID":"***"}` из последнего ответа предыдущей выгрузки. При выгрузке используйте сортировку по возрастанию: `"sort":{"ascending":true}`.
+	//   2. Укажите в первом запросе сохранённые поля `"cursor":{"updatedAt":"***","nmID":"***"}`. Продолжайте использовать сортировку по возрастанию.
+	//   3. Сохраните поля `"cursor":{"updatedAt":"***","nmID":"***"}` из последнего ответа текущей выгрузки.
+	//
+	// <br><br>
+	// В объекте `documents` метод возвращает:
+	//   - информацию о переданных документах — массив `items`
+	//   - результаты проверки по каждому документу — объект `verdict` в `items`. Если `verdict` не возвращается в ответе — проверка документа ещё не завершена
+	//   - результат проверки всей карточки — объект `overallVerdict`. Проверка всей карточки включает проверку не только документов, но и других данных. Например, наличия обязательной маркировки и сведений из внешних реестров. Если `overallVerdict` не возвращается в ответе — проверка карточки ещё не завершена
+	//
+	// Проверки документов и карточки выполняются асинхронно и могут занимать до 3 дней.
+	// Каждое изменение результата проверки обновляет дату и время изменения карточки в поле ответа `updatedAt`. <br>
+	// Чтобы получить новые результаты проверки, используйте выгрузку с пагинацией с сортировкой по возрастанию.
+	//
+	// <div class="description_limit">
+	// <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
+	//
+	// | Период | Лимит | Интервал | Всплеск |
+	// | --- | --- | --- | --- |
+	// | 1 мин | 80 запросов | 750 мс | 5 запросов |
+	//
+	// <hr>
+	//
+	// В <a href='/sandbox'>песочнице</a> — максимум 1 запрос в секунду суммарно для всех методов.
+	//
+	// </div>
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /content/v2/get/cards/list (the `PostV2GetCardsList` operationId).
+	PostV2GetCardsListWithResponse(ctx context.Context, params *PostV2GetCardsListParams, body PostV2GetCardsListJSONRequestBody, reqEditors ...RequestEditorFn) (*PostV2GetCardsListResponse, error)
 }
 
 type GetV3OfficesResponse struct {
@@ -759,6 +1613,120 @@ func (r GetV3OfficesResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetV3OfficesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PostV3StocksWarehouseIdResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Stocks *[]struct {
+			// Amount Остаток
+			//
+			// Example: 11
+			Amount *int `json:"amount,omitempty"`
+
+			// ChrtId ID размера товара
+			//
+			// Example: 12345678
+			ChrtId *uint64 `json:"chrtId,omitempty"`
+		} `json:"stocks,omitempty"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *N401
+	// ApplicationproblemJSON402 the response for an HTTP 402 `application/problem+json` response
+	ApplicationproblemJSON402 *N402
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Response4XX
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *N429
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PostV3StocksWarehouseIdResponse) GetJSON200() *struct {
+	Stocks *[]struct {
+		// Amount Остаток
+		//
+		// Example: 11
+		Amount *int `json:"amount,omitempty"`
+
+		// ChrtId ID размера товара
+		//
+		// Example: 12345678
+		ChrtId *uint64 `json:"chrtId,omitempty"`
+	} `json:"stocks,omitempty"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r PostV3StocksWarehouseIdResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r PostV3StocksWarehouseIdResponse) GetApplicationproblemJSON401() *N401 {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON402 returns the response for an HTTP 402 `application/problem+json` response
+func (r PostV3StocksWarehouseIdResponse) GetApplicationproblemJSON402() *N402 {
+	return r.ApplicationproblemJSON402
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r PostV3StocksWarehouseIdResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r PostV3StocksWarehouseIdResponse) GetApplicationproblemJSON403() *Response4XX {
+	return r.ApplicationproblemJSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r PostV3StocksWarehouseIdResponse) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r PostV3StocksWarehouseIdResponse) GetApplicationproblemJSON429() *N429 {
+	return r.ApplicationproblemJSON429
+}
+
+// GetBody returns the raw response body bytes
+func (r PostV3StocksWarehouseIdResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PostV3StocksWarehouseIdResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PostV3StocksWarehouseIdResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PostV3StocksWarehouseIdResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -841,6 +1809,643 @@ func (r GetV3WarehousesResponse) ContentType() string {
 	return ""
 }
 
+type PostV2GetCardsListResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		// Cards Список карточек товаров
+		Cards *[]struct {
+			// Brand Бренд
+			Brand *string `json:"brand,omitempty"`
+
+			// Characteristics Характеристики
+			Characteristics *[]struct {
+				// Id ID характеристики
+				Id *int `json:"id,omitempty"`
+
+				// Name Название характеристики
+				Name *string `json:"name,omitempty"`
+
+				// Value Значение характеристики. Тип значения зависит от типа характеристики
+				Value interface{} `json:"value,omitempty"`
+			} `json:"characteristics,omitempty"`
+
+			// CreatedAt Дата и время создания
+			CreatedAt *string `json:"createdAt,omitempty"`
+
+			// Description Описание товара
+			Description *string `json:"description,omitempty"`
+
+			// Dimensions Габариты и вес товара c упаковкой, см и кг
+			Dimensions *struct {
+				// Height Высота, см
+				Height *int `json:"height,omitempty"`
+
+				// IsValid Потенциальная некорректность габаритов товара:
+				//
+				// - `true` — не выявлена. `"isValid":true` не гарантирует, что размеры указаны корректно. В отдельных случаях (например, при создании новой категории товаров) `"isValid":true` будет возвращаться при любых значениях, кроме нулевых.
+				//
+				// - `false` — указанные габариты значительно отличаются от средних по категории (предмету). Рекомендуется перепроверить, правильно ли указаны размеры товара в упаковке в `сантиметрах`. Функциональность карточки товара, в том числе начисление логистики и хранения, при этом ограничена не будет. Логистика и хранение продолжают начисляться — по текущим габаритам. Также `"isValid":false` возвращается при отсутствии значений или нулевом значении любой стороны.
+				IsValid *bool `json:"isValid,omitempty"`
+
+				// Length Длина, см
+				Length *int `json:"length,omitempty"`
+
+				// WeightBrutto Вес, кг<br>Количество знаков после запятой <=3
+				WeightBrutto *float32 `json:"weightBrutto,omitempty"`
+
+				// Width Ширина, см
+				Width *int `json:"width,omitempty"`
+			} `json:"dimensions,omitempty"`
+
+			// Documents Документы, прикреплённые к карточке товара.<br>
+			// Результаты проверки каждого документа указаны в `items`. <br>
+			// Результат проверки всей карточки товара указан в `overallVerdict`
+			Documents *struct {
+				// ExcludeDocuments Подтверждение продавца, что для товара не требуются разрешительные документы:
+				//   - `true` —  продавец подтверждает, что документы не требуются. Все значения, переданные в `documents`, будут заменены на пустые значения
+				//   - `false` —  продавец не подтверждает, что документы не требуются
+				//
+				// Обязательность документов проверяется при создании и изменении карточки товара. Если для товара требуются документы и указано значение `true`, карточка не пройдёт проверку
+				ExcludeDocuments *bool `json:"excludeDocuments,omitempty"`
+
+				// Items Список документов и результаты проверки каждого документа
+				Items *[]struct {
+					// Applicant Представитель изготовителя медицинского изделия
+					Applicant *string `json:"applicant,omitempty"`
+
+					// CreatedAt Дата добавления документа
+					CreatedAt *time.Time `json:"createdAt,omitempty"`
+
+					// EndDate Дата и время окончания срока действия документа
+					EndDate *time.Time `json:"endDate,omitempty"`
+
+					// Id ID документа
+					Id *string `json:"id,omitempty"`
+
+					// IsEndless Бессрочный ли документ:
+					//   - `true` — да, документ бессрочный
+					//   - `false` — нет, у документа есть срок действия
+					IsEndless *bool `json:"isEndless,omitempty"`
+
+					// Number Номер документа
+					Number *string `json:"number,omitempty"`
+
+					// ProductNumber Дополнительный номер документа
+					ProductNumber *string `json:"productNumber,omitempty"`
+
+					// StartDate Дата и время начала срока действия документа
+					StartDate *time.Time `json:"startDate,omitempty"`
+
+					// TradeName Торговое наименование
+					TradeName *string `json:"tradeName,omitempty"`
+
+					// Type Тип документа:
+					//   - `1` — Сертификат соответствия
+					//   - `2` — Декларация о соответствии
+					//   - `3` — Свидетельство о государственной регистрации (СГР)
+					//   - `4` — Регистрационное удостоверение (РУ) на медицинские изделия
+					//   - `5` — Регистрационное удостоверение Республики Беларусь
+					//   - `7` — Данные о регистрации пестицида
+					//   - `8` — Данные о регистрации агрохимиката
+					//   - `9` — Регистрационное удостоверение (РУ) на лекарственные препараты
+					Type *int `json:"type,omitempty"`
+
+					// Verdict Результат проверки документа. Возвращается, когда проверка документа завершена
+					Verdict *struct {
+						// AdditionalData Дополнительная информация
+						AdditionalData *map[string]interface{} `json:"additionalData,omitempty"`
+
+						// CreatedAt Дата проверки документа
+						CreatedAt *time.Time `json:"createdAt,omitempty"`
+
+						// Reason Ошибка при проверке, возвращается для `status: 2`. <br>
+						// Возможные значения:
+						//   - `document_missing` — Документ не загружен
+						//   - `document_not_found` — Документ не найден в реестре
+						//   - `document_inactive` — У документа нет юридической силы
+						//   - `document_expired` — Истёк срок действия документа
+						//   - `applicant_mismatch` — Данные заявителя в документе и карточке различаются
+						//   - `trade_name_mismatch` — Торговое наименование в карточке отличается от документа
+						//   - `unknown` — Проверка не пройдена
+						//   - `document_type_mismatch` — Номер документа не соответствует указанному типу документа
+						//   - `document_dates_mismatch` — Неверная дата регистрации или окончания действия документа
+						Reason *ReasonDocument `json:"reason,omitempty"`
+
+						// Status Результат проверки документа:
+						//   - `1` — проверка пройдена
+						//   - `2` — проверка не пройдена
+						Status *int `json:"status,omitempty"`
+
+						// Verified - `true` — документ проверен
+						// - `false` — документ не проверен
+						Verified *bool `json:"verified,omitempty"`
+					} `json:"verdict,omitempty"`
+				} `json:"items,omitempty"`
+
+				// OverallVerdict Общий результат проверки всей карточки товара. Возвращается, когда проверка завершена. <br>
+				// Результаты проверок отдельных документов и общий результат карточки могут различаться. Например, карточка может пройти проверку, если обязательный документ прошёл проверку, а дополнительный документ не прошёл
+				OverallVerdict *struct {
+					// CreatedAt Дата и время проверки карточки товара
+					CreatedAt *time.Time `json:"createdAt,omitempty"`
+
+					// IsFullyChecked - `true` — карточка товара проверена
+					// - `false` — карточка товара не проверена
+					IsFullyChecked *bool `json:"isFullyChecked,omitempty"`
+
+					// Reason Ошибка при проверке, возвращается для `status: 2`. <br>
+					// Указывается только 1 причина. Если карточка не прошла проверку по нескольким причинам, то после исправления первой причины, вернётся следующая.<br>
+					// Возможные значения:
+					//   - `tnved_missing` — Не указан код ТН ВЭД
+					//   - `supplier_inn_missing` — Не указан ИНН
+					//   - `supplier_not_registered` — Поставщик не найден в реестре
+					//   - `supplier_inactive` — Ошибка в статусе поставщика, проверьте его в реестре
+					//   - `product_group_not_registered` — Добавлена неверная товарная группа в системе маркировки
+					//   - `kiz_required` — Этот товар нельзя продавать в России без кода маркировки Честного Знака
+					//   - `kiz_certificate_missing` — Нет подтверждения, что на товар нанесена необходимая маркировка
+					Reason *ReasonListing `json:"reason,omitempty"`
+
+					// Status Результат проверки карточки товара:
+					//   - `1` — проверка пройдена
+					//   - `2` — проверка не пройдена
+					Status *int `json:"status,omitempty"`
+				} `json:"overallVerdict,omitempty"`
+			} `json:"documents,omitempty"`
+
+			// Gtin Дополнительный GTIN. Поле вернётся только при заполненном дополнительном GTIN. <br><br> Только для продавцов из РФ
+			Gtin *string `json:"gtin,omitempty"`
+
+			// ImtID ID для [объединённых](/knowledge-base/articles/019d49a4-1320-71bb-9dac-8ba07e7177ce/rabota-s-tovarami#obuedinenie-i-razuedinenie-kartochek-tovarov) карточек товаров.<br>Един для всех артикулов WB группы объединённых карточек.<br>У каждой карточки товара есть `imtID`, даже если она не объединена с другими карточками<br>
+			ImtID *int64 `json:"imtID,omitempty"`
+
+			// KizMarked Есть ли подтверждение от продавца, что обязательный код маркировки [Честного знака](https://честныйзнак.рф/) нанесён на товар:
+			//   - `true` — да
+			//   - `false` — нет
+			//
+			// Является ли код маркировки [Честного знака](https://честныйзнак.рф/) обязательным, указано в поле `needKiz`
+			KizMarked *bool `json:"kizMarked,omitempty"`
+
+			// NeedKiz Требуется ли код маркировки [Честного знака](https://честныйзнак.рф/) для этого товара:
+			//   - `false` — не требуется
+			//   - `true` — требуется
+			NeedKiz *bool `json:"needKiz,omitempty"`
+
+			// NmID Артикул WB
+			NmID *int `json:"nmID,omitempty"`
+
+			// NmUUID Внутренний технический ID карточки товара
+			NmUUID *string `json:"nmUUID,omitempty"`
+
+			// Photos Массив фото
+			Photos *[]struct {
+				// Big URL фото `900x1200`
+				Big *string `json:"big,omitempty"`
+
+				// C246x328 URL фото `248x328`
+				C246x328 *string `json:"c246x328,omitempty"`
+
+				// C516x688 URL фото `516x688`
+				C516x688 *string `json:"c516x688,omitempty"`
+
+				// Square URL фото `600x600`
+				Square *string `json:"square,omitempty"`
+
+				// Tm URL фото `75x100`
+				Tm *string `json:"tm,omitempty"`
+			} `json:"photos,omitempty"`
+
+			// Sizes Размеры товара
+			Sizes *[]struct {
+				// ChrtID Числовой ID размера для данного артикула WB
+				ChrtID *uint64 `json:"chrtID,omitempty"`
+
+				// Skus Баркод товара
+				Skus *[]string `json:"skus,omitempty"`
+
+				// TechSize Размер товара (А, XXL, 57 и др.)
+				TechSize *string `json:"techSize,omitempty"`
+
+				// WbSize Российский размер товара
+				WbSize *string `json:"wbSize,omitempty"`
+			} `json:"sizes,omitempty"`
+
+			// SubjectID ID предмета
+			SubjectID *int `json:"subjectID,omitempty"`
+
+			// SubjectName Название предмета
+			SubjectName *string `json:"subjectName,omitempty"`
+
+			// Tags Ярлыки
+			Tags *[]struct {
+				// Color Цвет ярлыка. <br>
+				// Доступные цвета:
+				// - `D1CFD7` — серый
+				// - `FEE0E0` — красный
+				// - `ECDAFF` — фиолетовый
+				// - `E4EAFF` — синий
+				// - `DEF1DD` — зеленый
+				// - `FFECC7` — желтый
+				Color *string `json:"color,omitempty"`
+
+				// Id ID ярлыка
+				Id *int `json:"id,omitempty"`
+
+				// Name Название ярлыка
+				Name *string `json:"name,omitempty"`
+			} `json:"tags,omitempty"`
+
+			// Title Наименование товара
+			Title *string `json:"title,omitempty"`
+
+			// UpdatedAt Дата и время изменения
+			UpdatedAt *string `json:"updatedAt,omitempty"`
+
+			// VendorCode Артикул продавца
+			VendorCode *string `json:"vendorCode,omitempty"`
+
+			// Video URL видео
+			Video *string `json:"video,omitempty"`
+
+			// Wholesale B2B-продажа
+			Wholesale *struct {
+				// Enabled Предназначен ли товар для продажи только B2B-покупателям:
+				//   - `true` — товар предназначен для продажи только B2B-покупателям
+				//   - `false` — товар предназначен для продажи B2B и B2C-покупателям
+				Enabled *bool `json:"enabled,omitempty"`
+
+				// Quantum Минимальное количество единиц товара в одной корзине B2B-покупателя. Только при `"enable":true`
+				Quantum *float32 `json:"quantum,omitempty"`
+			} `json:"wholesale,omitempty"`
+		} `json:"cards,omitempty"`
+
+		// Cursor Пагинатор
+		Cursor *struct {
+			// NmID Артикул WB, с которого надо запрашивать следующий список карточек товаров
+			NmID *int `json:"nmID,omitempty"`
+
+			// Total Количество возвращённых карточек товаров
+			Total *int `json:"total,omitempty"`
+
+			// UpdatedAt Дата и время, с которых надо запрашивать следующий список карточек товаров
+			UpdatedAt *string `json:"updatedAt,omitempty"`
+		} `json:"cursor,omitempty"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ResponseBodyContentError400
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *N401
+	// ApplicationproblemJSON402 the response for an HTTP 402 `application/problem+json` response
+	ApplicationproblemJSON402 *N402
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ResponseBodyContentError403
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Response4XX
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *N429
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PostV2GetCardsListResponse) GetJSON200() *struct {
+	// Cards Список карточек товаров
+	Cards *[]struct {
+		// Brand Бренд
+		Brand *string `json:"brand,omitempty"`
+
+		// Characteristics Характеристики
+		Characteristics *[]struct {
+			// Id ID характеристики
+			Id *int `json:"id,omitempty"`
+
+			// Name Название характеристики
+			Name *string `json:"name,omitempty"`
+
+			// Value Значение характеристики. Тип значения зависит от типа характеристики
+			Value interface{} `json:"value,omitempty"`
+		} `json:"characteristics,omitempty"`
+
+		// CreatedAt Дата и время создания
+		CreatedAt *string `json:"createdAt,omitempty"`
+
+		// Description Описание товара
+		Description *string `json:"description,omitempty"`
+
+		// Dimensions Габариты и вес товара c упаковкой, см и кг
+		Dimensions *struct {
+			// Height Высота, см
+			Height *int `json:"height,omitempty"`
+
+			// IsValid Потенциальная некорректность габаритов товара:
+			//
+			// - `true` — не выявлена. `"isValid":true` не гарантирует, что размеры указаны корректно. В отдельных случаях (например, при создании новой категории товаров) `"isValid":true` будет возвращаться при любых значениях, кроме нулевых.
+			//
+			// - `false` — указанные габариты значительно отличаются от средних по категории (предмету). Рекомендуется перепроверить, правильно ли указаны размеры товара в упаковке в `сантиметрах`. Функциональность карточки товара, в том числе начисление логистики и хранения, при этом ограничена не будет. Логистика и хранение продолжают начисляться — по текущим габаритам. Также `"isValid":false` возвращается при отсутствии значений или нулевом значении любой стороны.
+			IsValid *bool `json:"isValid,omitempty"`
+
+			// Length Длина, см
+			Length *int `json:"length,omitempty"`
+
+			// WeightBrutto Вес, кг<br>Количество знаков после запятой <=3
+			WeightBrutto *float32 `json:"weightBrutto,omitempty"`
+
+			// Width Ширина, см
+			Width *int `json:"width,omitempty"`
+		} `json:"dimensions,omitempty"`
+
+		// Documents Документы, прикреплённые к карточке товара.<br>
+		// Результаты проверки каждого документа указаны в `items`. <br>
+		// Результат проверки всей карточки товара указан в `overallVerdict`
+		Documents *struct {
+			// ExcludeDocuments Подтверждение продавца, что для товара не требуются разрешительные документы:
+			//   - `true` —  продавец подтверждает, что документы не требуются. Все значения, переданные в `documents`, будут заменены на пустые значения
+			//   - `false` —  продавец не подтверждает, что документы не требуются
+			//
+			// Обязательность документов проверяется при создании и изменении карточки товара. Если для товара требуются документы и указано значение `true`, карточка не пройдёт проверку
+			ExcludeDocuments *bool `json:"excludeDocuments,omitempty"`
+
+			// Items Список документов и результаты проверки каждого документа
+			Items *[]struct {
+				// Applicant Представитель изготовителя медицинского изделия
+				Applicant *string `json:"applicant,omitempty"`
+
+				// CreatedAt Дата добавления документа
+				CreatedAt *time.Time `json:"createdAt,omitempty"`
+
+				// EndDate Дата и время окончания срока действия документа
+				EndDate *time.Time `json:"endDate,omitempty"`
+
+				// Id ID документа
+				Id *string `json:"id,omitempty"`
+
+				// IsEndless Бессрочный ли документ:
+				//   - `true` — да, документ бессрочный
+				//   - `false` — нет, у документа есть срок действия
+				IsEndless *bool `json:"isEndless,omitempty"`
+
+				// Number Номер документа
+				Number *string `json:"number,omitempty"`
+
+				// ProductNumber Дополнительный номер документа
+				ProductNumber *string `json:"productNumber,omitempty"`
+
+				// StartDate Дата и время начала срока действия документа
+				StartDate *time.Time `json:"startDate,omitempty"`
+
+				// TradeName Торговое наименование
+				TradeName *string `json:"tradeName,omitempty"`
+
+				// Type Тип документа:
+				//   - `1` — Сертификат соответствия
+				//   - `2` — Декларация о соответствии
+				//   - `3` — Свидетельство о государственной регистрации (СГР)
+				//   - `4` — Регистрационное удостоверение (РУ) на медицинские изделия
+				//   - `5` — Регистрационное удостоверение Республики Беларусь
+				//   - `7` — Данные о регистрации пестицида
+				//   - `8` — Данные о регистрации агрохимиката
+				//   - `9` — Регистрационное удостоверение (РУ) на лекарственные препараты
+				Type *int `json:"type,omitempty"`
+
+				// Verdict Результат проверки документа. Возвращается, когда проверка документа завершена
+				Verdict *struct {
+					// AdditionalData Дополнительная информация
+					AdditionalData *map[string]interface{} `json:"additionalData,omitempty"`
+
+					// CreatedAt Дата проверки документа
+					CreatedAt *time.Time `json:"createdAt,omitempty"`
+
+					// Reason Ошибка при проверке, возвращается для `status: 2`. <br>
+					// Возможные значения:
+					//   - `document_missing` — Документ не загружен
+					//   - `document_not_found` — Документ не найден в реестре
+					//   - `document_inactive` — У документа нет юридической силы
+					//   - `document_expired` — Истёк срок действия документа
+					//   - `applicant_mismatch` — Данные заявителя в документе и карточке различаются
+					//   - `trade_name_mismatch` — Торговое наименование в карточке отличается от документа
+					//   - `unknown` — Проверка не пройдена
+					//   - `document_type_mismatch` — Номер документа не соответствует указанному типу документа
+					//   - `document_dates_mismatch` — Неверная дата регистрации или окончания действия документа
+					Reason *ReasonDocument `json:"reason,omitempty"`
+
+					// Status Результат проверки документа:
+					//   - `1` — проверка пройдена
+					//   - `2` — проверка не пройдена
+					Status *int `json:"status,omitempty"`
+
+					// Verified - `true` — документ проверен
+					// - `false` — документ не проверен
+					Verified *bool `json:"verified,omitempty"`
+				} `json:"verdict,omitempty"`
+			} `json:"items,omitempty"`
+
+			// OverallVerdict Общий результат проверки всей карточки товара. Возвращается, когда проверка завершена. <br>
+			// Результаты проверок отдельных документов и общий результат карточки могут различаться. Например, карточка может пройти проверку, если обязательный документ прошёл проверку, а дополнительный документ не прошёл
+			OverallVerdict *struct {
+				// CreatedAt Дата и время проверки карточки товара
+				CreatedAt *time.Time `json:"createdAt,omitempty"`
+
+				// IsFullyChecked - `true` — карточка товара проверена
+				// - `false` — карточка товара не проверена
+				IsFullyChecked *bool `json:"isFullyChecked,omitempty"`
+
+				// Reason Ошибка при проверке, возвращается для `status: 2`. <br>
+				// Указывается только 1 причина. Если карточка не прошла проверку по нескольким причинам, то после исправления первой причины, вернётся следующая.<br>
+				// Возможные значения:
+				//   - `tnved_missing` — Не указан код ТН ВЭД
+				//   - `supplier_inn_missing` — Не указан ИНН
+				//   - `supplier_not_registered` — Поставщик не найден в реестре
+				//   - `supplier_inactive` — Ошибка в статусе поставщика, проверьте его в реестре
+				//   - `product_group_not_registered` — Добавлена неверная товарная группа в системе маркировки
+				//   - `kiz_required` — Этот товар нельзя продавать в России без кода маркировки Честного Знака
+				//   - `kiz_certificate_missing` — Нет подтверждения, что на товар нанесена необходимая маркировка
+				Reason *ReasonListing `json:"reason,omitempty"`
+
+				// Status Результат проверки карточки товара:
+				//   - `1` — проверка пройдена
+				//   - `2` — проверка не пройдена
+				Status *int `json:"status,omitempty"`
+			} `json:"overallVerdict,omitempty"`
+		} `json:"documents,omitempty"`
+
+		// Gtin Дополнительный GTIN. Поле вернётся только при заполненном дополнительном GTIN. <br><br> Только для продавцов из РФ
+		Gtin *string `json:"gtin,omitempty"`
+
+		// ImtID ID для [объединённых](/knowledge-base/articles/019d49a4-1320-71bb-9dac-8ba07e7177ce/rabota-s-tovarami#obuedinenie-i-razuedinenie-kartochek-tovarov) карточек товаров.<br>Един для всех артикулов WB группы объединённых карточек.<br>У каждой карточки товара есть `imtID`, даже если она не объединена с другими карточками<br>
+		ImtID *int64 `json:"imtID,omitempty"`
+
+		// KizMarked Есть ли подтверждение от продавца, что обязательный код маркировки [Честного знака](https://честныйзнак.рф/) нанесён на товар:
+		//   - `true` — да
+		//   - `false` — нет
+		//
+		// Является ли код маркировки [Честного знака](https://честныйзнак.рф/) обязательным, указано в поле `needKiz`
+		KizMarked *bool `json:"kizMarked,omitempty"`
+
+		// NeedKiz Требуется ли код маркировки [Честного знака](https://честныйзнак.рф/) для этого товара:
+		//   - `false` — не требуется
+		//   - `true` — требуется
+		NeedKiz *bool `json:"needKiz,omitempty"`
+
+		// NmID Артикул WB
+		NmID *int `json:"nmID,omitempty"`
+
+		// NmUUID Внутренний технический ID карточки товара
+		NmUUID *string `json:"nmUUID,omitempty"`
+
+		// Photos Массив фото
+		Photos *[]struct {
+			// Big URL фото `900x1200`
+			Big *string `json:"big,omitempty"`
+
+			// C246x328 URL фото `248x328`
+			C246x328 *string `json:"c246x328,omitempty"`
+
+			// C516x688 URL фото `516x688`
+			C516x688 *string `json:"c516x688,omitempty"`
+
+			// Square URL фото `600x600`
+			Square *string `json:"square,omitempty"`
+
+			// Tm URL фото `75x100`
+			Tm *string `json:"tm,omitempty"`
+		} `json:"photos,omitempty"`
+
+		// Sizes Размеры товара
+		Sizes *[]struct {
+			// ChrtID Числовой ID размера для данного артикула WB
+			ChrtID *uint64 `json:"chrtID,omitempty"`
+
+			// Skus Баркод товара
+			Skus *[]string `json:"skus,omitempty"`
+
+			// TechSize Размер товара (А, XXL, 57 и др.)
+			TechSize *string `json:"techSize,omitempty"`
+
+			// WbSize Российский размер товара
+			WbSize *string `json:"wbSize,omitempty"`
+		} `json:"sizes,omitempty"`
+
+		// SubjectID ID предмета
+		SubjectID *int `json:"subjectID,omitempty"`
+
+		// SubjectName Название предмета
+		SubjectName *string `json:"subjectName,omitempty"`
+
+		// Tags Ярлыки
+		Tags *[]struct {
+			// Color Цвет ярлыка. <br>
+			// Доступные цвета:
+			// - `D1CFD7` — серый
+			// - `FEE0E0` — красный
+			// - `ECDAFF` — фиолетовый
+			// - `E4EAFF` — синий
+			// - `DEF1DD` — зеленый
+			// - `FFECC7` — желтый
+			Color *string `json:"color,omitempty"`
+
+			// Id ID ярлыка
+			Id *int `json:"id,omitempty"`
+
+			// Name Название ярлыка
+			Name *string `json:"name,omitempty"`
+		} `json:"tags,omitempty"`
+
+		// Title Наименование товара
+		Title *string `json:"title,omitempty"`
+
+		// UpdatedAt Дата и время изменения
+		UpdatedAt *string `json:"updatedAt,omitempty"`
+
+		// VendorCode Артикул продавца
+		VendorCode *string `json:"vendorCode,omitempty"`
+
+		// Video URL видео
+		Video *string `json:"video,omitempty"`
+
+		// Wholesale B2B-продажа
+		Wholesale *struct {
+			// Enabled Предназначен ли товар для продажи только B2B-покупателям:
+			//   - `true` — товар предназначен для продажи только B2B-покупателям
+			//   - `false` — товар предназначен для продажи B2B и B2C-покупателям
+			Enabled *bool `json:"enabled,omitempty"`
+
+			// Quantum Минимальное количество единиц товара в одной корзине B2B-покупателя. Только при `"enable":true`
+			Quantum *float32 `json:"quantum,omitempty"`
+		} `json:"wholesale,omitempty"`
+	} `json:"cards,omitempty"`
+
+	// Cursor Пагинатор
+	Cursor *struct {
+		// NmID Артикул WB, с которого надо запрашивать следующий список карточек товаров
+		NmID *int `json:"nmID,omitempty"`
+
+		// Total Количество возвращённых карточек товаров
+		Total *int `json:"total,omitempty"`
+
+		// UpdatedAt Дата и время, с которых надо запрашивать следующий список карточек товаров
+		UpdatedAt *string `json:"updatedAt,omitempty"`
+	} `json:"cursor,omitempty"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r PostV2GetCardsListResponse) GetJSON400() *ResponseBodyContentError400 {
+	return r.JSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r PostV2GetCardsListResponse) GetApplicationproblemJSON401() *N401 {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON402 returns the response for an HTTP 402 `application/problem+json` response
+func (r PostV2GetCardsListResponse) GetApplicationproblemJSON402() *N402 {
+	return r.ApplicationproblemJSON402
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r PostV2GetCardsListResponse) GetJSON403() *ResponseBodyContentError403 {
+	return r.JSON403
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r PostV2GetCardsListResponse) GetApplicationproblemJSON403() *Response4XX {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r PostV2GetCardsListResponse) GetApplicationproblemJSON429() *N429 {
+	return r.ApplicationproblemJSON429
+}
+
+// GetBody returns the raw response body bytes
+func (r PostV2GetCardsListResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PostV2GetCardsListResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PostV2GetCardsListResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PostV2GetCardsListResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // GetV3OfficesWithResponse Получить список складов WB
 //
 // Метод возвращает список складов WB для привязки к складу продавца при его [создании](/openapi/item-management#tag/sellerWarehouses/operation/postV3Warehouses) или [редактировании](/openapi/item-management#tag/sellerWarehouses/operation/putV3WarehousesWarehouseId).
@@ -871,6 +2476,66 @@ func (c *ClientWithResponses) GetV3OfficesWithResponse(ctx context.Context, reqE
 	return ParseGetV3OfficesResponse(rsp)
 }
 
+// PostV3StocksWarehouseIdWithBodyWithResponse Получить остатки товаров
+//
+// Метод возвращает данные об остатках товаров на [складах продавца](/openapi/item-management#tag/sellerWarehouses).
+//
+// <div class="description_limit">
+// <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца для всех методов <strong>остатков на складах продавца</strong> кроме метода <a href="/openapi/item-management#tag/sellerWarehousesInventory/operation/deleteV3StocksWarehouseId">удаления остатков</a>:
+//
+// | Период | Лимит | Интервал | Всплеск |
+// | --- | --- | --- | --- |
+// | 1 мин | 300 запросов | 200 мс | 20 запросов |
+//
+// Один запрос с кодами ответов <code>4XX</code> учитывается как 10 запросов
+//
+// <hr>
+//
+// В <a href='/sandbox'>песочнице</a> — максимум 1 запрос в секунду суммарно для всех методов <strong>Маркетплейса</strong>.
+//
+// </div>
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v3/stocks/{warehouseId} (the `PostV3StocksWarehouseId` operationId).
+func (c *ClientWithResponses) PostV3StocksWarehouseIdWithBodyWithResponse(ctx context.Context, warehouseId WarehouseParameter, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostV3StocksWarehouseIdResponse, error) {
+	rsp, err := c.PostV3StocksWarehouseIdWithBody(ctx, warehouseId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostV3StocksWarehouseIdResponse(rsp)
+}
+
+// PostV3StocksWarehouseIdWithResponse Получить остатки товаров
+//
+// Метод возвращает данные об остатках товаров на [складах продавца](/openapi/item-management#tag/sellerWarehouses).
+//
+// <div class="description_limit">
+// <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца для всех методов <strong>остатков на складах продавца</strong> кроме метода <a href="/openapi/item-management#tag/sellerWarehousesInventory/operation/deleteV3StocksWarehouseId">удаления остатков</a>:
+//
+// | Период | Лимит | Интервал | Всплеск |
+// | --- | --- | --- | --- |
+// | 1 мин | 300 запросов | 200 мс | 20 запросов |
+//
+// Один запрос с кодами ответов <code>4XX</code> учитывается как 10 запросов
+//
+// <hr>
+//
+// В <a href='/sandbox'>песочнице</a> — максимум 1 запрос в секунду суммарно для всех методов <strong>Маркетплейса</strong>.
+//
+// </div>
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v3/stocks/{warehouseId} (the `PostV3StocksWarehouseId` operationId).
+func (c *ClientWithResponses) PostV3StocksWarehouseIdWithResponse(ctx context.Context, warehouseId WarehouseParameter, body PostV3StocksWarehouseIdJSONRequestBody, reqEditors ...RequestEditorFn) (*PostV3StocksWarehouseIdResponse, error) {
+	rsp, err := c.PostV3StocksWarehouseId(ctx, warehouseId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostV3StocksWarehouseIdResponse(rsp)
+}
+
 // GetV3WarehousesWithResponse Получить список складов продавца
 //
 // Метод возвращает список всех складов продавца. Может использоваться для работы с [остатками товаров](/openapi/item-management#tag/sellerWarehousesInventory).
@@ -899,6 +2564,146 @@ func (c *ClientWithResponses) GetV3WarehousesWithResponse(ctx context.Context, r
 		return nil, err
 	}
 	return ParseGetV3WarehousesResponse(rsp)
+}
+
+// PostV2GetCardsListWithBodyWithResponse Список карточек товаров
+//
+// Метод возвращает список созданных карточек товаров.
+//
+// <div class="description_important">
+//
+//	В ответе метода не будет карточек, находящихся в корзине. Получить такие карточки можно через <a href="/openapi/item-management#tag/listings/operation/postV2GetCardsTrash">отдельный метод</a>
+//
+// </div>
+//
+// Чтобы получить **больше 100** карточек товаров, используйте пагинацию:
+//  1. Сделайте первый запрос: <br>
+//     <pre style="background-color: rgb(38 50 56 / 5%); color: #e53935">
+//     {
+//     "settings": {
+//     "sort": {
+//     "ascending": true
+//     },
+//     "cursor": {
+//     "limit": 100
+//     },
+//     "filter": {
+//     "withPhoto": -1
+//     }
+//     }
+//     }</pre>
+//     Чтобы после выгрузки получать только новые или обновлённые карточки товаров, используйте сортировку по возрастанию: `"sort":{"ascending":true}`.
+//  2. Скопируйте `"updatedAt":"***","nmID":"***"` из `cursor` ответа и вставьте в `cursor` запроса.
+//  3. Повторите запрос.
+//  4. Повторяйте пункты 2 и 3, пока значение `total` в ответе не станет меньше, чем значение `limit` в запросе. Это будет означать, что вы получили все карточки.
+//
+// Чтобы получать только карточки товаров, которые были созданы или обновлены после предыдущей выгрузки данных:
+//  1. Сохраните поля `"cursor":{"updatedAt":"***","nmID":"***"}` из последнего ответа предыдущей выгрузки. При выгрузке используйте сортировку по возрастанию: `"sort":{"ascending":true}`.
+//  2. Укажите в первом запросе сохранённые поля `"cursor":{"updatedAt":"***","nmID":"***"}`. Продолжайте использовать сортировку по возрастанию.
+//  3. Сохраните поля `"cursor":{"updatedAt":"***","nmID":"***"}` из последнего ответа текущей выгрузки.
+//
+// <br><br>
+// В объекте `documents` метод возвращает:
+//   - информацию о переданных документах — массив `items`
+//   - результаты проверки по каждому документу — объект `verdict` в `items`. Если `verdict` не возвращается в ответе — проверка документа ещё не завершена
+//   - результат проверки всей карточки — объект `overallVerdict`. Проверка всей карточки включает проверку не только документов, но и других данных. Например, наличия обязательной маркировки и сведений из внешних реестров. Если `overallVerdict` не возвращается в ответе — проверка карточки ещё не завершена
+//
+// Проверки документов и карточки выполняются асинхронно и могут занимать до 3 дней.
+// Каждое изменение результата проверки обновляет дату и время изменения карточки в поле ответа `updatedAt`. <br>
+// Чтобы получить новые результаты проверки, используйте выгрузку с пагинацией с сортировкой по возрастанию.
+//
+// <div class="description_limit">
+// <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
+//
+// | Период | Лимит | Интервал | Всплеск |
+// | --- | --- | --- | --- |
+// | 1 мин | 80 запросов | 750 мс | 5 запросов |
+//
+// <hr>
+//
+// В <a href='/sandbox'>песочнице</a> — максимум 1 запрос в секунду суммарно для всех методов.
+//
+// </div>
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /content/v2/get/cards/list (the `PostV2GetCardsList` operationId).
+func (c *ClientWithResponses) PostV2GetCardsListWithBodyWithResponse(ctx context.Context, params *PostV2GetCardsListParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostV2GetCardsListResponse, error) {
+	rsp, err := c.PostV2GetCardsListWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostV2GetCardsListResponse(rsp)
+}
+
+// PostV2GetCardsListWithResponse Список карточек товаров
+//
+// Метод возвращает список созданных карточек товаров.
+//
+// <div class="description_important">
+//
+//	В ответе метода не будет карточек, находящихся в корзине. Получить такие карточки можно через <a href="/openapi/item-management#tag/listings/operation/postV2GetCardsTrash">отдельный метод</a>
+//
+// </div>
+//
+// Чтобы получить **больше 100** карточек товаров, используйте пагинацию:
+//  1. Сделайте первый запрос: <br>
+//     <pre style="background-color: rgb(38 50 56 / 5%); color: #e53935">
+//     {
+//     "settings": {
+//     "sort": {
+//     "ascending": true
+//     },
+//     "cursor": {
+//     "limit": 100
+//     },
+//     "filter": {
+//     "withPhoto": -1
+//     }
+//     }
+//     }</pre>
+//     Чтобы после выгрузки получать только новые или обновлённые карточки товаров, используйте сортировку по возрастанию: `"sort":{"ascending":true}`.
+//  2. Скопируйте `"updatedAt":"***","nmID":"***"` из `cursor` ответа и вставьте в `cursor` запроса.
+//  3. Повторите запрос.
+//  4. Повторяйте пункты 2 и 3, пока значение `total` в ответе не станет меньше, чем значение `limit` в запросе. Это будет означать, что вы получили все карточки.
+//
+// Чтобы получать только карточки товаров, которые были созданы или обновлены после предыдущей выгрузки данных:
+//  1. Сохраните поля `"cursor":{"updatedAt":"***","nmID":"***"}` из последнего ответа предыдущей выгрузки. При выгрузке используйте сортировку по возрастанию: `"sort":{"ascending":true}`.
+//  2. Укажите в первом запросе сохранённые поля `"cursor":{"updatedAt":"***","nmID":"***"}`. Продолжайте использовать сортировку по возрастанию.
+//  3. Сохраните поля `"cursor":{"updatedAt":"***","nmID":"***"}` из последнего ответа текущей выгрузки.
+//
+// <br><br>
+// В объекте `documents` метод возвращает:
+//   - информацию о переданных документах — массив `items`
+//   - результаты проверки по каждому документу — объект `verdict` в `items`. Если `verdict` не возвращается в ответе — проверка документа ещё не завершена
+//   - результат проверки всей карточки — объект `overallVerdict`. Проверка всей карточки включает проверку не только документов, но и других данных. Например, наличия обязательной маркировки и сведений из внешних реестров. Если `overallVerdict` не возвращается в ответе — проверка карточки ещё не завершена
+//
+// Проверки документов и карточки выполняются асинхронно и могут занимать до 3 дней.
+// Каждое изменение результата проверки обновляет дату и время изменения карточки в поле ответа `updatedAt`. <br>
+// Чтобы получить новые результаты проверки, используйте выгрузку с пагинацией с сортировкой по возрастанию.
+//
+// <div class="description_limit">
+// <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
+//
+// | Период | Лимит | Интервал | Всплеск |
+// | --- | --- | --- | --- |
+// | 1 мин | 80 запросов | 750 мс | 5 запросов |
+//
+// <hr>
+//
+// В <a href='/sandbox'>песочнице</a> — максимум 1 запрос в секунду суммарно для всех методов.
+//
+// </div>
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /content/v2/get/cards/list (the `PostV2GetCardsList` operationId).
+func (c *ClientWithResponses) PostV2GetCardsListWithResponse(ctx context.Context, params *PostV2GetCardsListParams, body PostV2GetCardsListJSONRequestBody, reqEditors ...RequestEditorFn) (*PostV2GetCardsListResponse, error) {
+	rsp, err := c.PostV2GetCardsList(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostV2GetCardsListResponse(rsp)
 }
 
 // ParseGetV3OfficesResponse parses an HTTP response from a GetV3OfficesWithResponse call
@@ -949,6 +2754,93 @@ func ParseGetV3OfficesResponse(rsp *http.Response) (*GetV3OfficesResponse, error
 			return nil, err
 		}
 		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest N429
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePostV3StocksWarehouseIdResponse parses an HTTP response from a PostV3StocksWarehouseIdWithResponse call
+func ParsePostV3StocksWarehouseIdResponse(rsp *http.Response) (*PostV3StocksWarehouseIdResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PostV3StocksWarehouseIdResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Stocks *[]struct {
+				// Amount Остаток
+				//
+				// Example: 11
+				Amount *int `json:"amount,omitempty"`
+
+				// ChrtId ID размера товара
+				//
+				// Example: 12345678
+				ChrtId *uint64 `json:"chrtId,omitempty"`
+			} `json:"stocks,omitempty"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest N401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest N402
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON402 = &dest
+
+	case rsp.Header.Get("Content-Type") == "application/json" && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case rsp.Header.Get("Content-Type") == "application/problem+json" && rsp.StatusCode == 403:
+		var dest Response4XX
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
 		var dest N429
@@ -1017,6 +2909,354 @@ func ParseGetV3WarehousesResponse(rsp *http.Response) (*GetV3WarehousesResponse,
 			return nil, err
 		}
 		response.ApplicationproblemJSON429 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePostV2GetCardsListResponse parses an HTTP response from a PostV2GetCardsListWithResponse call
+func ParsePostV2GetCardsListResponse(rsp *http.Response) (*PostV2GetCardsListResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PostV2GetCardsListResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// Cards Список карточек товаров
+			Cards *[]struct {
+				// Brand Бренд
+				Brand *string `json:"brand,omitempty"`
+
+				// Characteristics Характеристики
+				Characteristics *[]struct {
+					// Id ID характеристики
+					Id *int `json:"id,omitempty"`
+
+					// Name Название характеристики
+					Name *string `json:"name,omitempty"`
+
+					// Value Значение характеристики. Тип значения зависит от типа характеристики
+					Value interface{} `json:"value,omitempty"`
+				} `json:"characteristics,omitempty"`
+
+				// CreatedAt Дата и время создания
+				CreatedAt *string `json:"createdAt,omitempty"`
+
+				// Description Описание товара
+				Description *string `json:"description,omitempty"`
+
+				// Dimensions Габариты и вес товара c упаковкой, см и кг
+				Dimensions *struct {
+					// Height Высота, см
+					Height *int `json:"height,omitempty"`
+
+					// IsValid Потенциальная некорректность габаритов товара:
+					//
+					// - `true` — не выявлена. `"isValid":true` не гарантирует, что размеры указаны корректно. В отдельных случаях (например, при создании новой категории товаров) `"isValid":true` будет возвращаться при любых значениях, кроме нулевых.
+					//
+					// - `false` — указанные габариты значительно отличаются от средних по категории (предмету). Рекомендуется перепроверить, правильно ли указаны размеры товара в упаковке в `сантиметрах`. Функциональность карточки товара, в том числе начисление логистики и хранения, при этом ограничена не будет. Логистика и хранение продолжают начисляться — по текущим габаритам. Также `"isValid":false` возвращается при отсутствии значений или нулевом значении любой стороны.
+					IsValid *bool `json:"isValid,omitempty"`
+
+					// Length Длина, см
+					Length *int `json:"length,omitempty"`
+
+					// WeightBrutto Вес, кг<br>Количество знаков после запятой <=3
+					WeightBrutto *float32 `json:"weightBrutto,omitempty"`
+
+					// Width Ширина, см
+					Width *int `json:"width,omitempty"`
+				} `json:"dimensions,omitempty"`
+
+				// Documents Документы, прикреплённые к карточке товара.<br>
+				// Результаты проверки каждого документа указаны в `items`. <br>
+				// Результат проверки всей карточки товара указан в `overallVerdict`
+				Documents *struct {
+					// ExcludeDocuments Подтверждение продавца, что для товара не требуются разрешительные документы:
+					//   - `true` —  продавец подтверждает, что документы не требуются. Все значения, переданные в `documents`, будут заменены на пустые значения
+					//   - `false` —  продавец не подтверждает, что документы не требуются
+					//
+					// Обязательность документов проверяется при создании и изменении карточки товара. Если для товара требуются документы и указано значение `true`, карточка не пройдёт проверку
+					ExcludeDocuments *bool `json:"excludeDocuments,omitempty"`
+
+					// Items Список документов и результаты проверки каждого документа
+					Items *[]struct {
+						// Applicant Представитель изготовителя медицинского изделия
+						Applicant *string `json:"applicant,omitempty"`
+
+						// CreatedAt Дата добавления документа
+						CreatedAt *time.Time `json:"createdAt,omitempty"`
+
+						// EndDate Дата и время окончания срока действия документа
+						EndDate *time.Time `json:"endDate,omitempty"`
+
+						// Id ID документа
+						Id *string `json:"id,omitempty"`
+
+						// IsEndless Бессрочный ли документ:
+						//   - `true` — да, документ бессрочный
+						//   - `false` — нет, у документа есть срок действия
+						IsEndless *bool `json:"isEndless,omitempty"`
+
+						// Number Номер документа
+						Number *string `json:"number,omitempty"`
+
+						// ProductNumber Дополнительный номер документа
+						ProductNumber *string `json:"productNumber,omitempty"`
+
+						// StartDate Дата и время начала срока действия документа
+						StartDate *time.Time `json:"startDate,omitempty"`
+
+						// TradeName Торговое наименование
+						TradeName *string `json:"tradeName,omitempty"`
+
+						// Type Тип документа:
+						//   - `1` — Сертификат соответствия
+						//   - `2` — Декларация о соответствии
+						//   - `3` — Свидетельство о государственной регистрации (СГР)
+						//   - `4` — Регистрационное удостоверение (РУ) на медицинские изделия
+						//   - `5` — Регистрационное удостоверение Республики Беларусь
+						//   - `7` — Данные о регистрации пестицида
+						//   - `8` — Данные о регистрации агрохимиката
+						//   - `9` — Регистрационное удостоверение (РУ) на лекарственные препараты
+						Type *int `json:"type,omitempty"`
+
+						// Verdict Результат проверки документа. Возвращается, когда проверка документа завершена
+						Verdict *struct {
+							// AdditionalData Дополнительная информация
+							AdditionalData *map[string]interface{} `json:"additionalData,omitempty"`
+
+							// CreatedAt Дата проверки документа
+							CreatedAt *time.Time `json:"createdAt,omitempty"`
+
+							// Reason Ошибка при проверке, возвращается для `status: 2`. <br>
+							// Возможные значения:
+							//   - `document_missing` — Документ не загружен
+							//   - `document_not_found` — Документ не найден в реестре
+							//   - `document_inactive` — У документа нет юридической силы
+							//   - `document_expired` — Истёк срок действия документа
+							//   - `applicant_mismatch` — Данные заявителя в документе и карточке различаются
+							//   - `trade_name_mismatch` — Торговое наименование в карточке отличается от документа
+							//   - `unknown` — Проверка не пройдена
+							//   - `document_type_mismatch` — Номер документа не соответствует указанному типу документа
+							//   - `document_dates_mismatch` — Неверная дата регистрации или окончания действия документа
+							Reason *ReasonDocument `json:"reason,omitempty"`
+
+							// Status Результат проверки документа:
+							//   - `1` — проверка пройдена
+							//   - `2` — проверка не пройдена
+							Status *int `json:"status,omitempty"`
+
+							// Verified - `true` — документ проверен
+							// - `false` — документ не проверен
+							Verified *bool `json:"verified,omitempty"`
+						} `json:"verdict,omitempty"`
+					} `json:"items,omitempty"`
+
+					// OverallVerdict Общий результат проверки всей карточки товара. Возвращается, когда проверка завершена. <br>
+					// Результаты проверок отдельных документов и общий результат карточки могут различаться. Например, карточка может пройти проверку, если обязательный документ прошёл проверку, а дополнительный документ не прошёл
+					OverallVerdict *struct {
+						// CreatedAt Дата и время проверки карточки товара
+						CreatedAt *time.Time `json:"createdAt,omitempty"`
+
+						// IsFullyChecked - `true` — карточка товара проверена
+						// - `false` — карточка товара не проверена
+						IsFullyChecked *bool `json:"isFullyChecked,omitempty"`
+
+						// Reason Ошибка при проверке, возвращается для `status: 2`. <br>
+						// Указывается только 1 причина. Если карточка не прошла проверку по нескольким причинам, то после исправления первой причины, вернётся следующая.<br>
+						// Возможные значения:
+						//   - `tnved_missing` — Не указан код ТН ВЭД
+						//   - `supplier_inn_missing` — Не указан ИНН
+						//   - `supplier_not_registered` — Поставщик не найден в реестре
+						//   - `supplier_inactive` — Ошибка в статусе поставщика, проверьте его в реестре
+						//   - `product_group_not_registered` — Добавлена неверная товарная группа в системе маркировки
+						//   - `kiz_required` — Этот товар нельзя продавать в России без кода маркировки Честного Знака
+						//   - `kiz_certificate_missing` — Нет подтверждения, что на товар нанесена необходимая маркировка
+						Reason *ReasonListing `json:"reason,omitempty"`
+
+						// Status Результат проверки карточки товара:
+						//   - `1` — проверка пройдена
+						//   - `2` — проверка не пройдена
+						Status *int `json:"status,omitempty"`
+					} `json:"overallVerdict,omitempty"`
+				} `json:"documents,omitempty"`
+
+				// Gtin Дополнительный GTIN. Поле вернётся только при заполненном дополнительном GTIN. <br><br> Только для продавцов из РФ
+				Gtin *string `json:"gtin,omitempty"`
+
+				// ImtID ID для [объединённых](/knowledge-base/articles/019d49a4-1320-71bb-9dac-8ba07e7177ce/rabota-s-tovarami#obuedinenie-i-razuedinenie-kartochek-tovarov) карточек товаров.<br>Един для всех артикулов WB группы объединённых карточек.<br>У каждой карточки товара есть `imtID`, даже если она не объединена с другими карточками<br>
+				ImtID *int64 `json:"imtID,omitempty"`
+
+				// KizMarked Есть ли подтверждение от продавца, что обязательный код маркировки [Честного знака](https://честныйзнак.рф/) нанесён на товар:
+				//   - `true` — да
+				//   - `false` — нет
+				//
+				// Является ли код маркировки [Честного знака](https://честныйзнак.рф/) обязательным, указано в поле `needKiz`
+				KizMarked *bool `json:"kizMarked,omitempty"`
+
+				// NeedKiz Требуется ли код маркировки [Честного знака](https://честныйзнак.рф/) для этого товара:
+				//   - `false` — не требуется
+				//   - `true` — требуется
+				NeedKiz *bool `json:"needKiz,omitempty"`
+
+				// NmID Артикул WB
+				NmID *int `json:"nmID,omitempty"`
+
+				// NmUUID Внутренний технический ID карточки товара
+				NmUUID *string `json:"nmUUID,omitempty"`
+
+				// Photos Массив фото
+				Photos *[]struct {
+					// Big URL фото `900x1200`
+					Big *string `json:"big,omitempty"`
+
+					// C246x328 URL фото `248x328`
+					C246x328 *string `json:"c246x328,omitempty"`
+
+					// C516x688 URL фото `516x688`
+					C516x688 *string `json:"c516x688,omitempty"`
+
+					// Square URL фото `600x600`
+					Square *string `json:"square,omitempty"`
+
+					// Tm URL фото `75x100`
+					Tm *string `json:"tm,omitempty"`
+				} `json:"photos,omitempty"`
+
+				// Sizes Размеры товара
+				Sizes *[]struct {
+					// ChrtID Числовой ID размера для данного артикула WB
+					ChrtID *uint64 `json:"chrtID,omitempty"`
+
+					// Skus Баркод товара
+					Skus *[]string `json:"skus,omitempty"`
+
+					// TechSize Размер товара (А, XXL, 57 и др.)
+					TechSize *string `json:"techSize,omitempty"`
+
+					// WbSize Российский размер товара
+					WbSize *string `json:"wbSize,omitempty"`
+				} `json:"sizes,omitempty"`
+
+				// SubjectID ID предмета
+				SubjectID *int `json:"subjectID,omitempty"`
+
+				// SubjectName Название предмета
+				SubjectName *string `json:"subjectName,omitempty"`
+
+				// Tags Ярлыки
+				Tags *[]struct {
+					// Color Цвет ярлыка. <br>
+					// Доступные цвета:
+					// - `D1CFD7` — серый
+					// - `FEE0E0` — красный
+					// - `ECDAFF` — фиолетовый
+					// - `E4EAFF` — синий
+					// - `DEF1DD` — зеленый
+					// - `FFECC7` — желтый
+					Color *string `json:"color,omitempty"`
+
+					// Id ID ярлыка
+					Id *int `json:"id,omitempty"`
+
+					// Name Название ярлыка
+					Name *string `json:"name,omitempty"`
+				} `json:"tags,omitempty"`
+
+				// Title Наименование товара
+				Title *string `json:"title,omitempty"`
+
+				// UpdatedAt Дата и время изменения
+				UpdatedAt *string `json:"updatedAt,omitempty"`
+
+				// VendorCode Артикул продавца
+				VendorCode *string `json:"vendorCode,omitempty"`
+
+				// Video URL видео
+				Video *string `json:"video,omitempty"`
+
+				// Wholesale B2B-продажа
+				Wholesale *struct {
+					// Enabled Предназначен ли товар для продажи только B2B-покупателям:
+					//   - `true` — товар предназначен для продажи только B2B-покупателям
+					//   - `false` — товар предназначен для продажи B2B и B2C-покупателям
+					Enabled *bool `json:"enabled,omitempty"`
+
+					// Quantum Минимальное количество единиц товара в одной корзине B2B-покупателя. Только при `"enable":true`
+					Quantum *float32 `json:"quantum,omitempty"`
+				} `json:"wholesale,omitempty"`
+			} `json:"cards,omitempty"`
+
+			// Cursor Пагинатор
+			Cursor *struct {
+				// NmID Артикул WB, с которого надо запрашивать следующий список карточек товаров
+				NmID *int `json:"nmID,omitempty"`
+
+				// Total Количество возвращённых карточек товаров
+				Total *int `json:"total,omitempty"`
+
+				// UpdatedAt Дата и время, с которых надо запрашивать следующий список карточек товаров
+				UpdatedAt *string `json:"updatedAt,omitempty"`
+			} `json:"cursor,omitempty"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ResponseBodyContentError400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest N401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest N402
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON402 = &dest
+
+	case rsp.Header.Get("Content-Type") == "application/json" && rsp.StatusCode == 403:
+		var dest ResponseBodyContentError403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case rsp.Header.Get("Content-Type") == "application/problem+json" && rsp.StatusCode == 403:
+		var dest Response4XX
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest N429
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case rsp.StatusCode == 400:
+		// Content-type (plain/text) unsupported
 
 	}
 

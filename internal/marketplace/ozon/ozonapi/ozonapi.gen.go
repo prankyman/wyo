@@ -278,6 +278,57 @@ func (e WarehouseCarriageLabelTypeEnum) Valid() bool {
 	}
 }
 
+// Defines values for WarehouseOZONListResponseWarehouseWarehouseTypeEnum.
+const (
+	WarehouseOZONListResponseWarehouseWarehouseTypeEnumB2B                  WarehouseOZONListResponseWarehouseWarehouseTypeEnum = "B2B"
+	WarehouseOZONListResponseWarehouseWarehouseTypeEnumCROSSDOCK            WarehouseOZONListResponseWarehouseWarehouseTypeEnum = "CROSS_DOCK"
+	WarehouseOZONListResponseWarehouseWarehouseTypeEnumDISTRIBUTIONCENTER   WarehouseOZONListResponseWarehouseWarehouseTypeEnum = "DISTRIBUTION_CENTER"
+	WarehouseOZONListResponseWarehouseWarehouseTypeEnumEXPRESSDARKSTORE     WarehouseOZONListResponseWarehouseWarehouseTypeEnum = "EXPRESS_DARK_STORE"
+	WarehouseOZONListResponseWarehouseWarehouseTypeEnumEXTERNALFF           WarehouseOZONListResponseWarehouseWarehouseTypeEnum = "EXTERNAL_FF"
+	WarehouseOZONListResponseWarehouseWarehouseTypeEnumFULLFILLMENT         WarehouseOZONListResponseWarehouseWarehouseTypeEnum = "FULL_FILLMENT"
+	WarehouseOZONListResponseWarehouseWarehouseTypeEnumFULLFILLMENTDEFECT   WarehouseOZONListResponseWarehouseWarehouseTypeEnum = "FULL_FILLMENT_DEFECT"
+	WarehouseOZONListResponseWarehouseWarehouseTypeEnumFULLFILLMENTRETURNS  WarehouseOZONListResponseWarehouseWarehouseTypeEnum = "FULL_FILLMENT_RETURNS"
+	WarehouseOZONListResponseWarehouseWarehouseTypeEnumORDERSRECEIVINGPOINT WarehouseOZONListResponseWarehouseWarehouseTypeEnum = "ORDERS_RECEIVING_POINT"
+	WarehouseOZONListResponseWarehouseWarehouseTypeEnumOUTSOURCEFF          WarehouseOZONListResponseWarehouseWarehouseTypeEnum = "OUTSOURCE_FF"
+	WarehouseOZONListResponseWarehouseWarehouseTypeEnumPHARMACY             WarehouseOZONListResponseWarehouseWarehouseTypeEnum = "PHARMACY"
+	WarehouseOZONListResponseWarehouseWarehouseTypeEnumSORTINGCENTER        WarehouseOZONListResponseWarehouseWarehouseTypeEnum = "SORTING_CENTER"
+	WarehouseOZONListResponseWarehouseWarehouseTypeEnumUNSPECIFIED          WarehouseOZONListResponseWarehouseWarehouseTypeEnum = "UNSPECIFIED"
+)
+
+// Valid indicates whether the value is a known member of the WarehouseOZONListResponseWarehouseWarehouseTypeEnum enum.
+func (e WarehouseOZONListResponseWarehouseWarehouseTypeEnum) Valid() bool {
+	switch e {
+	case WarehouseOZONListResponseWarehouseWarehouseTypeEnumB2B:
+		return true
+	case WarehouseOZONListResponseWarehouseWarehouseTypeEnumCROSSDOCK:
+		return true
+	case WarehouseOZONListResponseWarehouseWarehouseTypeEnumDISTRIBUTIONCENTER:
+		return true
+	case WarehouseOZONListResponseWarehouseWarehouseTypeEnumEXPRESSDARKSTORE:
+		return true
+	case WarehouseOZONListResponseWarehouseWarehouseTypeEnumEXTERNALFF:
+		return true
+	case WarehouseOZONListResponseWarehouseWarehouseTypeEnumFULLFILLMENT:
+		return true
+	case WarehouseOZONListResponseWarehouseWarehouseTypeEnumFULLFILLMENTDEFECT:
+		return true
+	case WarehouseOZONListResponseWarehouseWarehouseTypeEnumFULLFILLMENTRETURNS:
+		return true
+	case WarehouseOZONListResponseWarehouseWarehouseTypeEnumORDERSRECEIVINGPOINT:
+		return true
+	case WarehouseOZONListResponseWarehouseWarehouseTypeEnumOUTSOURCEFF:
+		return true
+	case WarehouseOZONListResponseWarehouseWarehouseTypeEnumPHARMACY:
+		return true
+	case WarehouseOZONListResponseWarehouseWarehouseTypeEnumSORTINGCENTER:
+		return true
+	case WarehouseOZONListResponseWarehouseWarehouseTypeEnumUNSPECIFIED:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WarehouseWorkingDaysEnum.
 const (
 	WarehouseWorkingDaysEnumFRIDAY      WarehouseWorkingDaysEnum = "FRIDAY"
@@ -380,6 +431,150 @@ func (e PostingV4PostingFbsUnfulfilledListResponsePostingsContainerCargoTypeEnum
 	case PostingV4PostingFbsUnfulfilledListResponsePostingsContainerCargoTypeEnumBOX:
 		return true
 	case PostingV4PostingFbsUnfulfilledListResponsePostingsContainerCargoTypeEnumPALLET:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for Productv3GetProductListRequestFilterFilterVisibility.
+const (
+	ALL                    Productv3GetProductListRequestFilterFilterVisibility = "ALL"
+	ARCHIVED               Productv3GetProductListRequestFilterFilterVisibility = "ARCHIVED"
+	AUTOARCHIVED           Productv3GetProductListRequestFilterFilterVisibility = "AUTO_ARCHIVED"
+	BARCODEEXISTS          Productv3GetProductListRequestFilterFilterVisibility = "BARCODE_EXISTS"
+	CRITICALLYOVERPRICED   Productv3GetProductListRequestFilterFilterVisibility = "CRITICALLY_OVERPRICED"
+	DISABLED               Productv3GetProductListRequestFilterFilterVisibility = "DISABLED"
+	EMPTYBARCODE           Productv3GetProductListRequestFilterFilterVisibility = "EMPTY_BARCODE"
+	EMPTYSTOCK             Productv3GetProductListRequestFilterFilterVisibility = "EMPTY_STOCK"
+	INSALE                 Productv3GetProductListRequestFilterFilterVisibility = "IN_SALE"
+	INVISIBLE              Productv3GetProductListRequestFilterFilterVisibility = "INVISIBLE"
+	MANUALARCHIVED         Productv3GetProductListRequestFilterFilterVisibility = "MANUAL_ARCHIVED"
+	MODERATED              Productv3GetProductListRequestFilterFilterVisibility = "MODERATED"
+	NOTMODERATED           Productv3GetProductListRequestFilterFilterVisibility = "NOT_MODERATED"
+	OVERPRICED             Productv3GetProductListRequestFilterFilterVisibility = "OVERPRICED"
+	OVERPRICEDWITHSTOCK    Productv3GetProductListRequestFilterFilterVisibility = "OVERPRICED_WITH_STOCK"
+	PARTIALAPPROVED        Productv3GetProductListRequestFilterFilterVisibility = "PARTIAL_APPROVED"
+	QUARANTINE             Productv3GetProductListRequestFilterFilterVisibility = "QUARANTINE"
+	READYTOSUPPLY          Productv3GetProductListRequestFilterFilterVisibility = "READY_TO_SUPPLY"
+	REMOVEDFROMSALE        Productv3GetProductListRequestFilterFilterVisibility = "REMOVED_FROM_SALE"
+	SEASONALAUTOARCHIVED   Productv3GetProductListRequestFilterFilterVisibility = "SEASONAL_AUTO_ARCHIVED"
+	SHOWCASESELECTACTIVE   Productv3GetProductListRequestFilterFilterVisibility = "SHOWCASE_SELECT_ACTIVE"
+	STATEFAILED            Productv3GetProductListRequestFilterFilterVisibility = "STATE_FAILED"
+	TOSUPPLY               Productv3GetProductListRequestFilterFilterVisibility = "TO_SUPPLY"
+	VALIDATIONSTATEFAIL    Productv3GetProductListRequestFilterFilterVisibility = "VALIDATION_STATE_FAIL"
+	VALIDATIONSTATEPENDING Productv3GetProductListRequestFilterFilterVisibility = "VALIDATION_STATE_PENDING"
+	VALIDATIONSTATESUCCESS Productv3GetProductListRequestFilterFilterVisibility = "VALIDATION_STATE_SUCCESS"
+	VISIBLE                Productv3GetProductListRequestFilterFilterVisibility = "VISIBLE"
+	VISIBLEWITHFBOSTOCK    Productv3GetProductListRequestFilterFilterVisibility = "VISIBLE_WITH_FBO_STOCK"
+)
+
+// Valid indicates whether the value is a known member of the Productv3GetProductListRequestFilterFilterVisibility enum.
+func (e Productv3GetProductListRequestFilterFilterVisibility) Valid() bool {
+	switch e {
+	case ALL:
+		return true
+	case ARCHIVED:
+		return true
+	case AUTOARCHIVED:
+		return true
+	case BARCODEEXISTS:
+		return true
+	case CRITICALLYOVERPRICED:
+		return true
+	case DISABLED:
+		return true
+	case EMPTYBARCODE:
+		return true
+	case EMPTYSTOCK:
+		return true
+	case INSALE:
+		return true
+	case INVISIBLE:
+		return true
+	case MANUALARCHIVED:
+		return true
+	case MODERATED:
+		return true
+	case NOTMODERATED:
+		return true
+	case OVERPRICED:
+		return true
+	case OVERPRICEDWITHSTOCK:
+		return true
+	case PARTIALAPPROVED:
+		return true
+	case QUARANTINE:
+		return true
+	case READYTOSUPPLY:
+		return true
+	case REMOVEDFROMSALE:
+		return true
+	case SEASONALAUTOARCHIVED:
+		return true
+	case SHOWCASESELECTACTIVE:
+		return true
+	case STATEFAILED:
+		return true
+	case TOSUPPLY:
+		return true
+	case VALIDATIONSTATEFAIL:
+		return true
+	case VALIDATIONSTATEPENDING:
+		return true
+	case VALIDATIONSTATESUCCESS:
+		return true
+	case VISIBLE:
+		return true
+	case VISIBLEWITHFBOSTOCK:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V1WarehouseOZONListRequestWarehouseTypeEnum.
+const (
+	V1WarehouseOZONListRequestWarehouseTypeEnumB2B                  V1WarehouseOZONListRequestWarehouseTypeEnum = "B2B"
+	V1WarehouseOZONListRequestWarehouseTypeEnumCROSSDOCK            V1WarehouseOZONListRequestWarehouseTypeEnum = "CROSS_DOCK"
+	V1WarehouseOZONListRequestWarehouseTypeEnumDISTRIBUTIONCENTER   V1WarehouseOZONListRequestWarehouseTypeEnum = "DISTRIBUTION_CENTER"
+	V1WarehouseOZONListRequestWarehouseTypeEnumEXPRESSDARKSTORE     V1WarehouseOZONListRequestWarehouseTypeEnum = "EXPRESS_DARK_STORE"
+	V1WarehouseOZONListRequestWarehouseTypeEnumEXTERNALFF           V1WarehouseOZONListRequestWarehouseTypeEnum = "EXTERNAL_FF"
+	V1WarehouseOZONListRequestWarehouseTypeEnumFULLFILLMENT         V1WarehouseOZONListRequestWarehouseTypeEnum = "FULL_FILLMENT"
+	V1WarehouseOZONListRequestWarehouseTypeEnumFULLFILLMENTDEFECT   V1WarehouseOZONListRequestWarehouseTypeEnum = "FULL_FILLMENT_DEFECT"
+	V1WarehouseOZONListRequestWarehouseTypeEnumFULLFILLMENTRETURNS  V1WarehouseOZONListRequestWarehouseTypeEnum = "FULL_FILLMENT_RETURNS"
+	V1WarehouseOZONListRequestWarehouseTypeEnumORDERSRECEIVINGPOINT V1WarehouseOZONListRequestWarehouseTypeEnum = "ORDERS_RECEIVING_POINT"
+	V1WarehouseOZONListRequestWarehouseTypeEnumOUTSOURCEFF          V1WarehouseOZONListRequestWarehouseTypeEnum = "OUTSOURCE_FF"
+	V1WarehouseOZONListRequestWarehouseTypeEnumPHARMACY             V1WarehouseOZONListRequestWarehouseTypeEnum = "PHARMACY"
+	V1WarehouseOZONListRequestWarehouseTypeEnumSORTINGCENTER        V1WarehouseOZONListRequestWarehouseTypeEnum = "SORTING_CENTER"
+)
+
+// Valid indicates whether the value is a known member of the V1WarehouseOZONListRequestWarehouseTypeEnum enum.
+func (e V1WarehouseOZONListRequestWarehouseTypeEnum) Valid() bool {
+	switch e {
+	case V1WarehouseOZONListRequestWarehouseTypeEnumB2B:
+		return true
+	case V1WarehouseOZONListRequestWarehouseTypeEnumCROSSDOCK:
+		return true
+	case V1WarehouseOZONListRequestWarehouseTypeEnumDISTRIBUTIONCENTER:
+		return true
+	case V1WarehouseOZONListRequestWarehouseTypeEnumEXPRESSDARKSTORE:
+		return true
+	case V1WarehouseOZONListRequestWarehouseTypeEnumEXTERNALFF:
+		return true
+	case V1WarehouseOZONListRequestWarehouseTypeEnumFULLFILLMENT:
+		return true
+	case V1WarehouseOZONListRequestWarehouseTypeEnumFULLFILLMENTDEFECT:
+		return true
+	case V1WarehouseOZONListRequestWarehouseTypeEnumFULLFILLMENTRETURNS:
+		return true
+	case V1WarehouseOZONListRequestWarehouseTypeEnumORDERSRECEIVINGPOINT:
+		return true
+	case V1WarehouseOZONListRequestWarehouseTypeEnumOUTSOURCEFF:
+		return true
+	case V1WarehouseOZONListRequestWarehouseTypeEnumPHARMACY:
+		return true
+	case V1WarehouseOZONListRequestWarehouseTypeEnumSORTINGCENTER:
 		return true
 	default:
 		return false
@@ -1150,6 +1345,33 @@ type ProductExemplar struct {
 	Weight *float32 `json:"weight,omitempty"`
 }
 
+// ProductInfoWarehouseStocksResponseStocks defines model for ProductInfoWarehouseStocksResponseStocks.
+type ProductInfoWarehouseStocksResponseStocks struct {
+	// FreeStock Количество товара на складе, которое доступно для заказа.
+	FreeStock *int64 `json:"free_stock,omitempty"`
+
+	// OfferId Идентификатор товара в системе продавца — `offer_id`.
+	OfferId *string `json:"offer_id,omitempty"`
+
+	// Present Общее количество товара на складе.
+	Present *int64 `json:"present,omitempty"`
+
+	// ProductId Идентификатор товара в системе Ozon — `product_id`.
+	ProductId *int64 `json:"product_id,omitempty"`
+
+	// Reserved Количество зарезервированных товаров на складе.
+	Reserved *int64 `json:"reserved,omitempty"`
+
+	// Sku Идентификатор товара в системе Ozon — SKU.
+	Sku *int64 `json:"sku,omitempty"`
+
+	// UpdatedAt Дата последнего обновления товара.
+	UpdatedAt *time.Time `json:"updated_at,omitempty"`
+
+	// WarehouseId Идентификатор склада.
+	WarehouseId *int64 `json:"warehouse_id,omitempty"`
+}
+
 // RatingStatusEnum Статус рейтинга:
 // - `UNKNOWN` — не определён;
 // - `OK` — хороший;
@@ -1482,6 +1704,22 @@ type WarehouseListV2ResponseWarehouse struct {
 	// - `SUNDAY` — воскресенье.
 	WorkingDays *[]WarehouseWorkingDaysEnum `json:"working_days,omitempty"`
 }
+
+// WarehouseOZONListResponseWarehouseWarehouseTypeEnum Тип склада:
+//   - `UNSPECIFIED` — не указан;
+//   - `FULL_FILLMENT` — фулфилмент;
+//   - `FULL_FILLMENT_RETURNS` — склад возвратов;
+//   - `FULL_FILLMENT_DEFECT` — склад брака;
+//   - `EXPRESS_DARK_STORE` — фреш;
+//   - `CROSS_DOCK` — кросс-док;
+//   - `SORTING_CENTER` — сортировочный центр;
+//   - `PHARMACY` — склад аптеки;
+//   - `DISTRIBUTION_CENTER` — распределительный центр;
+//   - `ORDERS_RECEIVING_POINT` — пункты приёма заказов;
+//   - `OUTSOURCE_FF` — аутсорс-склады;
+//   - `B2B` — B2B-склад;
+//   - `EXTERNAL_FF` — склады партнёров.
+type WarehouseOZONListResponseWarehouseWarehouseTypeEnum string
 
 // WarehouseTimetable Расписание работы склада.
 type WarehouseTimetable struct {
@@ -3005,6 +3243,202 @@ type Postingv3GetFbsPostingRequest struct {
 	With *Postingv3FbsPostingWithParamsExamplars `json:"with,omitempty"`
 }
 
+// ProductV1GetProductInfoStocksByWarehouseFboRequest defines model for product.v1.GetProductInfoStocksByWarehouseFboRequest.
+type ProductV1GetProductInfoStocksByWarehouseFboRequest struct {
+	// Cursor Указатель для выборки следующих данных.
+	Cursor *string `json:"cursor,omitempty"`
+
+	// Limit Количество значений в ответе.
+	Limit uint64 `json:"limit"`
+
+	// OfferIds Идентификатор товаров в системе продавца — артикул.
+	OfferIds *[]string `json:"offer_ids,omitempty"`
+
+	// Skus Идентификатор товаров в системе Ozon — SKU.
+	Skus *[]string `json:"skus,omitempty"`
+}
+
+// ProductV1GetProductInfoStocksByWarehouseFboResponse defines model for product.v1.GetProductInfoStocksByWarehouseFboResponse.
+type ProductV1GetProductInfoStocksByWarehouseFboResponse struct {
+	// Cursor Указатель для выборки следующих данных.
+	Cursor *string `json:"cursor,omitempty"`
+
+	// HasNext `true`, если в ответе вернулись не все значения.
+	HasNext *bool `json:"has_next,omitempty"`
+
+	// Products Остатки товаров FBO.
+	Products *[]ProductV1GetProductInfoStocksByWarehouseFboResponseProduct `json:"products,omitempty"`
+}
+
+// ProductV1GetProductInfoStocksByWarehouseFboResponseProduct defines model for product.v1.GetProductInfoStocksByWarehouseFboResponse.Product.
+type ProductV1GetProductInfoStocksByWarehouseFboResponseProduct struct {
+	// OfferId Идентификатор товара в системе продавца — артикул.
+	OfferId *string `json:"offer_id,omitempty"`
+
+	// Present Общее количество товара на складе.
+	Present *int64 `json:"present,omitempty"`
+
+	// ProductId Идентификатор товара в системе Ozon — `product_id`.
+	ProductId *int64 `json:"product_id,omitempty"`
+
+	// Reserved Количество зарезервированных товаров на складе.
+	Reserved *int64 `json:"reserved,omitempty"`
+
+	// Sku Идентификатор товара в системе Ozon — SKU.
+	Sku *int64 `json:"sku,omitempty"`
+
+	// WarehouseId Идентификатор склада. Можно получить с помощью метода [/v1/warehouse/ozon/list](#operation/WarehouseOZONList).
+	WarehouseId *int64 `json:"warehouse_id,omitempty"`
+}
+
+// Productv3GetProductListRequest defines model for productv3GetProductListRequest.
+type Productv3GetProductListRequest struct {
+	// Filter Фильтр по товарам.
+	Filter *Productv3GetProductListRequestFilter `json:"filter,omitempty"`
+
+	// LastId Идентификатор последнего значения на странице. При первом запросе оставьте это поле пустым.
+	//
+	// Чтобы получить следующие значения, укажите `last_id` из ответа предыдущего запроса.
+	LastId *string `json:"last_id,omitempty"`
+
+	// Limit Количество значений на странице. Минимум — 1, максимум — 1000.
+	Limit *int64 `json:"limit,omitempty"`
+}
+
+// Productv3GetProductListRequestFilter Фильтр по товарам.
+type Productv3GetProductListRequestFilter struct {
+	// OfferId Фильтр по параметру `offer_id`. Вы можете передавать список значений.
+	OfferId interface{} `json:"offer_id,omitempty"`
+
+	// ProductId Фильтр по параметру `product_id`. Вы можете передавать список значений.
+	ProductId interface{} `json:"product_id,omitempty"`
+
+	// Skus Фильтр по параметру `sku`. Вы можете передавать список значений.
+	Skus interface{} `json:"skus,omitempty"`
+
+	// Visibility Фильтр по видимости товара:
+	//   - `ALL` — все товары, кроме архивных;
+	//   - `VISIBLE` — товары, которые видны покупателям;
+	//   - `INVISIBLE` — товары, которые не видны покупателям;
+	//   - `EMPTY_STOCK` — товары, у которых не указано наличие;
+	//   - `NOT_MODERATED` — товары, которые не прошли модерацию;
+	//   - `MODERATED` — товары, которые прошли модерацию;
+	//   - `DISABLED` — товары, которые видны покупателям, но недоступны к покупке;
+	//   - `STATE_FAILED` — товары, создание которых завершилось ошибкой;
+	//   - `READY_TO_SUPPLY` — товары, готовые к поставке;
+	//   - `VALIDATION_STATE_PENDING` — товары, которые проходят проверку валидатором на премодерации;
+	//   - `VALIDATION_STATE_FAIL` — товары, которые не прошли проверку валидатором на премодерации;
+	//   - `VALIDATION_STATE_SUCCESS` — товары, которые прошли проверку валидатором на премодерации;
+	//   - `TO_SUPPLY` — товары, готовые к продаже;
+	//   - `IN_SALE` — товары в продаже;
+	//   - `REMOVED_FROM_SALE` — товары, скрытые от покупателей;
+	//   - `OVERPRICED` — товары с завышенной ценой;
+	//   - `CRITICALLY_OVERPRICED` — товары со слишком завышенной ценой;
+	//   - `EMPTY_BARCODE` — товары без штрихкода;
+	//   - `BARCODE_EXISTS` — товары со штрихкодом;
+	//   - `QUARANTINE` — товары на карантине после изменения цены более чем на 50%;
+	//   - `ARCHIVED` — товары в архиве;
+	//   - `OVERPRICED_WITH_STOCK` — товары в продаже со стоимостью выше, чем у конкурентов;
+	//   - `PARTIAL_APPROVED` — товары в продаже с пустым или неполным описанием;
+	//   - `AUTO_ARCHIVED` — товары, которые система перенесла в архив автоматически;
+	//   - `MANUAL_ARCHIVED` — товары, которые продавец перенёс в архив вручную;
+	//   - `SEASONAL_AUTO_ARCHIVED` — сезонные товары, которые система перенесла в архив автоматически;
+	//   - `VISIBLE_WITH_FBO_STOCK` — товары с остатками на FBO, которые видят покупатели;
+	//   - `SHOWCASE_SELECT_ACTIVE` — товары, которые видны на витрине Ozon Селект.
+	Visibility *Productv3GetProductListRequestFilterFilterVisibility `json:"visibility,omitempty"`
+}
+
+// Productv3GetProductListRequestFilterFilterVisibility Фильтр по видимости товара:
+//   - `ALL` — все товары, кроме архивных;
+//   - `VISIBLE` — товары, которые видны покупателям;
+//   - `INVISIBLE` — товары, которые не видны покупателям;
+//   - `EMPTY_STOCK` — товары, у которых не указано наличие;
+//   - `NOT_MODERATED` — товары, которые не прошли модерацию;
+//   - `MODERATED` — товары, которые прошли модерацию;
+//   - `DISABLED` — товары, которые видны покупателям, но недоступны к покупке;
+//   - `STATE_FAILED` — товары, создание которых завершилось ошибкой;
+//   - `READY_TO_SUPPLY` — товары, готовые к поставке;
+//   - `VALIDATION_STATE_PENDING` — товары, которые проходят проверку валидатором на премодерации;
+//   - `VALIDATION_STATE_FAIL` — товары, которые не прошли проверку валидатором на премодерации;
+//   - `VALIDATION_STATE_SUCCESS` — товары, которые прошли проверку валидатором на премодерации;
+//   - `TO_SUPPLY` — товары, готовые к продаже;
+//   - `IN_SALE` — товары в продаже;
+//   - `REMOVED_FROM_SALE` — товары, скрытые от покупателей;
+//   - `OVERPRICED` — товары с завышенной ценой;
+//   - `CRITICALLY_OVERPRICED` — товары со слишком завышенной ценой;
+//   - `EMPTY_BARCODE` — товары без штрихкода;
+//   - `BARCODE_EXISTS` — товары со штрихкодом;
+//   - `QUARANTINE` — товары на карантине после изменения цены более чем на 50%;
+//   - `ARCHIVED` — товары в архиве;
+//   - `OVERPRICED_WITH_STOCK` — товары в продаже со стоимостью выше, чем у конкурентов;
+//   - `PARTIAL_APPROVED` — товары в продаже с пустым или неполным описанием;
+//   - `AUTO_ARCHIVED` — товары, которые система перенесла в архив автоматически;
+//   - `MANUAL_ARCHIVED` — товары, которые продавец перенёс в архив вручную;
+//   - `SEASONAL_AUTO_ARCHIVED` — сезонные товары, которые система перенесла в архив автоматически;
+//   - `VISIBLE_WITH_FBO_STOCK` — товары с остатками на FBO, которые видят покупатели;
+//   - `SHOWCASE_SELECT_ACTIVE` — товары, которые видны на витрине Ozon Селект.
+type Productv3GetProductListRequestFilterFilterVisibility string
+
+// Productv3GetProductListResponse defines model for productv3GetProductListResponse.
+type Productv3GetProductListResponse struct {
+	// Result Результат.
+	Result *Productv3GetProductListResponseResult `json:"result,omitempty"`
+}
+
+// Productv3GetProductListResponseItem defines model for productv3GetProductListResponseItem.
+type Productv3GetProductListResponseItem struct {
+	// Archived Товар в архиве.
+	Archived *bool `json:"archived,omitempty"`
+
+	// HasFboStocks Есть остатки на складах FBO.
+	HasFboStocks *bool `json:"has_fbo_stocks,omitempty"`
+
+	// HasFbsStocks Есть остатки на складах FBS.
+	HasFbsStocks *bool `json:"has_fbs_stocks,omitempty"`
+
+	// IsDiscounted Уценённый товар.
+	IsDiscounted *bool `json:"is_discounted,omitempty"`
+
+	// OfferId Идентификатор товара в системе продавца — артикул.
+	OfferId *string `json:"offer_id,omitempty"`
+
+	// ProductId Идентификатор товара в системе Ozon — `product_id`.
+	ProductId *int64 `json:"product_id,omitempty"`
+
+	// Quants Список квантов.
+	Quants *[]Productv3GetProductListResponseItemQuant `json:"quants,omitempty"`
+
+	// Sku Идентификатор товара в системе Ozon — SKU.
+	Sku *int64 `json:"sku,omitempty"`
+}
+
+// Productv3GetProductListResponseItemQuant defines model for productv3GetProductListResponseItemQuant.
+type Productv3GetProductListResponseItemQuant struct {
+	// QuantCode Идентификатор эконом-товара.
+	QuantCode *string `json:"quant_code,omitempty"`
+
+	// QuantSize Размер кванта.
+	QuantSize *int64 `json:"quant_size,omitempty"`
+}
+
+// Productv3GetProductListResponseResult Результат.
+type Productv3GetProductListResponseResult struct {
+	// Items Список товаров.
+	Items interface{} `json:"items,omitempty"`
+
+	// LastId Идентификатор последнего значения на странице.
+	//
+	// Чтобы получить следующие значения, передайте полученное значение в следующем запросе в параметре `last_id`.
+	LastId *string `json:"last_id,omitempty"`
+
+	// Total Всего товаров.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	Total *int32 `json:"total,omitempty"`
+
+	// TotalItems Всего товаров.
+	TotalItems *int64 `json:"total_items,omitempty"`
+}
+
 // ProtobufAny defines model for protobufAny.
 type ProtobufAny struct {
 	// TypeUrl Тип протокола передачи данных.
@@ -3094,6 +3528,32 @@ type V1GetTreeResponseItem struct {
 	TypeName *string `json:"type_name,omitempty"`
 }
 
+// V1ProductInfoWarehouseStocksRequest defines model for v1ProductInfoWarehouseStocksRequest.
+type V1ProductInfoWarehouseStocksRequest struct {
+	// Cursor Указатель для выборки следующих данных.
+	Cursor *string `json:"cursor,omitempty"`
+
+	// Limit Количество значений на странице.
+	Limit int64 `json:"limit"`
+
+	// WarehouseId Идентификатор склада.
+	WarehouseId int64 `json:"warehouse_id"`
+}
+
+// V1ProductInfoWarehouseStocksResponse defines model for v1ProductInfoWarehouseStocksResponse.
+type V1ProductInfoWarehouseStocksResponse struct {
+	// Cursor Указатель для выборки следующих данных. Если параметр пустой, данных больше нет.
+	Cursor *string `json:"cursor,omitempty"`
+
+	// HasNext Признак, что в ответе вернули не все товары:
+	// - `true` — сделайте повторный запрос с другим значением `cursor`, чтобы получить остальные значения;
+	// - `false` — ответ содержит все значения.
+	HasNext *bool `json:"has_next,omitempty"`
+
+	// Stocks Информация об остатках товара.
+	Stocks *[]ProductInfoWarehouseStocksResponseStocks `json:"stocks,omitempty"`
+}
+
 // V1RatingStatus Статус рейтинга.
 type V1RatingStatus struct {
 	// Danger Признак, превышено ли пороговое значение рейтинга для блокировки.
@@ -3139,6 +3599,88 @@ type V1SetPostingsRequest struct {
 // V1SetPostingsResponse defines model for v1SetPostingsResponse.
 type V1SetPostingsResponse struct {
 	Result interface{} `json:"result,omitempty"`
+}
+
+// V1WarehouseOZONListRequest defines model for v1WarehouseOZONListRequest.
+type V1WarehouseOZONListRequest struct {
+	// WarehouseTypes Тип склада Ozon:
+	// - `FULL_FILLMENT` — фулфилмент;
+	// - `FULL_FILLMENT_RETURNS` — склад возвратов;
+	// - `FULL_FILLMENT_DEFECT` — склад брака;
+	// - `EXPRESS_DARK_STORE` — фреш;
+	// - `CROSS_DOCK` — кросс-док;
+	// - `SORTING_CENTER` — сортировочный центр;
+	// - `PHARMACY` — склад аптеки;
+	// - `DISTRIBUTION_CENTER` — распределительный центр;
+	// - `ORDERS_RECEIVING_POINT` — пункты приёма заказов;
+	// - `OUTSOURCE_FF` — аутсорс-склады;
+	// - `B2B` — B2B-склад;
+	// - `EXTERNAL_FF` — склады партнёров.
+	WarehouseTypes *[]V1WarehouseOZONListRequestWarehouseTypeEnum `json:"warehouse_types,omitempty"`
+}
+
+// V1WarehouseOZONListRequestWarehouseTypeEnum defines model for v1WarehouseOZONListRequestWarehouseTypeEnum.
+type V1WarehouseOZONListRequestWarehouseTypeEnum string
+
+// V1WarehouseOZONListResponse defines model for v1WarehouseOZONListResponse.
+type V1WarehouseOZONListResponse struct {
+	// Warehouses Список складов.
+	Warehouses *[]V1WarehouseOZONListResponseWarehouse `json:"warehouses,omitempty"`
+}
+
+// V1WarehouseOZONListResponseWarehouse defines model for v1WarehouseOZONListResponseWarehouse.
+type V1WarehouseOZONListResponseWarehouse struct {
+	// Address Адрес склада.
+	Address *string `json:"address,omitempty"`
+
+	// CountryIsoNumeric Код страны в формате ISO 3166-1 numeric.
+	CountryIsoNumeric *int32 `json:"country_iso_numeric,omitempty"`
+
+	// IsActive `true`, если склад активный.
+	IsActive *bool `json:"is_active,omitempty"`
+
+	// IsCrossDock `true`, если тип склада — кросс-док.
+	IsCrossDock *bool `json:"is_cross_dock,omitempty"`
+
+	// IsDistributionCenter `true`, если тип склада — распределительный центр.
+	IsDistributionCenter *bool `json:"is_distribution_center,omitempty"`
+
+	// IsEdo `true`, если склад работает с электронным документооборотом.
+	IsEdo *bool `json:"is_edo,omitempty"`
+
+	// IsExpress `true`, если тип склада — фреш.
+	IsExpress *bool `json:"is_express,omitempty"`
+
+	// IsForSupply `true`, если склад доступен для создания поставки.
+	IsForSupply *bool `json:"is_for_supply,omitempty"`
+
+	// Name Название склада.
+	Name *string `json:"name,omitempty"`
+
+	// ShortName Короткое название склада.
+	ShortName *string `json:"short_name,omitempty"`
+
+	// Timezone Часовой пояс склада.
+	Timezone *string `json:"timezone,omitempty"`
+
+	// WarehouseId Идентификатор склада.
+	WarehouseId *int64 `json:"warehouse_id,omitempty"`
+
+	// WarehouseType Тип склада:
+	//   - `UNSPECIFIED` — не указан;
+	//   - `FULL_FILLMENT` — фулфилмент;
+	//   - `FULL_FILLMENT_RETURNS` — склад возвратов;
+	//   - `FULL_FILLMENT_DEFECT` — склад брака;
+	//   - `EXPRESS_DARK_STORE` — фреш;
+	//   - `CROSS_DOCK` — кросс-док;
+	//   - `SORTING_CENTER` — сортировочный центр;
+	//   - `PHARMACY` — склад аптеки;
+	//   - `DISTRIBUTION_CENTER` — распределительный центр;
+	//   - `ORDERS_RECEIVING_POINT` — пункты приёма заказов;
+	//   - `OUTSOURCE_FF` — аутсорс-склады;
+	//   - `B2B` — B2B-склад;
+	//   - `EXTERNAL_FF` — склады партнёров.
+	WarehouseType *WarehouseOZONListResponseWarehouseWarehouseTypeEnum `json:"warehouse_type,omitempty"`
 }
 
 // V2CarriageDeliveryListV2Request defines model for v2CarriageDeliveryListV2Request.
@@ -4314,6 +4856,15 @@ type SellerAPISellerInfoParams struct {
 	ApiKey ApiKey `json:"Api-Key"`
 }
 
+// WarehouseOZONListParams defines parameters for WarehouseOZONList.
+type WarehouseOZONListParams struct {
+	// ClientId Идентификатор клиента.
+	ClientId ClientId `json:"Client-Id"`
+
+	// ApiKey API-ключ.
+	ApiKey ApiKey `json:"Api-Key"`
+}
+
 // CarriageAPICarriageDeliveryListV2Params defines parameters for CarriageAPICarriageDeliveryListV2.
 type CarriageAPICarriageDeliveryListV2Params struct {
 	// ClientId Идентификатор клиента.
@@ -4422,6 +4973,15 @@ type ProductAPIGetProductInfoListParams struct {
 	ApiKey ApiKey `json:"Api-Key"`
 }
 
+// ProductAPIGetProductListParams defines parameters for ProductAPIGetProductList.
+type ProductAPIGetProductListParams struct {
+	// ClientId Идентификатор клиента.
+	ClientId ClientId `json:"Client-Id"`
+
+	// ApiKey API-ключ.
+	ApiKey ApiKey `json:"Api-Key"`
+}
+
 // PostingAPIShipFbsPostingV4Params defines parameters for PostingAPIShipFbsPostingV4.
 type PostingAPIShipFbsPostingV4Params struct {
 	// ClientId Идентификатор клиента.
@@ -4482,6 +5042,15 @@ type CarriageGetJSONRequestBody = CarriageCarriageGetRequest
 // CarriageAPISetPostingsJSONRequestBody defines body for CarriageAPISetPostings for application/json ContentType.
 type CarriageAPISetPostingsJSONRequestBody = V1SetPostingsRequest
 
+// GetProductInfoStocksByWarehouseFboJSONRequestBody defines body for GetProductInfoStocksByWarehouseFbo for application/json ContentType.
+type GetProductInfoStocksByWarehouseFboJSONRequestBody = ProductV1GetProductInfoStocksByWarehouseFboRequest
+
+// ProductInfoWarehouseStocksJSONRequestBody defines body for ProductInfoWarehouseStocks for application/json ContentType.
+type ProductInfoWarehouseStocksJSONRequestBody = V1ProductInfoWarehouseStocksRequest
+
+// WarehouseOZONListJSONRequestBody defines body for WarehouseOZONList for application/json ContentType.
+type WarehouseOZONListJSONRequestBody = V1WarehouseOZONListRequest
+
 // CarriageAPICarriageDeliveryListV2JSONRequestBody defines body for CarriageAPICarriageDeliveryListV2 for application/json ContentType.
 type CarriageAPICarriageDeliveryListV2JSONRequestBody = V2CarriageDeliveryListV2Request
 
@@ -4517,6 +5086,9 @@ type PostingFbsPackageLabelCreateJSONRequestBody = PostingV3PostingFbsPackageLab
 
 // ProductAPIGetProductInfoListJSONRequestBody defines body for ProductAPIGetProductInfoList for application/json ContentType.
 type ProductAPIGetProductInfoListJSONRequestBody = V3GetProductInfoListRequest
+
+// ProductAPIGetProductListJSONRequestBody defines body for ProductAPIGetProductList for application/json ContentType.
+type ProductAPIGetProductListJSONRequestBody = Productv3GetProductListRequest
 
 // PostingAPIShipFbsPostingV4JSONRequestBody defines body for PostingAPIShipFbsPostingV4 for application/json ContentType.
 type PostingAPIShipFbsPostingV4JSONRequestBody = Fbsv4FbsPostingShipV4Request
@@ -4743,6 +5315,38 @@ type ClientInterface interface {
 	// Corresponds with POST /v1/carriage/set-postings (the `CarriageAPISetPostings` operationId).
 	CarriageAPISetPostings(ctx context.Context, params *CarriageAPISetPostingsParams, body CarriageAPISetPostingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetProductInfoStocksByWarehouseFboWithBody Получить информацию об остатках на складах FBO
+	//
+	// Передайте в запросе `offer_ids` или `skus`.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/product/info/stocks-by-warehouse/fbo (the `GetProductInfoStocksByWarehouseFbo` operationId).
+	GetProductInfoStocksByWarehouseFboWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetProductInfoStocksByWarehouseFbo Получить информацию об остатках на складах FBO
+	//
+	// Передайте в запросе `offer_ids` или `skus`.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/product/info/stocks-by-warehouse/fbo (the `GetProductInfoStocksByWarehouseFbo` operationId).
+	GetProductInfoStocksByWarehouseFbo(ctx context.Context, body GetProductInfoStocksByWarehouseFboJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ProductInfoWarehouseStocksWithBody Получить информацию по остаткам на складе FBS и rFBS
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/product/info/warehouse/stocks (the `ProductInfoWarehouseStocks` operationId).
+	ProductInfoWarehouseStocksWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ProductInfoWarehouseStocks Получить информацию по остаткам на складе FBS и rFBS
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/product/info/warehouse/stocks (the `ProductInfoWarehouseStocks` operationId).
+	ProductInfoWarehouseStocks(ctx context.Context, body ProductInfoWarehouseStocksJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// AccessAPIRolesByToken Получить список ролей и методов по API-ключу
 	//
 	// Метод для получения информации и ролях и методах, привязанных к API-ключу.
@@ -4754,6 +5358,24 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /v1/seller/info (the `SellerAPISellerInfo` operationId).
 	SellerAPISellerInfo(ctx context.Context, params *SellerAPISellerInfoParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// WarehouseOZONListWithBody Получить список складов Ozon
+	//
+	// Возвращает список складов Ozon, которые работают по схемам FBO и FBO Fresh, и возвратных складов.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/warehouse/ozon/list (the `WarehouseOZONList` operationId).
+	WarehouseOZONListWithBody(ctx context.Context, params *WarehouseOZONListParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// WarehouseOZONList Получить список складов Ozon
+	//
+	// Возвращает список складов Ozon, которые работают по схемам FBO и FBO Fresh, и возвратных складов.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/warehouse/ozon/list (the `WarehouseOZONList` operationId).
+	WarehouseOZONList(ctx context.Context, params *WarehouseOZONListParams, body WarehouseOZONListJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CarriageAPICarriageDeliveryListV2WithBody Список методов доставки и отгрузок
 	//
@@ -5014,6 +5636,44 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /v3/product/info/list (the `ProductAPIGetProductInfoList` operationId).
 	ProductAPIGetProductInfoList(ctx context.Context, params *ProductAPIGetProductInfoListParams, body ProductAPIGetProductInfoListJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ProductAPIGetProductListWithBody Список товаров
+	//
+	// <aside class="warning">
+	//   23 ноября 2026 года отключим параметр <code>result.total</code> в ответе метода. Переключитесь на <code>result.total_items</code>.
+	// </aside>
+	//
+	// Метод для получения списка всех товаров.
+	//
+	// Если вы используете фильтр по идентификатору `offer_id` или `product_id`, остальные параметры заполнять не обязательно.
+	// Вернутся все товары с указанными идентификаторами, независимо от видимости.
+	// За один раз вы можете использовать только одну группу идентификаторов, не больше 1000 товаров.
+	//
+	// Если вы не используете для отображения идентификаторы, укажите `limit` и `last_id` в следующих запросах.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v3/product/list (the `ProductAPIGetProductList` operationId).
+	ProductAPIGetProductListWithBody(ctx context.Context, params *ProductAPIGetProductListParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ProductAPIGetProductList Список товаров
+	//
+	// <aside class="warning">
+	//   23 ноября 2026 года отключим параметр <code>result.total</code> в ответе метода. Переключитесь на <code>result.total_items</code>.
+	// </aside>
+	//
+	// Метод для получения списка всех товаров.
+	//
+	// Если вы используете фильтр по идентификатору `offer_id` или `product_id`, остальные параметры заполнять не обязательно.
+	// Вернутся все товары с указанными идентификаторами, независимо от видимости.
+	// За один раз вы можете использовать только одну группу идентификаторов, не больше 1000 товаров.
+	//
+	// Если вы не используете для отображения идентификаторы, укажите `limit` и `last_id` в следующих запросах.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v3/product/list (the `ProductAPIGetProductList` operationId).
+	ProductAPIGetProductList(ctx context.Context, params *ProductAPIGetProductListParams, body ProductAPIGetProductListJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PostingAPIShipFbsPostingV4WithBody Собрать заказ (версия 4)
 	//
@@ -5524,6 +6184,78 @@ func (c *Client) CarriageAPISetPostings(ctx context.Context, params *CarriageAPI
 	return c.Client.Do(req)
 }
 
+// GetProductInfoStocksByWarehouseFboWithBody Получить информацию об остатках на складах FBO
+//
+// Передайте в запросе `offer_ids` или `skus`.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/product/info/stocks-by-warehouse/fbo (the `GetProductInfoStocksByWarehouseFbo` operationId).
+func (c *Client) GetProductInfoStocksByWarehouseFboWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetProductInfoStocksByWarehouseFboRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetProductInfoStocksByWarehouseFbo Получить информацию об остатках на складах FBO
+//
+// Передайте в запросе `offer_ids` или `skus`.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/product/info/stocks-by-warehouse/fbo (the `GetProductInfoStocksByWarehouseFbo` operationId).
+func (c *Client) GetProductInfoStocksByWarehouseFbo(ctx context.Context, body GetProductInfoStocksByWarehouseFboJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetProductInfoStocksByWarehouseFboRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ProductInfoWarehouseStocksWithBody Получить информацию по остаткам на складе FBS и rFBS
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/product/info/warehouse/stocks (the `ProductInfoWarehouseStocks` operationId).
+func (c *Client) ProductInfoWarehouseStocksWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewProductInfoWarehouseStocksRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ProductInfoWarehouseStocks Получить информацию по остаткам на складе FBS и rFBS
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/product/info/warehouse/stocks (the `ProductInfoWarehouseStocks` operationId).
+func (c *Client) ProductInfoWarehouseStocks(ctx context.Context, body ProductInfoWarehouseStocksJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewProductInfoWarehouseStocksRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // AccessAPIRolesByToken Получить список ролей и методов по API-ключу
 //
 // Метод для получения информации и ролях и методах, привязанных к API-ключу.
@@ -5546,6 +6278,44 @@ func (c *Client) AccessAPIRolesByToken(ctx context.Context, params *AccessAPIRol
 // Corresponds with POST /v1/seller/info (the `SellerAPISellerInfo` operationId).
 func (c *Client) SellerAPISellerInfo(ctx context.Context, params *SellerAPISellerInfoParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSellerAPISellerInfoRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// WarehouseOZONListWithBody Получить список складов Ozon
+//
+// Возвращает список складов Ozon, которые работают по схемам FBO и FBO Fresh, и возвратных складов.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/warehouse/ozon/list (the `WarehouseOZONList` operationId).
+func (c *Client) WarehouseOZONListWithBody(ctx context.Context, params *WarehouseOZONListParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWarehouseOZONListRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// WarehouseOZONList Получить список складов Ozon
+//
+// Возвращает список складов Ozon, которые работают по схемам FBO и FBO Fresh, и возвратных складов.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/warehouse/ozon/list (the `WarehouseOZONList` operationId).
+func (c *Client) WarehouseOZONList(ctx context.Context, params *WarehouseOZONListParams, body WarehouseOZONListJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWarehouseOZONListRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -6048,6 +6818,68 @@ func (c *Client) ProductAPIGetProductInfoListWithBody(ctx context.Context, param
 // Corresponds with POST /v3/product/info/list (the `ProductAPIGetProductInfoList` operationId).
 func (c *Client) ProductAPIGetProductInfoList(ctx context.Context, params *ProductAPIGetProductInfoListParams, body ProductAPIGetProductInfoListJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewProductAPIGetProductInfoListRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ProductAPIGetProductListWithBody Список товаров
+//
+// <aside class="warning">
+//
+//	23 ноября 2026 года отключим параметр <code>result.total</code> в ответе метода. Переключитесь на <code>result.total_items</code>.
+//
+// </aside>
+//
+// Метод для получения списка всех товаров.
+//
+// Если вы используете фильтр по идентификатору `offer_id` или `product_id`, остальные параметры заполнять не обязательно.
+// Вернутся все товары с указанными идентификаторами, независимо от видимости.
+// За один раз вы можете использовать только одну группу идентификаторов, не больше 1000 товаров.
+//
+// Если вы не используете для отображения идентификаторы, укажите `limit` и `last_id` в следующих запросах.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v3/product/list (the `ProductAPIGetProductList` operationId).
+func (c *Client) ProductAPIGetProductListWithBody(ctx context.Context, params *ProductAPIGetProductListParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewProductAPIGetProductListRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ProductAPIGetProductList Список товаров
+//
+// <aside class="warning">
+//
+//	23 ноября 2026 года отключим параметр <code>result.total</code> в ответе метода. Переключитесь на <code>result.total_items</code>.
+//
+// </aside>
+//
+// Метод для получения списка всех товаров.
+//
+// Если вы используете фильтр по идентификатору `offer_id` или `product_id`, остальные параметры заполнять не обязательно.
+// Вернутся все товары с указанными идентификаторами, независимо от видимости.
+// За один раз вы можете использовать только одну группу идентификаторов, не больше 1000 товаров.
+//
+// Если вы не используете для отображения идентификаторы, укажите `limit` и `last_id` в следующих запросах.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v3/product/list (the `ProductAPIGetProductList` operationId).
+func (c *Client) ProductAPIGetProductList(ctx context.Context, params *ProductAPIGetProductListParams, body ProductAPIGetProductListJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewProductAPIGetProductListRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -6730,6 +7562,86 @@ func NewCarriageAPISetPostingsRequestWithBody(server string, params *CarriageAPI
 	return req, nil
 }
 
+// NewGetProductInfoStocksByWarehouseFboRequest calls the generic GetProductInfoStocksByWarehouseFbo builder with application/json body
+func NewGetProductInfoStocksByWarehouseFboRequest(server string, body GetProductInfoStocksByWarehouseFboJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewGetProductInfoStocksByWarehouseFboRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewGetProductInfoStocksByWarehouseFboRequestWithBody constructs an http.Request for the GetProductInfoStocksByWarehouseFbo method, with any body, and a specified content type
+func NewGetProductInfoStocksByWarehouseFboRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/product/info/stocks-by-warehouse/fbo")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewProductInfoWarehouseStocksRequest calls the generic ProductInfoWarehouseStocks builder with application/json body
+func NewProductInfoWarehouseStocksRequest(server string, body ProductInfoWarehouseStocksJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewProductInfoWarehouseStocksRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewProductInfoWarehouseStocksRequestWithBody constructs an http.Request for the ProductInfoWarehouseStocks method, with any body, and a specified content type
+func NewProductInfoWarehouseStocksRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/product/info/warehouse/stocks")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewAccessAPIRolesByTokenRequest constructs an http.Request for the AccessAPIRolesByToken method
 func NewAccessAPIRolesByTokenRequest(server string, params *AccessAPIRolesByTokenParams) (*http.Request, error) {
 	var err error
@@ -6802,6 +7714,68 @@ func NewSellerAPISellerInfoRequest(server string, params *SellerAPISellerInfoPar
 	if err != nil {
 		return nil, err
 	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Client-Id", params.ClientId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Client-Id", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Api-Key", params.ApiKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Api-Key", headerParam1)
+
+	}
+
+	return req, nil
+}
+
+// NewWarehouseOZONListRequest calls the generic WarehouseOZONList builder with application/json body
+func NewWarehouseOZONListRequest(server string, params *WarehouseOZONListParams, body WarehouseOZONListJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewWarehouseOZONListRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewWarehouseOZONListRequestWithBody constructs an http.Request for the WarehouseOZONList method, with any body, and a specified content type
+func NewWarehouseOZONListRequestWithBody(server string, params *WarehouseOZONListParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/warehouse/ozon/list")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	if params != nil {
 
@@ -7572,6 +8546,68 @@ func NewProductAPIGetProductInfoListRequestWithBody(server string, params *Produ
 	return req, nil
 }
 
+// NewProductAPIGetProductListRequest calls the generic ProductAPIGetProductList builder with application/json body
+func NewProductAPIGetProductListRequest(server string, params *ProductAPIGetProductListParams, body ProductAPIGetProductListJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewProductAPIGetProductListRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewProductAPIGetProductListRequestWithBody constructs an http.Request for the ProductAPIGetProductList method, with any body, and a specified content type
+func NewProductAPIGetProductListRequestWithBody(server string, params *ProductAPIGetProductListParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v3/product/list")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Client-Id", params.ClientId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Client-Id", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Api-Key", params.ApiKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Api-Key", headerParam1)
+
+	}
+
+	return req, nil
+}
+
 // NewPostingAPIShipFbsPostingV4Request calls the generic PostingAPIShipFbsPostingV4 builder with application/json body
 func NewPostingAPIShipFbsPostingV4Request(server string, params *PostingAPIShipFbsPostingV4Params, body PostingAPIShipFbsPostingV4JSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -8062,6 +9098,38 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /v1/carriage/set-postings (the `CarriageAPISetPostings` operationId).
 	CarriageAPISetPostingsWithResponse(ctx context.Context, params *CarriageAPISetPostingsParams, body CarriageAPISetPostingsJSONRequestBody, reqEditors ...RequestEditorFn) (*CarriageAPISetPostingsResponse, error)
 
+	// GetProductInfoStocksByWarehouseFboWithBodyWithResponse Получить информацию об остатках на складах FBO
+	//
+	// Передайте в запросе `offer_ids` или `skus`.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/product/info/stocks-by-warehouse/fbo (the `GetProductInfoStocksByWarehouseFbo` operationId).
+	GetProductInfoStocksByWarehouseFboWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetProductInfoStocksByWarehouseFboResponse, error)
+
+	// GetProductInfoStocksByWarehouseFboWithResponse Получить информацию об остатках на складах FBO
+	//
+	// Передайте в запросе `offer_ids` или `skus`.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/product/info/stocks-by-warehouse/fbo (the `GetProductInfoStocksByWarehouseFbo` operationId).
+	GetProductInfoStocksByWarehouseFboWithResponse(ctx context.Context, body GetProductInfoStocksByWarehouseFboJSONRequestBody, reqEditors ...RequestEditorFn) (*GetProductInfoStocksByWarehouseFboResponse, error)
+
+	// ProductInfoWarehouseStocksWithBodyWithResponse Получить информацию по остаткам на складе FBS и rFBS
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/product/info/warehouse/stocks (the `ProductInfoWarehouseStocks` operationId).
+	ProductInfoWarehouseStocksWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ProductInfoWarehouseStocksResponse, error)
+
+	// ProductInfoWarehouseStocksWithResponse Получить информацию по остаткам на складе FBS и rFBS
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/product/info/warehouse/stocks (the `ProductInfoWarehouseStocks` operationId).
+	ProductInfoWarehouseStocksWithResponse(ctx context.Context, body ProductInfoWarehouseStocksJSONRequestBody, reqEditors ...RequestEditorFn) (*ProductInfoWarehouseStocksResponse, error)
+
 	// AccessAPIRolesByTokenWithResponse Получить список ролей и методов по API-ключу
 	//
 	// Метод для получения информации и ролях и методах, привязанных к API-ключу.
@@ -8077,6 +9145,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /v1/seller/info (the `SellerAPISellerInfo` operationId).
 	SellerAPISellerInfoWithResponse(ctx context.Context, params *SellerAPISellerInfoParams, reqEditors ...RequestEditorFn) (*SellerAPISellerInfoResponse, error)
+
+	// WarehouseOZONListWithBodyWithResponse Получить список складов Ozon
+	//
+	// Возвращает список складов Ozon, которые работают по схемам FBO и FBO Fresh, и возвратных складов.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/warehouse/ozon/list (the `WarehouseOZONList` operationId).
+	WarehouseOZONListWithBodyWithResponse(ctx context.Context, params *WarehouseOZONListParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*WarehouseOZONListResponse, error)
+
+	// WarehouseOZONListWithResponse Получить список складов Ozon
+	//
+	// Возвращает список складов Ozon, которые работают по схемам FBO и FBO Fresh, и возвратных складов.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/warehouse/ozon/list (the `WarehouseOZONList` operationId).
+	WarehouseOZONListWithResponse(ctx context.Context, params *WarehouseOZONListParams, body WarehouseOZONListJSONRequestBody, reqEditors ...RequestEditorFn) (*WarehouseOZONListResponse, error)
 
 	// CarriageAPICarriageDeliveryListV2WithBodyWithResponse Список методов доставки и отгрузок
 	//
@@ -8337,6 +9423,44 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /v3/product/info/list (the `ProductAPIGetProductInfoList` operationId).
 	ProductAPIGetProductInfoListWithResponse(ctx context.Context, params *ProductAPIGetProductInfoListParams, body ProductAPIGetProductInfoListJSONRequestBody, reqEditors ...RequestEditorFn) (*ProductAPIGetProductInfoListResponse, error)
+
+	// ProductAPIGetProductListWithBodyWithResponse Список товаров
+	//
+	// <aside class="warning">
+	//   23 ноября 2026 года отключим параметр <code>result.total</code> в ответе метода. Переключитесь на <code>result.total_items</code>.
+	// </aside>
+	//
+	// Метод для получения списка всех товаров.
+	//
+	// Если вы используете фильтр по идентификатору `offer_id` или `product_id`, остальные параметры заполнять не обязательно.
+	// Вернутся все товары с указанными идентификаторами, независимо от видимости.
+	// За один раз вы можете использовать только одну группу идентификаторов, не больше 1000 товаров.
+	//
+	// Если вы не используете для отображения идентификаторы, укажите `limit` и `last_id` в следующих запросах.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v3/product/list (the `ProductAPIGetProductList` operationId).
+	ProductAPIGetProductListWithBodyWithResponse(ctx context.Context, params *ProductAPIGetProductListParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ProductAPIGetProductListResponse, error)
+
+	// ProductAPIGetProductListWithResponse Список товаров
+	//
+	// <aside class="warning">
+	//   23 ноября 2026 года отключим параметр <code>result.total</code> в ответе метода. Переключитесь на <code>result.total_items</code>.
+	// </aside>
+	//
+	// Метод для получения списка всех товаров.
+	//
+	// Если вы используете фильтр по идентификатору `offer_id` или `product_id`, остальные параметры заполнять не обязательно.
+	// Вернутся все товары с указанными идентификаторами, независимо от видимости.
+	// За один раз вы можете использовать только одну группу идентификаторов, не больше 1000 товаров.
+	//
+	// Если вы не используете для отображения идентификаторы, укажите `limit` и `last_id` в следующих запросах.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v3/product/list (the `ProductAPIGetProductList` operationId).
+	ProductAPIGetProductListWithResponse(ctx context.Context, params *ProductAPIGetProductListParams, body ProductAPIGetProductListJSONRequestBody, reqEditors ...RequestEditorFn) (*ProductAPIGetProductListResponse, error)
 
 	// PostingAPIShipFbsPostingV4WithBodyWithResponse Собрать заказ (версия 4)
 	//
@@ -8967,6 +10091,102 @@ func (r CarriageAPISetPostingsResponse) ContentType() string {
 	return ""
 }
 
+type GetProductInfoStocksByWarehouseFboResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ProductV1GetProductInfoStocksByWarehouseFboResponse
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *RpcStatus
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetProductInfoStocksByWarehouseFboResponse) GetJSON200() *ProductV1GetProductInfoStocksByWarehouseFboResponse {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r GetProductInfoStocksByWarehouseFboResponse) GetJSONDefault() *RpcStatus {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetProductInfoStocksByWarehouseFboResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetProductInfoStocksByWarehouseFboResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetProductInfoStocksByWarehouseFboResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetProductInfoStocksByWarehouseFboResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ProductInfoWarehouseStocksResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *V1ProductInfoWarehouseStocksResponse
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *RpcStatus
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ProductInfoWarehouseStocksResponse) GetJSON200() *V1ProductInfoWarehouseStocksResponse {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r ProductInfoWarehouseStocksResponse) GetJSONDefault() *RpcStatus {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ProductInfoWarehouseStocksResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ProductInfoWarehouseStocksResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ProductInfoWarehouseStocksResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ProductInfoWarehouseStocksResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type AccessAPIRolesByTokenResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -9057,6 +10277,54 @@ func (r SellerAPISellerInfoResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r SellerAPISellerInfoResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type WarehouseOZONListResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *V1WarehouseOZONListResponse
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *GooglerpcStatus
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r WarehouseOZONListResponse) GetJSON200() *V1WarehouseOZONListResponse {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r WarehouseOZONListResponse) GetJSONDefault() *GooglerpcStatus {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r WarehouseOZONListResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r WarehouseOZONListResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r WarehouseOZONListResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r WarehouseOZONListResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -9905,6 +11173,82 @@ func (r ProductAPIGetProductInfoListResponse) ContentType() string {
 	return ""
 }
 
+type ProductAPIGetProductListResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Productv3GetProductListResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *RpcStatus
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *RpcStatus
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *RpcStatus
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *RpcStatus
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *RpcStatus
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ProductAPIGetProductListResponse) GetJSON200() *Productv3GetProductListResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ProductAPIGetProductListResponse) GetJSON400() *RpcStatus {
+	return r.JSON400
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ProductAPIGetProductListResponse) GetJSON403() *RpcStatus {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ProductAPIGetProductListResponse) GetJSON404() *RpcStatus {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r ProductAPIGetProductListResponse) GetJSON409() *RpcStatus {
+	return r.JSON409
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r ProductAPIGetProductListResponse) GetJSON500() *RpcStatus {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r ProductAPIGetProductListResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ProductAPIGetProductListResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ProductAPIGetProductListResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ProductAPIGetProductListResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type PostingAPIShipFbsPostingV4Response struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -10386,6 +11730,62 @@ func (c *ClientWithResponses) CarriageAPISetPostingsWithResponse(ctx context.Con
 	return ParseCarriageAPISetPostingsResponse(rsp)
 }
 
+// GetProductInfoStocksByWarehouseFboWithBodyWithResponse Получить информацию об остатках на складах FBO
+//
+// Передайте в запросе `offer_ids` или `skus`.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/product/info/stocks-by-warehouse/fbo (the `GetProductInfoStocksByWarehouseFbo` operationId).
+func (c *ClientWithResponses) GetProductInfoStocksByWarehouseFboWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetProductInfoStocksByWarehouseFboResponse, error) {
+	rsp, err := c.GetProductInfoStocksByWarehouseFboWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetProductInfoStocksByWarehouseFboResponse(rsp)
+}
+
+// GetProductInfoStocksByWarehouseFboWithResponse Получить информацию об остатках на складах FBO
+//
+// Передайте в запросе `offer_ids` или `skus`.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/product/info/stocks-by-warehouse/fbo (the `GetProductInfoStocksByWarehouseFbo` operationId).
+func (c *ClientWithResponses) GetProductInfoStocksByWarehouseFboWithResponse(ctx context.Context, body GetProductInfoStocksByWarehouseFboJSONRequestBody, reqEditors ...RequestEditorFn) (*GetProductInfoStocksByWarehouseFboResponse, error) {
+	rsp, err := c.GetProductInfoStocksByWarehouseFbo(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetProductInfoStocksByWarehouseFboResponse(rsp)
+}
+
+// ProductInfoWarehouseStocksWithBodyWithResponse Получить информацию по остаткам на складе FBS и rFBS
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/product/info/warehouse/stocks (the `ProductInfoWarehouseStocks` operationId).
+func (c *ClientWithResponses) ProductInfoWarehouseStocksWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ProductInfoWarehouseStocksResponse, error) {
+	rsp, err := c.ProductInfoWarehouseStocksWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseProductInfoWarehouseStocksResponse(rsp)
+}
+
+// ProductInfoWarehouseStocksWithResponse Получить информацию по остаткам на складе FBS и rFBS
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/product/info/warehouse/stocks (the `ProductInfoWarehouseStocks` operationId).
+func (c *ClientWithResponses) ProductInfoWarehouseStocksWithResponse(ctx context.Context, body ProductInfoWarehouseStocksJSONRequestBody, reqEditors ...RequestEditorFn) (*ProductInfoWarehouseStocksResponse, error) {
+	rsp, err := c.ProductInfoWarehouseStocks(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseProductInfoWarehouseStocksResponse(rsp)
+}
+
 // AccessAPIRolesByTokenWithResponse Получить список ролей и методов по API-ключу
 //
 // Метод для получения информации и ролях и методах, привязанных к API-ключу.
@@ -10412,6 +11812,36 @@ func (c *ClientWithResponses) SellerAPISellerInfoWithResponse(ctx context.Contex
 		return nil, err
 	}
 	return ParseSellerAPISellerInfoResponse(rsp)
+}
+
+// WarehouseOZONListWithBodyWithResponse Получить список складов Ozon
+//
+// Возвращает список складов Ozon, которые работают по схемам FBO и FBO Fresh, и возвратных складов.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/warehouse/ozon/list (the `WarehouseOZONList` operationId).
+func (c *ClientWithResponses) WarehouseOZONListWithBodyWithResponse(ctx context.Context, params *WarehouseOZONListParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*WarehouseOZONListResponse, error) {
+	rsp, err := c.WarehouseOZONListWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWarehouseOZONListResponse(rsp)
+}
+
+// WarehouseOZONListWithResponse Получить список складов Ozon
+//
+// Возвращает список складов Ozon, которые работают по схемам FBO и FBO Fresh, и возвратных складов.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/warehouse/ozon/list (the `WarehouseOZONList` operationId).
+func (c *ClientWithResponses) WarehouseOZONListWithResponse(ctx context.Context, params *WarehouseOZONListParams, body WarehouseOZONListJSONRequestBody, reqEditors ...RequestEditorFn) (*WarehouseOZONListResponse, error) {
+	rsp, err := c.WarehouseOZONList(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWarehouseOZONListResponse(rsp)
 }
 
 // CarriageAPICarriageDeliveryListV2WithBodyWithResponse Список методов доставки и отгрузок
@@ -10818,6 +12248,60 @@ func (c *ClientWithResponses) ProductAPIGetProductInfoListWithResponse(ctx conte
 		return nil, err
 	}
 	return ParseProductAPIGetProductInfoListResponse(rsp)
+}
+
+// ProductAPIGetProductListWithBodyWithResponse Список товаров
+//
+// <aside class="warning">
+//
+//	23 ноября 2026 года отключим параметр <code>result.total</code> в ответе метода. Переключитесь на <code>result.total_items</code>.
+//
+// </aside>
+//
+// Метод для получения списка всех товаров.
+//
+// Если вы используете фильтр по идентификатору `offer_id` или `product_id`, остальные параметры заполнять не обязательно.
+// Вернутся все товары с указанными идентификаторами, независимо от видимости.
+// За один раз вы можете использовать только одну группу идентификаторов, не больше 1000 товаров.
+//
+// Если вы не используете для отображения идентификаторы, укажите `limit` и `last_id` в следующих запросах.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v3/product/list (the `ProductAPIGetProductList` operationId).
+func (c *ClientWithResponses) ProductAPIGetProductListWithBodyWithResponse(ctx context.Context, params *ProductAPIGetProductListParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ProductAPIGetProductListResponse, error) {
+	rsp, err := c.ProductAPIGetProductListWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseProductAPIGetProductListResponse(rsp)
+}
+
+// ProductAPIGetProductListWithResponse Список товаров
+//
+// <aside class="warning">
+//
+//	23 ноября 2026 года отключим параметр <code>result.total</code> в ответе метода. Переключитесь на <code>result.total_items</code>.
+//
+// </aside>
+//
+// Метод для получения списка всех товаров.
+//
+// Если вы используете фильтр по идентификатору `offer_id` или `product_id`, остальные параметры заполнять не обязательно.
+// Вернутся все товары с указанными идентификаторами, независимо от видимости.
+// За один раз вы можете использовать только одну группу идентификаторов, не больше 1000 товаров.
+//
+// Если вы не используете для отображения идентификаторы, укажите `limit` и `last_id` в следующих запросах.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v3/product/list (the `ProductAPIGetProductList` operationId).
+func (c *ClientWithResponses) ProductAPIGetProductListWithResponse(ctx context.Context, params *ProductAPIGetProductListParams, body ProductAPIGetProductListJSONRequestBody, reqEditors ...RequestEditorFn) (*ProductAPIGetProductListResponse, error) {
+	rsp, err := c.ProductAPIGetProductList(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseProductAPIGetProductListResponse(rsp)
 }
 
 // PostingAPIShipFbsPostingV4WithBodyWithResponse Собрать заказ (версия 4)
@@ -11441,6 +12925,72 @@ func ParseCarriageAPISetPostingsResponse(rsp *http.Response) (*CarriageAPISetPos
 	return response, nil
 }
 
+// ParseGetProductInfoStocksByWarehouseFboResponse parses an HTTP response from a GetProductInfoStocksByWarehouseFboWithResponse call
+func ParseGetProductInfoStocksByWarehouseFboResponse(rsp *http.Response) (*GetProductInfoStocksByWarehouseFboResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetProductInfoStocksByWarehouseFboResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ProductV1GetProductInfoStocksByWarehouseFboResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest RpcStatus
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseProductInfoWarehouseStocksResponse parses an HTTP response from a ProductInfoWarehouseStocksWithResponse call
+func ParseProductInfoWarehouseStocksResponse(rsp *http.Response) (*ProductInfoWarehouseStocksResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ProductInfoWarehouseStocksResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest V1ProductInfoWarehouseStocksResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest RpcStatus
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseAccessAPIRolesByTokenResponse parses an HTTP response from a AccessAPIRolesByTokenWithResponse call
 func ParseAccessAPIRolesByTokenResponse(rsp *http.Response) (*AccessAPIRolesByTokenResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -11490,6 +13040,39 @@ func ParseSellerAPISellerInfoResponse(rsp *http.Response) (*SellerAPISellerInfoR
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest V1SellerInfoResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest GooglerpcStatus
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseWarehouseOZONListResponse parses an HTTP response from a WarehouseOZONListWithResponse call
+func ParseWarehouseOZONListResponse(rsp *http.Response) (*WarehouseOZONListResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &WarehouseOZONListResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest V1WarehouseOZONListResponse
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -12124,6 +13707,67 @@ func ParseProductAPIGetProductInfoListResponse(rsp *http.Response) (*ProductAPIG
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest V3GetProductInfoListResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest RpcStatus
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest RpcStatus
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest RpcStatus
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest RpcStatus
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest RpcStatus
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseProductAPIGetProductListResponse parses an HTTP response from a ProductAPIGetProductListWithResponse call
+func ParseProductAPIGetProductListResponse(rsp *http.Response) (*ProductAPIGetProductListResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ProductAPIGetProductListResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Productv3GetProductListResponse
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

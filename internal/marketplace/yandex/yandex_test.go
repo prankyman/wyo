@@ -6,7 +6,6 @@ import (
 	"net/netip"
 	"slices"
 	"strconv"
-	"strings"
 	stdsync "sync"
 	"testing"
 	"time"
@@ -77,6 +76,37 @@ func TestTheAdapterKeepsTheContractAgainstTheFake(t *testing.T) {
 			r.control(t, key, "/__control/orders/courier-code",
 				map[string]any{"order_id": orderID(t, number), "code": code, "attempts_left": attempts, "need_update": replacing})
 		},
+		// The parts of Plan 9. A product's number is its article; a number in a warehouse of the seller is one of AVAILABLE, and one in
+		// a warehouse of Яндекс Маркет is read as AVAILABLE too (the first shop of FBY at the fake).
+		Stock: contracttest.StockFixture{
+			PageSize: 100,
+			NewProduct: func(t *testing.T, key map[string]string, p marketplace.Product) string {
+				r.control(t, key, "/__control/products", map[string]any{"offer_id": p.Article, "name": p.Name, "barcodes": p.Barcodes})
+
+				return p.Article
+			},
+			RemoveProduct: func(t *testing.T, key map[string]string, number string) {
+				r.control(t, key, "/__control/products/remove", map[string]any{"offer_id": number})
+			},
+			SetStock: func(t *testing.T, key map[string]string, own bool, warehouse, product string, count int64) {
+				id, err := strconv.Atoi(warehouse)
+				if err != nil {
+					t.Fatalf("the warehouse number %q is not a number", warehouse)
+				}
+
+				if own {
+					r.control(t, key, "/__control/stock/own", map[string]any{
+						"warehouse_id": id, "warehouse_name": "Склад Маркета " + warehouse, "offer_id": product, "stocks": map[string]int64{"AVAILABLE": count},
+					})
+
+					return
+				}
+
+				r.control(t, key, "/__control/stock", map[string]any{"warehouse_id": id, "offer_id": product, "stocks": map[string]int64{"AVAILABLE": count}})
+			},
+			OwnWarehouse: "9001",
+		},
+
 		ShipmentKinds: []string{"WITHDRAW", "IMPORT"},
 		MakeShipment: func(t *testing.T, key map[string]string, spec contracttest.ShipmentSpec) {
 			warehouse, _ := strconv.ParseInt(spec.Warehouse, 10, 64)
@@ -121,6 +151,7 @@ func TestTheAdapterDescribesItsLimitsHostsAndProgramHeader(t *testing.T) {
 	}
 
 	for _, c := range []marketplace.Capability{
+		marketplace.ProductsRead, marketplace.StockRead,
 		marketplace.OrdersPack, marketplace.OrdersReady, marketplace.LabelsFetch, marketplace.CodesVerdict, marketplace.OrdersCourierCode,
 		marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments,
 	} {
@@ -142,6 +173,8 @@ func TestTheAdapterDescribesItsLimitsHostsAndProgramHeader(t *testing.T) {
 	hourly := map[string]int{
 		"/v2/auth/token": 100, "/v2/campaigns": 1000, "/v1/businesses/{businessId}/orders": 10000,
 		"/v3/businesses/{businessId}/warehouses": 100,
+		// The four methods of Plan 9 that are counted by the hour (the other two are counted by the minute, below).
+		"/v2/warehouses": 100, "/v2/businesses/{businessId}/warehouses": 100,
 		// The nine methods of Plan 8, with the limit of each description file (x-resource-limit-config).
 		"/v2/campaigns/{campaignId}/orders/{orderId}/boxes":                                               10000,
 		"/v2/campaigns/{campaignId}/orders/{orderId}/identifiers/status":                                  1000,
@@ -161,8 +194,14 @@ func TestTheAdapterDescribesItsLimitsHostsAndProgramHeader(t *testing.T) {
 		"PUT /v2/campaigns/{campaignId}/orders/{orderId}/verifyEac", "POST /v2/campaigns/{campaignId}/first-mile/shipments/{shipmentId}/confirm",
 	}
 
-	if len(a.Routes()) != 14 {
-		t.Errorf("%d routes, want the fourteen methods of the five readings and the nine of Plan 8", len(a.Routes()))
+	// The limits counted by the minute: getOfferMappings 100 calls, getStocksOnPartnerWarehouses 500 calls and getStocks 100 000
+	// products, which at a page of 100 products is 1 000 calls.
+	minutely := map[string]int{
+		"/v2/businesses/{businessId}/offer-mappings": 100, "/v3/businesses/{businessId}/offers/stocks": 500, "/v2/campaigns/{campaignId}/offers/stocks": 1000,
+	}
+
+	if len(a.Routes()) != 18 {
+		t.Errorf("%d routes, want the eighteen methods of the five readings, the four of Plan 9 and the nine of Plan 8", len(a.Routes()))
 	}
 
 	for _, route := range a.Routes() {
@@ -177,8 +216,8 @@ func TestTheAdapterDescribesItsLimitsHostsAndProgramHeader(t *testing.T) {
 		}
 
 		window, amount := time.Hour, hourly[route.Template]
-		if strings.HasSuffix(route.Template, "offer-mappings") {
-			window, amount = time.Minute, 100
+		if perMinute, ok := minutely[route.Template]; ok {
+			window, amount = time.Minute, perMinute
 		}
 
 		if most := l.Burst + int(window/l.Interval); most > amount || most < amount*9/10 {

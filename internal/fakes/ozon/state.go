@@ -65,6 +65,8 @@ type product struct {
 	OfferID  string   `json:"offer_id"`
 	Name     string   `json:"name"`
 	Barcodes []string `json:"barcodes"`
+	// Archived is Ozon's «is_archived»: the product was archived by hand. ALL of /v3/product/list leaves such a product out.
+	Archived bool `json:"archived"`
 
 	needs
 
@@ -143,9 +145,19 @@ type state struct {
 	sellerName string
 	warehouses []warehouse
 	products   []product
-	postings   []*posting
-	fbo        []*fboPosting
-	nextSeq    int
+	// productAt finds a product's place in products by its number (productOf); it is checked at each use and made again when it
+	// is stale, so that no change of the products has to remember it.
+	productAt map[int64]int
+	// productPage is the largest page /v3/product/list gives, smaller than Ozon's thousand so that a test reads pages without a
+	// thousand products; 0 is Ozon's own. The stock rows (stock.go) and the warehouses Ozon runs, named by the first stock set in them.
+	productPage    int
+	stockPage      int
+	sellerStock    stockRows
+	ozonStock      stockRows
+	ozonWarehouses []ozonWarehouse
+	postings       []*posting
+	fbo            []*fboPosting
+	nextSeq        int
 
 	nextExemplar int64
 

@@ -17,6 +17,12 @@ output-options:
         - PostingAPI_GetFbsPostingV3
         - PostingFboList
         - ProductAPI_GetProductInfoList
+        # Plan 9, only reading: the catalogue, the stock of a seller's warehouse (FBS and rFBS), the stock of Ozon's own warehouses
+        # (FBO) and their names. The writing methods of products and stock are never listed here.
+        - ProductAPI_GetProductList
+        - ProductInfoWarehouseStocks
+        - GetProductInfoStocksByWarehouseFbo
+        - WarehouseOZONList
         # The writing methods of Plan 6 (the research's section 5, the rows marked 6): the marking codes, the packing report,
         # the labels, the shipment and its documents. The carriage's own cancel is listed (a withdrawn hand-over, before
         # approval); the two methods that cancel a posting are not.

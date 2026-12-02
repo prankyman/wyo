@@ -111,13 +111,13 @@ func TestTheKeyCheckReadsTheEndTheSellerAndWhatTheKeyMayCall(t *testing.T) {
 		{name: "the role Admin", change: func(setup) {}, wantSeller: "Тестовый продавец"},
 		// A key that may read the orders but none of the writing half is accepted, is shown as one that only reads, and the level
 		// to add is named: «Posting FBS».
-		{name: "only the FBS postings and the warehouses", change: rolesOf(fbsOnly...), wantMissing: []string{"posting_fbo", "product", "seller_info", "posting_fbs_write"}, wantReadOnly: true},
-		{name: "one method of the writing half short", change: rolesOf(append(slices.Clone(fbsOnly), writing[1:]...)...), wantMissing: []string{"posting_fbo", "product", "seller_info", "posting_fbs_write"}, wantReadOnly: true},
-		{name: "every method of the writing half", change: rolesOf(append(slices.Clone(fbsOnly), writing...)...), wantMissing: []string{"posting_fbo", "product", "seller_info"}},
+		{name: "only the FBS postings and the warehouses", change: rolesOf(fbsOnly...), wantMissing: []string{"posting_fbo", "product", "seller_info", "posting_fbs_write", "product_list", "stock_fbs", "stock_fbo"}, wantReadOnly: true},
+		{name: "one method of the writing half short", change: rolesOf(append(slices.Clone(fbsOnly), writing[1:]...)...), wantMissing: []string{"posting_fbo", "product", "seller_info", "posting_fbs_write", "product_list", "stock_fbs", "stock_fbo"}, wantReadOnly: true},
+		{name: "every method of the writing half", change: rolesOf(append(slices.Clone(fbsOnly), writing...)...), wantMissing: []string{"posting_fbo", "product", "seller_info", "product_list", "stock_fbs", "stock_fbo"}},
 		{
 			name: "beginnings of paths",
 			change: rolesOf("/v4/posting", "/v3/posting", "/v2/posting", "/v2/warehouse", "/v3/product", "/v1/seller", "/v6/fbs/posting", "/v5/fbs/posting",
-				"/v2/carriage", "/v1/carriage"),
+				"/v2/carriage", "/v1/carriage", "/v1/product", "/v1/warehouse"),
 			wantMissing: []string{}, wantSeller: "Тестовый продавец",
 		},
 		{name: "no FBS postings", change: rolesOf("/v2/warehouse/list", "/v3/posting/fbo/list"), wantCode: "access_level_missing", wantLevel: "Posting FBS read-only"},
@@ -155,6 +155,53 @@ func TestTheKeyCheckReadsTheEndTheSellerAndWhatTheKeyMayCall(t *testing.T) {
 				if checked.MissingCategories[i] != m {
 					t.Fatalf("missing %v, want %v", checked.MissingCategories, tc.wantMissing)
 				}
+			}
+		})
+	}
+}
+
+// The three levels of the readings of Plan 9 (the catalogue's list, the stock of a seller's warehouse, the stock of Ozon's own
+// warehouses) are each decided by the key's own list of methods: a key that lacks one is accepted, and that category is a note.
+func TestTheKeyCheckNotesEachReadingOfTheCatalogueAndTheStockTheKeyMayNotMake(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t)
+	base := []string{
+		"/v4/posting/fbs/unfulfilled/list", "/v3/posting/fbs/get", "/v2/warehouse/list", "/v3/posting/fbo/list", "/v3/product/info/list",
+		"/v1/seller/info",
+	}
+	reading := map[string][]string{
+		"product_list": {"/v3/product/list"},
+		"stock_fbs":    {"/v1/product/info/warehouse/stocks"},
+		"stock_fbo":    {"/v1/product/info/stocks-by-warehouse/fbo", "/v1/warehouse/ozon/list"},
+	}
+
+	cases := []struct {
+		name    string
+		methods []string
+		want    []string
+	}{
+		{name: "none of the three", methods: base, want: []string{"posting_fbs_write", "product_list", "stock_fbs", "stock_fbo"}},
+		{name: "the list only", methods: append(slices.Clone(base), reading["product_list"]...), want: []string{"posting_fbs_write", "stock_fbs", "stock_fbo"}},
+		{name: "a seller's warehouse only", methods: append(slices.Clone(base), reading["stock_fbs"]...), want: []string{"posting_fbs_write", "product_list", "stock_fbo"}},
+		{name: "Ozon's stock without the names of its warehouses", methods: append(slices.Clone(base), reading["stock_fbo"][0]), want: []string{"posting_fbs_write", "product_list", "stock_fbs", "stock_fbo"}},
+		{
+			name:    "all three",
+			methods: append(append(append(slices.Clone(base), reading["product_list"]...), reading["stock_fbs"]...), reading["stock_fbo"]...),
+			want:    []string{"posting_fbs_write"},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			key := r.key(t, rolesOf(tc.methods...))
+			facts, _, _ := r.adapter.ReadKey(key, synckit.Noon())
+
+			checked, err := r.adapter.CheckKey(t.Context(), r.conn(t, key), facts)
+			if err != nil || !slices.Equal(checked.MissingCategories, tc.want) {
+				t.Fatalf("CheckKey = %v, %v; want missing %v", checked.MissingCategories, err, tc.want)
 			}
 		})
 	}

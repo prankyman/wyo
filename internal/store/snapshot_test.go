@@ -199,6 +199,12 @@ func TestTheSnapshotMakerWritesADatabaseThatKeepsItsRows(t *testing.T) {
 		t.Fatalf("makeSnapshot: %v", err)
 	}
 
+	for _, side := range []string{path + "-wal", path + "-shm"} {
+		if _, err := os.Stat(side); err == nil {
+			t.Fatalf("%s is left beside the snapshot: a snapshot is one file", filepath.Base(side))
+		}
+	}
+
 	made := storekit.OpenAt(t, path)
 	assertSnapshotContent(t, made)
 	assertSnapshotMarketplaceRows(t, made)

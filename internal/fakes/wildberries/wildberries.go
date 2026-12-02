@@ -49,6 +49,8 @@ type areaKey struct{}
 const (
 	areaMarketplace = "marketplace"
 	areaStatistics  = "statistics"
+	areaContent     = "content"
+	areaAnalytics   = "analytics"
 	areaCommon      = "common"
 	areaOther       = "other"
 )
@@ -105,6 +107,10 @@ func withHost(next http.Handler) http.Handler {
 			area = areaStatistics
 		case strings.HasPrefix(first, "common-api"):
 			area = areaCommon
+		case strings.HasPrefix(first, "content-api"):
+			area = areaContent
+		case strings.HasPrefix(first, "seller-analytics-api"):
+			area = areaAnalytics
 		}
 
 		moved := r.Clone(context.WithValue(r.Context(), areaKey{}, area))
@@ -126,6 +132,10 @@ func areaOf(r *http.Request) string {
 		return areaCommon
 	case strings.HasPrefix(r.URL.Path, "/api/v1/supplier/"):
 		return areaStatistics
+	case strings.HasPrefix(r.URL.Path, "/content/"):
+		return areaContent
+	case strings.HasPrefix(r.URL.Path, "/api/analytics/"):
+		return areaAnalytics
 	}
 
 	return areaMarketplace

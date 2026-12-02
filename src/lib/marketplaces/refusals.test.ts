@@ -27,6 +27,21 @@ describe('the text of an account’s refusal or note', () => {
         ['the note of a test key', 'note', 'test', MARKETPLACE_CODE, 'own'],
         ['the note of a missing category', 'note', 'missing.statistics', MARKETPLACE_CODE, 'own'],
         [
+            'the note of the missing category that hides the products',
+            'note',
+            'missing.content',
+            MARKETPLACE_CODE,
+            'own'
+        ],
+        ['the note of the missing category that hides the stock', 'note', 'missing.analytics', MARKETPLACE_CODE, 'own'],
+        [
+            'the note of the missing access to the stock of the seller’s warehouses of the second marketplace',
+            'note',
+            'missing.stock_fbs',
+            SECOND_MARKETPLACE_CODE,
+            'own'
+        ],
+        [
             'the note of a missing category of the second marketplace',
             'note',
             'missing.posting_fbo',
@@ -48,7 +63,7 @@ describe('the text of an account’s refusal or note', () => {
 
     it.each([
         ['a note the marketplace has no text for', 'note', 'test', SECOND_MARKETPLACE_CODE],
-        ['a category nobody has a text for', 'note', 'missing.content', MARKETPLACE_CODE],
+        ['a category nobody has a text for', 'note', 'missing.nobody_worded', MARKETPLACE_CODE],
         ['a refusal nobody has a text for', 'refusal', 'never_heard_of_it', MARKETPLACE_CODE]
     ] as const)('finds nothing for %s', (_case, kind, code, marketplace) => {
         expect(accountTextKey(kind, code, marketplace)).toBeNull();
