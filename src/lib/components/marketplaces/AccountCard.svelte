@@ -13,6 +13,7 @@
     import { tPlural } from '$lib/i18n/plural';
     import type { TLocale } from '$lib/i18n/types';
     import { exchangeSupported } from '$lib/marketplaces/exchange-support';
+    import { moneyStateOf } from '$lib/marketplaces/money-state';
     import { accountRefusalLookup, accountTextKey, missingCategoryText } from '$lib/marketplaces/refusals';
     import { historyMonthOf, salesStateOf } from '$lib/marketplaces/sales-state';
     import { fulfilmentCentreShown } from '$lib/stores/meta.svelte';
@@ -27,7 +28,7 @@
     /**
      * One marketplace account on «Маркетплейсы»: the marketplace's mark, the account's own name and state, and what its key and
      * its readings say — the seller, the fields of the key that are not secret in full (an account number), the key's last four
-     * characters (never more), what the key allows, the day it ends, the last successful reading, whether its sales and returns are read and how far (the line «Продажи» from `Account.sales`, `salesStateOf`; a history the marketplace refused to give is a note), the last refusal in words, the
+     * characters (never more), what the key allows, the day it ends, the last successful reading, whether its sales and returns are read and how far (the line «Продажи» from `Account.sales`, `salesStateOf`; a history the marketplace refused to give is a note; the line «Финансовые отчёты» from `Account.money`, `moneyStateOf`, the same way), the last refusal in words, the
      * hours to hand an order over (only for a marketplace that does not give each order its own deadline), and how many warehouses
      * a courier takes orders from within hours (Express). A test key (and, for a marketplace that has no test mode for sales, that it shows
      * no sales), a missing category and the warehouses the seller delivers from itself each say in a note what they hide. An account whose marketplace
@@ -123,6 +124,16 @@
                 account.sales?.historyReadBackTo ? historyMonthOf(account.sales.historyReadBackTo, lang) : {}
             )
         );
+        const moneyState = moneyStateOf(account);
+        const moneyParams: Record<string, string> = account.money?.readAt
+            ? { at: formatDateTime(account.money.readAt, lang) }
+            : {};
+        fact(
+            'money',
+            moneyState === 'history'
+                ? tPlural('accounts.fact.money.value.history', account.money?.historyLeft ?? 0, lang, moneyParams)
+                : t(`accounts.fact.money.value.${moneyState}`, lang, moneyParams)
+        );
         if (account.lastRefusal) {
             fact(
                 'lastRefusal',
@@ -186,6 +197,11 @@
         {#if account.sales?.historyStoppedText}
             <NoteBox tone="info" dataTest="account-note-sales-history-stopped">
                 {t('accounts.note.salesHistoryStopped', lang, { text: account.sales.historyStoppedText })}
+            </NoteBox>
+        {/if}
+        {#if account.money?.historyStoppedText}
+            <NoteBox tone="info" dataTest="account-note-money-history-stopped">
+                {t('accounts.note.moneyHistoryStopped', lang, { text: account.money.historyStoppedText })}
             </NoteBox>
         {/if}
         {#if sellerDeliversNote}

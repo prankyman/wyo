@@ -1,6 +1,6 @@
 import { api } from '$lib/api/api';
 import type { TAccountList, TMarketplaceList } from '$lib/components/marketplaces/types';
-import type { TProfitAnswer, TProfitProductList, TSaleList } from '$lib/components/profit/types';
+import type { TMoneyDocumentList, TProfitAnswer, TProfitProductList, TSaleList } from '$lib/components/profit/types';
 import { apiListPath, pageNumber } from '$lib/lists/list-address';
 import { PROFIT_FILTER_ID, profitFilterSchema, readListFilter } from '$lib/validation/list-filters';
 import type { PageLoad } from './$types';
@@ -12,7 +12,8 @@ export type TProfitTab = (typeof PROFIT_TABS)[number];
 /**
  * «Прибыль» reads what its address names: the numbers of the period (`GET /api/v1/profit`, `?from=&to=`; none is the wyo server's
  * own period, 30 days back to today), the accounts and the adapters (for the empty state and the marks), and then ONE list.
- * The tab «По маркетплейсам» (`?tab=` left out) needs no list. «По товарам» (`?tab=products`) reads the page of matched products
+ * The tab «По маркетплейсам» (`?tab=` left out) needs no list, but reads the money documents of the same period
+ * (`GET /api/v1/money/documents`, the section «Отчёты маркетплейса»). «По товарам» (`?tab=products`) reads the page of matched products
  * with the search, the list (`filter`: sold in the period, the whole catalogue, or the ones sold without a cost price) and
  * the page (`GET /api/v1/profit/products`). «Продажи и возвраты» (`?tab=sales`) reads the page of records with the search and the
  * kind (`GET /api/v1/sales`). The row `?row=` is opened from the page read: a product by its id, a record by its number. Any
@@ -25,7 +26,7 @@ export const load: PageLoad = async ({ url }) => {
     const row = url.searchParams.get('row') ?? '';
     const period = { from: filter.from, to: filter.to };
     const search = { q: filter.q, page: pageNumber(url) };
-    const [profit, accounts, marketplaces, products, sales] = await Promise.all([
+    const [profit, accounts, marketplaces, products, sales, documents] = await Promise.all([
         api.get<TProfitAnswer>(apiListPath('/api/v1/profit', period)),
         api.get<TAccountList>('/api/v1/accounts'),
         api.get<TMarketplaceList>('/api/v1/marketplaces'),
@@ -36,9 +37,10 @@ export const load: PageLoad = async ({ url }) => {
             : null,
         tab === 'sales'
             ? api.get<TSaleList>(apiListPath('/api/v1/sales', { ...period, kind: filter.kind, ...search }))
-            : null
+            : null,
+        tab === 'marketplaces' ? api.get<TMoneyDocumentList>(apiListPath('/api/v1/money/documents', period)) : null
     ]);
-    const refused = [profit, products, sales].find((answer) => answer && !answer.ok);
+    const refused = [profit, products, sales, documents].find((answer) => answer && !answer.ok);
     const opened =
         row === ''
             ? null
@@ -51,6 +53,7 @@ export const load: PageLoad = async ({ url }) => {
         tab,
         filter,
         profit: profit.ok ? profit.data : null,
+        documents: documents?.ok ? documents.data : null,
         accounts: accounts.ok ? accounts.data.accounts : [],
         marketplaces: marketplaces.ok ? marketplaces.data.marketplaces : [],
         products: products?.ok ? products.data : null,

@@ -38,6 +38,8 @@ var limits = map[string]limit{
 	"content":          {interval: 750 * time.Millisecond, burst: 5, errorCost: 1}, // «1 мин | 80 запросов | 750 мс | 5 запросов»
 	// «1 мин | 3 запроса | 20 сек | 1 запрос»: the report of Wildberries' own warehouses.
 	"analytics_stock": {interval: 20 * time.Second, burst: 1, errorCost: 1},
+	// «1 мин | 1 запрос | 1 мин | 1 запрос»: the list of realization reports and their details, one budget for both (13-finances.yaml).
+	"finance": {interval: time.Minute, burst: 1, errorCost: 1},
 }
 
 var (
@@ -60,6 +62,8 @@ func categoryOf(r *http.Request, area string) string {
 		return "content"
 	case r.URL.Path == "/api/analytics/v1/stocks-report/wb-warehouses":
 		return "analytics_stock"
+	case strings.HasPrefix(r.URL.Path, "/api/finance/v1/sales-reports/"):
+		return "finance"
 	case r.Method == http.MethodPatch && cancelPath.MatchString(r.URL.Path):
 		return "cancel"
 	case r.Method == http.MethodPut && metaPutPath.MatchString(r.URL.Path):

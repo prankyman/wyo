@@ -1,7 +1,4 @@
 post:
-  x-resource-id: 297
-  x-personal-cleanup-enabled: false
-  x-analytical-group: WAREHOUSES
   tags:
     - warehouses
     - fbs
@@ -23,9 +20,6 @@ post:
       amount: 100
       period: hours
       period-duration: 1
-  x-apphost:
-    domain: LOGISTICS
-    enabled: true
   operationId: updateWarehouseModelStatus
   summary: Включение/выключение модели работы склада
   description: >
@@ -40,6 +34,13 @@ post:
     После отключения модели товары, которые работают по ней на данном складе,
     скрываются через 15 минут. После включения они возвращаются на витрину через
     15 минут, а если модель была выключена 30 дней или дольше — через 4 часа.
+
+
+    **Пошаговые инструкции**
+
+
+    * [Отключить или включить модель работы
+    склада](../../step-by-step/warehouses.md#update-model-status)
 
 
     {% include notitle

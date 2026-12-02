@@ -148,6 +148,26 @@ func TestTheAdapterKeepsTheContractAgainstTheFake(t *testing.T) {
 			},
 		},
 
+		// The part of Plan 11. The report puts the money of a delivered order in the sheets of its services; Яндекс Маркет gives no payout
+		// of a sale in it (the wyo server works it out), so there is no way to leave it out; a cabinet without the subscription «Медиум»
+		// is refused the days older than 90 days.
+		Money: contracttest.MoneyFixture{
+			Settle: func(t *testing.T, key map[string]string, order string) { r.settle(t, key, order) },
+			Correct: func(t *testing.T, key map[string]string, order string) {
+				r.control(t, key, "/__control/money/correct", map[string]any{"order_id": orderID(t, order)})
+			},
+			RefuseOld: func(t *testing.T, key map[string]string) time.Time {
+				out := r.control(t, key, "/__control/money/old", map[string]any{})
+
+				earliest, err := time.Parse("2006-01-02", fmt.Sprint(out["earliest"]))
+				if err != nil {
+					t.Fatalf("the first day the cabinet may ask for: %v", out)
+				}
+
+				return earliest
+			},
+		},
+
 		ShipmentKinds: []string{"WITHDRAW", "IMPORT"},
 		MakeShipment: func(t *testing.T, key map[string]string, spec contracttest.ShipmentSpec) {
 			warehouse, _ := strconv.ParseInt(spec.Warehouse, 10, 64)
@@ -194,7 +214,7 @@ func TestTheAdapterDescribesItsLimitsHostsAndProgramHeader(t *testing.T) {
 	for _, c := range []marketplace.Capability{
 		marketplace.ProductsRead, marketplace.StockRead, marketplace.SalesRead, marketplace.SalesNamed,
 		marketplace.OrdersPack, marketplace.OrdersReady, marketplace.LabelsFetch, marketplace.CodesVerdict, marketplace.OrdersCourierCode,
-		marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments,
+		marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments, marketplace.MoneyRead,
 	} {
 		if !d.Supports(c) {
 			t.Errorf("the adapter does not claim %s", c)
@@ -213,6 +233,14 @@ func TestTheAdapterDescribesItsLimitsHostsAndProgramHeader(t *testing.T) {
 
 	if _, ok := any(a).(marketplace.SalesWindowReader); !ok {
 		t.Error("the adapter reads its history by windows")
+	}
+
+	if _, ok := any(a).(marketplace.MoneyReader); !ok {
+		t.Error("the adapter reads the money documents")
+	}
+
+	if d.MoneyHistory != 365*24*time.Hour || d.MoneyPerReading != 1 || !d.MoneyByDays {
+		t.Errorf("the money documents: %v back, %d a reading, replacing the days %v; want 365 days, one, and replacing the days", d.MoneyHistory, d.MoneyPerReading, d.MoneyByDays)
 	}
 
 	if hosts := a.Hosts(); len(hosts) != 1 || hosts[0] != "api.partner.market.yandex.ru" {
@@ -253,19 +281,50 @@ func TestTheAdapterDescribesItsLimitsHostsAndProgramHeader(t *testing.T) {
 		"/v2/businesses/{businessId}/offer-mappings": 100, "/v3/businesses/{businessId}/offers/stocks": 500, "/v2/campaigns/{campaignId}/offers/stocks": 1000,
 	}
 
-	if len(a.Routes()) != 21 {
-		t.Errorf("%d routes, want the twenty-one methods of the five readings, the four of Plan 9, the three of Plan 10 and the nine of Plan 8", len(a.Routes()))
+	if len(a.Routes()) != 24 {
+		t.Errorf("%d routes, want the twenty-one methods of the five readings, the four of Plan 9, the three of Plan 10 and the nine of Plan 8, the two of Plan 11 and the file of a report", len(a.Routes()))
 	}
 
+	// The two methods of Plan 11. A report is one in two minutes (one request in a window of two minutes, so a burst of one that fills
+	// again every two minutes), and the state of a report 100 a minute.
+	const (
+		generate = "/v2/reports/united-marketplace-services/generate"
+		info     = "/v2/reports/info/{reportId}"
+		file     = "/{file...}"
+	)
+
+	minutely[info] = 100
+
 	for _, route := range a.Routes() {
-		if route.Write != slices.Contains(writes, route.Method+" "+route.Template) || route.NoKey {
-			t.Errorf("%s %s: writes %v, without a key %v: want only the four listed to write, and none without a key", route.Method, route.Template, route.Write, route.NoKey)
+		if route.Write != slices.Contains(writes, route.Method+" "+route.Template) || route.NoKey != (route.Template == file) || route.Host != "api.partner.market.yandex.ru" {
+			t.Errorf("%s %s: writes %v, without a key %v, host %q: want only the four listed to write, only the file of a report without a key, and every route on the host of the API", route.Method, route.Template, route.Write, route.NoKey, route.Host)
+		}
+
+		if route.Template == file && (route.Method != http.MethodGet || route.Write) {
+			t.Errorf("%s %s: the file of a report is only read", route.Method, route.Template)
 		}
 
 		l, ok := a.Limit(route.Group, false)
 		if !ok || l.LimitStatus != 420 || !l.RetryIsDate || !l.ServerErrorFree || l.ErrorCost != 1 ||
 			l.RemainingHeader != "X-RateLimit-Resource-Remaining" || l.RetryHeader != "X-RateLimit-Resource-Until" {
 			t.Errorf("the limit group of %s: %+v, %v", route.Template, l, ok)
+		}
+
+		if route.Template == generate {
+			if l.Burst != 1 || l.Interval != 2*time.Minute {
+				t.Errorf("the limit of a report is %+v, want one request that fills again every two minutes", l)
+			}
+
+			continue
+		}
+
+		if route.Template == file {
+			// The limit of the file of a report is not documented (YSM, «Not documented» 1): the adapter's own, one a second.
+			if l.Burst < 1 || l.Interval != time.Second {
+				t.Errorf("the limit of the file of a report is %+v, want one a second", l)
+			}
+
+			continue
 		}
 
 		window, amount := time.Hour, hourly[route.Template]

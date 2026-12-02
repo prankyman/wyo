@@ -15,4 +15,14 @@ describe('SaleKindBadge', () => {
         await fireEvent.click(screen.getByTestId('kind-help-button'));
         expect(screen.getByTestId('kind-help-tooltip')).toHaveTextContent(help);
     });
+
+    it('shows a row of a money document in the marketplace’s own words and says it is counted nowhere', async () => {
+        render(SaleKindBadge, { props: { lang: 'ru', kind: 'sale', rowKind: 'Прочие операции', testId: 'kind' } });
+
+        expect(screen.getByTestId('kind')).toHaveTextContent('Прочие операции');
+        await fireEvent.click(screen.getByTestId('kind-help-button'));
+        expect(screen.getByTestId('kind-help-tooltip')).toHaveTextContent(
+            'wyo показывает строку, но не считает её нигде'
+        );
+    });
 });

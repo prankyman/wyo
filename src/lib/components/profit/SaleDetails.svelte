@@ -7,13 +7,13 @@
     import type { TLocale } from '$lib/i18n/types';
     import ProfitFacts from './ProfitFacts.svelte';
     import SaleKindBadge from './SaleKindBadge.svelte';
-    import { chargeWords } from './profit-words';
-    import type { IProfitFact, TSale } from './types';
+    import { saleStage } from './profit-words';
+    import type { IProfitFact, TChargeName, TSale } from './types';
 
     /**
      * What a row of «Продажи и возвраты» opens: the record's kind, the marketplace and account, the marketplace's own number of
      * the record, the product's article, the moment, the units, and every amount in roubles — what the buyer paid, the revenue,
-     * each charge in the marketplace's own words, the payout, the amounts the marketplace shows in words of its own — with the
+     * the charges kept inside the payout by kind (`ChargeBreakdown`, in the marketplace's own words), the payout, the amounts the marketplace shows in words of its own — with the
      * marketplace's status as it came, the stage of the amounts (waiting, preliminary or final) and the link to the record's order on
      * «Заказы». An amount the marketplace did not give is not listed; the revenue and the payout stay as a dash, because a reader
      * looks for them. A test record carries the mark of a test order.
@@ -21,11 +21,13 @@
     interface IProps {
         lang: TLocale;
         sale: TSale;
+        /** The marketplaces' own names of the kinds of charge they number. */
+        chargeNames?: readonly TChargeName[];
         /** The record is `<dataTest>`; its kind `-kind`, its facts `-facts-<name>`, its stage `-stage`, its order link `-order`. */
         dataTest?: string;
     }
 
-    let { lang, sale, dataTest = 'sale-details' }: IProps = $props();
+    let { lang, sale, chargeNames = [], dataTest = 'sale-details' }: IProps = $props();
 
     const marketplaceLabel = $derived(marketplaceName(sale.marketplace, lang));
 
@@ -62,16 +64,22 @@
             },
             ...(sale.buyerPrice === undefined ? [] : [money('buyerPrice', 'sales.field.buyerPrice', sale.buyerPrice)]),
             money('revenue', 'sales.column.revenue', sale.revenue),
-            ...sale.charges.map((charge, index): IProfitFact => {
-                const words = chargeWords(charge.kind, [sale.marketplace], lang);
-                return {
-                    key: `charge-${index}`,
-                    label: words.label,
-                    help: words.help,
-                    amount: charge.amount,
-                    currency: sale.currency
-                };
-            }),
+            ...(sale.charges.length === 0
+                ? []
+                : [
+                      {
+                          key: 'charges',
+                          label: t('profit.totals.charges', lang),
+                          help: t('profit.totals.charges.help', lang),
+                          currency: sale.currency,
+                          breakdown: {
+                              side: 'inside' as const,
+                              charges: sale.charges,
+                              marketplaces: [sale.marketplace],
+                              chargeNames
+                          }
+                      }
+                  ]),
             ...sale.shown.map((shown, index): IProfitFact => ({
                 key: `shown-${index}`,
                 label: shown.kind,
@@ -84,12 +92,12 @@
         ];
     });
 
-    const stage = $derived(sale.waiting ? 'waiting' : sale.final ? 'final' : 'preliminary');
+    const stage = $derived(saleStage(sale));
 </script>
 
 <Stack {dataTest}>
     <div class="flex flex-wrap items-center gap-2">
-        <SaleKindBadge {lang} kind={sale.kind} size="md" testId="{dataTest}-kind" />
+        <SaleKindBadge {lang} kind={sale.kind} rowKind={sale.rowKind} size="md" testId="{dataTest}-kind" />
         {#if sale.test}
             <TestOrderBadge {lang} testId="{dataTest}-test" />
         {/if}

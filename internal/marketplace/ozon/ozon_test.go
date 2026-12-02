@@ -121,6 +121,17 @@ func TestTheAdapterKeepsTheContractAgainstTheFake(t *testing.T) {
 
 			return "22222222-0001-1"
 		},
+		// The accruals of the day the clock stands at: the posting's sale with its commission and a delivery service, a fee of its
+		// product and a fee without a product; Ozon always gives the parts of a payout, so none can be left out, and it refuses no day
+		// it lists.
+		Money: contracttest.MoneyFixture{
+			Settle: func(t *testing.T, key map[string]string, order string) {
+				r.control(t, key, "/__control/accruals/settle", map[string]any{"posting_number": order})
+			},
+			Correct: func(t *testing.T, key map[string]string, order string) {
+				r.control(t, key, "/__control/accruals/correct", map[string]any{"posting_number": order})
+			},
+		},
 		Sales: contracttest.SalesFixture{
 			Sell: func(t *testing.T, key map[string]string) string {
 				number := salesNumber()

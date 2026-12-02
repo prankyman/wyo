@@ -29,6 +29,7 @@ var generatedOwners = map[string][]string{
 	"internal/marketplace/wildberries/wbapi/orders":    {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
 	"internal/marketplace/wildberries/wbapi/reports":   {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
 	"internal/marketplace/wildberries/wbapi/analytics": {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
+	"internal/marketplace/wildberries/wbapi/finances":  {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
 	"internal/marketplace/ozon/ozonapi":                {"internal/marketplace/ozon", "internal/fakes/ozon"},
 	"internal/marketplace/yandex/yandexapi":            {"internal/marketplace/yandex", "internal/fakes/yandex"},
 }
@@ -306,6 +307,8 @@ var ozonMethods = []string{
 	"ProductAPI_GetProductList", "ProductInfoWarehouseStocks", "GetProductInfoStocksByWarehouseFbo", "WarehouseOZONList",
 	// Plan 10: the FBS postings of a period with their money, and the returns, only read.
 	"PostingFbsList", "returnsList",
+	// Plan 11: the accruals of a day, the names of the accrual types and the balance of a period, only read.
+	"GetFinanceAccrualByDay", "GetFinanceAccrualTypes", "GetFinanceBalanceV1",
 }
 
 func TestTheGeneratorsListOfOzonMethodsNamesExactlyTheMethodsThePlansNeed(t *testing.T) {
@@ -331,6 +334,8 @@ var yandexMethods = []string{
 	"getStocksOnPartnerWarehouses", "getStocks", "getFulfillmentWarehouses", "getPagedWarehouses",
 	// Plan 10: the orders' money and fees, the returns and one return, only read.
 	"getOrdersStats", "getReturns", "getReturn",
+	// Plan 11: the report «Отчет по стоимости услуг» generated and its state read, only reading.
+	"generateUnitedMarketplaceServicesReport", "getReportInfo",
 }
 
 // yandexStatus are the fragments of the names of the generated method that changes an order's status, which can cancel an order

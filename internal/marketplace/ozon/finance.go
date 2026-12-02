@@ -231,5 +231,5 @@ func chargesOf(commission *int64) []marketplace.Amount {
 		return nil
 	}
 
-	return []marketplace.Amount{{Kind: commissionKind, Kopecks: *commission}}
+	return []marketplace.Amount{{Kind: commissionKind, Kopecks: *commission, Group: marketplace.GroupCommission}}
 }

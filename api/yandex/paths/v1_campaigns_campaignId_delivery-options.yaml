@@ -1,7 +1,4 @@
 post:
-  x-resource-id: 274
-  x-personal-cleanup-enabled: false
-  x-analytical-group: ORDERS
   tags:
     - delivery-options
     - laas
@@ -25,9 +22,6 @@ post:
       period-duration: 1
   x-allowed:
     - seller
-  x-apphost:
-    domain: LOGISTICS
-    enabled: false
   operationId: getDeliveryOptions
   summary: Получение доступных вариантов доставки заказов
   description: >
@@ -41,6 +35,12 @@ post:
 
     Укажите `courierDelivery` для курьерской доставки или `pickupDelivery` для
     доставки в пункт выдачи. Не передавайте оба параметра одновременно.
+
+
+    **Пошаговые инструкции**
+
+
+    * [Создать заказ LaaS](../../step-by-step/laas-order.md#create)
 
 
     {% include notitle [limit](../../_auto/method_limits/getDeliveryOptions.md)

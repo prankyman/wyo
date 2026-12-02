@@ -1,7 +1,4 @@
 post:
-  x-resource-id: 209
-  x-personal-cleanup-enabled: false
-  x-analytical-group: CHATS
   tags:
     - chats
     - dbs
@@ -24,15 +21,16 @@ post:
       amount: 1000
       period: hours
       period-duration: 1
-  x-apphost:
-    domain: ONBOARDING
-    enabled: true
   operationId: sendFileToChat
   summary: Отправка файла в чат
   description: |
     {% include notitle [access](../../_auto/method_scopes/sendFileToChat.md) %}
 
     Отправляет файл в чат с покупателем.
+
+    **Пошаговые инструкции**
+
+    * [Чаты с покупателями](../../step-by-step/chats.md)
 
     {% include notitle [limit](../../_auto/method_limits/sendFileToChat.md) %}
   parameters:

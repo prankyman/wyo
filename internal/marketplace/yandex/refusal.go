@@ -35,6 +35,16 @@ const (
 	codeAnswerUnreadable  = "answer_unreadable"
 	codeFileTooLarge      = "file_too_large"
 	codeFileNotAFile      = "file_not_a_label_or_document"
+
+	// The refusals of the report «Отчет по стоимости услуг» (money.read): a report Яндекс Маркет could not make, one too large for it,
+	// one not done after the looks the adapter makes, a file that is not what the description says, a link on a host the wyo server
+	// does not take files from, and a file that could not be fetched. Their texts are marketplace.yandex.refusal.<code>.
+	codeReportFailed          = "report_failed"
+	codeReportTooLarge        = "report_too_large"
+	codeReportNotReady        = "report_not_ready"
+	codeReportUnreadable      = "report_unreadable"
+	codeReportHostRefused     = "report_host_refused"
+	codeReportFileUnavailable = "report_file_unavailable"
 )
 
 // fieldPathAPIKey is the form field a refusal of the key lies on (api/wyo.yaml, createAccount: `key.<field>`).
@@ -70,6 +80,9 @@ func refusalOf(status int, body []byte, category string) error {
 		return keyRefusal(codeKeyRevoked, status)
 	case status == http.StatusUnauthorized:
 		return keyRefusal(codeKeyRefused, status)
+	case status == http.StatusBadRequest && category == categoryFinance && strings.Contains(words, reportOlderWords):
+		// Яндекс Маркет gives no data older than its subscription allows: the history of the account ends here, in its own words.
+		return &marketplace.Refusal{Code: marketplace.MoneyTooOld, Status: status, Params: map[string]any{"text": adapterkit.Cut(message)}}
 	case status == http.StatusForbidden && strings.Contains(words, "scopes") && category == categoryOrdersWrite:
 		return &marketplace.Refusal{
 			Code: codeWriteLevelMissing, Field: fieldPathAPIKey, Status: status, Params: map[string]any{"level": levelNames[category]},

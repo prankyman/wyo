@@ -26,10 +26,25 @@ const (
 	OfProfit  = "profit"
 )
 
-// Charge is an amount a marketplace keeps of a record, in its words.
+// Charge is an amount a marketplace keeps, in its words (Kind), with the wyo server's kind of it (Group, Plan 11).
 type Charge struct {
 	Kind   string
+	Group  string
 	Amount int64
+}
+
+// Beyond is a charge of a money document beyond every payout (Plan 11): delivery, storage, acceptance, a fine, a
+// subscription. Product is the matched product it belongs to, empty for a charge without a product, which counts in its
+// account's, its marketplace's and the business's profit and in no product's. Amount is positive for what the marketplace
+// keeps and negative for what it adds.
+type Beyond struct {
+	Account     int64
+	Marketplace string
+	Product     string
+	Kind        string
+	Group       string
+	Amount      int64
+	Currency    string
 }
 
 // Record is one record of a marketplace's sales: Product is the matched product it belongs to (Plan 9's one rule), Day
@@ -73,10 +88,12 @@ type Tax struct {
 }
 
 // Input is a period: its records (Records), the sales of its returns' orders whatever their day (Sales: a return that
-// carries no amounts takes back its sale's), the cost prices by matched product and the tax.
+// carries no amounts takes back its sale's), the charges beyond the payouts of its days (Beyond), the cost prices by matched
+// product and the tax.
 type Input struct {
 	Records []Record
 	Sales   []Record
+	Beyond  []Beyond
 	Prices  map[string]CostPrice
 	Tax     Tax
 }
@@ -85,12 +102,16 @@ type Input struct {
 // the products without a cost price (WithoutCost) or with different ones (Different); the records left out of the
 // revenue (NoRevenue) or the payout and the profit (NoPayout) because the marketplace did not give their amount, and the
 // returns whose sale was not read (NoSale); the records in another currency by currency; profit, the tax's share and
-// profit after tax — nil when not counted; Preliminary when any amount is a quick one, PayoutWorkedOut when a payout was
-// worked out by the wyo server.
+// profit after tax — nil when not counted; Preliminary when any amount is a quick one, Final when any amount is a money
+// document's, PayoutWorkedOut when a payout was worked out by the wyo server. Beyond are the charges beyond the payouts by
+// kind, BeyondTotal their sum and WithoutProduct the part of it no product's (Plan 11).
 type Totals struct {
 	Sold, Returned, Refused int
 	Revenue, Payout         int64
 	Charges                 []Charge
+	Beyond                  []Charge
+	BeyondTotal             int64
+	WithoutProduct          int64
 	Cost                    int64
 	WithoutCost, Different  int
 	NoRevenue, NoPayout     int
@@ -98,6 +119,7 @@ type Totals struct {
 	OtherCurrency           map[string]int
 	Profit, Tax, AfterTax   *int64
 	Preliminary             bool
+	Final                   bool
 	PayoutWorkedOut         bool
 }
 
@@ -127,7 +149,9 @@ type group struct {
 // another currency than the rouble only by its currency. A sale adds its units, its amounts and its units' cost at the
 // price of its day (the first price for a day before it); a return takes back its units, its own amounts or, when it has
 // none, its sale's for its units, and its units' cost at its sale's day. A record without its payout is left out of the
-// payout and the profit. Profit is payout minus cost, counted only when every product of the group has one cost price.
+// payout and the profit. A charge beyond the payouts counts in its account's, its marketplace's and the business's groups,
+// and in its product's when it has one. Profit is payout minus the charges beyond it minus cost, counted only when every
+// product of the group sold has one cost price.
 // The tax is counted once for the business and shared out in proportion to revenue (or to profit above zero), so the
 // shares add up to it.
 func Count(in Input) Result {
@@ -141,6 +165,15 @@ func Count(in Input) Result {
 			of(places, productAt{r.Product, r.Marketplace}),
 		}
 		add(groups, r, in)
+	}
+
+	for _, b := range in.Beyond {
+		groups := []*group{business, of(markets, b.Marketplace), of(accounts, b.Account)}
+		if b.Product != "" {
+			groups = append(groups, of(products, b.Product), of(places, productAt{b.Product, b.Marketplace}))
+		}
+
+		addBeyond(groups, b)
 	}
 
 	result := Result{
@@ -250,6 +283,7 @@ func add(groups []*group, r Record, in Input) {
 
 	for _, g := range groups {
 		g.t.Preliminary = g.t.Preliminary || !r.Final
+		g.t.Final = g.t.Final || r.Final
 		g.t.PayoutWorkedOut = g.t.PayoutWorkedOut || r.PayoutWorkedOut
 
 		if r.Kind == Sold {
@@ -294,9 +328,32 @@ func addAmounts(g *group, r Record, a amounts) {
 	}
 }
 
+// addBeyond adds a charge beyond the payouts to its groups; one in another currency than the rouble only by its currency.
+func addBeyond(groups []*group, b Beyond) {
+	for _, g := range groups {
+		if b.Currency != Rouble {
+			if g.t.OtherCurrency == nil {
+				g.t.OtherCurrency = map[string]int{}
+			}
+
+			g.t.OtherCurrency[b.Currency]++
+
+			continue
+		}
+
+		g.t.Final = true
+		g.t.Beyond = addCharge(g.t.Beyond, Charge{Kind: b.Kind, Group: b.Group, Amount: b.Amount})
+		g.t.BeyondTotal += b.Amount
+
+		if b.Product == "" {
+			g.t.WithoutProduct += b.Amount
+		}
+	}
+}
+
 func addCharge(list []Charge, c Charge) []Charge {
 	for i := range list {
-		if list[i].Kind == c.Kind {
+		if list[i].Kind == c.Kind && list[i].Group == c.Group {
 			list[i].Amount += c.Amount
 
 			return list
@@ -332,7 +389,7 @@ func recordAmounts(r Record, in Input) (amounts, bool) {
 		a.charges = nil
 
 		for _, c := range sold.Charges {
-			a.charges = append(a.charges, Charge{Kind: c.Kind, Amount: c.Amount * int64(r.Units) / int64(sold.Units)})
+			a.charges = append(a.charges, Charge{Kind: c.Kind, Group: c.Group, Amount: c.Amount * int64(r.Units) / int64(sold.Units)})
 		}
 	}
 
@@ -379,7 +436,7 @@ func negative(a amounts) amounts {
 
 	charges := make([]Charge, 0, len(a.charges))
 	for _, c := range a.charges {
-		charges = append(charges, Charge{Kind: c.Kind, Amount: -c.Amount})
+		charges = append(charges, Charge{Kind: c.Kind, Group: c.Group, Amount: -c.Amount})
 	}
 
 	a.charges = charges
@@ -423,7 +480,7 @@ func finish(g *group, prices map[string]CostPrice) {
 	}
 
 	if g.t.WithoutCost == 0 && g.t.Different == 0 {
-		p := g.t.Payout - g.t.Cost
+		p := g.t.Payout - g.t.BeyondTotal - g.t.Cost
 		g.t.Profit = &p
 	}
 }

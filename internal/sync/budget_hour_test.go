@@ -13,6 +13,7 @@ import (
 	"github.com/prankyman/wyo/internal/clock"
 	"github.com/prankyman/wyo/internal/fakes/fakekit"
 	fakewb "github.com/prankyman/wyo/internal/fakes/wildberries"
+	"github.com/prankyman/wyo/internal/marketplace"
 	"github.com/prankyman/wyo/internal/marketplace/wildberries"
 	"github.com/prankyman/wyo/internal/sync"
 	"github.com/prankyman/wyo/internal/testkit/synckit"
@@ -27,6 +28,13 @@ import (
 // request a minute) once a minute beside the orders, as the engine's sales job does. The list is in a group of its own, so it
 // changes nothing of the orders' arithmetic above; the fake never answers 429 to it either, and it was asked once for each
 // of the hour's 60 minutes and gave the three units sold before the hour, once each.
+//
+// Widened by plan 11 (section E): the money documents' group of the finance host (one request a minute for the list of the
+// realization reports and the rows of a report together) is used once a minute through the adapter, as the engine's money job
+// does with its longer wait: the list in one minute, the rows of the report listed in the next. One of the three units sold is
+// settled into the week's report, which holds its sale, the delivery of it and a fine without a product. The finance group is a
+// group of its own too, so it changes nothing of the orders' arithmetic; the fake never answers 429 to it, it was asked the 60
+// times the hour allows (30 lists, 30 readings of the report) and every reading gave the report's whole: one sale, two charges.
 func TestAnHourAtFullLoadNeverExceedsWildberriesBudget(t *testing.T) {
 	t.Parallel()
 
@@ -43,18 +51,31 @@ func TestAnHourAtFullLoadNeverExceedsWildberriesBudget(t *testing.T) {
 
 	conn := kit.Caller.Conn(sync.Target{Adapter: adapter, AccountID: 1, Job: "orders.new", SecretName: "account.1.key"})
 	salesConn := kit.Caller.Conn(sync.Target{Adapter: adapter, AccountID: 1, Job: "sales", SecretName: "account.1.key"})
+	moneyConn := kit.Caller.Conn(sync.Target{
+		Adapter: adapter, AccountID: 1, Job: "money.read", SecretName: "account.1.key", MaxWait: moneyMaxWait,
+	})
 	end := synckit.Noon().Add(time.Hour)
 
 	control := fakekit.NewControl(kit.URL, token, kit.HTTP)
+
+	var sold struct {
+		Srid string `json:"srid"`
+	}
+
 	for range 3 {
-		if err := control.Do(t.Context(), http.MethodPost, "/__control/sales", map[string]any{}, nil); err != nil {
+		if err := control.Do(t.Context(), http.MethodPost, "/__control/sales", map[string]any{}, &sold); err != nil {
 			t.Fatalf("sell: %v", err)
 		}
+	}
+
+	if err := control.Do(t.Context(), http.MethodPost, "/__control/finance/settle", map[string]any{"srid": sold.Srid}, nil); err != nil {
+		t.Fatalf("settle: %v", err)
 	}
 
 	var sent, refused int
 
 	nextSales, saleMark, soldRows := kit.Clock.Now(), "", 0
+	nextMoney, money := kit.Clock.Now(), &hourMoney{}
 
 	for kit.Clock.Now().Before(end) {
 		if !kit.Clock.Now().Before(nextSales) {
@@ -65,6 +86,12 @@ func TestAnHourAtFullLoadNeverExceedsWildberriesBudget(t *testing.T) {
 
 			saleMark, soldRows = page.Mark, soldRows+len(page.Sales)
 			nextSales = nextSales.Add(time.Minute)
+		}
+
+		if !kit.Clock.Now().Before(nextMoney) {
+			money.step(t, adapter, moneyConn, kit.Clock.Now())
+
+			nextMoney = nextMoney.Add(time.Minute)
 		}
 
 		var err error
@@ -98,8 +125,18 @@ func TestAnHourAtFullLoadNeverExceedsWildberriesBudget(t *testing.T) {
 		t.Fatalf("the sales list was asked %d times in the hour and gave %d units, want 60 times (once a minute) and the 3 sold", asked, soldRows)
 	}
 
-	// The calls that follow are the orders' alone: the sales list is a group of its own and is counted above.
-	calls = slices.DeleteFunc(calls, func(c fakekit.Call) bool { return strings.HasPrefix(c.Path, statisticsHost) })
+	// The finance group: 30 lists and 30 readings of the report in the hour's 60 minutes, and each reading gave the report's whole,
+	// the one sale settled and its delivery and the fine as two charges.
+	lists, details := callsTo(calls, financeHost+"/api/finance/v1/sales-reports/list"), callsUnder(calls, financeHost+"/api/finance/v1/sales-reports/detailed/")
+	if lists != 30 || details != 30 || money.lists != 30 || money.reads != 30 || money.sales != 30 || money.charges != 60 {
+		t.Fatalf("the finance group was asked %d lists and %d readings; the job counted %d lists, %d readings, %d sales and %d charges; want 30 and 30, each reading one sale and two charges",
+			lists, details, money.lists, money.reads, money.sales, money.charges)
+	}
+
+	// The calls that follow are the orders' alone: the sales list and the finance group are groups of their own, counted above.
+	calls = slices.DeleteFunc(calls, func(c fakekit.Call) bool {
+		return strings.HasPrefix(c.Path, statisticsHost) || strings.HasPrefix(c.Path, financeHost)
+	})
 
 	// The hour's whole budget: a burst of 20 and one request every 200 ms, 18 020 in all; a refused request costs 10
 	// («Один запрос с кодами ответов 4XX учитывается как 10 запросов»). The hour's last request, when it is a refused
@@ -119,6 +156,44 @@ func TestAnHourAtFullLoadNeverExceedsWildberriesBudget(t *testing.T) {
 // statisticsHost is the first part of the path of a call to the host of the category «Статистика» in the fake Wildberries'
 // call log.
 const statisticsHost = "/statistics-api.wildberries.ru"
+
+// financeHost is the first part of the path of a call to the host of the category «Финансы» in the fake Wildberries' call log.
+const financeHost = "/finance-api.wildberries.ru"
+
+// moneyMaxWait is how long a request of the money documents waits in place for its budget, as the engine's money job lets it
+// (internal/sync/money.go): Wildberries allows one request of them a minute.
+const moneyMaxWait = 3 * time.Minute
+
+// hourMoney is what an hour of the money documents' readings found: the lists of the reports and the readings of the first
+// report listed, and the sales and charges those readings gave.
+type hourMoney struct {
+	refs                         []marketplace.MoneyDocumentRef
+	lists, reads, sales, charges int
+}
+
+// step sends the next request of the finance group: the list of the reports when the last report listed was read, else the rows of
+// the report that list gave first. Two minutes make a list and a reading, and no request of the group waits for another.
+func (m *hourMoney) step(t *testing.T, reader marketplace.MoneyReader, conn marketplace.Conn, now time.Time) {
+	t.Helper()
+
+	if m.lists == m.reads {
+		refs, err := reader.RecentMoney(t.Context(), conn, now)
+		if err != nil || len(refs) == 0 {
+			t.Fatalf("RecentMoney: %d reports, %v; want the week's report", len(refs), err)
+		}
+
+		m.refs, m.lists = refs, m.lists+1
+
+		return
+	}
+
+	doc, err := reader.ReadMoney(t.Context(), conn, m.refs[0])
+	if err != nil {
+		t.Fatalf("ReadMoney of report %s: %v", m.refs[0].Number, err)
+	}
+
+	m.reads, m.sales, m.charges = m.reads+1, m.sales+len(doc.Sales), m.charges+len(doc.Charges)
+}
 
 // marketplaceHost is the first part of the path of a call to the host of the category «Маркетплейс» in the fake Wildberries'
 // call log: the calls of an in-process kit name their host there.
@@ -241,6 +316,11 @@ func TestAnHourOfTheCatalogueAndTheStockOf10000SizesBesideTheOrdersNeverExceedsW
 	storedStock(t, kit, account.ID, hourProducts, map[string]int{
 		"seller 1001": hourProducts, "seller 1002": hourProducts, "seller 1003": hourProducts, "own 507": hourProducts,
 	})
+}
+
+// callsUnder counts the calls whose path begins with prefix: a method that names an object in its path.
+func callsUnder(calls []fakekit.Call, prefix string) int {
+	return len(slices.DeleteFunc(slices.Clone(calls), func(c fakekit.Call) bool { return !strings.HasPrefix(c.Path, prefix) }))
 }
 
 // refusedRequest asks for the states of no order at all, which Wildberries refuses with 400 IncorrectRequestBody.

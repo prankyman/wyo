@@ -45,7 +45,7 @@ func TestAKeyIsCheckedWithPingAndTheSellersInformation(t *testing.T) {
 		},
 		{
 			name: "a token without the statistics does not ask for them", claims: func(c *fakewb.TokenClaims) {
-				c.Categories = fakewb.CategoryMarketplace | fakewb.CategoryContent | fakewb.CategoryAnalytics
+				c.Categories = fakewb.CategoryMarketplace | fakewb.CategoryContent | fakewb.CategoryAnalytics | fakewb.CategoryFinance
 			},
 			wantSeller: "Test seller", wantMissing: []string{"statistics"}, wantCalls: []string{pingMarketplace, sellerInfo},
 		},

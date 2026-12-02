@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
+import { THIRD_MARKETPLACE_CODE } from '$test/support/marketplaces';
 import ProfitFacts from './ProfitFacts.svelte';
 
 const spaced = (text: string | null) => (text ?? '').replace(/\s/g, ' ');
@@ -53,5 +54,30 @@ describe('ProfitFacts', () => {
         await fireEvent.click(screen.getByTestId('facts-sold-help-button'));
         expect(screen.getByTestId('facts-sold-help-tooltip')).toHaveTextContent('Сколько единиц товара дошло');
         expect(screen.queryByTestId('facts-returned-help-button')).toBeNull();
+    });
+
+    it('draws a figure that is a list of charges as the groups of one breakdown, in the figure’s own place in the list', () => {
+        render(ProfitFacts, {
+            props: {
+                dataTest: 'facts',
+                lang: 'ru',
+                items: [
+                    { key: 'revenue', label: 'Выручка', amount: 100000 },
+                    {
+                        key: 'charges',
+                        label: 'Удержано',
+                        breakdown: {
+                            side: 'inside',
+                            charges: [{ kind: 'FEE', amount: 12000, group: 'commission' }],
+                            marketplaces: [THIRD_MARKETPLACE_CODE],
+                            chargeNames: []
+                        }
+                    }
+                ]
+            }
+        });
+
+        expect(spaced(screen.getByTestId('facts-charges-breakdown-commission-amount').textContent)).toBe('120,00 ₽');
+        expect(screen.getByTestId('facts-charges-breakdown-side')).toHaveTextContent('уже вычел из вашей выплаты');
     });
 });

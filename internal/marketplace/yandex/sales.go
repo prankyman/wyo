@@ -265,7 +265,7 @@ func chargesOf(o statsOrder) []marketplace.Amount {
 
 	for _, c := range o.Commissions {
 		if amount := adapterkit.Money(c.Actual); amount != nil && c.Type != "" {
-			list = append(list, marketplace.Amount{Kind: c.Type, Kopecks: *amount})
+			list = append(list, marketplace.Amount{Kind: c.Type, Kopecks: *amount, Group: commissionGroup(c.Type)})
 		}
 	}
 
@@ -306,7 +306,7 @@ func sharedCharges(charges []marketplace.Amount, lines []soldLine) ([][]marketpl
 			}
 
 			left -= part
-			shares[i] = append(shares[i], marketplace.Amount{Kind: c.Kind, Kopecks: part})
+			shares[i] = append(shares[i], marketplace.Amount{Kind: c.Kind, Kopecks: part, Group: c.Group})
 		}
 	}
 

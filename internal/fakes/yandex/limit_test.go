@@ -41,6 +41,9 @@ var limits = []struct {
 	// The sales and returns of Plan 10 (getReturn, which answers 404 for a return nobody has, is counted in returns_test.go).
 	{name: "the stats of orders", method: http.MethodPost, path: pathStats, amount: 10000, window: time.Hour},
 	{name: "the returns", method: http.MethodGet, path: pathReturns, amount: 5000, window: time.Hour},
+
+	// The report of Plan 11: one in two minutes (the state of a report, which needs a report, is counted in money_test.go).
+	{name: "the report", method: http.MethodPost, path: pathGenerate, body: span("2026-09-01", "2026-10-01"), amount: 1, window: 2 * time.Minute},
 }
 
 func TestEveryMethodAnswers420WhenItsLimitIsUsedUpAndAnswersAgainWhenTheWindowEnds(t *testing.T) {

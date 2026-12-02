@@ -1,21 +1,35 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '../fixtures/test.js';
-import { addAccountThroughApi, addOzonAccountThroughApi, addYandexAccountThroughApi } from '../helpers/accounts.js';
+import {
+    addAccountThroughApi,
+    addOzonAccountThroughApi,
+    addYandexAccountThroughApi,
+    readMoneyNow
+} from '../helpers/accounts.js';
 import { openScreen } from '../helpers/open-screen.js';
+import { openAllSections, openSection } from '../helpers/sections.js';
 import { PHONE } from '../helpers/phone.js';
 import { dayFromToday, readCatalogueThroughApi, readSalesListThroughApi } from '../helpers/profit.js';
 import { sweepScreen } from '../helpers/sweep.js';
 import type { Page } from '@playwright/test';
 import type { IWyoServer } from '../support/wyo-server.js';
 import { addFakeWbProduct, makeToken, returnFakeSale, sellFakeProduct } from '../support/fake-wildberries.js';
-import { hoursFromNow, makeFakeOzonPosting, makeOzonKey, setUpFakeOzon } from '../support/fake-ozon.js';
+import {
+    hoursFromNow,
+    makeFakeOzonPosting,
+    makeOzonKey,
+    setUpFakeOzon,
+    settleFakeOzonPosting,
+    shiftFakeOzonBalance
+} from '../support/fake-ozon.js';
 import {
     deliverFakeYandexOrder,
     FAKE_YANDEX_CABINET,
     FAKE_YANDEX_SHOP_FBS,
     makeFakeYandexOrder,
     makeYandexKey,
-    setUpFakeYandex
+    setUpFakeYandex,
+    settleFakeYandexOrder
 } from '../support/fake-yandex.js';
 import { screenOf } from '../support/screens.js';
 import { ruText } from '../support/texts.js';
@@ -351,6 +365,238 @@ test('the cost-price file: the table is downloaded, filled, loaded, and the line
     // The red dress has its price now: 2 sold, 1 returned, one unit net at 350,50 ₽, so 800 − 350,50 = 449,50 ₽.
     await expect(productRow(page, BARCODE_RED).getByTestId('profit-products-profit')).toContainText('449,50');
     await expect(productRow(page, BARCODE_BLUE).getByTestId('profit-products-nc-none')).toBeVisible();
+});
+
+/**
+ * An Ozon seller with two delivered postings of one shirt each (1 200 ₽, commission 240 ₽, payout 960 ₽ in the list of sales), of which
+ * `settled` are put into the accruals of the day (`settleFakeOzonPosting`): the fake gives each the sale, the commission, a delivery of
+ * 60 ₽, an item fee of 15 ₽ and one fee of 100 ₽ that belongs to no product. Returns the key.
+ */
+async function sellShirts(
+    page: Page,
+    server: IWyoServer,
+    settled: string[],
+    { catalogue = false } = {}
+): Promise<string> {
+    const ozon = makeOzonKey();
+    await setUpFakeOzon(ozon.apiKey, {
+        client_id: ozon.clientId,
+        seller_name: 'ООО «Тестовый продавец»',
+        expires_at: hoursFromNow(60 * 24),
+        roles: [{ name: 'Admin', methods: [] }],
+        warehouses: [{ id: 1001, name: 'Склад FBS' }],
+        products: [{ sku: 2001, offer_id: 'SHIRT-OZ', name: 'Рубашка', barcodes: ['4600000092001'] }]
+    });
+    for (const number of ['9001-0001-1', '9001-0002-1']) {
+        await makeFakeOzonPosting(ozon.apiKey, {
+            posting_number: number,
+            order_number: number.slice(0, 9),
+            warehouse_id: 1001,
+            status: 'delivered',
+            in_process_at: hoursFromNow(-3),
+            shipment_date: hoursFromNow(-1),
+            products: [{ sku: 2001, offer_id: 'SHIRT-OZ', name: 'Рубашка', quantity: 1 }],
+            finance: [{ sku: 2001, price: '1200.00', commission: '240.00', payout: '960.00', currency: 'RUB' }]
+        });
+    }
+    await addOzonAccountThroughApi(page.context(), server, 'Кабинет Ozon', ozon);
+    // The catalogue names the shirt by its barcode, so a charge of the shirt finds the shirt the sales were counted for.
+    if (catalogue) await readCatalogueThroughApi(page.context(), server, 1);
+    await readSalesListThroughApi(page.context(), server, 2);
+    for (const number of settled) await settleFakeOzonPosting(ozon.apiKey, number);
+    await readMoneyNow(page.context(), server);
+    return ozon.apiKey;
+}
+
+test('the accruals of Ozon make the sums final, split what the marketplace kept by its own kinds and show the charge beyond the payout, in no product', async ({
+    ownerPage: page,
+    server
+}) => {
+    await sellShirts(page, server, ['9001-0001-1', '9001-0002-1']);
+
+    await openScreen(page, '/profit');
+
+    const card = page.getByTestId('profit-marketplace-ozon');
+    // Both postings are in the accruals: the card is final, and so is the note above the cards.
+    await expect(card.getByTestId('profit-marketplace-ozon-final')).toHaveText(ruText('profit.final'));
+    await expect(card.getByTestId('profit-marketplace-ozon-preliminary')).toHaveCount(0);
+    await expect(page.getByTestId('profit-stage-final')).toBeVisible();
+    // Each posting: 1 200 ₽ of revenue, 240 ₽ commission and 60 ₽ delivery kept inside the payout, 900 ₽ paid.
+    await expect(card.getByTestId('profit-marketplace-ozon-facts-revenue')).toContainText('2 400,00');
+    await expect(card.getByTestId('profit-marketplace-ozon-facts-payout')).toContainText('1 800,00');
+    const inside = card.getByTestId('profit-marketplace-ozon-facts-charges-breakdown');
+    await expect(inside.getByTestId('profit-marketplace-ozon-facts-charges-breakdown-commission-amount')).toContainText(
+        '480,00'
+    );
+    await expect(inside.getByTestId('profit-marketplace-ozon-facts-charges-breakdown-delivery-amount')).toContainText(
+        '120,00'
+    );
+    await expect(inside.getByTestId('profit-marketplace-ozon-facts-charges-breakdown-total-amount')).toContainText(
+        '600,00'
+    );
+    // The group opens on the kinds in Ozon's own words, and its «?» says what the group is.
+    await inside.getByTestId('profit-marketplace-ozon-facts-charges-breakdown-delivery-heading').click();
+    await expect(
+        inside.locator(
+            '[data-test^="profit-marketplace-ozon-facts-charges-breakdown-delivery-kinds-"][data-test$="-amount"]'
+        )
+    ).toHaveCount(1);
+    // Beyond the payout: the item fee of each shirt (15 ₽) and the fee that belongs to no product (100 ₽ each), 230 ₽ in all.
+    const beyond = card.getByTestId('profit-marketplace-ozon-facts-beyond-breakdown');
+    await expect(beyond.getByTestId('profit-marketplace-ozon-facts-beyond-breakdown-total-amount')).toContainText(
+        '230,00'
+    );
+    await expect(
+        beyond.getByTestId('profit-marketplace-ozon-facts-beyond-breakdown-without-product-amount')
+    ).toContainText('200,00');
+});
+
+test('«Отчёты маркетплейса» lists Ozon’s months with the balance and its days counted in them, closed until it is opened, and, when the fake’s balance is moved, the month that does not agree', async ({
+    ownerPage: page,
+    server
+}) => {
+    const apiKey = await sellShirts(page, server, ['9001-0001-1', '9001-0002-1']);
+
+    await openScreen(page, '/profit');
+
+    const section = page.getByTestId('profit-documents');
+    await expect(section, 'the section is closed until it is opened').not.toHaveAttribute('open', '');
+    await openSection(page, 'profit-documents');
+    const account = section.locator('[data-test^="profit-documents-"][data-test$="-name"]');
+    await expect(account).toContainText('Кабинет Ozon');
+    // Ozon's days stand as their months: every day read lies inside a month whose balance was read (the last month and this one),
+    // so no day is listed apart; the day both postings were settled is this month's, whose balance agrees with its days.
+    await expect(section.locator('[data-test$="-periods-table"]')).toBeVisible();
+    await expect(section.locator('[data-test$="-documents-table"]')).toHaveCount(0);
+    await expect(section.locator('[data-test$="-periods-table"] [data-test$="-mark-badge"]').first()).toHaveText(
+        ruText('profit.control.agrees')
+    );
+
+    // Ozon's balance of the month now disagrees with the days by 10 ₽: the mark says so, and says by how much.
+    await shiftFakeOzonBalance(apiKey, '10.00');
+    await readMoneyNow(page.context(), server);
+    await page.reload();
+    await openSection(page, 'profit-documents');
+    await expect(section.locator('[data-test$="-periods-table"] [data-test$="-mark-badge"]').first()).toContainText(
+        'Не сходится на 10'
+    );
+});
+
+test('a day Ozon has not settled yet leaves the card partly preliminary, and the note above the cards says so', async ({
+    ownerPage: page,
+    server
+}) => {
+    await sellShirts(page, server, ['9001-0001-1']);
+
+    await openScreen(page, '/profit');
+
+    const card = page.getByTestId('profit-marketplace-ozon');
+    await expect(card.getByTestId('profit-marketplace-ozon-partly')).toHaveText(ruText('profit.partly'));
+    await expect(card.getByTestId('profit-marketplace-ozon-final')).toHaveCount(0);
+    await expect(page.getByTestId('profit-stage-partly')).toBeVisible();
+    // The list of records names the stage of each: one final, one still preliminary.
+    await page.getByTestId('profit-tab-tab-sales').click();
+    await expect(page.getByTestId('profit-sales-row')).toHaveCount(2);
+    await expect(
+        page
+            .getByTestId('profit-sales-table')
+            .getByTestId('profit-sales-stage-badge')
+            .filter({ hasText: ruText('sales.stage.final.label') })
+    ).toHaveCount(1);
+    await expect(
+        page
+            .getByTestId('profit-sales-table')
+            .getByTestId('profit-sales-stage-badge')
+            .filter({ hasText: ruText('sales.stage.preliminary.label') })
+    ).toHaveCount(1);
+});
+
+test('a charge of a product beyond the payout is in the details of its row, and the profit is the payout less it and the cost price', async ({
+    ownerPage: page,
+    server
+}) => {
+    await sellShirts(page, server, ['9001-0001-1', '9001-0002-1'], { catalogue: true });
+    await page.goto('/profit?tab=products&row=b%3A4600000092001');
+    await expect(page.getByTestId('profit-details-panel')).toBeVisible();
+    await keepCostPrice(page, '300');
+
+    // 1 800 ₽ paid, less the item fees of the shirt (2 × 15 ₽) beyond the payout (the 2 × 100 ₽ of the fee of no product are not
+    // the shirt's), less 2 × 300 ₽ of cost: 1 800 − 30 − 600 = 1 170 ₽.
+    const row = page.getByTestId('profit-products-table').locator('[data-row-id="b:4600000092001"]');
+    await expect(row.getByTestId('profit-products-profit')).toContainText('1 170,00');
+    await expect(page.getByTestId('profit-details-product-ozon-beyond-breakdown-total-amount')).toContainText('30,00');
+    // The business card also takes the 200 ₽ that no product holds: 1 170 − 200 = 970 ₽.
+    await openScreen(page, '/profit');
+    await expect(page.getByTestId('profit-business-facts-profit')).toContainText('970,00');
+});
+
+test('a Yandex Market key without the financial level is accepted, its sums stay preliminary and the page and the card say what to add', async ({
+    ownerPage: page,
+    server
+}) => {
+    const yandex = makeYandexKey();
+    await setUpFakeYandex(yandex, {
+        ...FAKE_YANDEX_CABINET,
+        scopes: ['INVENTORY_AND_ORDER_PROCESSING'],
+        offers: [{ offer_id: 'SOCKS-YM', name: 'Носки', barcodes: ['4600000093001'] }]
+    });
+    await makeFakeYandexOrder(yandex, {
+        order_id: 880001,
+        campaign_id: FAKE_YANDEX_SHOP_FBS,
+        items: [{ offer_id: 'SOCKS-YM', offer_name: 'Носки', count: 1 }]
+    });
+    await deliverFakeYandexOrder(yandex, {
+        order_id: 880001,
+        prices: [{ offer_id: 'SOCKS-YM', buyer: '1500.00', cashback: '0', marketplace: '0' }],
+        fees: [{ type: 'FEE', actual: '150.00' }]
+    });
+    await settleFakeYandexOrder(yandex, 880001);
+    const added = await addYandexAccountThroughApi(page.context(), server, 'Кабинет Маркета', yandex);
+    await readSalesListThroughApi(page.context(), server, 1);
+    await readMoneyNow(page.context(), server);
+
+    await openScreen(page, '/profit');
+
+    await expect(page.getByTestId('profit-marketplace-yandex-preliminary')).toHaveText(ruText('profit.preliminary'));
+    await expect(page.getByTestId('profit-marketplace-yandex-final')).toHaveCount(0);
+    await expect(page.getByTestId(`profit-note-missing-${added.id}`)).toContainText(
+        'Просмотр финансовой информации и отчётности'
+    );
+    await openScreen(page, '/marketplaces');
+    await expect(page.getByTestId('account-note-missing-finance')).toHaveText(
+        ruText('marketplace.yandex.note.missing.finance')
+    );
+    await expect(page.getByTestId('account-facts-money')).toHaveText(ruText('accounts.fact.money.value.partial'));
+});
+
+test('the card of an account says that the financial reports are read, and when', async ({
+    ownerPage: page,
+    server
+}) => {
+    await sellShirts(page, server, ['9001-0001-1']);
+
+    await openScreen(page, '/marketplaces');
+
+    const line = page.getByTestId('account-facts-money');
+    await expect(line).toContainText('Читаются раз в сутки, последний раз');
+});
+
+test('«Прибыль» with final sums, their breakdown and «Отчёты маркетплейса» open fits the phone and stands level at wider sizes', async ({
+    ownerPage: page,
+    server
+}) => {
+    await sellShirts(page, server, ['9001-0001-1']);
+
+    await sweepScreen(page, screenOf('/profit'), {
+        before: async (opened) => {
+            await openAllSections(opened);
+            const groups = opened.locator('details:not([open]):not([data-collapsible]) > summary');
+            for (let remaining = await groups.count(); remaining > 0; remaining = await groups.count()) {
+                await groups.first().click();
+                await expect(groups).toHaveCount(remaining - 1);
+            }
+        }
+    });
 });
 
 test('«Прибыль» fits the phone and stands level at wider sizes', async ({ ownerPage: page, server }) => {

@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oapi-codegen/oapi-codegen/v2.8.2/configuration-schema.json
+# Wildberries' description file api/wildberries/13-finances.yaml, limited to the two methods Plan 11 uses (the weekly
+# realization report, section C of .agents/research/wildberries-sales-and-money-check-2026-12-02.md): the list of reports and
+# the rows of one report. Both only read: the types and a client.
+package: finances
+output: internal/marketplace/wildberries/wbapi/finances/finances.gen.go
+generate:
+    models: true
+    client: true
+output-options:
+    resolve-type-name-collisions: true
+    include-operation-ids:
+        - postV1SalesReportsList
+        - postV1SalesReportsDetailedReportId

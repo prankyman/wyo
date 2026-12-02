@@ -76,21 +76,21 @@ func salesFixture(r *rig) contracttest.SalesFixture {
 func (r *rig) minute() { r.kit.Clock.Advance(time.Minute) }
 
 // everyMinute is the engine's caller as the contract's cases meet it, with a minute passing before each request of the sales
-// list: a case reads the sales list several times in a row, which the engine's job would do on several turns.
+// list and of the finance reports: a case reads them several times in a row, which the engine's job would do on several turns.
 type everyMinute struct {
 	marketplace.Doer
 	rig *rig
 }
 
 func (d everyMinute) Do(req *http.Request) (*http.Response, error) {
-	if strings.HasSuffix(req.URL.Path, "/api/v1/supplier/sales") {
+	if strings.HasSuffix(req.URL.Path, "/api/v1/supplier/sales") || strings.Contains(req.URL.Path, "/api/finance/v1/sales-reports/") {
 		d.rig.minute()
 	}
 
 	return d.Doer.Do(req)
 }
 
-// connEveryMinute is conn with a minute passing before each request of the sales list.
+// connEveryMinute is conn with a minute passing before each request of the sales list and of the finance reports.
 func (r *rig) connEveryMinute(t *testing.T, token string) marketplace.Conn {
 	t.Helper()
 

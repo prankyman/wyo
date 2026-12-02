@@ -12,6 +12,37 @@ This file exists because a request the maintainer makes while testing one plan m
 
 ## Open
 
+### 52. «Прибыль» counts its periods in the browser's day; the documents and sales carry Moscow's days (2026-12-02)
+
+Found by the smoke test of Plan 11 (`.agents/reports/wyo-plan-11-money-documents-smoke-test-report.md`, observation 1): the presets of
+«Прибыль» («7 дней», «Этот месяц» …) and the day a new cost price starts on are counted in the browser's day
+(`src/routes/(app)/profit/+page.svelte`, «The browser's today», Plan 10; `src/lib/profit/period.ts`), while the sales, the money
+documents and their days are the marketplaces' Moscow days. A browser west of Moscow (Kaliningrad, one hour a day) leaves out the
+sales of Moscow's today; one east of Moscow (Новосибирск, from local midnight to Moscow's midnight) moves «7 дней» one day forward,
+so the first of the seven Moscow days drops out and the last has no sales yet. In the run the machine was 7 hours behind Moscow and
+«7 дней» showed 4 sold instead of 5. Open decision for the maintainer: keep the browser's day (Plan 10's choice), or count the
+presets and the cost price's first day in Moscow's day.
+
+### 51. Two accounts of one seller spend the seller's limits twice (2026-12-02)
+
+Found while Plan 11 was built
+(`.agents/plans/wyo-money-the-marketplaces-financial-reports-final-numbers-delivery-storage-fines-and-every-other-charge.md`): the
+marketplaces count their limits per seller — Wildberries per seller profile («на профиль продавца»), Яндекс Маркет per cabinet for
+every `/businesses/{businessId}/…` method and for every report («к кабинету»; `x-resource-limit-config.subject: business`,
+`.agents/research/yandex-market-sales-and-money-check-2026-12-02.md`, lines 177 and 492) — while the wyo server counts each budget
+per account (`internal/sync/budget.go`, `BudgetKey`), and `Create` in `internal/accounts/accounts.go` adds a second account with a key
+of a seller already added. Two such accounts send twice what the seller may; the marketplace answers 429, which the caller waits out
+or comes back from later, so nothing is lost, but rule R5 is not kept for them. Open decision for the maintainer: either a second
+account of a seller already added is refused («Этот продавец уже добавлен»), or the accounts of one seller share one budget.
+
+### 50. The marketplaces' other money documents (2026-12-02)
+
+Left out of Plan 11 (its «Not in this plan»): Ozon's realization reports (`/v2/finance/realization` ends on 17 January 2027; the new
+ones are XLSX files whose columns are not documented), Wildberries' separate storage, acceptance and deduction reports — the same money
+the documents Plan 11 reads hold, so reading them too would count it twice — and Яндекс Маркет's payments report (when money was paid,
+not what was earned) and its realization report (no charges). Open until the maintainer asks for one of them, or a marketplace ends a
+document Plan 11 reads.
+
 ### 49. The marketplaces' rate lists (2026-12-02)
 
 Left out of Plan 10 (`.agents/plans/wyo-sales-returns-order-prices-cost-price-and-the-profit-page-with-preliminary-numbers.md`,
@@ -43,7 +74,13 @@ a return's columns, whether `acquiringFee` is inside `forPay`, how `bankPaymentS
 balance methods, the list of accrual types, how long a day's accruals change, whether `/v1/finance/accrual/postings` holds accruals the days
 lack, whether the balance agrees with the days; the host of Яндекс Маркет's report files (added to the adapter's hosts at once), how long a
 report is kept, how late a service is booked, the strings of `SERVICE_NAME` and the number format in the JSON files; the real limit headers
-against the budget. Plan 11 is not built yet.
+against the budget.
+
+**2026-12-02 — Plan 11 built** (pull request #22) against the fakes only; the checks stay open. Decisions of the build to check on the
+same accounts: a Wildberries row of a kind other than «Продажа» is listed in Wildberries' words and counted nowhere, its charge columns
+counted; a «Продажа» row without `srid` is a sale of its own; `bankPaymentSum` is the control total; a list page shorter than asked ends
+the list; the file of a Яндекс Маркет report is fetched at most once a second (its limit is not documented); the money job waits up to
+3 minutes in place for a budget.
 
 ### 46. The checks of Plan 10 on the first real accounts (2026-12-02)
 
@@ -479,6 +516,10 @@ prices of each order — «Yes»; one page «Прибыль» with three tabs, o
 numbers. Left to Plan 11, as Plan 10's «Not in this plan» says: the financial reports — the final amounts, Wildberries' and Ozon's
 delivery, storage, fines and every other charge, Wildberries' sales older than 90 days; left to Plan 12: advertising spend and the second
 Ozon key; the rate lists are item 49.
+
+**2026-12-02 — Plan 11 merged** (pull request #22): the money documents of the three marketplaces — final amounts, delivery, storage,
+fines and every other charge, control totals, 12 months of history, Wildberries' sales older than 90 days. Left to Plan 12: advertising
+spend and the second Ozon key; the marketplaces' other money documents are item 50; the checks on real accounts are item 47.
 
 **2026-11-29:** «the fulfilment centre's charges where its API gives them» is dropped with the connection (item 44); Stage 4's planning
 — what to buy and when — is the replenishment the maintainer named that day («helping to see the sales picture, and necessity to

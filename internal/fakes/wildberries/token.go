@@ -24,6 +24,7 @@ const (
 	CategoryAnalytics   uint64 = 1 << 2
 	CategoryMarketplace uint64 = 1 << 4
 	CategoryStatistics  uint64 = 1 << 5
+	CategoryFinance     uint64 = 1 << 13
 	readOnlyBit         uint64 = 1 << 30
 )
 

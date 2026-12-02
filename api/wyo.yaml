@@ -507,6 +507,24 @@ paths:
                         content: { application/json: { schema: { $ref: '#/components/schemas/RefreshState' } } }
                     }
                 default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/money/documents:
+        get:
+            operationId: listMoneyDocuments
+            summary: >-
+                The money documents of a period read from each account (Plan 11) - Wildberries' weekly reports, Ozon's days,
+                Яндекс Маркет's reports - each with the day it was read, the marketplace's control total where it gives one, the
+                wyo server's own sum and the mark that compares them; and the control totals a marketplace gives for periods
+                (Ozon's balance of a month) with the same mark. Only read: nothing is ever written to a marketplace.
+            parameters:
+                - { name: from, in: query, schema: { type: string, format: date }, description: The first day; 30 days back by default. }
+                - { name: to, in: query, schema: { type: string, format: date }, description: The last day; today by default. }
+            responses:
+                '200':
+                    {
+                        description: The documents.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/MoneyDocumentList' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
     /api/v1/cost-prices:
         get:
             operationId: listCostPrices
@@ -1097,6 +1115,7 @@ components:
                     { type: boolean, description: An order came from the account; it can then only be switched off. }
                 createdAt: { type: string, format: date-time }
                 sales: { $ref: '#/components/schemas/SalesReading' }
+                money: { $ref: '#/components/schemas/MoneyReading' }
         ShownKeyField:
             type: object
             additionalProperties: false
@@ -1426,14 +1445,31 @@ components:
             type: string
             enum: [sale, return, refusal]
             description: 'A sale, a return after receipt, or a refusal before receipt; the text is `sales.kind.<kind>`.'
+        ChargeGroup:
+            type: string
+            enum: [commission, delivery, storage, acceptance, fines, loyalty, deductions, other]
+            description: "The wyo server's kind of a charge (Plan 11); the text is `profit.group.<group>`."
         MoneyAmount:
             type: object
             additionalProperties: false
             required: [kind, amount]
-            description: An amount in the marketplace's own words, in kopecks.
+            description: >-
+                An amount in the marketplace's own words (`kind`; a number of a kind Ozon names in `chargeNames`), in kopecks,
+                with the wyo server's kind of it (`group`) when known.
             properties:
                 kind: { type: string }
                 amount: { type: integer, format: int64 }
+                group: { $ref: '#/components/schemas/ChargeGroup' }
+        ChargeName:
+            type: object
+            additionalProperties: false
+            required: [marketplace, number, name, description]
+            description: The marketplace's own name and description of a kind of charge its documents name only by a number.
+            properties:
+                marketplace: { type: string }
+                number: { type: string }
+                name: { type: string }
+                description: { type: string }
         CurrencyCount:
             type: object
             additionalProperties: false
@@ -1460,13 +1496,20 @@ components:
                     noSale,
                     otherCurrency,
                     preliminary,
-                    payoutWorkedOut
+                    final,
+                    payoutWorkedOut,
+                    beyond,
+                    beyondTotal,
+                    withoutProduct
                 ]
             description: >-
                 The numbers of a group of a period, money in kopecks. `profit`, `tax` and `afterTax` are absent when they are
                 not counted; the counts say why: products sold without a cost price (`withoutCost`) or with different ones
                 (`different`), records whose revenue or payout the marketplace has not given (`noRevenue`, `noPayout`), returns
-                whose sale was not read (`noSale`), records in another currency (`otherCurrency`).
+                whose sale was not read (`noSale`), records in another currency (`otherCurrency`). `charges` are kept inside
+                the payouts; `beyond` are the charges of the money documents beyond the payouts (delivery, storage, fines…),
+                `beyondTotal` their sum, subtracted from the profit, and `withoutProduct` the part of it no product's.
+                `preliminary`: some amount is a quick one; `final`: some amount is a money document's.
             properties:
                 sold: { type: integer }
                 returned: { type: integer }
@@ -1489,7 +1532,13 @@ components:
                 tax: { type: integer, format: int64 }
                 afterTax: { type: integer, format: int64 }
                 preliminary: { type: boolean }
+                final: { type: boolean }
                 payoutWorkedOut: { type: boolean }
+                beyond:
+                    type: array
+                    items: { $ref: '#/components/schemas/MoneyAmount' }
+                beyondTotal: { type: integer, format: int64 }
+                withoutProduct: { type: integer, format: int64 }
         ProfitAccount:
             type: object
             additionalProperties: false
@@ -1529,10 +1578,29 @@ components:
                 historyDone: { type: boolean }
                 historyStoppedCode: { type: string }
                 historyStoppedText: { type: string }
+        MoneyReading:
+            type: object
+            additionalProperties: false
+            required: [accountId, accountName, marketplace, reads, historyBegun, historyLeft, historyDone]
+            description: >-
+                How far an account's money documents have been read (Plan 11): whether it reads them at all (`reads`), when the
+                recent documents were last read (`readAt`, once a day), and the history of 12 months - begun, the documents left
+                to read, done, or stopped by the marketplace's refusal in its own words.
+            properties:
+                accountId: { type: integer, format: int64 }
+                accountName: { type: string }
+                marketplace: { type: string }
+                reads: { type: boolean }
+                readAt: { type: string, format: date-time }
+                historyBegun: { type: boolean }
+                historyLeft: { type: integer }
+                historyDone: { type: boolean }
+                historyStoppedCode: { type: string }
+                historyStoppedText: { type: string }
         ProfitAnswer:
             type: object
             additionalProperties: false
-            required: [from, to, business, marketplaces, taxRate, taxBase, readings, refresh]
+            required: [from, to, business, marketplaces, taxRate, taxBase, readings, refresh, moneyReadings, chargeNames]
             properties:
                 from: { type: string, format: date }
                 to: { type: string, format: date }
@@ -1546,6 +1614,12 @@ components:
                     type: array
                     items: { $ref: '#/components/schemas/SalesReading' }
                 refresh: { $ref: '#/components/schemas/RefreshState' }
+                moneyReadings:
+                    type: array
+                    items: { $ref: '#/components/schemas/MoneyReading' }
+                chargeNames:
+                    type: array
+                    items: { $ref: '#/components/schemas/ChargeName' }
         CostPriceEntry:
             type: object
             additionalProperties: false
@@ -1660,11 +1734,14 @@ components:
         ProfitProductList:
             type: object
             additionalProperties: false
-            required: [products, total, page, pageSize]
+            required: [products, total, page, pageSize, chargeNames]
             properties:
                 products:
                     type: array
                     items: { $ref: '#/components/schemas/ProfitProduct' }
+                chargeNames:
+                    type: array
+                    items: { $ref: '#/components/schemas/ChargeName' }
                 total: { type: integer }
                 page: { type: integer }
                 pageSize: { type: integer }
@@ -1727,6 +1804,11 @@ components:
                 final: { type: boolean }
                 waiting: { type: boolean }
                 test: { type: boolean }
+                rowKind:
+                    type: string
+                    description: >-
+                        A row of a money document whose meaning the marketplace does not document, in its own words (Plan 11):
+                        listed and counted nowhere.
         SaleList:
             type: object
             additionalProperties: false
@@ -1756,6 +1838,65 @@ components:
                 preliminary: { type: boolean }
                 reads: { type: boolean }
                 read: { type: boolean }
+        ControlMark:
+            type: object
+            additionalProperties: false
+            required: [state, difference]
+            description: >-
+                The wyo server's sum against the marketplace's control total: `agrees` «Сходится», `differs` «Не сходится на …»
+                (`difference` is the wyo server's sum less the control total, in kopecks), `none` - no control total, `partial` -
+                not every day of the period read yet. A mark never corrects a number.
+            properties:
+                state: { type: string, enum: [agrees, differs, none, partial] }
+                difference: { type: integer, format: int64 }
+        MoneyDocumentRow:
+            type: object
+            additionalProperties: false
+            required: [number, from, to, readAt, total, mark]
+            properties:
+                number: { type: string, description: "The marketplace's own number of the document." }
+                from: { type: string, format: date }
+                to: { type: string, format: date }
+                readAt: { type: string, format: date-time }
+                control: { type: integer, format: int64, description: "The marketplace's control total, e.g. «Итого к оплате»." }
+                total: { type: integer, format: int64, description: "The wyo server's own sum of the document." }
+                mark: { $ref: '#/components/schemas/ControlMark' }
+        MoneyPeriodRow:
+            type: object
+            additionalProperties: false
+            required: [from, to, readAt, control, total, documents, mark]
+            properties:
+                from: { type: string, format: date }
+                to: { type: string, format: date }
+                readAt: { type: string, format: date-time }
+                control: { type: integer, format: int64 }
+                total: { type: integer, format: int64 }
+                documents: { type: integer, format: int64, description: How many documents of the period's days were read. }
+                mark: { $ref: '#/components/schemas/ControlMark' }
+        MoneyAccountDocuments:
+            type: object
+            additionalProperties: false
+            required: [accountId, accountName, marketplace, documents, periods]
+            properties:
+                accountId: { type: integer, format: int64 }
+                accountName: { type: string }
+                marketplace: { type: string }
+                documents:
+                    type: array
+                    items: { $ref: '#/components/schemas/MoneyDocumentRow' }
+                periods:
+                    type: array
+                    items: { $ref: '#/components/schemas/MoneyPeriodRow' }
+        MoneyDocumentList:
+            type: object
+            additionalProperties: false
+            required: [from, to, accounts]
+            properties:
+                from: { type: string, format: date }
+                to: { type: string, format: date }
+                accounts:
+                    type: array
+                    items: { $ref: '#/components/schemas/MoneyAccountDocuments' }
         JournalOutcome:
             type: string
             enum: [done, limited, refused, server_error, no_connection, key_refused]

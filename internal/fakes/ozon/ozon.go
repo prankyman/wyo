@@ -6,22 +6,31 @@
 //
 // What it keeps of Ozon's behaviour, each read from the description file or from Ozon's table of roles (see the notes in
 // each file):
+//
 //   - the two headers every method needs, Client-Id and Api-Key (OZC section 2): a key that was never set up, or a call whose
 //     Client-Id is not the key's, is refused as an invalid key;
+//
 //   - the key's end date, its roles and the methods of each role, read through /v1/roles (OZC sections 2 and 3), and the
 //     states of a key that make Ozon refuse a call: deactivated, limited to some addresses, an offer not signed (OZC
 //     sections 2 and 4);
+//
 //   - the limit of 50 requests a second for one Client ID, with Ratelimit-Remaining on every answer and Retry-After on the
 //     429 (OZC section 4);
+//
 //   - the error body {code, message, details} and Ozon's words for its key errors (OZC section 4);
+//
 //   - postings (Ozon's «отправления») of the FBS scheme and the FBO scheme with their statuses, several products and
 //     quantities, the deadline of assembly, the split of a posting made in the seller's cabinet, and the buyer's name, phone,
 //     address and comment in every answer, which the wyo server must drop (OZC section 6);
+//
 //   - the writing half (OZC sections 7 to 9): the marking codes on the exemplars of a posting and the check of them
 //     (exemplars.go), the report of the packing that splits a posting into parts and may take effect late or end in ship_failed
 //     (ship.go), the label tasks and the label files, served on the host ir.ozone.ru without a key (labels.go), the shipment of a
 //     day and its documents (carriage.go, acts.go). Each is driven by the control calls listed in control_writing.go, and a test
 //     counts what the wyo server wrote in the call list (a marking code is never in it: redact.go).
+//
+//   - the money documents of Plan 11 (accruals.go): the accruals of each day by `last_id`, the names of the accrual types and the
+//     balance of a period, each driven by the control calls listed in accruals_control.go.
 //
 // Ozon's documents do not say which HTTP status goes with each of its key errors, nor the numbers of the error codes (OZC
 // section 4, section 10 point 2). The fake chooses them, and says so in a comment at each place: «the fake's choice, not
@@ -98,6 +107,10 @@ func New(o Options) *Server {
 		"/v1/returns/list":                 (*call).returnsList,
 		"/v3/posting/fbo/list":             (*call).fboPostings,
 		"/v3/product/info/list":            (*call).productInfo,
+
+		"/v1/finance/accrual/by-day": (*call).accrualsByDay,
+		"/v1/finance/accrual/types":  (*call).accrualTypes,
+		"/v1/finance/balance":        (*call).balance,
 
 		"/v3/product/list":                         (*call).productList,
 		"/v1/product/info/warehouse/stocks":        (*call).sellerStockList,

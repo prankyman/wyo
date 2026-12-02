@@ -72,6 +72,7 @@ var accessByCall = map[string]Access{
 	"GET /api/v1/profit":                        AccessOwner,
 	"GET /api/v1/profit/products":               AccessOwner,
 	"GET /api/v1/sales":                         AccessOwner,
+	"GET /api/v1/money/documents":               AccessOwner,
 	"POST /api/v1/sales/refresh":                AccessOwner,
 	"GET /api/v1/cost-prices":                   AccessOwner,
 	"PUT /api/v1/cost-prices":                   AccessOwner,

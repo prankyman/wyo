@@ -17,19 +17,26 @@ export const FAKE_SELLER = { id: '00000000-0000-0000-0000-000000000001', name: '
 export const TOKEN_TYPE = { base: 1, test: 2, personal: 3, service: 4 } as const;
 
 /**
- * The bits of the field `s` the connector reads: the categories «Контент», «Аналитика», «Маркетплейс» and «Статистика», and «только
- * на чтение» (`internal/fakes/wildberries/token.go`).
+ * The bits of the field `s` the connector reads: the categories «Контент», «Аналитика», «Маркетплейс», «Статистика» and «Финансы»
+ * (the weekly realization reports, Plan 11), and «только на чтение» (`internal/fakes/wildberries/token.go`).
  */
-export const CATEGORY = { content: 1 << 1, analytics: 1 << 2, marketplace: 1 << 4, statistics: 1 << 5 } as const;
+export const CATEGORY = {
+    content: 1 << 1,
+    analytics: 1 << 2,
+    marketplace: 1 << 4,
+    statistics: 1 << 5,
+    finance: 1 << 13
+} as const;
 const READ_ONLY_BIT = 1 << 30;
-const ALL_CATEGORIES = CATEGORY.content | CATEGORY.analytics | CATEGORY.marketplace | CATEGORY.statistics;
+const ALL_CATEGORIES =
+    CATEGORY.content | CATEGORY.analytics | CATEGORY.marketplace | CATEGORY.statistics | CATEGORY.finance;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface ITokenClaims {
     /** The token's type; a Personal token when left out. */
     type?: (typeof TOKEN_TYPE)[keyof typeof TOKEN_TYPE];
-    /** The categories it opens; all four of `CATEGORY` when left out. */
+    /** The categories it opens; all five of `CATEGORY` when left out. */
     categories?: number;
     /** When it stops working; 180 days from now when left out. */
     expiresAt?: Date;

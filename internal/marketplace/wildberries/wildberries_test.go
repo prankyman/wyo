@@ -59,6 +59,7 @@ func TestTheAdapterKeepsTheContractAgainstTheFake(t *testing.T) {
 		HandoverSettings: settings,
 		Stock:            stockFixture(r),
 		Sales:            salesFixture(r),
+		Money:            moneyFixture(r),
 	})
 }
 
@@ -105,7 +106,7 @@ func stockFixture(r *rig) contracttest.StockFixture {
 func TestEveryRouteIsAMethodOfWildberriesOwnDescriptionFiles(t *testing.T) {
 	t.Parallel()
 
-	files := []string{"01-general.yaml", "02-items.yaml", "03-orders-fbs.yaml", "11-analytics.yaml", "12-reports.yaml"}
+	files := []string{"01-general.yaml", "02-items.yaml", "03-orders-fbs.yaml", "11-analytics.yaml", "12-reports.yaml", "13-finances.yaml"}
 	docs := make([]*openapi3.T, 0, len(files))
 
 	for _, file := range files {
@@ -219,12 +220,12 @@ func TestATestKeyReadsNoFeedAndTalksToTheSandboxAtItsLimit(t *testing.T) {
 	}
 }
 
-func TestTheHostsIncludeTheCatalogueAndTheAnalytics(t *testing.T) {
+func TestTheHostsIncludeTheCatalogueTheAnalyticsAndTheFinance(t *testing.T) {
 	t.Parallel()
 
 	hosts := wildberries.New(wildberries.Options{}).Hosts()
 
-	for _, want := range []string{"content-api.wildberries.ru", "content-api-sandbox.wildberries.ru", "seller-analytics-api.wildberries.ru"} {
+	for _, want := range []string{"content-api.wildberries.ru", "content-api-sandbox.wildberries.ru", "seller-analytics-api.wildberries.ru", "finance-api.wildberries.ru"} {
 		if !slices.Contains(hosts, want) {
 			t.Errorf("the hosts %v lack %s", hosts, want)
 		}

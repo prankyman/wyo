@@ -18,7 +18,7 @@ import (
 func TestEveryHostOfEveryAdapterIsOnTheGatesListInARelease(t *testing.T) {
 	t.Parallel()
 
-	registry, err := adapters("", clock.Real{})
+	registry, err := adapters("", clock.Real{}, nil)
 	if err != nil {
 		t.Fatalf("adapters: %v", err)
 	}

@@ -145,7 +145,7 @@ func (a *api) answerAccount(w http.ResponseWriter, r *http.Request, status int, 
 	}
 
 	body := a.accountBody(v)
-	if body.Sales, err = a.salesOf(r.Context(), v.Account); err != nil {
+	if err := a.withReadings(r.Context(), &body, v.Account); err != nil {
 		a.fail(w, r, err)
 
 		return
@@ -154,14 +154,22 @@ func (a *api) answerAccount(w http.ResponseWriter, r *http.Request, status int, 
 	writeJSON(w, status, body)
 }
 
-// salesOf is how far an account's sales are read, for the line «Продажи» of its card.
-func (a *api) salesOf(ctx context.Context, acc store.Account) (*gen.SalesReading, error) {
-	reading, err := a.reading(ctx, acc)
+// withReadings adds to an account's card how far its sales are read (the line «Продажи») and its money documents (the line
+// «Финансовые отчёты», Plan 11).
+func (a *api) withReadings(ctx context.Context, body *gen.Account, acc store.Account) error {
+	sales, err := a.reading(ctx, acc)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	return &reading, nil
+	money, err := a.moneyReading(ctx, acc)
+	if err != nil {
+		return err
+	}
+
+	body.Sales, body.Money = &sales, &money
+
+	return nil
 }
 
 // ListMarketplaces answers GET /api/v1/marketplaces.
@@ -188,7 +196,7 @@ func (a *api) ListAccounts(w http.ResponseWriter, r *http.Request) {
 
 	for _, v := range list {
 		account := a.accountBody(v)
-		if account.Sales, err = a.salesOf(r.Context(), v.Account); err != nil {
+		if err := a.withReadings(r.Context(), &account, v.Account); err != nil {
 			a.fail(w, r, err)
 
 			return

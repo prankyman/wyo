@@ -1,7 +1,4 @@
 post:
-  x-resource-id: 236
-  x-personal-cleanup-enabled: false
-  x-analytical-group: PROMOS
   tags:
     - promos
     - fby
@@ -27,9 +24,6 @@ post:
       period-duration: 1
   x-allowed:
     - seller
-  x-apphost:
-    domain: PROMO
-    enabled: false
   operationId: getPromoOffers
   summary: Получение списка товаров, которые участвуют или могут участвовать в акции
   description: |
@@ -44,6 +38,10 @@ post:
     Установленные цены меняться не будут — `price` и `promoPrice`.
 
     {% endnote %}
+
+    **Пошаговые инструкции**
+
+    * [Управление акциями](../../step-by-step/promos.md)
 
     {% include notitle [limit](../../_auto/method_limits/getPromoOffers.md) %}
   parameters:

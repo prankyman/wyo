@@ -217,6 +217,10 @@ var methodFiles = map[string]string{
 	pathStats:           "v2_campaigns_campaignId_stats_orders.yaml",
 	pathReturns:         "v2_campaigns_campaignId_returns.yaml",
 	pathReturn(1000, 1): "v2_campaigns_campaignId_orders_orderId_returns_returnId.yaml",
+
+	// The two methods of Plan 11: the report «Отчет по стоимости услуг» and the state of a report.
+	"/v2/reports/united-marketplace-services/generate": "v2_reports_united-marketplace-services_generate.yaml",
+	pathInfo + "report-1":                              "v2_reports_info_reportId.yaml",
 }
 
 func TestTheAccessLevelsOfEveryMethodAreThoseOfYandexMarketsDescriptionFile(t *testing.T) {
@@ -240,7 +244,8 @@ func TestTheAccessLevelsOfEveryMethodAreThoseOfYandexMarketsDescriptionFile(t *t
 			}
 
 			httpMethod := http.MethodPost
-			if path == pathCampaigns || path == pathFulfilmentWarehouses || path == pathReturns || path == pathReturn(1000, 1) {
+			if path == pathCampaigns || path == pathFulfilmentWarehouses || path == pathReturns || path == pathReturn(1000, 1) ||
+				path == pathInfo+"report-1" {
 				httpMethod = http.MethodGet
 			}
 

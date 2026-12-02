@@ -7,8 +7,21 @@ export type TProfitMarketplace = components['schemas']['ProfitMarketplace'];
 export type TProfitAccount = components['schemas']['ProfitAccount'];
 /** An amount in the marketplace's own words: the kind it names and the kopecks. */
 export type TWordedAmount = components['schemas']['MoneyAmount'];
+/** The wyo server's kind of a charge: commission, delivery, storage, acceptance, fines, loyalty, deductions, other. */
+export type TChargeGroup = components['schemas']['ChargeGroup'];
+/** The marketplace's own name and description of a kind of charge its documents name only by a number. */
+export type TChargeName = components['schemas']['ChargeName'];
 /** How far an account's sales have been read, and how far back its history has been read. */
 export type TSalesReading = components['schemas']['SalesReading'];
+/** How far an account's money documents have been read (`ProfitAnswer.moneyReadings`). */
+export type { TMoneyReading } from '$lib/components/marketplaces/types';
+/** The money documents a marketplace gave and the periods its balance covers (`GET /api/v1/money/documents`). */
+export type TMoneyDocumentList = components['schemas']['MoneyDocumentList'];
+export type TMoneyAccountDocuments = components['schemas']['MoneyAccountDocuments'];
+export type TMoneyDocumentRow = components['schemas']['MoneyDocumentRow'];
+export type TMoneyPeriodRow = components['schemas']['MoneyPeriodRow'];
+/** The wyo server's sum set against the marketplace's control total. */
+export type TControlMark = components['schemas']['ControlMark'];
 export type TTaxBase = components['schemas']['TaxBase'];
 /** One matched product with its numbers of a period (`GET /api/v1/profit/products`). */
 export type TProfitProduct = components['schemas']['ProfitProduct'];
@@ -43,6 +56,8 @@ export interface IProfitFact {
     currency?: string;
     /** The marketplace may still change the amount. */
     preliminary?: boolean;
+    /** The value is the charges of the group in the kinds of `ChargeBreakdown` (and `amount` is not used). */
+    breakdown?: IChargeBreakdownFact;
     /** The wyo server worked the amount out; the marketplace did not give it. */
     workedOut?: boolean;
 }
@@ -53,3 +68,17 @@ export interface IProfitFact {
  */
 export type TNotCountedTotals = Pick<TProfitTotals, 'profit' | 'withoutCost' | 'different'> &
     Partial<Pick<TProfitTotals, 'noRevenue' | 'noPayout' | 'noSale' | 'otherCurrency'>>;
+
+/**
+ * What `ProfitFacts` gives `ChargeBreakdown` for a figure that is a list of charges: which side of the payout they stand on, the
+ * amounts, the marketplaces whose texts word them and the marketplace's own names of its numbered kinds.
+ */
+export interface IChargeBreakdownFact {
+    /** `inside`: kept inside the payout, already deducted from it; `beyond`: charged beyond the payout, subtracted from the profit. */
+    side: 'inside' | 'beyond';
+    charges: TWordedAmount[];
+    marketplaces: readonly string[];
+    chargeNames: readonly TChargeName[];
+    /** The part of `beyond` that belongs to no product, in kopecks; the line «Не относится к товару» is drawn when it is not zero. */
+    withoutProduct?: number;
+}

@@ -59,6 +59,11 @@ const (
 	// none names a level to add. The sales of the FBO postings need the category of the FBO postings, posting_fbo.
 	categorySalesFBS = "sales_fbs"
 	categoryReturns  = "returns"
+	// The readings of Plan 11 (the money documents) each have a category of their own as well: the accruals of a day with the
+	// names of their types, and the balance of a period that is the control total. Which role opens them is not documented (OSM gap
+	// 7), so each is decided by the key's own list of methods, and none names a level to add.
+	categoryAccruals = "accruals"
+	categoryBalance  = "balance"
 	// categoryPostingFBSWrite holds every method of the writing half, the ones that only read for it included: the marking
 	// codes, the packing report, the labels and the shipment. It is its own category, and not part of categoryPostingFBS,
 	// so that a key made for reading only is still accepted for reading the orders, and is shown as «only reads» with the
@@ -93,6 +98,11 @@ const (
 	// The methods that read the sales and the returns (Plan 10, OSM C and E). None of them writes.
 	pathFBSList = "/v4/posting/fbs/list"
 	pathReturns = "/v1/returns/list"
+
+	// The methods that read the money documents (Plan 11, OSM A2 and B). None of them writes.
+	pathAccrualsByDay = "/v1/finance/accrual/by-day"
+	pathAccrualTypes  = "/v1/finance/accrual/types"
+	pathBalance       = "/v1/finance/balance"
 
 	// The methods that read the catalogue and the stock (Plan 9, STK O§2.2, §3.3, §4, §5.2). None of them writes.
 	pathProductList       = "/v3/product/list"
@@ -182,7 +192,7 @@ func (a *Adapter) Describe() marketplace.Description {
 			marketplace.KeyCheck, marketplace.WarehousesRead, marketplace.OrdersNew, marketplace.OrdersStates, marketplace.OrdersFeed,
 			marketplace.OrdersPack, marketplace.LabelsFetch, marketplace.CodesReport, marketplace.CodesVerdict,
 			marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments,
-			marketplace.ProductsRead, marketplace.StockRead, marketplace.SalesRead,
+			marketplace.ProductsRead, marketplace.StockRead, marketplace.SalesRead, marketplace.MoneyRead,
 		},
 		GivesDeadline: true,
 		CodesReplace:  true,
@@ -195,6 +205,10 @@ func (a *Adapter) Describe() marketplace.Description {
 		// states for a period (PERIOD_IS_TOO_LONG, OSM C); the FBO postings are read again for 90 days once a day (register item 31).
 		SalesHistory:    salesHistory,
 		OwnOrdersWindow: ownOrdersWindow,
+		// The accruals of a day are read back 12 months, a day a request (the maintainer's answer of 2026-12-02), and the last 14
+		// days again once a day (OSM gap 4); a reading takes those 14.
+		MoneyHistory:    moneyHistory,
+		MoneyPerReading: recentDays,
 	}
 }
 
@@ -222,6 +236,9 @@ func (a *Adapter) Routes() []marketplace.Route {
 		route(pathOzonWarehouseList, categoryStockFBO, false),
 		route(pathFBSList, categorySalesFBS, false),
 		route(pathReturns, categoryReturns, false),
+		route(pathAccrualsByDay, categoryAccruals, false),
+		route(pathAccrualTypes, categoryAccruals, false),
+		route(pathBalance, categoryBalance, false),
 	}
 
 	for _, w := range []struct {

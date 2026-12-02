@@ -87,6 +87,7 @@ func TestAMarketplaceTokenStaysInTheAuthorizationHeader(t *testing.T) {
 		run("products", app.Engine.RunProducts)
 		run("stock", app.Engine.RunStock)
 		run("sales", app.Engine.RunSales)
+		run("money", app.Engine.ReadMoneyNow)
 		run("key checks", app.Engine.RunKeyChecks)
 	}
 	setup := func(in map[string]any) {
@@ -171,7 +172,7 @@ func TestAMarketplaceTokenStaysInTheAuthorizationHeader(t *testing.T) {
 		}
 	}
 
-	theReadingsOfTheCatalogueAndTheStockAreInTheJournal(t, rows)
+	theReadingsAreInTheJournal(t, rows)
 
 	if !strings.Contains(logs.String(), `"msg":"a reading failed"`) {
 		t.Fatalf("the log has no failed reading, so the check of the log proves nothing:\n%s", logs.String())

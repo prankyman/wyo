@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     accountOf,
     MARKETPLACE,
+    moneyReadingOf,
     salesReadingOf,
     MARKETPLACE_NAME,
     PACKING_MARKETPLACE,
@@ -183,6 +184,65 @@ describe('AccountCard', () => {
         expect(screen.getByTestId('account-note-sales-history-stopped')).toHaveTextContent(
             'Маркетплейс отказался отдать более старые продажи и ответил: «Данные старше 90 дней недоступны». Новые продажи wyo читает как обычно'
         );
+    });
+
+    it.each([
+        ['has read nothing yet', props(), 'Ещё не прочитаны: wyo читает их раз в сутки'],
+        [
+            'reads no financial reports',
+            props({ money: moneyReadingOf({ reads: false, readAt: undefined }) }),
+            'Не читаются: почему, написано ниже'
+        ],
+        [
+            'reads them partly, because the key lacks the category of them',
+            props({ money: moneyReadingOf(), missingCategories: ['finance'] }),
+            'Читаются не полностью: что именно скрыто, написано ниже'
+        ],
+        [
+            'read the recent ones and is still reading the past months',
+            props({ money: moneyReadingOf({ historyDone: false, historyLeft: 21 }) }),
+            'Читаются раз в сутки, последний раз 18 нояб. 2026 г., 12:00. wyo ещё читает прошлые отчёты: остался 21 документ'
+        ],
+        [
+            'is still reading the past months and has a few documents left',
+            props({ money: moneyReadingOf({ historyDone: false, historyLeft: 3 }) }),
+            'осталось 3 документа'
+        ],
+        [
+            'has read everything',
+            props({ money: moneyReadingOf() }),
+            'Читаются раз в сутки, последний раз 18 нояб. 2026 г., 12:00'
+        ]
+    ])('draws the line «Финансовые отчёты» with its «?»: wyo %s', (_case, cardProps, value) => {
+        render(AccountCard, { props: cardProps });
+
+        expect(screen.getByTestId('account-facts-money')).toHaveTextContent(value);
+        expect(screen.getByTestId('account-facts-money-help-button').getAttribute('aria-label')).toContain(
+            'wyo читает их у маркетплейса раз в сутки, только читает'
+        );
+    });
+
+    it('quotes the marketplace’s own words when it refused the older financial reports, and says the new ones are read as usual', () => {
+        render(AccountCard, {
+            props: props({
+                money: moneyReadingOf({
+                    historyDone: false,
+                    historyStoppedCode: 'money.too_old',
+                    historyStoppedText: 'Данные старше 90 дней недоступны'
+                })
+            })
+        });
+
+        expect(screen.getByTestId('account-facts-money')).toHaveTextContent('Читаются раз в сутки');
+        expect(screen.getByTestId('account-note-money-history-stopped')).toHaveTextContent(
+            'Маркетплейс отказался отдать более старые финансовые отчёты и ответил: «Данные старше 90 дней недоступны». Новые отчёты wyo читает как обычно'
+        );
+    });
+
+    it('shows the note of a financial category the key lacks in the marketplace’s own words', () => {
+        render(AccountCard, { props: props({ missingCategories: ['finance'] }) });
+
+        expect(screen.getByTestId('account-note-missing-finance')).toHaveTextContent('Без категории «Финансы»');
     });
 
     it('says under the line «Продажи» that a test key shows no sales, and still says that it reads only the sandbox', () => {

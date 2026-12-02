@@ -119,3 +119,28 @@ func TestAFileLinkThatCannotBeReachedLeavesARowThatNamesNeitherItsPathNorItsToke
 		t.Fatalf("the link reached a log: %q", k.Logs.String())
 	}
 }
+
+// An adapter that refuses a request before it leaves (a file link on a host it does not declare) has it journaled by its host
+// alone, through the connection: one row of the account and the job, refused, naming the host and neither the link's path nor
+// its token, and nothing is sent.
+func TestARequestTheAdapterRefusedBeforeItLeftIsJournaledByItsHostAlone(t *testing.T) {
+	t.Parallel()
+
+	side := &script{}
+	k := synckit.New(t, side)
+	conn := k.Caller.Conn(fileTarget(t, k))
+
+	conn.Refused(t.Context(), http.MethodGet, "files.elsewhere.test")
+
+	rows := k.Rows(t)
+	if side.calls() != 0 || len(rows) != 1 {
+		t.Fatalf("%d calls, %d rows; want nothing sent and one row", side.calls(), len(rows))
+	}
+
+	row := rows[0]
+	if row.AccountID != 7 || row.Method != http.MethodGet || row.Path != "{label file}" || row.Outcome != journal.Refused ||
+		row.ErrorCode != "host_not_declared" || !strings.Contains(row.ErrorText, "files.elsewhere.test") || row.Job != "orders.new" ||
+		strings.Contains(row.ErrorText+row.Path, linkToken) {
+		t.Fatalf("row %+v", row)
+	}
+}

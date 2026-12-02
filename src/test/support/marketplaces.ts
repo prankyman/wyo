@@ -1,5 +1,5 @@
 import type { TJournalEntry } from '$lib/components/journal/types';
-import type { TAccount, TMarketplace, TSalesReading } from '$lib/components/marketplaces/types';
+import type { TAccount, TMarketplace, TMoneyReading, TSalesReading } from '$lib/components/marketplaces/types';
 import type { TOrder, TOrderDetails, TOrderLine } from '$lib/components/orders/types';
 
 /**
@@ -139,6 +139,21 @@ export function salesReadingOf(overrides: Partial<TSalesReading> = {}): TSalesRe
         marketplace: MARKETPLACE_CODE,
         reads: true,
         read: true,
+        historyDone: true,
+        ...overrides
+    };
+}
+
+/** An account whose money documents are read, with the recent ones read at midday on the 18th of November and the history done. */
+export function moneyReadingOf(overrides: Partial<TMoneyReading> = {}): TMoneyReading {
+    return {
+        accountId: 7,
+        accountName: 'Магазин одежды',
+        marketplace: MARKETPLACE_CODE,
+        reads: true,
+        readAt: '2026-11-18T12:00:00',
+        historyBegun: true,
+        historyLeft: 0,
         historyDone: true,
         ...overrides
     };

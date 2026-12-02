@@ -53,7 +53,7 @@ describe('ProfitTotals', () => {
         expect(screen.queryByTestId('card-preliminary')).toBeNull();
     });
 
-    it('lists the charges in the marketplace’s own words, each with its «?», and the units refused before receipt when there are some', async () => {
+    it('lists the charges kept inside the payout by group, each group opening onto the marketplace’s own words, and the units refused before receipt when there are some', async () => {
         render(ProfitTotals, {
             props: {
                 ...PROPS,
@@ -62,22 +62,61 @@ describe('ProfitTotals', () => {
                 totals: totalsOf({
                     refused: 2,
                     charges: [
-                        { kind: 'FEE', amount: 9000 },
-                        { kind: 'AGENCY', amount: 3000 }
+                        { kind: 'FEE', amount: 9000, group: 'commission' },
+                        { kind: 'AGENCY', amount: 3000, group: 'commission' }
                     ]
                 })
             }
         });
 
-        expect(screen.getByTestId('card-facts-charge-0')).toHaveTextContent('90,00');
-        expect(screen.getByText('Размещение товара на Маркете')).toBeInTheDocument();
-        expect(screen.getByText('Приём платежа покупателя')).toBeInTheDocument();
-        await fireEvent.click(screen.getByTestId('card-facts-charge-0-help-button'));
-        expect(screen.getByTestId('card-facts-charge-0-help-tooltip')).toHaveTextContent(
+        const breakdown = within(screen.getByTestId('card-facts-charges'));
+        expect(spaced(breakdown.getByTestId('card-facts-charges-breakdown-commission-amount').textContent)).toBe(
+            '120,00 ₽'
+        );
+        expect(breakdown.getByText('Размещение товара на Маркете')).toBeInTheDocument();
+        expect(breakdown.getByText('Приём платежа покупателя')).toBeInTheDocument();
+        await fireEvent.click(screen.getByTestId('card-facts-charges-breakdown-commission-kinds-FEE-help-button'));
+        expect(screen.getByTestId('card-facts-charges-breakdown-commission-kinds-FEE-help-tooltip')).toHaveTextContent(
             `плата, которую ${THIRD_MARKETPLACE_NAME} удерживает`
         );
         expect(screen.getByTestId('card-facts-refused')).toHaveTextContent('2');
         expect(screen.queryByTestId('card-facts-withheld')).toBeNull();
+    });
+
+    it('lists the charges beyond the payout, with the part that belongs to no product, and words a numbered kind with the marketplace’s own name', () => {
+        render(ProfitTotals, {
+            props: {
+                ...PROPS,
+                marketplace: SECOND_MARKETPLACE_CODE,
+                countedBy: [SECOND_MARKETPLACE_CODE],
+                chargeNames: [
+                    { marketplace: SECOND_MARKETPLACE_CODE, number: '42', name: 'Логистика', description: 'Плата.' }
+                ],
+                totals: totalsOf({
+                    final: true,
+                    beyond: [{ kind: '42', amount: 50000, group: 'delivery' }],
+                    beyondTotal: 50000,
+                    withoutProduct: 20000
+                })
+            }
+        });
+
+        expect(screen.getByTestId('card-facts-beyond')).toHaveTextContent('Логистика');
+        expect(spaced(screen.getByTestId('card-facts-beyond-breakdown-without-product-amount').textContent)).toBe(
+            '200,00 ₽'
+        );
+    });
+
+    it.each([
+        ['final', { preliminary: false, final: true }, 'Окончательно'],
+        ['partly', { preliminary: true, final: true }, 'Частично предварительно']
+    ])('marks a card «%s» when its amounts come from the money documents, with its «?»', async (key, stage, words) => {
+        render(ProfitTotals, { props: { ...PROPS, countedBy: [], totals: totalsOf(stage) } });
+
+        expect(screen.getByTestId(`card-${key}`)).toHaveTextContent(words);
+        expect(screen.queryByTestId('card-preliminary')).toBeNull();
+        await fireEvent.click(screen.getByTestId(`card-${key}-help-button`));
+        expect(screen.getByTestId(`card-${key}-help-tooltip`)).toHaveTextContent('финансов');
     });
 
     it('shows what the marketplace kept as the price minus the payout, marked as wyo’s, when the marketplace names no charge', () => {
@@ -104,13 +143,13 @@ describe('ProfitTotals', () => {
 
         const counted = within(screen.getByTestId('card-counted'));
         expect(counted.getByTestId(`card-counted-${MARKETPLACE_CODE}`)).toHaveTextContent(
-            'Не учтены доставка, хранение и штрафы'
+            'приходят позже, в недельном отчёте о реализации'
         );
         expect(counted.getByTestId(`card-counted-${SECOND_MARKETPLACE_CODE}`)).toHaveTextContent(
-            'Учтены цена, комиссия и выплата по каждому отправлению'
+            'В списке отправлений учтены цена, комиссия и выплата'
         );
         expect(counted.getByTestId(`card-counted-${THIRD_MARKETPLACE_CODE}`)).toHaveTextContent(
-            'Учтены цена и все удержания каждого заказа'
+            'В списке заказов учтены цена и удержания каждого заказа'
         );
     });
 

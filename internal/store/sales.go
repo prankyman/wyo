@@ -13,7 +13,9 @@ import (
 // Sale is one record of an account's sales as the wyo server keeps it (migration 0010, table sales): a sale, a return or a
 // refusal before receipt, with the product as the record names it, its amounts in kopecks (nil when not given) and the
 // amounts the marketplace keeps (Charges) or only shows (Shown), each in its words. Day is the record's day in the
-// installation's time zone, YYYY-MM-DD; Final says a financial report replaced the quick amounts.
+// installation's time zone, YYYY-MM-DD; Final says a money document replaced the quick amounts (Plan 11): DocumentID is that
+// document, and the amounts the marketplace keeps inside the payout are then the document's. RowKind is the document's own
+// word of a row the wyo server lists and does not count, because the marketplace does not document its meaning.
 type Sale struct {
 	ID              int64
 	AccountID       int64
@@ -39,14 +41,18 @@ type Sale struct {
 	Waiting         bool
 	Test            bool
 	ReadAt          time.Time
+	DocumentID      int64
+	RowKind         string
 	Charges         []SaleAmount
 	Shown           []SaleAmount
 }
 
-// SaleAmount is one amount of a record in the marketplace's words, in kopecks.
+// SaleAmount is one amount of a record in the marketplace's words, in kopecks, with the wyo server's kind of it (Group, empty
+// for an amount only shown and for one kept before Plan 11).
 type SaleAmount struct {
 	Kind   string
 	Amount int64
+	Group  string
 }
 
 // CostPrice is the owner's price of one unit of a product from a day on (table cost_prices): KeyKind "barcode" or
@@ -69,13 +75,21 @@ const maxInList = 500
 // PutSales writes an account's records as a reading gave them, each only when something of it changed, and gives how many
 // were written: a reading that changed nothing writes nothing. A record whose moment is not given keeps the moment it
 // was first read (readAt the first time); its day is that moment's day in loc, the installation's time zone.
+//
+// A final record keeps what its money document gave — its amounts, its moment, its day and its units — and takes from the
+// quick reading only the rest (its status, its name). A record a money document wrote before the quick reading saw it (a
+// sale whose report names the order and not the sale) is the one the reading names when it is the final record of
+// the same order, kind and product: it takes the reading's number instead of being kept twice.
 func (q *Queries) PutSales(ctx context.Context, accountID int64, list []Sale, readAt time.Time, loc *time.Location) (int, error) {
 	written := 0
 
 	for _, s := range list {
-		s.AccountID, s.ReadAt, s.ID, s.Final = accountID, readAt, 0, false
+		s.AccountID, s.ReadAt, s.ID, s.Final, s.DocumentID, s.RowKind = accountID, readAt, 0, false, 0, ""
 
 		row, err := q.q.GetSaleByNumber(ctx, db.GetSaleByNumberParams{AccountID: accountID, Number: s.Number})
+		if errors.Is(err, sql.ErrNoRows) {
+			row, err = q.adoptedSale(ctx, s)
+		}
 
 		switch {
 		case errors.Is(err, sql.ErrNoRows):
@@ -100,6 +114,10 @@ func (q *Queries) PutSales(ctx context.Context, accountID int64, list []Sale, re
 			}
 
 			s.ID, s.Day, s.Final = row.ID, s.At.In(loc).Format(DayLayout), kept[0].Final
+			if s.Final {
+				s = finalKept(kept[0], s)
+			}
+
 			if sameSale(kept[0], s) {
 				continue
 			}
@@ -113,6 +131,63 @@ func (q *Queries) PutSales(ctx context.Context, accountID int64, list []Sale, re
 	}
 
 	return written, nil
+}
+
+// adoptedSale finds the final record a money document wrote of the same order, kind and product as a record read under a
+// number the wyo server does not hold; sql.ErrNoRows when there is none.
+func (q *Queries) adoptedSale(ctx context.Context, s Sale) (db.Sale, error) {
+	if s.Order == "" {
+		return db.Sale{}, sql.ErrNoRows
+	}
+
+	rows, err := q.q.ListFinalSalesOfOrder(ctx, db.ListFinalSalesOfOrderParams{AccountID: s.AccountID, OrderNumber: s.Order, Kind: s.Kind})
+	if err != nil {
+		return db.Sale{}, err
+	}
+
+	for _, r := range rows {
+		if sameProduct(saleOf(r), s) {
+			if err := q.q.SetSaleNumber(ctx, db.SetSaleNumberParams{Number: s.Number, ID: r.ID}); err != nil {
+				return db.Sale{}, err
+			}
+
+			r.Number = s.Number
+
+			return r, nil
+		}
+	}
+
+	return db.Sale{}, sql.ErrNoRows
+}
+
+// sameProduct says two records name the same product: by the card when both name one, else by the product's number.
+func sameProduct(a, b Sale) bool {
+	if a.Card != "" && b.Card != "" {
+		return a.Card == b.Card && (a.Size == "" || b.Size == "" || a.Size == b.Size)
+	}
+
+	return a.Product != "" && a.Product == b.Product
+}
+
+// finalKept is a record read of a final one: what the money document gave stays, the rest is the reading's.
+func finalKept(kept, read Sale) Sale {
+	read.Revenue, read.Payout, read.PayoutWorkedOut = kept.Revenue, kept.Payout, kept.PayoutWorkedOut
+	read.At, read.Day, read.Units, read.Charges, read.Shown = kept.At, kept.Day, kept.Units, kept.Charges, kept.Shown
+	read.DocumentID, read.RowKind = kept.DocumentID, kept.RowKind
+
+	for _, f := range []struct{ kept, read *string }{
+		{&kept.Product, &read.Product},
+		{&kept.Card, &read.Card},
+		{&kept.Size, &read.Size},
+		{&kept.Barcode, &read.Barcode},
+		{&kept.Article, &read.Article},
+	} {
+		if *f.kept != "" {
+			*f.read = *f.kept
+		}
+	}
+
+	return read
 }
 
 // sameSale says a record read is the one kept: everything but the moment of the reading.
@@ -137,18 +212,22 @@ func normalAmounts(s Sale) Sale {
 }
 
 func (q *Queries) insertSale(ctx context.Context, s Sale) error {
-	id, err := q.q.InsertSale(ctx, db.InsertSaleParams{
-		AccountID: s.AccountID, Number: s.Number, Kind: s.Kind, OrderNumber: s.Order, Product: s.Product, Card: s.Card, Size: s.Size,
-		Barcode: s.Barcode, Article: s.Article, Name: s.Name, Units: int64(s.Units), At: seconds(s.At), Day: s.Day,
-		Revenue: nullNumber(s.Revenue), Payout: nullNumber(s.Payout), PayoutWorkedOut: boolInt(s.PayoutWorkedOut),
-		BuyerPrice: nullNumber(s.BuyerPrice), Currency: s.Currency, Status: s.Status, Final: boolInt(s.Final),
-		Waiting: boolInt(s.Waiting), Test: boolInt(s.Test), ReadAt: seconds(s.ReadAt),
-	})
+	id, err := q.q.InsertSale(ctx, insertSaleParams(s))
 	if err != nil {
 		return kind(err)
 	}
 
 	return q.insertCharges(ctx, id, s)
+}
+
+func insertSaleParams(s Sale) db.InsertSaleParams {
+	return db.InsertSaleParams{
+		AccountID: s.AccountID, Number: s.Number, Kind: s.Kind, OrderNumber: s.Order, Product: s.Product, Card: s.Card, Size: s.Size,
+		Barcode: s.Barcode, Article: s.Article, Name: s.Name, Units: int64(s.Units), At: seconds(s.At), Day: s.Day,
+		Revenue: nullNumber(s.Revenue), Payout: nullNumber(s.Payout), PayoutWorkedOut: boolInt(s.PayoutWorkedOut),
+		BuyerPrice: nullNumber(s.BuyerPrice), Currency: s.Currency, Status: s.Status, Final: boolInt(s.Final),
+		Waiting: boolInt(s.Waiting), Test: boolInt(s.Test), ReadAt: seconds(s.ReadAt), DocumentID: nullID(s.DocumentID), RowKind: s.RowKind,
+	}
 }
 
 func (q *Queries) updateSale(ctx context.Context, s Sale) error {
@@ -160,6 +239,11 @@ func (q *Queries) updateSale(ctx context.Context, s Sale) error {
 	})
 	if err != nil {
 		return kind(err)
+	}
+
+	// A final record's amounts are its money document's charges: the quick reading never writes them.
+	if s.Final {
+		return nil
 	}
 
 	if err := q.q.DeleteSaleCharges(ctx, s.ID); err != nil {
@@ -180,7 +264,9 @@ func (q *Queries) insertCharges(ctx context.Context, id int64, s Sale) error {
 		for _, a := range part.list {
 			line++
 
-			err := q.q.InsertSaleCharge(ctx, db.InsertSaleChargeParams{SaleID: id, Line: line, Kind: a.Kind, Amount: a.Amount, Counted: part.counted})
+			err := q.q.InsertSaleCharge(ctx, db.InsertSaleChargeParams{
+				SaleID: id, Line: line, Kind: a.Kind, Amount: a.Amount, Counted: part.counted, ChargeGroup: a.Group,
+			})
 			if err != nil {
 				return kind(err)
 			}
@@ -190,31 +276,52 @@ func (q *Queries) insertCharges(ctx context.Context, id int64, s Sale) error {
 	return nil
 }
 
-// withCharges turns rows of the table into records with their amounts.
+// withCharges turns rows of the table into records with their amounts: a quick record's from sale_charges, a final record's
+// from its money documents' charges inside its payout and only shown.
 func (q *Queries) withCharges(ctx context.Context, rows []db.Sale) ([]Sale, error) {
 	out := make([]Sale, 0, len(rows))
-	ids := make([]int64, 0, len(rows))
+	var quick, final []int64
 	at := map[int64]int{}
 
 	for i, r := range rows {
 		out = append(out, saleOf(r))
-		ids = append(ids, r.ID)
 		at[r.ID] = i
+
+		if r.Final == 1 {
+			final = append(final, r.ID)
+		} else {
+			quick = append(quick, r.ID)
+		}
 	}
 
-	for start := 0; start < len(ids); start += maxInList {
-		charges, err := q.q.ListSaleChargesOf(ctx, ids[start:min(start+maxInList, len(ids))])
+	add := func(id int64, counted bool, a SaleAmount) {
+		s := &out[at[id]]
+		if counted {
+			s.Charges = append(s.Charges, a)
+		} else {
+			s.Shown = append(s.Shown, a)
+		}
+	}
+
+	for start := 0; start < len(quick); start += maxInList {
+		charges, err := q.q.ListSaleChargesOf(ctx, quick[start:min(start+maxInList, len(quick))])
 		if err != nil {
 			return nil, kind(err)
 		}
 
 		for _, c := range charges {
-			s := &out[at[c.SaleID]]
-			if c.Counted == 1 {
-				s.Charges = append(s.Charges, SaleAmount{Kind: c.Kind, Amount: c.Amount})
-			} else {
-				s.Shown = append(s.Shown, SaleAmount{Kind: c.Kind, Amount: c.Amount})
-			}
+			add(c.SaleID, c.Counted == 1, SaleAmount{Kind: c.Kind, Amount: c.Amount, Group: c.ChargeGroup})
+		}
+	}
+
+	for start := 0; start < len(final); start += maxInList {
+		charges, err := q.q.ListChargesOfSales(ctx, nullIDs(final[start:min(start+maxInList, len(final))]))
+		if err != nil {
+			return nil, kind(err)
+		}
+
+		for _, c := range charges {
+			add(c.SaleID.Int64, c.Role == roleInside, SaleAmount{Kind: c.Kind, Amount: c.Amount, Group: c.ChargeGroup})
 		}
 	}
 
@@ -227,6 +334,7 @@ func saleOf(r db.Sale) Sale {
 		Size: r.Size, Barcode: r.Barcode, Article: r.Article, Name: r.Name, Units: int(r.Units), At: moment(r.At), Day: r.Day,
 		Revenue: pointer(r.Revenue), Payout: pointer(r.Payout), PayoutWorkedOut: r.PayoutWorkedOut == 1, BuyerPrice: pointer(r.BuyerPrice),
 		Currency: r.Currency, Status: r.Status, Final: r.Final == 1, Waiting: r.Waiting == 1, Test: r.Test == 1, ReadAt: moment(r.ReadAt),
+		DocumentID: r.DocumentID.Int64, RowKind: r.RowKind,
 	}
 }
 

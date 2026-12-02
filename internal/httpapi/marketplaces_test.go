@@ -91,7 +91,9 @@ func TestAnAddedAccountIsAnsweredWithItsKeysLastFourCharactersOnly(t *testing.T)
 
 	noon := apikit.Noon().UTC().Format(time.RFC3339)
 	want := fmt.Sprintf(`{"createdAt":%q,"deadlineHours":48,"failuresInRow":0,"hasOrders":false,"id":1,"keyLast4":"7788",`+
-		`"keyType":"personal","lastCheckAt":%q,"lastSuccessAt":%q,"marketplace":"memory","missingCategories":[],"name":"Основной",`+
+		`"keyType":"personal","lastCheckAt":%q,"lastSuccessAt":%q,"marketplace":"memory","missingCategories":[],`+
+		`"money":{"accountId":1,"accountName":"Основной","historyBegun":false,"historyDone":false,"historyLeft":0,"marketplace":"memory","reads":false},`+
+		`"name":"Основной",`+
 		`"readOnly":false,"sales":{"accountId":1,"accountName":"Основной","historyDone":false,"marketplace":"memory","read":false,`+
 		`"reads":false},"sellerName":"Memory seller","state":"working","test":false}`, noon, noon, noon)
 	if got.Body != want {

@@ -249,6 +249,7 @@ func saleBody(s store.Sale, c sales.Catalogue, acc store.Account) gen.SaleRow {
 		Order: s.Order, ProductId: c.Find(s), Article: s.Article, Name: s.Name, Barcode: s.Barcode, Size: s.Size, Units: s.Units, At: s.At,
 		Revenue: s.Revenue, Payout: s.Payout, PayoutWorkedOut: s.PayoutWorkedOut, BuyerPrice: s.BuyerPrice, Charges: storedAmounts(s.Charges),
 		Shown: storedAmounts(s.Shown), Currency: s.Currency, Status: s.Status, Final: s.Final, Waiting: s.Waiting, Test: s.Test,
+		RowKind: text(s.RowKind),
 	}
 
 	if p, ok := c.Product(row.ProductId); ok {
@@ -267,7 +268,7 @@ func saleBody(s store.Sale, c sales.Catalogue, acc store.Account) gen.SaleRow {
 func storedAmounts(list []store.SaleAmount) []gen.MoneyAmount {
 	out := make([]gen.MoneyAmount, 0, len(list))
 	for _, a := range list {
-		out = append(out, gen.MoneyAmount{Kind: a.Kind, Amount: a.Amount})
+		out = append(out, amountBody(a.Kind, a.Amount, a.Group))
 	}
 
 	return out

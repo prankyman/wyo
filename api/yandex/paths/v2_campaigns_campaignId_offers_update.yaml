@@ -1,7 +1,4 @@
 post:
-  x-resource-id: 183
-  x-personal-cleanup-enabled: false
-  x-analytical-group: CATALOG
   tags:
     - offers
     - dbs
@@ -25,9 +22,6 @@ post:
       amount: 10000
       period: minutes
       period-duration: 1
-  x-apphost:
-    domain: OFFERS_CATALOG
-    enabled: false
   operationId: updateCampaignOffers
   summary: Изменение условий продажи товаров в магазине
   description: >
@@ -37,6 +31,13 @@ post:
 
     Изменяет параметры размещения товаров в конкретном магазине: доступность
     товара и применяемый НДС.
+
+
+    **Пошаговые инструкции**
+
+
+    * [Добавить новые товары в
+    каталог](../../step-by-step/assortment-add-goods.md#add)
 
 
     {% include notitle

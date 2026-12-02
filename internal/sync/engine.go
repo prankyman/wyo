@@ -73,6 +73,9 @@ type Engine struct {
 
 	locksMu stdsync.Mutex
 	locks   map[int64]*stdsync.Mutex // one reading of an account's orders at a time, per account
+	// moneyLocks: one reading of an account's money documents at a time, apart from its other readings (Plan 11), because
+	// it may wait minutes for its marketplace's budget.
+	moneyLocks map[int64]*stdsync.Mutex
 
 	orders refresher
 	stock  refresher
@@ -97,19 +100,27 @@ func NewEngine(o EngineOptions) *Engine {
 		o.Location = time.UTC
 	}
 
-	return &Engine{opts: o, locks: map[int64]*stdsync.Mutex{}, lastDue: map[dueKey]time.Time{}}
+	return &Engine{opts: o, locks: map[int64]*stdsync.Mutex{}, moneyLocks: map[int64]*stdsync.Mutex{}, lastDue: map[dueKey]time.Time{}}
 }
 
 // lockOf is the lock of an account's readings of orders: one at a time for each account, so an account that waits for
 // its marketplace's budget never holds up another account's readings.
-func (e *Engine) lockOf(accountID int64) *stdsync.Mutex {
+func (e *Engine) lockOf(accountID int64) *stdsync.Mutex { return e.lockIn(e.locks, accountID) }
+
+// moneyLockOf is the lock of an account's readings of money documents: one at a time for each account, and none of them
+// holds up the account's other readings while it waits for its marketplace's budget.
+func (e *Engine) moneyLockOf(accountID int64) *stdsync.Mutex {
+	return e.lockIn(e.moneyLocks, accountID)
+}
+
+func (e *Engine) lockIn(locks map[int64]*stdsync.Mutex, accountID int64) *stdsync.Mutex {
 	e.locksMu.Lock()
 	defer e.locksMu.Unlock()
 
-	l := e.locks[accountID]
+	l := locks[accountID]
 	if l == nil {
 		l = &stdsync.Mutex{}
-		e.locks[accountID] = l
+		locks[accountID] = l
 	}
 
 	return l
@@ -117,7 +128,8 @@ func (e *Engine) lockOf(accountID int64) *stdsync.Mutex {
 
 // Jobs are the engine's scheduled jobs: the orders every 30 minutes, the safety read of the accounts read by changes at
 // their own periods (it wakes every minute), the warehouses and the key check once a day, the catalogue every hour, the
-// stock and the sales every 30 minutes, each shifted by up to Spread, and the journal's nightly prune.
+// stock and the sales every 30 minutes, the money documents every 10 minutes (Plan 11: the recent ones once a day, the history a
+// few at a time), each shifted by up to Spread, and the journal's nightly prune.
 func (e *Engine) Jobs() []schedule.Job {
 	every := func(name string, period time.Duration, run func(context.Context) error) schedule.Job {
 		return schedule.Job{Name: name, Plan: schedule.Every{Period: period, Spread: Spread}, Run: run}
@@ -130,6 +142,7 @@ func (e *Engine) Jobs() []schedule.Job {
 		every("products", productsPeriod, e.RunProducts),
 		every("stock", stockPeriod, e.RunStock),
 		every("sales", salesPeriod, e.RunSales),
+		every("money", moneyPeriod, e.RunMoney),
 		every("key.check", keyCheckPeriod, e.RunKeyChecks),
 		e.opts.Journal.Job(e.opts.Location),
 	}
@@ -283,11 +296,13 @@ func (e *Engine) runningAccounts(ctx context.Context) ([]account, error) {
 }
 
 func (e *Engine) connOf(row store.Account, adapter marketplace.Adapter) func(job string) marketplace.Conn {
-	return func(job string) marketplace.Conn {
-		return e.opts.Caller.Conn(Target{
-			Adapter: adapter, AccountID: row.ID, Test: row.Test, Job: job, SecretName: row.SecretName, Missing: row.MissingCategories,
-			Profile: row.SellerProfileID,
-		})
+	return func(job string) marketplace.Conn { return e.opts.Caller.Conn(targetOf(row, adapter, job)) }
+}
+
+func targetOf(row store.Account, adapter marketplace.Adapter, job string) Target {
+	return Target{
+		Adapter: adapter, AccountID: row.ID, Test: row.Test, Job: job, SecretName: row.SecretName, Missing: row.MissingCategories,
+		Profile: row.SellerProfileID,
 	}
 }
 
@@ -424,6 +439,11 @@ func (e *Engine) RunWarehouses(ctx context.Context) error {
 // lock (lockOf): a reading of an account waits only for another reading of the same account. When due is given, an account
 // it refuses is left out.
 func (e *Engine) forEachLocked(ctx context.Context, parts []part, due func(account) bool) error {
+	return e.forEachLockedBy(ctx, parts, due, e.lockOf)
+}
+
+// forEachLockedBy is forEachLocked under the locks lockOf gives.
+func (e *Engine) forEachLockedBy(ctx context.Context, parts []part, due func(account) bool, lockOf func(int64) *stdsync.Mutex) error {
 	accounts, err := e.runningAccounts(ctx)
 	if err != nil {
 		return err
@@ -437,7 +457,7 @@ func (e *Engine) forEachLocked(ctx context.Context, parts []part, due func(accou
 		}
 
 		wg.Go(func() {
-			lock := e.lockOf(a.row.ID)
+			lock := lockOf(a.row.ID)
 
 			lock.Lock()
 			defer lock.Unlock()

@@ -150,6 +150,20 @@ func snapshotMarketplaceRows(ctx context.Context, q *store.Queries, at time.Time
 		return err
 	}
 
+	// The order was sold, with an amount the marketplace kept, and its product has a cost price (Plan 10), so that a later
+	// migration's change of the sales' own rows is upgraded from a database that holds some.
+	revenue, payout := int64(100000), int64(85000)
+	if _, err := q.PutSales(ctx, account.ID, []store.Sale{{
+		Number: "S1", Kind: "sale", Order: "1", Card: "p1", Units: 1, At: at, Revenue: &revenue, Payout: &payout, Currency: "RUB",
+		Charges: []store.SaleAmount{{Kind: "snapshot", Amount: 15000}},
+	}}, at, moscow); err != nil {
+		return err
+	}
+
+	if _, err := q.PutCostPrice(ctx, store.CostPrice{KeyKind: "barcode", Key: "4600000000001", StartsOn: "2026-11-01", Price: 50000, Source: "typed"}, at); err != nil {
+		return err
+	}
+
 	return q.InsertJournalEntry(ctx, store.JournalEntry{
 		At: at, AccountID: account.ID, Marketplace: "snapshot", Method: "GET", Path: "/", Outcome: "done", Job: "snapshot",
 	})

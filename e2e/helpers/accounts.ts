@@ -71,6 +71,15 @@ export async function readOrdersNow(context: BrowserContext, server: IWyoServer)
     expect(response.status(), 'the test build read the orders').toBe(204);
 }
 
+/**
+ * Reads the money documents of every account at once (`POST /__test/money/run`, which only a test build answers, without the day the
+ * job waits between two readings): a spec reads again what it changed in a fake marketplace's reports.
+ */
+export async function readMoneyNow(context: BrowserContext, server: IWyoServer): Promise<void> {
+    const response = await context.request.post(`${server.origin}/__test/money/run`);
+    expect(response.status(), 'the test build read the money documents').toBe(204);
+}
+
 /** The number of orders the wyo server holds (`GET /api/v1/orders`). */
 async function orderTotal(context: BrowserContext, server: IWyoServer): Promise<number> {
     const response = await context.request.get(`${server.origin}/api/v1/orders`);

@@ -117,9 +117,20 @@ func TestYandexMarketsTreeIsJoinedIntoOneFileWithNoReferenceToAFile(t *testing.T
 		t.Fatalf("the joined file still names a file, or holds too few internal references (%d)", strings.Count(text, "$ref: '#/components/"))
 	}
 
-	for _, operation := range []string{"getAuthTokenInfo", "getCampaigns", "getBusinessOrders", "getPartnerWarehouses", "getOfferMappings"} {
+	for _, operation := range []string{
+		"getAuthTokenInfo", "getCampaigns", "getBusinessOrders", "getPartnerWarehouses", "getOfferMappings",
+		"generateUnitedMarketplaceServicesReport", "getReportInfo",
+	} {
 		if !strings.Contains(text, "operationId: "+operation+"\n") {
 			t.Errorf("the joined file lacks the method %s", operation)
+		}
+	}
+
+	// Since the commit of 2026-12-02 a report's request names its business through a component file of its own
+	// (AuthorizationBusinessId.yaml, Plan 11): the joined copy holds it as a component and refers to it inside the file.
+	for _, part := range []string{"\n    AuthorizationBusinessId:\n", "$ref: '#/components/schemas/AuthorizationBusinessId'"} {
+		if !strings.Contains(text, part) {
+			t.Errorf("the joined file lacks %q", part)
 		}
 	}
 

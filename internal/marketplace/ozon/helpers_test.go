@@ -103,8 +103,12 @@ func (r *rig) control(t *testing.T, key marketplace.Key, path string, in any) {
 // thousand products.
 const smallPage = 3
 
-// withSmallPages sets the fake's pages of the catalogue to smallPage products.
-func withSmallPages(s setup) { s["product_page"] = smallPage }
+// withSmallPages sets the fake's pages of the catalogue to smallPage products and those of the accruals of a day to smallPage
+// accruals.
+func withSmallPages(s setup) {
+	s["product_page"] = smallPage
+	s["accrual_page"] = smallPage
+}
 
 // controlAnswer drives the fake for the key's seller and reads what the control call answers into out.
 func (r *rig) controlAnswer(t *testing.T, key marketplace.Key, path string, in, out any) {
