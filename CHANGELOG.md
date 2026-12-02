@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.0.15](https://github.com/prankyman/wyo/compare/v0.0.14...v0.0.15) (2026-12-02)
+
+### Features
+
+* stock read from the three marketplaces and shown on «Остатки» (Plan 9) ([45cd875](https://github.com/prankyman/wyo/commit/45cd875fdfca4333e1aa0cfb6bb1fbc8a2f3e234))
+
 ## [0.0.14](https://github.com/prankyman/wyo/compare/v0.0.13...v0.0.14) (2026-11-29)
 
 ### Features
