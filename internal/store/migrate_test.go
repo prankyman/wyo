@@ -82,7 +82,8 @@ func TestANewDatabaseGetsTheFirstMigration(t *testing.T) {
 	want := []string{
 		"exchange_courier_checks", "exchange_history", "exchange_orders", "exchange_parcels", "fc_connection", "fc_events",
 		"fc_label_sizes", "fc_marketplace_map", "fc_warehouse_map",
-		"handover_orders", "handover_steps", "handovers", "marketplace_accounts", "marketplace_notifications", "marketplace_shops",
+		"handover_orders", "handover_steps", "handovers", "marketplace_accounts", "marketplace_notifications",
+		"marketplace_own_warehouses", "marketplace_products", "marketplace_shops", "marketplace_stock", "marketplace_stock_reads",
 		"marketplace_supplies", "marketplace_warehouses",
 		"order_codes", "order_events", "order_lines", "orders", "people", "request_journal", "schema_migrations", "secrets", "sessions",
 		"settings",
@@ -318,6 +319,23 @@ func TestMigrationsSumListsEveryMigrationWithItsChecksum(t *testing.T) {
 	if string(committed) != want.String() {
 		t.Fatalf("migrations.sum is not what the embedded files give. A migration that was applied is never edited; a new "+
 			"one adds its line.\ncommitted:\n%s\nembedded files give:\n%s", committed, want.String())
+	}
+}
+
+// TestEveryDatabaseOfAReleasedVersionIsOneFile: a snapshot is the one file the upgrade test reads; a side file of SQLite's
+// write-ahead log beside it (-wal, -shm) holds rows the test never sees, so it is never committed.
+func TestEveryDatabaseOfAReleasedVersionIsOneFile(t *testing.T) {
+	t.Parallel()
+
+	entries, err := os.ReadDir("testdata")
+	if err != nil {
+		t.Fatalf("testdata/: %v", err)
+	}
+
+	for _, e := range entries {
+		if strings.HasSuffix(e.Name(), ".db-wal") || strings.HasSuffix(e.Name(), ".db-shm") {
+			t.Errorf("testdata/%s is a side file of SQLite's log: the snapshot must be written closed, as one file", e.Name())
+		}
 	}
 }
 

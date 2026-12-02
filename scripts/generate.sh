@@ -40,6 +40,7 @@ GENERATED=(
     internal/marketplace/wildberries/wbapi/items/items.gen.go
     internal/marketplace/wildberries/wbapi/orders/orders.gen.go
     internal/marketplace/wildberries/wbapi/reports/reports.gen.go
+    internal/marketplace/wildberries/wbapi/analytics/analytics.gen.go
     internal/marketplace/ozon/ozonapi/ozonapi.gen.go
     internal/marketplace/yandex/yandexapi/yandexapi.gen.go
     src/lib/api/wyo-api.d.ts
@@ -55,6 +56,7 @@ GENERATED=(
     internal/store/db/secrets.sql.go
     internal/store/db/sessions.sql.go
     internal/store/db/settings.sql.go
+    internal/store/db/stock.sql.go
 )
 
 # generate_into <folder>: writes every generated file below <folder>, at the same relative paths.
@@ -84,6 +86,7 @@ generate_into() {
         oapi-codegen -config "$root/api/codegen/wildberries-items.cfg.yaml" "$root/api/wildberries/02-items.yaml"
         oapi-codegen -config "$root/api/codegen/wildberries-orders.cfg.yaml" "$root/api/wildberries/03-orders-fbs.yaml"
         oapi-codegen -config "$root/api/codegen/wildberries-reports.cfg.yaml" "$root/api/wildberries/12-reports.yaml"
+        oapi-codegen -config "$root/api/codegen/wildberries-analytics.cfg.yaml" "$root/api/wildberries/11-analytics.yaml"
         oapi-codegen -config "$root/api/codegen/ozon.cfg.yaml" "$copies/seller-api.json"
         oapi-codegen -config "$root/api/codegen/yandex.cfg.yaml" "$copies/yandex.yaml"
     )

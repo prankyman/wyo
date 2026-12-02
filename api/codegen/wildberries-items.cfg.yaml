@@ -1,6 +1,8 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/oapi-codegen/oapi-codegen/v2.8.2/configuration-schema.json
 # Wildberries' description file api/wildberries/02-items.yaml, limited to the methods the connector uses (listed in
-# .agents/research/wildberries-official-description-files-check-2026-11-17.md, section 2): the types and a client.
+# .agents/research/wildberries-official-description-files-check-2026-11-17.md, section 2, and Plan 9's two readings: the
+# catalogue's cards and the stock of a seller's warehouse): the types and a client. The writing methods of the stock and of the
+# cards (the PUT and the DELETE of /api/v3/stocks/{warehouseId}, every card-changing one) are never generated: wyo only reads.
 package: items
 output: internal/marketplace/wildberries/wbapi/items/items.gen.go
 generate:
@@ -11,3 +13,5 @@ output-options:
     include-operation-ids:
         - getV3Warehouses
         - getV3Offices
+        - postV2GetCardsList
+        - postV3StocksWarehouseId

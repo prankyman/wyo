@@ -2,11 +2,11 @@ import type { IFilterChip } from '$lib/components/ui/types';
 
 /**
  * The address of a list whose filters, page and opened row live in the address, so a filtered list can be opened again by its
- * link and the back button returns to it: the order list and the journal. One set of functions for both.
+ * link and the back button returns to it: the order list, the journal and the page «Остатки». One set of functions for all three.
  */
 
 /** The parameters that belong to one view of a list and are dropped when the filters change: the page and the opened row. */
-const VIEW_PARAMS = ['page', 'order', 'entry'];
+const VIEW_PARAMS = ['page', 'order', 'entry', 'row'];
 
 /**
  * The list's address with `values` set (a `null` or empty value removed). The page number and the opened row are dropped, so a

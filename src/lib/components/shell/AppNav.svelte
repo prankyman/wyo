@@ -271,7 +271,9 @@
                             <Icon size="1.25rem" weight={active ? 'fill' : 'regular'} />
                         </span>
                         <!-- `max-w-full`: in a centred column the label is as wide as its text, so without a limit `truncate` never cuts and neighbouring labels overlap. -->
-                        <span class="max-w-full truncate" data-test="nav-tab-label">{t(item.labelKey, lang)}</span>
+                        <span class="max-w-full truncate" data-test="nav-tab-label"
+                            >{t(item.phoneLabelKey ?? item.labelKey, lang)}</span
+                        >
                     </a>
                     <!-- Over the icon's top right corner, beside the link: 24 × 24 px on the strip (CounterPill, `compact`). -->
                     {#if countOf(item) > 0}

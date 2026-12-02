@@ -2,8 +2,10 @@ package sync_test
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -79,6 +81,129 @@ func TestAnHourAtFullLoadNeverExceedsWildberriesBudget(t *testing.T) {
 	if len(calls) != sent || used-carried > 18020 || used < 18000 {
 		t.Fatalf("%d requests sent, %d received, %d of the hour's 18 020 used; want all of it used and none exceeded", sent, len(calls), used)
 	}
+}
+
+// marketplaceHost is the first part of the path of a call to the host of the category «Маркетплейс» in the fake Wildberries'
+// call log: the calls of an in-process kit name their host there.
+const marketplaceHost = "/marketplace-api.wildberries.ru"
+
+// TestAnHourOfTheCatalogueAndTheStockOf10000SizesBesideTheOrdersNeverExceedsWildberriesBudget is rule R5's budget test for the
+// readings of plan 9 (section E), beside the orders' load of the test above: the same account, and the same orders' requests
+// as fast as the budget allows with every second one refused, and on top of them 10 000 sizes on three warehouses of the seller.
+// The engine reads the catalogue every hour (the limit of the catalogue's group, 80 a minute 750 milliseconds apart), the stock of
+// the three warehouses every 30 minutes (a thousand sizes a request, in the pool of the orders: 300 a minute, an error counted
+// as ten) and Wildberries' own warehouses every 30 minutes (the analytics' 3 a minute). The jobs run one after another with the
+// orders' requests, so slots of the pool pass unused while a job waits for the catalogue's group: this test asks for no lower
+// bound of the pool's use, the test above asks it. The fake never answers 429 and the pool's hour is never overspent.
+func TestAnHourOfTheCatalogueAndTheStockOf10000SizesBesideTheOrdersNeverExceedsWildberriesBudget(t *testing.T) {
+	t.Parallel()
+
+	kit := synckit.NewInProcess(t, func(clk *clock.Fixed) http.Handler {
+		return fakewb.New(fakewb.Options{Clock: clk, Delay: fakekit.ClockDelayer{Clock: clk}}).Handler()
+	})
+
+	rig := newEngineRigOn(t, kit)
+	account := rig.account(t)
+	token := rig.token(account.ID)
+	control := fakekit.NewControl(kit.URL, token, kit.HTTP)
+
+	wildberriesCatalogue(t, control, hourProducts)
+
+	conn := kit.Caller.Conn(sync.Target{Adapter: rig.adapter, AccountID: account.ID, Job: "orders.new", SecretName: account.SecretName})
+	end := synckit.Noon().Add(time.Hour)
+	nextProducts, nextStock := kit.Clock.Now(), kit.Clock.Now()
+
+	job := func(name string, run func(context.Context) error) {
+		if err := run(t.Context()); err != nil {
+			t.Fatalf("%s at %v: %v", name, kit.Clock.Now(), err)
+		}
+	}
+
+	job("RunWarehouses", rig.engine.RunWarehouses)
+
+	var sent, refused int
+
+	for kit.Clock.Now().Before(end) {
+		if !kit.Clock.Now().Before(nextProducts) {
+			job("RunProducts", rig.engine.RunProducts)
+
+			nextProducts = nextProducts.Add(time.Hour)
+		}
+
+		if !kit.Clock.Now().Before(nextStock) {
+			job("RunStock", rig.engine.RunStock)
+
+			nextStock = nextStock.Add(30 * time.Minute)
+		}
+
+		var err error
+
+		if sent%2 == 1 {
+			err = refusedRequest(t, conn.Doer, kit.URL)
+			refused++
+		} else {
+			_, err = rig.adapter.NewOrders(t.Context(), conn)
+		}
+
+		if err != nil {
+			t.Fatalf("request %d at %v: %v", sent+1, kit.Clock.Now(), err)
+		}
+
+		sent++
+	}
+
+	calls, err := control.Calls(t.Context())
+	if err != nil {
+		t.Fatalf("Calls: %v", err)
+	}
+
+	for _, c := range calls {
+		if c.Status == http.StatusTooManyRequests {
+			t.Fatalf("the fake answered 429 at %v after %d requests: the budget was exceeded", c.At, c.Sequence)
+		}
+	}
+
+	// What the engine's jobs asked of the pool of the category «Маркетплейс»: the seller's warehouses once, and each reading of
+	// the stock the ten requests of a thousand sizes of each of the three warehouses; all succeeded, so each cost one.
+	engine := 0
+
+	for _, c := range calls {
+		if c.Path == marketplaceHost+"/api/v3/warehouses" || strings.HasPrefix(c.Path, marketplaceHost+"/api/v3/stocks/") {
+			engine++
+		}
+	}
+
+	// The hour's budget of the pool: a burst of 20 and one request every 200 ms, 18 020 in all; a refused request costs 10. The
+	// hour's last request, when it is a refused one, leaves the 9 requests it costs beyond its own as a debt the next hour waits out.
+	used := (sent - refused) + 10*refused + engine
+
+	carried := 0
+	if sent%2 == 0 {
+		carried = 9
+	}
+
+	if orders := callsTo(calls, marketplaceHost+"/api/v3/orders/new") + callsTo(calls, marketplaceHost+"/api/v3/orders/status"); orders != sent || used-carried > 18020 {
+		t.Fatalf("%d requests of the orders sent, %d received, %d of the hour's 18 020 used; want none exceeded", sent, orders, used)
+	}
+
+	// The catalogue was read once, whole: 100 pages of 100 cards and the empty one after them. Each of the two readings of the
+	// stock asked 10 requests of each of the three warehouses and the one report of Wildberries' own warehouses.
+	for path, want := range map[string]int{
+		"/content-api.wildberries.ru/content/v2/get/cards/list":                             101,
+		"/seller-analytics-api.wildberries.ru/api/analytics/v1/stocks-report/wb-warehouses": 2,
+		marketplaceHost + "/api/v3/warehouses":                                              1,
+		marketplaceHost + "/api/v3/stocks/1001":                                             2 * 10,
+		marketplaceHost + "/api/v3/stocks/1002":                                             2 * 10,
+		marketplaceHost + "/api/v3/stocks/1003":                                             2 * 10,
+	} {
+		if got := callsTo(calls, path); got != want {
+			t.Errorf("%s was asked %d times in the hour, want %d", path, got, want)
+		}
+	}
+
+	storedStock(t, kit, account.ID, hourProducts, map[string]int{
+		"seller 1001": hourProducts, "seller 1002": hourProducts, "seller 1003": hourProducts, "own 507": hourProducts,
+	})
 }
 
 // refusedRequest asks for the states of no order at all, which Wildberries refuses with 400 IncorrectRequestBody.

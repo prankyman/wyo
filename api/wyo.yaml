@@ -373,6 +373,69 @@ paths:
                         content: { application/json: { schema: { $ref: '#/components/schemas/RefreshState' } } }
                     }
                 default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/stock/places:
+        get:
+            operationId: listStockPlaces
+            summary: >-
+                Every warehouse that holds the accounts' stock, as the wyo server last read it - the marketplaces' own
+                warehouses and the seller's warehouses at the marketplaces - with how many products have a number there,
+                the units available in all and when it was read; and when «Обновить» may be pressed. Only read: the wyo
+                server never writes stock to a marketplace.
+            responses:
+                '200':
+                    {
+                        description: The places.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/StockPlaceList' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/stock/places/{place}/products:
+        parameters:
+            - { name: place, in: path, required: true, schema: { type: string }, description: The place's id. }
+        get:
+            operationId: listStockPlaceProducts
+            summary: >-
+                The products of one place with their numbers, by article, 50 a page; a search by article, name or barcode.
+                A product the marketplace gave no number for in this place is not listed.
+            parameters:
+                - { name: q, in: query, schema: { type: string } }
+                - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+            responses:
+                '200':
+                    {
+                        description: One page of the place's products.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/StockPlaceProducts' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/stock/products:
+        get:
+            operationId: listStockProducts
+            summary: >-
+                The products of every account made one by the one matching rule (a shared barcode, then the article of a
+                product without barcodes), each with every place that holds it, 50 a page; a search by article, name or
+                barcode.
+            parameters:
+                - { name: q, in: query, schema: { type: string } }
+                - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+            responses:
+                '200':
+                    {
+                        description: One page of matched products.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/StockProductList' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/stock/refresh:
+        post:
+            operationId: refreshStock
+            summary: >-
+                Reads the stock of every place of every working account at once. Answered at most once in 5 minutes;
+                earlier it is refused with `too_soon` and `params.nextAllowedAt`.
+            responses:
+                '202':
+                    {
+                        description: Started.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/RefreshState' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
     /api/v1/journal:
         get:
             operationId: listJournal
@@ -1081,6 +1144,129 @@ components:
                     type: string
                     format: date-time
                     description: Absent when «Обновить» may be pressed now.
+        StockColumn:
+            type: string
+            enum: [available, reserved, total, toBuyers, fromBuyers]
+            description: >-
+                A number of a product's stock: «Доступно», «В резерве», «Всего», «Едет к покупателям», «Едет обратно».
+        StockNumbers:
+            type: object
+            additionalProperties: false
+            required: [other]
+            description: A product's numbers in one place; a number is absent when the marketplace does not give it there.
+            properties:
+                available: { type: integer, format: int64 }
+                reserved: { type: integer, format: int64 }
+                total: { type: integer, format: int64 }
+                toBuyers: { type: integer, format: int64 }
+                fromBuyers: { type: integer, format: int64 }
+                other:
+                    type: array
+                    description: Further kinds in the marketplace's own words.
+                    items: { $ref: '#/components/schemas/StockWord' }
+        StockWord:
+            type: object
+            additionalProperties: false
+            required: [word, count]
+            properties:
+                word: { type: string }
+                count: { type: integer, format: int64 }
+        StockPlace:
+            type: object
+            additionalProperties: false
+            required: [id, accountId, accountName, marketplace, own, warehouse, warehouseName, sellerDelivers, columns, products]
+            properties:
+                id: { type: string }
+                accountId: { type: integer, format: int64 }
+                accountName: { type: string }
+                marketplace: { type: string, description: The adapter's code. }
+                own: { type: boolean, description: The marketplace runs the warehouse itself. }
+                warehouse: { type: string, description: The marketplace's number of the warehouse. }
+                warehouseName: { type: string }
+                sellerDelivers: { type: boolean, description: The seller delivers this warehouse's orders to the buyer. }
+                groupName: { type: string, description: The group of warehouses that shares one stock, when it is in one. }
+                columns:
+                    type: array
+                    items: { $ref: '#/components/schemas/StockColumn' }
+                    description: The numbers this place gives, in their order.
+                products: { type: integer, description: How many products have a number here. }
+                available: { type: integer, format: int64, description: The units available in all; absent when none is given. }
+                readAt: { type: string, format: date-time, description: Absent when the place was not read yet. }
+        StockPlaceList:
+            type: object
+            additionalProperties: false
+            required: [places, refresh]
+            properties:
+                places:
+                    type: array
+                    items: { $ref: '#/components/schemas/StockPlace' }
+                refresh: { $ref: '#/components/schemas/RefreshState' }
+        StockProduct:
+            type: object
+            additionalProperties: false
+            required: [accountId, marketplace, number, article, name, size, barcodes, archived]
+            properties:
+                accountId: { type: integer, format: int64 }
+                marketplace: { type: string }
+                number: { type: string, description: The number the marketplace keeps the product's stock by. }
+                card: { type: string, description: The marketplace's other number of the product. }
+                article: { type: string }
+                name: { type: string }
+                size: { type: string }
+                barcodes:
+                    type: array
+                    items: { type: string }
+                archived: { type: boolean }
+        StockPlaceProducts:
+            type: object
+            additionalProperties: false
+            required: [place, rows, total, page, pageSize]
+            properties:
+                place: { $ref: '#/components/schemas/StockPlace' }
+                rows:
+                    type: array
+                    items: { $ref: '#/components/schemas/StockPlaceRow' }
+                total: { type: integer }
+                page: { type: integer }
+                pageSize: { type: integer }
+        StockPlaceRow:
+            type: object
+            additionalProperties: false
+            required: [product, numbers]
+            properties:
+                product: { $ref: '#/components/schemas/StockProduct' }
+                numbers: { $ref: '#/components/schemas/StockNumbers' }
+        StockPlacedNumbers:
+            type: object
+            additionalProperties: false
+            required: [place, numbers]
+            properties:
+                place: { $ref: '#/components/schemas/StockPlace' }
+                numbers: { $ref: '#/components/schemas/StockNumbers' }
+        StockMatchedProduct:
+            type: object
+            additionalProperties: false
+            required: [products, places]
+            properties:
+                products:
+                    type: array
+                    items: { $ref: '#/components/schemas/StockProduct' }
+                    description: The marketplace products the matching rule made one product.
+                places:
+                    type: array
+                    items: { $ref: '#/components/schemas/StockPlacedNumbers' }
+                available: { type: integer, format: int64, description: The units available in every place together. }
+        StockProductList:
+            type: object
+            additionalProperties: false
+            required: [products, total, page, pageSize]
+            properties:
+                products:
+                    type: array
+                    items: { $ref: '#/components/schemas/StockMatchedProduct' }
+                total: { type: integer }
+                page: { type: integer }
+                pageSize: { type: integer }
         JournalOutcome:
             type: string
             enum: [done, limited, refused, server_error, no_connection, key_refused]

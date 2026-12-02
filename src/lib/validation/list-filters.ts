@@ -3,7 +3,7 @@ import type { Infer } from 'sveltekit-superforms';
 import { readSearch } from '$lib/forms/search-form';
 
 /**
- * The filters of the order list and the journal. They live in the page's address, so a filtered list can be opened again by its
+ * The filters of the order list and the journal, and the search of «Остатки». They live in the page's address, so a filtered list can be opened again by its
  * link; the page's load reads them with the same schema the filter form checks them with. Every filter is a text: an empty one
  * filters nothing. The wyo server checks them again.
  */
@@ -44,6 +44,11 @@ export const orderFilterSchema = z
     })
     .superRefine(periodInOrder);
 
+/** The search of the page «Остатки»: a part of an article, a name or a barcode, the same in both of its views. */
+export const stockFilterSchema = z.object({
+    q: z.string().trim().max(100, 'errors.search_too_long').default('')
+});
+
 /** The place a request went to that is no marketplace: the fulfilment centre (`GET /api/v1/journal?target=fulfilment`). */
 export const FULFILMENT_TARGET = 'fulfilment';
 
@@ -67,22 +72,22 @@ export const journalFilterSchema = z
 /** The filter forms' ids: a page's form and its load read the same values. */
 export const ORDER_FILTER_ID = 'orders-filter';
 export const JOURNAL_FILTER_ID = 'journal-filter';
+export const STOCK_FILTER_ID = 'stock-filter';
 
 export type TOrderFilter = z.infer<typeof orderFilterSchema>;
 export type TJournalFilter = z.infer<typeof journalFilterSchema>;
+export type TStockFilter = z.infer<typeof stockFilterSchema>;
 
 /**
  * The filter a list's address holds. An address that cannot be read (a state that does not exist, a period turned round) shows
  * the whole list: the filter form then shows empty boxes, and nothing is refused before the person typed anything.
  */
-export async function readListFilter<TSchema extends typeof orderFilterSchema | typeof journalFilterSchema>(
-    url: URL,
-    schema: TSchema,
-    id: string
-): Promise<Infer<TSchema, 'zod4'>> {
+export async function readListFilter<
+    TSchema extends typeof orderFilterSchema | typeof journalFilterSchema | typeof stockFilterSchema
+>(url: URL, schema: TSchema, id: string): Promise<Infer<TSchema, 'zod4'>> {
     const read = await readSearch(url, schema, id);
     if (read.valid) return read.data as Infer<TSchema, 'zod4'>;
-    // TSchema is one of two schemas, and TypeScript does not narrow what `parse` returns for such a type, so the empty filter
+    // TSchema is one of three schemas, and TypeScript does not narrow what `parse` returns for such a type, so the empty filter
     // goes through `unknown`; `parse` itself checks the value against the schema it was given.
     return schema.parse({}) as unknown as Infer<TSchema, 'zod4'>;
 }

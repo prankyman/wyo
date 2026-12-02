@@ -162,6 +162,12 @@ type Warehouse struct {
 	AutoAssembly   bool
 	// Express says a courier takes the warehouse's orders one by one within hours.
 	Express bool
+	// Group and GroupName are the number and the name of the marketplace's group of warehouses the warehouse belongs to: the
+	// warehouses of one group sell from one shared stock. Shop is the number of the shop whose stock reading
+	// reads the warehouse when it is in a group. All three are empty for a warehouse in no group.
+	Group     string
+	GroupName string
+	Shop      string
 }
 
 // Shop is one shop of an account whose marketplace keeps several shops in one account: the marketplace's own number and

@@ -1,7 +1,8 @@
 // Package yandex is the Яндекс Маркет adapter: the one package that knows Яндекс Маркет (rule R6). It reads the Api-Key
 // token, checks it with Яндекс Маркет's list of its access levels, reads the cabinet's shops and warehouses, the FBS, Express
-// and FBY orders of every shop changed since a moment or named by a notification, real and test ones, and the products'
-// barcodes, and turns Яндекс Маркет's answers and notifications into the connector's own words. It writes to
+// and FBY orders of every shop changed since a moment or named by a notification, real and test ones, the cabinet's products
+// (the catalogue, and the barcodes of an order's lines) and the stock of its warehouses (the seller's, in a group of warehouses
+// or not, and Яндекс Маркет's own), only read, and turns Яндекс Маркет's answers and notifications into the connector's own words. It writes to
 // Яндекс Маркет only what Plan 8 says (writing.go and its neighbours). It never makes a request itself:
 // every request goes through the marketplace.Conn the engine gives it, and its generated client (yandexapi/) is always built
 // on that Conn (an architecture test).
@@ -45,7 +46,7 @@ const maxInFlight = 4
 const (
 	// categoryOrders is reading the orders and the warehouses: «Просмотр информации о заказах» or more.
 	categoryOrders = "orders"
-	// categoryProducts is reading the products' barcodes: «Просмотр товаров и карточек» or more.
+	// categoryProducts is reading the products (their barcodes, the catalogue) and the stock: «Просмотр товаров и карточек» or more.
 	categoryProducts = "products"
 	// categoryOrdersWrite is changing orders, which Plan 8 needs: «Обработка заказов и учёт товаров» or all methods. A key
 	// without it is accepted and marked as one that only reads.
@@ -59,6 +60,14 @@ const (
 	pathOrders     = "/v1/businesses/{businessId}/orders"
 	pathWarehouses = "/v3/businesses/{businessId}/warehouses"
 	pathOffers     = "/v2/businesses/{businessId}/offer-mappings"
+
+	// The four methods of Plan 9, all reading: the stock of a warehouse in no group, the stock of a shop (its groups of warehouses,
+	// and Яндекс Маркет's own warehouses at a shop of FBY), the names of Яндекс Маркет's own warehouses and the warehouses of a
+	// cabinet with groups. The two methods that update stock are never called.
+	pathPartnerStocks = "/v3/businesses/{businessId}/offers/stocks"
+	pathShopStocks    = "/v2/campaigns/{campaignId}/offers/stocks"
+	pathFulfilment    = "/v2/warehouses"
+	pathPaged         = "/v2/businesses/{businessId}/warehouses"
 
 	// The nine methods of Plan 8 (YMC §5, §10, §11, §12).
 	pathBoxes    = "/v2/campaigns/{campaignId}/orders/{orderId}/boxes"
@@ -103,6 +112,11 @@ var groups = map[string]marketplace.LimitGroup{
 	"warehouses": limitOf("warehouses", 40*time.Second, 10),
 	"offers":     limitOf("offers", 667*time.Millisecond, 10),
 
+	"partnerStocks": limitOf("partnerStocks", 123*time.Millisecond, 10),
+	"shopStocks":    limitOf("shopStocks", 61*time.Millisecond, 10),
+	"fulfilment":    limitOf("fulfilment", 40*time.Second, 10),
+	"paged":         limitOf("paged", 40*time.Second, 10),
+
 	"boxes":    limitOf("boxes", 364*time.Millisecond, 100),
 	"verdicts": limitOf("verdicts", 3800*time.Millisecond, 50),
 	"label":    limitOf("label", 364*time.Millisecond, 100),
@@ -136,7 +150,7 @@ type Adapter struct {
 
 type cachedWarehouses struct {
 	at   time.Time
-	list []yandexapi.PartnerWarehouseDTO
+	list []cabinetWarehouse
 }
 
 // New returns the adapter.
@@ -157,7 +171,7 @@ func (a *Adapter) Describe() marketplace.Description {
 		KeyFields: []marketplace.KeyField{{Name: fieldAPIKey, Secret: true}},
 		Capabilities: []marketplace.Capability{
 			marketplace.KeyCheck, marketplace.WarehousesRead, marketplace.OrdersChanges, marketplace.OrdersNamed,
-			marketplace.NotificationsReceive,
+			marketplace.NotificationsReceive, marketplace.ProductsRead, marketplace.StockRead,
 			marketplace.OrdersPack, marketplace.OrdersReady, marketplace.LabelsFetch, marketplace.CodesVerdict, marketplace.OrdersCourierCode,
 			marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments,
 		},
@@ -179,7 +193,7 @@ func (a *Adapter) Describe() marketplace.Description {
 	}
 }
 
-// Routes implements marketplace.Adapter: the five reading methods of YMC §5 and the nine of Plan 8, each in a limit group of its
+// Routes implements marketplace.Adapter: the five reading methods of YMC §5, the four of Plan 9 and the nine of Plan 8, each in a limit group of its
 // own. Four of the nine change something at Яндекс Маркет and are marked as writes: the boxes, the status, the courier's code
 // and the confirmation of a shipment; the verdicts, the labels, the search and the reading of a shipment, and the act, only
 // read or make a file. The levels are those of x-auth-scopes of each description file: the reading ones need the level for
@@ -191,6 +205,10 @@ func (a *Adapter) Routes() []marketplace.Route {
 		{Method: http.MethodPost, Template: pathOrders, Group: "orders", Category: categoryOrders},
 		{Method: http.MethodPost, Template: pathWarehouses, Group: "warehouses", Category: categoryOrders},
 		{Method: http.MethodPost, Template: pathOffers, Group: "offers", Category: categoryProducts},
+		{Method: http.MethodPost, Template: pathPartnerStocks, Group: "partnerStocks", Category: categoryProducts},
+		{Method: http.MethodPost, Template: pathShopStocks, Group: "shopStocks", Category: categoryProducts},
+		{Method: http.MethodGet, Template: pathFulfilment, Group: "fulfilment", Category: categoryProducts},
+		{Method: http.MethodPost, Template: pathPaged, Group: "paged", Category: categoryOrders},
 		{Method: http.MethodPut, Template: pathBoxes, Group: "boxes", Category: categoryOrdersWrite, Write: true},
 		{Method: http.MethodPost, Template: pathVerdicts, Group: "verdicts", Category: categoryOrders},
 		{Method: http.MethodGet, Template: pathLabel, Group: "label", Category: categoryOrdersWrite},

@@ -380,6 +380,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stock/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every warehouse that holds the accounts' stock, as the wyo server last read it - the marketplaces' own warehouses and the seller's warehouses at the marketplaces - with how many products have a number there, the units available in all and when it was read; and when «Обновить» may be pressed. Only read: the wyo server never writes stock to a marketplace. */
+        get: operations["listStockPlaces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/places/{place}/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The place's id. */
+                place: string;
+            };
+            cookie?: never;
+        };
+        /** The products of one place with their numbers, by article, 50 a page; a search by article, name or barcode. A product the marketplace gave no number for in this place is not listed. */
+        get: operations["listStockPlaceProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The products of every account made one by the one matching rule (a shared barcode, then the article of a product without barcodes), each with every place that holds it, 50 a page; a search by article, name or barcode. */
+        get: operations["listStockProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reads the stock of every place of every working account at once. Answered at most once in 5 minutes; earlier it is refused with `too_soon` and `params.nextAllowedAt`. */
+        post: operations["refreshStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/journal": {
         parameters: {
             query?: never;
@@ -934,6 +1005,111 @@ export interface components {
              * @description Absent when «Обновить» may be pressed now.
              */
             nextAllowedAt?: string;
+        };
+        /**
+         * @description A number of a product's stock: «Доступно», «В резерве», «Всего», «Едет к покупателям», «Едет обратно».
+         * @enum {string}
+         */
+        StockColumn: "available" | "reserved" | "total" | "toBuyers" | "fromBuyers";
+        /** @description A product's numbers in one place; a number is absent when the marketplace does not give it there. */
+        StockNumbers: {
+            /** Format: int64 */
+            available?: number;
+            /** Format: int64 */
+            reserved?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int64 */
+            toBuyers?: number;
+            /** Format: int64 */
+            fromBuyers?: number;
+            /** @description Further kinds in the marketplace's own words. */
+            other: components["schemas"]["StockWord"][];
+        };
+        StockWord: {
+            word: string;
+            /** Format: int64 */
+            count: number;
+        };
+        StockPlace: {
+            id: string;
+            /** Format: int64 */
+            accountId: number;
+            accountName: string;
+            /** @description The adapter's code. */
+            marketplace: string;
+            /** @description The marketplace runs the warehouse itself. */
+            own: boolean;
+            /** @description The marketplace's number of the warehouse. */
+            warehouse: string;
+            warehouseName: string;
+            /** @description The seller delivers this warehouse's orders to the buyer. */
+            sellerDelivers: boolean;
+            /** @description The group of warehouses that shares one stock */
+            groupName?: string;
+            /** @description The numbers this place gives, in their order. */
+            columns: components["schemas"]["StockColumn"][];
+            /** @description How many products have a number here. */
+            products: number;
+            /**
+             * Format: int64
+             * @description The units available in all; absent when none is given.
+             */
+            available?: number;
+            /**
+             * Format: date-time
+             * @description Absent when the place was not read yet.
+             */
+            readAt?: string;
+        };
+        StockPlaceList: {
+            places: components["schemas"]["StockPlace"][];
+            refresh: components["schemas"]["RefreshState"];
+        };
+        StockProduct: {
+            /** Format: int64 */
+            accountId: number;
+            marketplace: string;
+            /** @description The number the marketplace keeps the product's stock by. */
+            number: string;
+            /** @description The marketplace's other number of the product. */
+            card?: string;
+            article: string;
+            name: string;
+            size: string;
+            barcodes: string[];
+            archived: boolean;
+        };
+        StockPlaceProducts: {
+            place: components["schemas"]["StockPlace"];
+            rows: components["schemas"]["StockPlaceRow"][];
+            total: number;
+            page: number;
+            pageSize: number;
+        };
+        StockPlaceRow: {
+            product: components["schemas"]["StockProduct"];
+            numbers: components["schemas"]["StockNumbers"];
+        };
+        StockPlacedNumbers: {
+            place: components["schemas"]["StockPlace"];
+            numbers: components["schemas"]["StockNumbers"];
+        };
+        StockMatchedProduct: {
+            /** @description The marketplace products the matching rule made one product. */
+            products: components["schemas"]["StockProduct"][];
+            places: components["schemas"]["StockPlacedNumbers"][];
+            /**
+             * Format: int64
+             * @description The units available in every place together.
+             */
+            available?: number;
+        };
+        StockProductList: {
+            products: components["schemas"]["StockMatchedProduct"][];
+            total: number;
+            page: number;
+            pageSize: number;
         };
         /**
          * @description The text is `journal.outcome.<outcome>`.
@@ -2093,6 +2269,99 @@ export interface operations {
         };
     };
     refreshOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Started. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefreshState"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    listStockPlaces: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The places. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockPlaceList"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    listStockPlaceProducts: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+            };
+            header?: never;
+            path: {
+                /** @description The place's id. */
+                place: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of the place's products. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockPlaceProducts"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    listStockProducts: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of matched products. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockProductList"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    refreshStock: {
         parameters: {
             query?: never;
             header?: never;

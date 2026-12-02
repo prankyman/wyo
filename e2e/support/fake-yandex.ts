@@ -24,8 +24,32 @@ export interface IFakeYandexSetup {
     scopes?: string[];
     key_state?: '' | 'invalid' | 'revoked';
     campaigns?: { id: number; name: string; placement_type?: string; api_off?: boolean }[];
-    warehouses?: { id: number; name: string; models: { placement_type: string; campaign_id: number }[] }[];
-    offers?: { offer_id: string; barcodes: string[] }[];
+    warehouses?: IFakeYandexWarehouse[];
+    offers?: IFakeYandexOffer[];
+}
+
+/**
+ * A warehouse of the seller. One in a group of warehouses names its shop (`campaign_id`) and its group (`group_id`, `group_name`) and
+ * is listed by the paged list only (`in_paged_list`); the fake keeps one stock for every warehouse of a group.
+ */
+export interface IFakeYandexWarehouse {
+    id: number;
+    name: string;
+    models: { placement_type: string; campaign_id: number }[];
+    campaign_id?: number;
+    group_id?: number;
+    group_name?: string;
+    express?: boolean;
+    in_paged_list?: boolean;
+}
+
+/** A product of the catalogue: the seller's article (`offer_id`), its name, barcodes and the card's number (`market_sku`). */
+export interface IFakeYandexOffer {
+    offer_id: string;
+    name?: string;
+    barcodes: string[];
+    market_sku?: number;
+    archived?: boolean;
 }
 
 export interface IFakeYandexOrder {
@@ -201,4 +225,31 @@ export async function fakeYandexWrites(key: string): Promise<string[]> {
                 WRITE_ENDS.some((end) => call.path.endsWith(end))
         )
         .map((call) => `${call.method} ${call.path.slice(call.path.lastIndexOf('/'))}`);
+}
+
+/** The kinds of stock of Яндекс Маркет (`WarehouseStockType`), each with its number. */
+export type TFakeYandexStocks = Partial<
+    Record<'AVAILABLE' | 'FIT' | 'FREEZE' | 'QUARANTINE' | 'DEFECT' | 'EXPIRED' | 'UTILIZATION', number>
+>;
+
+/** The numbers of a product in a warehouse of the seller (in its group, shared by every warehouse of the group, when it is in one). */
+export async function setFakeYandexStock(
+    key: string,
+    stock: { warehouse_id: number; offer_id: string; stocks: TFakeYandexStocks }
+): Promise<void> {
+    await control(key, 'stock', stock);
+}
+
+/** The numbers of a product in a warehouse Яндекс Маркет runs itself, at one of its FBY shops; `warehouse_name` is needed when the warehouse is new. */
+export async function setFakeYandexOwnStock(
+    key: string,
+    stock: {
+        campaign_id?: number;
+        warehouse_id: number;
+        warehouse_name: string;
+        offer_id: string;
+        stocks: TFakeYandexStocks;
+    }
+): Promise<void> {
+    await control(key, 'stock/own', stock);
 }

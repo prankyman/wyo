@@ -110,6 +110,16 @@ describe('AppNav, the strip along the bottom of a phone', () => {
         expect(screen.getByTestId('nav-external-api-more')).toHaveAttribute('href', '/external-api');
     });
 
+    it('writes an item’s short phone label on the strip and its full label in the left column', () => {
+        const { unmount } = render(AppNav, { props: { ...PROPS, variant: 'tabstrip' } });
+        expect(screen.getByTestId('nav-marketplaces-tab')).toHaveTextContent('Площадки');
+        expect(screen.getByTestId('nav-orders-tab')).toHaveTextContent('Заказы');
+        unmount();
+
+        render(AppNav, { props: { ...PROPS, variant: 'sidebar' } });
+        expect(screen.getByTestId('nav-marketplaces')).toHaveTextContent('Маркетплейсы');
+    });
+
     it('puts the items past the five tabs in the «Ещё» sheet, with their group, and closes the sheet on a choice', async () => {
         render(AppNav, { props: { ...PROPS, ...MANY_PROPS, currentPath: '/b', items: MANY, variant: 'tabstrip' } });
 

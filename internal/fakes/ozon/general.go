@@ -2,7 +2,6 @@ package ozon
 
 import (
 	"net/http"
-	"slices"
 	"strconv"
 
 	"github.com/prankyman/wyo/internal/marketplace/ozon/ozonapi"
@@ -92,14 +91,16 @@ func (c *call) productInfo() {
 	}
 
 	items := make([]ozonapi.V3GetProductInfoListResponseItem, 0, len(c.st.products))
+	namedSKUs, namedOffers, namedIDs := setOf(skus), setOf(offers), setOf(ids)
 
 	for _, p := range c.st.products {
-		if !slices.Contains(skus, strconv.FormatInt(p.SKU, 10)) && !slices.Contains(offers, p.OfferID) && !slices.Contains(ids, strconv.FormatInt(p.id, 10)) {
+		if !namedSKUs[strconv.FormatInt(p.SKU, 10)] && !namedOffers[p.OfferID] && !namedIDs[strconv.FormatInt(p.id, 10)] {
 			continue
 		}
 
 		items = append(items, ozonapi.V3GetProductInfoListResponseItem{
 			Id: new(p.id), OfferId: new(p.OfferID), Sku: new(p.SKU), Name: new(p.Name), Barcodes: new(copyOf(p.Barcodes)),
+			IsArchived: new(p.Archived),
 		})
 	}
 

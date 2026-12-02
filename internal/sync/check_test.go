@@ -3,6 +3,7 @@ package sync_test
 import (
 	"errors"
 	"net/http"
+	"slices"
 	"testing"
 	"time"
 
@@ -54,7 +55,7 @@ func TestASavedKeyIsCheckedAgainItsFactsRewrittenAndItsWarehousesRead(t *testing
 
 	checked, err := r.engine.CheckAccount(ctx, a.ID)
 	if err != nil || checked.State != "working" || checked.SellerName != "Test seller" || checked.LastCheckOutcome != "done" ||
-		len(checked.MissingCategories) != 1 {
+		!slices.Equal(checked.MissingCategories, []string{"statistics", "content", "analytics"}) {
 		t.Fatalf("CheckAccount = %+v, %v", checked, err)
 	}
 

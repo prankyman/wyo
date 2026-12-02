@@ -17,6 +17,7 @@ import (
 	"github.com/prankyman/wyo/internal/clock"
 	"github.com/prankyman/wyo/internal/fakes/fakekit"
 	"github.com/prankyman/wyo/internal/fakes/wildberries"
+	"github.com/prankyman/wyo/internal/marketplace/wildberries/wbapi/analytics"
 	"github.com/prankyman/wyo/internal/marketplace/wildberries/wbapi/general"
 	"github.com/prankyman/wyo/internal/marketplace/wildberries/wbapi/items"
 	"github.com/prankyman/wyo/internal/marketplace/wildberries/wbapi/orders"
@@ -35,6 +36,7 @@ type rig struct {
 	items   *items.ClientWithResponses
 	orders  *orders.ClientWithResponses
 	reports *reports.ClientWithResponses
+	stocks  *analytics.ClientWithResponses
 	ctl     *fakekit.Control
 }
 
@@ -79,6 +81,10 @@ func newRig(t *testing.T) *rig {
 
 	if r.reports, err = reports.NewClientWithResponses(srv.URL, reports.WithRequestEditorFn(edit), reports.WithHTTPClient(httpClient)); err != nil {
 		t.Fatalf("reports client: %v", err)
+	}
+
+	if r.stocks, err = analytics.NewClientWithResponses(srv.URL, analytics.WithRequestEditorFn(edit), analytics.WithHTTPClient(httpClient)); err != nil {
+		t.Fatalf("analytics client: %v", err)
 	}
 
 	return r

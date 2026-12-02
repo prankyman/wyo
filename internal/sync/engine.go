@@ -31,7 +31,13 @@ const (
 const (
 	ordersPeriod     = 30 * time.Minute
 	warehousesPeriod = 24 * time.Hour
-	keyCheckPeriod   = 24 * time.Hour
+	// The catalogue every hour, read whole once a day; the stock of every place every 30 minutes, the names of the
+	// marketplaces' own warehouses once a day (Plan 9, section E).
+	productsPeriod = time.Hour
+	wholeCatalogue = 24 * time.Hour
+	stockPeriod    = 30 * time.Minute
+	ownNamesPeriod = 24 * time.Hour
+	keyCheckPeriod = 24 * time.Hour
 )
 
 var (
@@ -68,9 +74,9 @@ type Engine struct {
 	locksMu stdsync.Mutex
 	locks   map[int64]*stdsync.Mutex // one reading of an account's orders at a time, per account
 
-	refreshMu   stdsync.Mutex
-	lastRefresh time.Time
-	runs        stdsync.WaitGroup
+	orders refresher
+	stock  refresher
+	runs   stdsync.WaitGroup
 
 	// lastDue is when each account was last read by a job that reads at its adapter's own period (RunNewOrdersDue,
 	// RunStatesDue), by the job's name and the account.
@@ -120,6 +126,8 @@ func (e *Engine) Jobs() []schedule.Job {
 		every("orders", ordersPeriod, e.runScheduledOrders),
 		{Name: changesMark, Plan: schedule.Every{Period: time.Minute, Spread: Spread}, Run: e.RunChangesDue},
 		every("warehouses", warehousesPeriod, e.RunWarehouses),
+		every("products", productsPeriod, e.RunProducts),
+		every("stock", stockPeriod, e.RunStock),
 		every("key.check", keyCheckPeriod, e.RunKeyChecks),
 		e.opts.Journal.Job(e.opts.Location),
 	}
@@ -154,37 +162,76 @@ func running(a store.Account) bool {
 // Refresh is «Обновить»: the three order jobs of every working account, started at once under ctx (the wyo server's
 // own lifetime, not a request's), at most once in RefreshEvery. Too soon, it answers ErrTooSoon with the moment it may.
 func (e *Engine) Refresh(ctx context.Context) (RefreshState, error) {
-	e.refreshMu.Lock()
-	defer e.refreshMu.Unlock()
+	return e.startRefresh(ctx, &e.orders, e.RunOrders, "the refresh of the orders failed")
+}
 
-	now := e.opts.Clock.Now()
+// RefreshState says when «Обновить» of the orders was last answered and, while it may not be pressed, when it may.
+func (e *Engine) RefreshState() RefreshState { return e.orders.state(e.opts.Clock.Now()) }
 
-	if !e.lastRefresh.IsZero() && now.Before(e.lastRefresh.Add(RefreshEvery)) {
-		return RefreshState{LastAt: e.lastRefresh, NextAllowedAt: e.lastRefresh.Add(RefreshEvery)}, ErrTooSoon
+// RefreshStock is «Обновить» on «Остатки»: it reads the catalogue and then the stock of every place of every running
+// account at once, in the background, at most once in RefreshEvery, apart from the orders' «Обновить»; earlier it answers
+// ErrTooSoon.
+func (e *Engine) RefreshStock(ctx context.Context) (RefreshState, error) {
+	return e.startRefresh(ctx, &e.stock, func(ctx context.Context) error {
+		if err := e.RunProducts(ctx); err != nil {
+			return err
+		}
+
+		return e.RunStock(ctx)
+	}, "the refresh of the stock failed")
+}
+
+// StockRefreshState says when «Обновить» on «Остатки» was last answered and, while it may not be pressed, when it may.
+func (e *Engine) StockRefreshState() RefreshState { return e.stock.state(e.opts.Clock.Now()) }
+
+// startRefresh starts a reading for one «Обновить» when its refresher lets it.
+func (e *Engine) startRefresh(ctx context.Context, r *refresher, run func(context.Context) error, failed string) (RefreshState, error) {
+	state, err := r.take(e.opts.Clock.Now())
+	if err != nil {
+		return state, err
 	}
 
-	e.lastRefresh = now
 	e.runs.Add(1)
 
 	go func() {
 		defer e.runs.Done()
 
-		if err := e.RunOrders(ctx); err != nil {
-			e.opts.Log.Error("the refresh of the orders failed", "err", err)
+		if err := run(ctx); err != nil {
+			e.opts.Log.Error(failed, "err", err)
 		}
 	}()
+
+	return state, nil
+}
+
+// refresher lets one «Обновить» be answered at most once in RefreshEvery: the one rule of every «Обновить».
+type refresher struct {
+	mu   stdsync.Mutex
+	last time.Time
+}
+
+// take answers a press at now: ErrTooSoon with the moment it may be pressed, or the press taken.
+func (r *refresher) take(now time.Time) (RefreshState, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	if !r.last.IsZero() && now.Before(r.last.Add(RefreshEvery)) {
+		return RefreshState{LastAt: r.last, NextAllowedAt: r.last.Add(RefreshEvery)}, ErrTooSoon
+	}
+
+	r.last = now
 
 	return RefreshState{LastAt: now, NextAllowedAt: now.Add(RefreshEvery)}, nil
 }
 
-// RefreshState says when «Обновить» was last answered and, while it may not be pressed, when it may.
-func (e *Engine) RefreshState() RefreshState {
-	e.refreshMu.Lock()
-	defer e.refreshMu.Unlock()
+// state says when the press was last taken and, while another may not be, when it may.
+func (r *refresher) state(now time.Time) RefreshState {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 
-	state := RefreshState{LastAt: e.lastRefresh}
+	state := RefreshState{LastAt: r.last}
 
-	if next := e.lastRefresh.Add(RefreshEvery); !e.lastRefresh.IsZero() && e.opts.Clock.Now().Before(next) {
+	if next := r.last.Add(RefreshEvery); !r.last.IsZero() && now.Before(next) {
 		state.NextAllowedAt = next
 	}
 

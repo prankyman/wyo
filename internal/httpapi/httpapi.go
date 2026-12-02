@@ -94,6 +94,9 @@ type Deps struct {
 type Refresher interface {
 	Refresh(ctx context.Context) (sync.RefreshState, error)
 	RefreshState() sync.RefreshState
+	// RefreshStock is «Обновить» on «Остатки», answered apart from the orders' one.
+	RefreshStock(ctx context.Context) (sync.RefreshState, error)
+	StockRefreshState() sync.RefreshState
 }
 
 // api implements the generated interface.

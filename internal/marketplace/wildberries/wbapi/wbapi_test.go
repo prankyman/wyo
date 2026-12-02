@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/prankyman/wyo/internal/marketplace/wildberries/wbapi/analytics"
 	"github.com/prankyman/wyo/internal/marketplace/wildberries/wbapi/general"
 	"github.com/prankyman/wyo/internal/marketplace/wildberries/wbapi/items"
 	"github.com/prankyman/wyo/internal/marketplace/wildberries/wbapi/orders"
@@ -37,7 +38,9 @@ func sorted(names ...string) []string {
 }
 
 // TestGeneratedClientsHoldExactlyTheMethodsTheConnectorUses compares what was generated with the list of methods of
-// section 2 of .agents/research/wildberries-official-description-files-check-2026-11-17.md (names as the files write them).
+// section 2 of .agents/research/wildberries-official-description-files-check-2026-11-17.md (names as the files write them),
+// and Plan 9's three reading methods of the catalogue and the stock (PostV2GetCardsList, PostV3StocksWarehouseId,
+// PostV1StocksReportWbWarehouses). A writing method of stock or of cards is never on the list.
 // A method added to a configuration in api/codegen/ without being on that list, or lost from it, fails here.
 func TestGeneratedClientsHoldExactlyTheMethodsTheConnectorUses(t *testing.T) {
 	t.Parallel()
@@ -48,7 +51,8 @@ func TestGeneratedClientsHoldExactlyTheMethodsTheConnectorUses(t *testing.T) {
 		want   []string
 	}{
 		{name: "01-general.yaml", client: &general.Client{}, want: sorted("GetPing", "GetV1SellerInfo")},
-		{name: "02-items.yaml", client: &items.Client{}, want: sorted("GetV3Warehouses", "GetV3Offices")},
+		{name: "02-items.yaml", client: &items.Client{}, want: sorted("GetV3Warehouses", "GetV3Offices", "PostV2GetCardsList", "PostV3StocksWarehouseId")},
+		{name: "11-analytics.yaml", client: &analytics.Client{}, want: sorted("PostV1StocksReportWbWarehouses")},
 		{name: "12-reports.yaml", client: &reports.Client{}, want: sorted("GetV1SupplierOrders", "GetV1SupplierSales")},
 		{
 			name:   "03-orders-fbs.yaml",

@@ -14,3 +14,8 @@ export function decimalComma(value: string | number): string {
 export function decimalText(value: string | number, lang: TLocale): string {
     return lang === 'ru' ? decimalComma(value) : String(value);
 }
+
+/** A whole count (units of goods, products, warehouses) as the language groups its digits: «1 234 567» in Russian. */
+export function formatCount(value: number, lang: TLocale): string {
+    return new Intl.NumberFormat(lang).format(value);
+}

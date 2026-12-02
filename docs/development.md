@@ -99,6 +99,7 @@ internal/notify/              the one store-then-kick of every notification (the
 internal/adapterkit/          the helpers every adapter shares (optional fields, numbers as text, cutting a list into requests); knows no marketplace
 internal/sync/                the synchronisation engine: the one caller, the request budget, the jobs, the marks, the intake
 internal/journal/             the journal of every request sent to a marketplace (inserts only; 30 days)
+internal/stock/               the one matching rule of products across marketplaces and the views of «Остатки» (Plan 9)
 internal/accounts/            the seller's marketplace accounts and their notices behind the bell
 internal/testkit/             test helpers: apikit (the API), storekit (a database), synckit (the caller), daykit (a made-up day),
                               memadapter (an adapter in memory), httpkit

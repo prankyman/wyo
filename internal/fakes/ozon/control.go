@@ -19,6 +19,8 @@ import (
 //	                                    "ip_restricted" or "offer_not_signed"), warehouses [{id, name, is_rfbs}], products
 //	                                    [{sku, offer_id, name, barcodes}]: replaces the parts it names. Until a setup gives the
 //	                                    key a client_id, every call of the key is refused as an invalid key.
+//	                                    product_page (the largest page of /v3/product/list) and stock_page (of the two stock methods), to read pages without a thousand rows,
+//	                                    archived on a product. The control calls of the catalogue and the stock are in stock.go.
 //	POST /__control/postings            a new FBS posting: posting_number, order_number, warehouse_id, status (awaiting_packaging
 //	                                    when left out), in_process_at (now), shipment_date, products [{sku, offer_id, name, quantity}]
 //	POST /__control/postings/status     posting_number, status, substatus, cancellation_type (seller, client, customer, ozon,
@@ -40,6 +42,7 @@ import (
 //	                                    (created_at), products [{sku, offer_id, name, quantity}]
 func (s *Server) controlRoutes(mux *http.ServeMux) {
 	s.writingControlRoutes(mux)
+	s.stockControlRoutes(mux)
 
 	mux.HandleFunc("POST /__control/setup", controlCall(s, (*state).setUp))
 	mux.HandleFunc("POST /__control/postings", controlCall(s, (*state).addPosting))
@@ -85,6 +88,10 @@ type setupRequest struct {
 	KeyState   *string      `json:"key_state"`
 	Warehouses *[]warehouse `json:"warehouses"`
 	Products   *[]product   `json:"products"`
+	// ProductPage is the largest page of /v3/product/list, 1 to 1000 (0 is Ozon's own, a thousand).
+	ProductPage *int `json:"product_page"`
+	// StockPage is the largest page of the two stock methods, 1 to 1000 (0 is Ozon's own, a thousand).
+	StockPage *int `json:"stock_page"`
 }
 
 // setUp checks the whole setup before it changes anything, so that a setup that is refused changes nothing.
@@ -107,6 +114,14 @@ func (st *state) setUp(in setupRequest) error {
 
 	if err := checkProducts(deref(in.Products)); err != nil {
 		return err
+	}
+
+	if in.ProductPage != nil && (*in.ProductPage < 0 || *in.ProductPage > largestProductListPage) {
+		return fmt.Errorf("product_page is from 0 to %d", largestProductListPage)
+	}
+
+	if in.StockPage != nil && (*in.StockPage < 0 || *in.StockPage > largestStockPage) {
+		return fmt.Errorf("stock_page is from 0 to %d", largestStockPage)
 	}
 
 	if in.ClientID != nil {
@@ -141,6 +156,17 @@ func (st *state) setUp(in setupRequest) error {
 		for i := range st.products {
 			st.products[i].id = productNumberBase + int64(i) + 1
 		}
+
+		// The numbers are given again, so the stock of the old products would belong to others.
+		st.sellerStock, st.ozonStock, st.ozonWarehouses = stockRows{}, stockRows{}, nil
+	}
+
+	if in.ProductPage != nil {
+		st.productPage = *in.ProductPage
+	}
+
+	if in.StockPage != nil {
+		st.stockPage = *in.StockPage
 	}
 
 	return nil

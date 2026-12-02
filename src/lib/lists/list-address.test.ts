@@ -19,6 +19,15 @@ describe('the address of a list', () => {
         expect(addressWith(LIST, { page: '1' }, { keep: ['page'] })).toBe('/orders?account=7&state=new');
     });
 
+    it('drops the opened row of «Остатки» too when the search changes, and keeps the view and the place', () => {
+        const stock = new URL('http://localhost/stock?view=products&place=wh-1&q=A&page=2&row=11');
+
+        expect(addressWith(stock, { q: 'B' })).toBe('/stock?view=products&place=wh-1&q=B');
+        expect(addressWith(stock, { row: '12' }, { keep: ['page'] })).toBe(
+            '/stock?view=products&place=wh-1&q=A&page=2&row=12'
+        );
+    });
+
     it.each([
         ['/orders?page=3', 3],
         ['/orders', 1],

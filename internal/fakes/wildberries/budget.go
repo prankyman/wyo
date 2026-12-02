@@ -33,6 +33,9 @@ var limits = map[string]limit{
 	"ping":        {interval: 10 * time.Second, burst: 99, errorCost: 1},        // «30 сек | 3 запроса | 10 сек | 99 запросов»
 	"seller_info": {interval: time.Minute, burst: 10, errorCost: 1},             // «1 мин | 1 запрос | 1 мин | 10 запросов»
 	"statistics":  {interval: time.Minute, burst: 10, errorCost: 1},             // «1 мин | 1 запрос | 1 мин | 10 запросов»
+	"content":     {interval: 750 * time.Millisecond, burst: 5, errorCost: 1},   // «1 мин | 80 запросов | 750 мс | 5 запросов»
+	// «1 мин | 3 запроса | 20 сек | 1 запрос»: the report of Wildberries' own warehouses.
+	"analytics_stock": {interval: 20 * time.Second, burst: 1, errorCost: 1},
 }
 
 var (
@@ -49,6 +52,10 @@ func categoryOf(r *http.Request, area string) string {
 		return "seller_info"
 	case strings.HasPrefix(r.URL.Path, "/api/v1/supplier/"):
 		return "statistics"
+	case r.URL.Path == "/content/v2/get/cards/list":
+		return "content"
+	case r.URL.Path == "/api/analytics/v1/stocks-report/wb-warehouses":
+		return "analytics_stock"
 	case r.Method == http.MethodPatch && cancelPath.MatchString(r.URL.Path):
 		return "cancel"
 	case r.Method == http.MethodPut && metaPutPath.MatchString(r.URL.Path):

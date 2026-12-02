@@ -90,6 +90,11 @@ type Warehouse struct {
 	LabelType      string
 	AutoAssembly   bool
 	Express        bool
+	// Group, GroupName and Shop: the group of warehouses it belongs to (one shared stock), and the shop whose stock reading
+	// reads it; empty for a warehouse in no group.
+	Group     string
+	GroupName string
+	Shop      string
 }
 
 // Shop is one shop of an account whose marketplace keeps several shops in one cabinet: the marketplace's own number and
@@ -299,7 +304,8 @@ func (q *Queries) ReplaceWarehouses(ctx context.Context, accountID int64, list [
 	for _, w := range list {
 		if err := q.q.InsertWarehouse(ctx, db.InsertWarehouseParams{
 			AccountID: accountID, Number: w.Number, Name: w.Name, SellerDelivers: boolInt(w.SellerDelivers),
-			LabelType: w.LabelType, AutoAssembly: boolInt(w.AutoAssembly), Express: boolInt(w.Express), UpdatedAt: seconds(at),
+			LabelType: w.LabelType, AutoAssembly: boolInt(w.AutoAssembly), Express: boolInt(w.Express), GroupNumber: w.Group,
+			GroupName: w.GroupName, Shop: w.Shop, UpdatedAt: seconds(at),
 		}); err != nil {
 			return kind(err)
 		}
@@ -319,7 +325,7 @@ func (q *Queries) Warehouses(ctx context.Context, accountID int64) ([]Warehouse,
 	for _, row := range rows {
 		list = append(list, Warehouse{
 			Number: row.Number, Name: row.Name, SellerDelivers: row.SellerDelivers == 1, LabelType: row.LabelType, AutoAssembly: row.AutoAssembly == 1,
-			Express: row.Express == 1,
+			Express: row.Express == 1, Group: row.GroupNumber, GroupName: row.GroupName, Shop: row.Shop,
 		})
 	}
 

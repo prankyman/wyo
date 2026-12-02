@@ -97,6 +97,9 @@ type Fixture struct {
 	MakeShipment        func(t *testing.T, key map[string]string, spec ShipmentSpec)
 	PassCutoff          func(t *testing.T, key map[string]string, orders []string)
 	ExcludeFromShipment func(t *testing.T, key map[string]string, orders []string)
+
+	// Stock holds the control calls of the parts of Plan 9 (products.read, stock.read).
+	Stock StockFixture
 }
 
 // maxFeedReadings bounds the readings of a feed in one case: a feed that never ends is a defect.
@@ -133,6 +136,10 @@ func RunAdapterContract(t *testing.T, f Fixture) {
 	}
 
 	for c, run := range changesCases() {
+		cases[c] = run
+	}
+
+	for c, run := range stockCases() {
 		cases[c] = run
 	}
 

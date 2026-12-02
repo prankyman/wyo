@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { journalFilterSchema, orderFilterSchema, readListFilter } from './list-filters';
+import {
+    journalFilterSchema,
+    orderFilterSchema,
+    readListFilter,
+    STOCK_FILTER_ID,
+    stockFilterSchema
+} from './list-filters';
 
 describe('the filters of the order list and the journal', () => {
     it('reads the filters from the address, every one empty when it is not there', async () => {
@@ -65,6 +71,28 @@ describe('the filters of the order list and the journal', () => {
 
         expect(result.error?.issues.map((issue) => [issue.path.join('.'), issue.message])).toEqual([
             ['to', 'errors.period_reversed']
+        ]);
+    });
+});
+
+describe('the search of the page «Остатки»', () => {
+    it('reads the search from the address, empty when it is not there, and shows everything for an address it cannot read', async () => {
+        await expect(
+            readListFilter(new URL('http://localhost/stock?q=DRESS&view=products'), stockFilterSchema, STOCK_FILTER_ID)
+        ).resolves.toEqual({ q: 'DRESS' });
+        await expect(
+            readListFilter(new URL('http://localhost/stock'), stockFilterSchema, STOCK_FILTER_ID)
+        ).resolves.toEqual({ q: '' });
+        await expect(
+            readListFilter(new URL(`http://localhost/stock?q=${'x'.repeat(101)}`), stockFilterSchema, STOCK_FILTER_ID)
+        ).resolves.toEqual({ q: '' });
+    });
+
+    it('refuses a search longer than 100 characters, with the text of the orders’ search', () => {
+        const result = stockFilterSchema.safeParse({ q: 'x'.repeat(101) });
+
+        expect(result.error?.issues.map((issue) => [issue.path.join('.'), issue.message])).toEqual([
+            ['q', 'errors.search_too_long']
         ]);
     });
 });

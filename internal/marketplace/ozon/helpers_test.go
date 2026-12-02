@@ -99,6 +99,22 @@ func (r *rig) control(t *testing.T, key marketplace.Key, path string, in any) {
 	}
 }
 
+// smallPage is the page the fake gives of the catalogue in the contract suite, so that a case reads several pages of it without a
+// thousand products.
+const smallPage = 3
+
+// withSmallPages sets the fake's pages of the catalogue to smallPage products.
+func withSmallPages(s setup) { s["product_page"] = smallPage }
+
+// controlAnswer drives the fake for the key's seller and reads what the control call answers into out.
+func (r *rig) controlAnswer(t *testing.T, key marketplace.Key, path string, in, out any) {
+	t.Helper()
+
+	if err := fakekit.NewControl(r.kit.URL, key["api_key"], r.kit.HTTP).Do(t.Context(), http.MethodPost, path, in, out); err != nil {
+		t.Fatalf("control %s: %v", path, err)
+	}
+}
+
 // posting makes an FBS posting at the fake, waiting to be packed, with its products as given ({sku, offer_id, name,
 // quantity}).
 func (r *rig) posting(t *testing.T, key marketplace.Key, number string, warehouse int, products ...map[string]any) {

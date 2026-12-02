@@ -50,7 +50,7 @@ func TestCheckListsTheAddressesOfEachPurpose(t *testing.T) {
 		{name: "another machine is not local", purpose: outbound.PurposeLocal, address: "http://192.0.2.1/readyz", allowed: false},
 		{name: "this machine is not a release host", purpose: outbound.PurposeRelease, address: "http://127.0.0.1/VERSION", allowed: false},
 		{name: "a purpose nobody listed", purpose: outbound.Purpose("nobody"), address: "https://github.com/x", allowed: false},
-		{name: "a marketplace host the connector does not use", purpose: outbound.PurposeMarketplace, address: "https://content-api.wildberries.ru/ping", allowed: false},
+		{name: "a marketplace host the connector does not use", purpose: outbound.PurposeMarketplace, address: "https://discounts-prices-api.wildberries.ru/ping", allowed: false},
 		{name: "a marketplace host in plain http", purpose: outbound.PurposeMarketplace, address: "http://marketplace-api.wildberries.ru/ping", allowed: false},
 		{name: "a marketplace host is not a release host", purpose: outbound.PurposeRelease, address: "https://marketplace-api.wildberries.ru/ping", allowed: false},
 	}

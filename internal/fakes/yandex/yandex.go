@@ -163,6 +163,7 @@ type call struct {
 	r   *http.Request
 	st  *state
 	srv *Server
+	rt  route
 }
 
 func (c *call) json(status int, v any) { fakekit.JSON(c.w, status, v) }
@@ -183,6 +184,10 @@ func (s *Server) routes(mux *http.ServeMux) {
 	}
 
 	for pattern, rt := range writingTable() {
+		table[pattern] = rt
+	}
+
+	for pattern, rt := range stockTable() {
 		table[pattern] = rt
 	}
 
@@ -251,7 +256,7 @@ func (s *Server) guarded(st *state, rt route, w http.ResponseWriter, r *http.Req
 		}
 	}
 
-	rt.handle(&call{w: w, r: r, st: st, srv: s})
+	rt.handle(&call{w: w, r: r, st: st, srv: s, rt: rt})
 }
 
 // body reads the JSON body into dst, and answers 400 itself when it cannot be read; an empty body leaves dst as it was. It says

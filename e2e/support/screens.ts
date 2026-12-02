@@ -31,6 +31,7 @@ export interface IScreen {
 export const SCREENS: readonly IScreen[] = [
     { route: '/', ready: 'overview-cards', sweptBy: 'overview.spec.ts' },
     { route: '/orders', ready: 'orders', sweptBy: 'orders.spec.ts' },
+    { route: '/stock', ready: 'stock', sweptBy: 'stock.spec.ts' },
     { route: '/handovers', ready: 'handovers', sweptBy: 'handovers.spec.ts', fulfilmentCentre: true },
     { route: '/marketplaces', ready: 'marketplaces-loaded', sweptBy: 'marketplaces.spec.ts' },
     {

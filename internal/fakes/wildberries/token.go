@@ -20,6 +20,8 @@ const (
 
 // The bits of the field s that the connector reads (the same section, «Значения бит»; bit 0 is the lowest).
 const (
+	CategoryContent     uint64 = 1 << 1
+	CategoryAnalytics   uint64 = 1 << 2
 	CategoryMarketplace uint64 = 1 << 4
 	CategoryStatistics  uint64 = 1 << 5
 	readOnlyBit         uint64 = 1 << 30

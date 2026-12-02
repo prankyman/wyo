@@ -14,11 +14,13 @@ import (
 	"github.com/prankyman/wyo/internal/store"
 )
 
-// ozonReadings are the methods of Ozon the wyo server calls only to read, with «Внешний API» empty (plan 5's readings: the
-// key's levels, the seller, the warehouses, the unfulfilled postings, one posting, the FBO list, the products).
+// ozonReadings are the methods of Ozon the wyo server calls only to read, with «Внешний API» empty: plan 5's readings (the
+// key's levels, the seller, the warehouses, the unfulfilled postings, one posting, the FBO list, the products) and plan 9's
+// (the catalogue, the stock of the seller's warehouses, the stock of Ozon's own warehouses and their names).
 var ozonReadings = []string{
 	"/v1/roles", "/v1/seller/info", "/v2/warehouse/list", "/v4/posting/fbs/unfulfilled/list", "/v3/posting/fbs/get",
 	"/v3/posting/fbo/list", "/v3/product/info/list",
+	"/v3/product/list", "/v1/product/info/warehouse/stocks", "/v1/product/info/stocks-by-warehouse/fbo", "/v1/warehouse/ozon/list",
 }
 
 // writesOf are the calls a fake received that its adapter's route table marks as writing, and the calls that match no route

@@ -1,6 +1,15 @@
 <!--
 Sync Impact Report:
-- Version change: 1.9.0 → 1.10.0 (MINOR) — Plan 8a
+- Version change: 1.10.0 → 1.11.0 (MINOR) — Plan 9
+  (`.agents/plans/wyo-stock-products-and-stock-read-from-the-marketplaces-stock-page-that-only-shows-wildberries-product-names.md`;
+  the maintainer, 2026-11-29: «WYO now only reads and analyzes»; asked whether wyo only reads and shows stock and never writes a
+  number to a marketplace: «Yes»). A principle added, nothing removed: XIII «Stock» — products and stock are read from every
+  marketplace and shown, a number the marketplace does not give is shown empty and never worked out, the one matching rule of a
+  product across marketplaces (a shared barcode, then the article of a product without barcodes), and wyo never writes a
+  marketplace's stock or products, no writing method of either generated; its tests named. Principle X: the contract's parts
+  `products.read` and `stock.read` are driven, and `stock.push`, `supplies.request`, `supplies.contents` left the contract. «Where
+  code lives» gained `internal/stock`.
+- Earlier: 1.9.0 → 1.10.0 (MINOR) — Plan 8a
   (`.agents/plans/wyo-plan-8a-fulfilment-centre-connection-switched-off-and-hidden-from-the-owner.md`; the maintainer,
   2026-11-29: «there is no need to deal with the fulfillment center any longer. This feature will be, most probably - closed
   completely, but for now - just disabled and hidden from the user»; «WYO -is only a window into the the marketplaces, a
@@ -412,7 +421,8 @@ This is rule R3 seen from the Go side.
 ### X. One adapter contract, one contract test suite (NON-NEGOTIABLE)
 
 `internal/marketplace` holds the one list of things every marketplace adapter can be asked to do (`key.check`, `warehouses.read`,
-`orders.new`, `orders.states`, `orders.feed`, and the parts of later plans and stages, named). An adapter says which parts it supports;
+`orders.new`, `orders.states`, `orders.feed`, `products.read`, `stock.read`, and the parts of later plans and stages, named; the parts
+that would write stock or make supplies are not in it, principle XIII). An adapter says which parts it supports;
 the wyo interface draws a marketplace's key form, mark and capability-bound columns from `GET /api/v1/marketplaces`, never from a
 marketplace's name. Each adapter is one package (`internal/marketplace/<code>`), the only place that knows its marketplace: its generated
 client, its hosts, its limit groups with the headers by which its marketplace tells its budget, its states table, its refusals. An
@@ -571,6 +581,33 @@ through the adapter contract's writing parts. It knows no marketplace and no ful
   `TestTheStickerIsAskedForInTheSizeTheFulfilmentCentreNamesAndASizeWildberriesDoesNotMakeIsRefusedBeforeACall`
   (`internal/marketplace/wildberries`), `TestAnOrderWhoseMarketplaceStatusWaitsIsNotSentAndItsTestMarkAndSchemeNameGoWithTheOthers`
   and `TestANewOrderWhoseWarehouseTheMarketplaceDidNotTellNeedsTheOwnerWhileTheExchangeIsOn` (`internal/store`).
+
+### XIII. Stock: read and shown, never written (NON-NEGOTIABLE)
+
+Products and stock are read from every marketplace and shown on «Остатки» (Plan 9); wyo never writes a marketplace's stock or
+products (the maintainer, 2026-11-29: «WYO now only reads and analyzes»). The seller, or the seller's warehouse's own program, tells
+a marketplace its stock.
+
+- **Read through the one contract:** `products.read` (the catalogue: whole, or by changes from the last page's mark when the adapter
+  says `ProductChanges`, and whole once a day) and `stock.read` (each of the seller's warehouses, and the marketplace's own
+  warehouses with their names), driven by the one engine at the periods of the high-level plan (the catalogue every hour, the stock
+  every 30 minutes), through the one caller, the one budget and the one journal. «Обновить» on «Остатки» is answered at most once
+  in 5 minutes by the same rule as the orders' one.
+- **A number the marketplace does not give is empty, never worked out** from the others, and a product the marketplace's answer
+  leaves out has no number, never 0. A reading that changed nothing writes nothing but its record of the reading.
+- **One matching rule** (`internal/stock`, `Match`): products of any accounts that share a barcode are one product; a product with
+  no barcode joins the one product of its article; products that both have barcodes and share none stay two.
+- **No writing method of stock or products is generated** for any marketplace, and none is called.
+- **An order line without a name** is named from the catalogue by one store function after each reading of it.
+- **Tests:** `TestNoWritingMethodOfStockOrProductsIsGeneratedInThisRepository`,
+  `TestTheProductDetailsOfOzonAndYandexMarketAreReadByOneFunctionEach` (`internal/archtest`);
+  `TestNoStockOrProductIsWrittenToAnyMarketplace` and `TestAMadeUpDayReachesOnlyTheMarketplacesOfTheAccounts` (`internal/server`);
+  `TestTheOneMatchingRuleJoinsProductsByABarcodeThenByTheArticleOfAProductWithoutBarcodes` (`internal/stock`);
+  `TestACatalogueReadByChangesIsReadWholeOnceADayAndDropsWhatTheWholeReadingDoesNotName`,
+  `TestTheStockIsRefreshedAtMostOnceInFiveMinutesApartFromTheOrders` (`internal/sync`);
+  `TestAPlacesStockIsWrittenOnlyWhereItChangedAProductLeftOutLosesItsRowAndTheReadingIsRecorded`,
+  `TestAnEmptyLineIsNamedFromTheCatalogueByItsCardAndANamedLineKeepsItsName` (`internal/store`); the contract suite's cases
+  `products.read` and `stock.read` (`RunAdapterContract`) for the three adapters; the hour tests of rule R5.
 
 ## Development Standards
 
@@ -756,6 +793,7 @@ internal/notify/              the one store-then-kick of notifications and the r
 internal/adapterkit/          the helpers every adapter shares      internal/specfix/, tools/specfix/  a description file corrected for the generator
 internal/sync/                the synchronisation engine: the one caller, the budget, the jobs, the marks
 internal/journal/             the journal of every request sent to a marketplace
+internal/stock/               the one matching rule of products and the views of «Остатки» (principle XIII)
 internal/accounts/            the seller's marketplace accounts
 internal/fulfilment/          the one fulfilment-centre client; fcapi/ is generated from api/fulfilment-centre.yaml; fcswitch/ is the switch (XII)
 internal/exchange/, handover/ the exchange with a fulfilment centre and the hand-overs' steps (principle XII)
@@ -897,4 +935,4 @@ file records every amendment with its version change and the request that caused
 pull request's description. The version follows semantic versioning of the rules: a principle added or a rule tightened raises the
 second number, a wording change the third; the first number is raised only by the maintainer.
 
-**Version**: 1.10.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-11-29
+**Version**: 1.11.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-11-29

@@ -29,6 +29,11 @@ func TestABadControlCallIsRefused(t *testing.T) {
 		{name: "a scan of a supply that is not there", method: http.MethodPost, path: "/__control/supplies/WB-GI-9999999/scan"},
 		{name: "a drop from a supply that is not there", method: http.MethodPost, path: "/__control/supplies/WB-GI-9999999/drop", body: map[string]any{"order_id": 1}},
 		{name: "a drop with an unknown field", method: http.MethodPost, path: "/__control/supplies/WB-GI-9999999/drop", body: map[string]any{"colour": "red"}},
+		{name: "a product with an unknown field", method: http.MethodPost, path: "/__control/products", body: map[string]any{"colour": "red"}},
+		{name: "a product that is not there put in the trash", method: http.MethodPost, path: "/__control/products/999/trash"},
+		{name: "a stock of a size that is not there", method: http.MethodPost, path: "/__control/stocks", body: map[string]any{"warehouse_id": 1001, "chrt_id": 999, "amount": 1}},
+		{name: "a stock with an unknown field", method: http.MethodPost, path: "/__control/stocks", body: map[string]any{"colour": "red"}},
+		{name: "a row of the own warehouses' report of a size that is not there", method: http.MethodPost, path: "/__control/wb-stock", body: map[string]any{"chrt_id": 999, "warehouse_id": 507, "warehouse_name": "Коледино", "quantity": 1}},
 		{name: "a feed row with an unknown field", method: http.MethodPost, path: "/__control/feed", body: map[string]any{"rows": []map[string]any{{"colour": "red"}}}},
 		{name: "a feed row without a warehouse type that exists", method: http.MethodPost, path: "/__control/feed", body: map[string]any{"rows": []map[string]any{{"srid": "x", "warehouse_type": "Склад Луны"}}}},
 	}

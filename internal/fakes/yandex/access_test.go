@@ -205,6 +205,13 @@ var methodFiles = map[string]string{
 	pathWarehouses: "v3_businesses_businessId_warehouses.yaml",
 	pathOrders:     "v1_businesses_businessId_orders.yaml",
 	pathOffers:     "v2_businesses_businessId_offer-mappings.yaml",
+
+	// The four reading methods of Plan 9. The files of getStocks and getPagedWarehouses also hold a method that is not read (the
+	// one that updates stock, the deprecated list), so the test takes the entry of the HTTP method the fake answers.
+	pathPartnerStocks:        "v3_businesses_businessId_offers_stocks.yaml",
+	pathShopStocks:           "v2_campaigns_campaignId_offers_stocks.yaml",
+	pathFulfilmentWarehouses: "v2_warehouses.yaml",
+	pathPagedWarehouses:      "v2_businesses_businessId_warehouses.yaml",
 }
 
 func TestTheAccessLevelsOfEveryMethodAreThoseOfYandexMarketsDescriptionFile(t *testing.T) {
@@ -227,10 +234,15 @@ func TestTheAccessLevelsOfEveryMethodAreThoseOfYandexMarketsDescriptionFile(t *t
 				t.Fatalf("parse: %v", err)
 			}
 
-			var method string
+			httpMethod := http.MethodPost
+			if path == pathCampaigns || path == pathFulfilmentWarehouses {
+				httpMethod = http.MethodGet
+			}
 
-			for m := range doc {
-				method = m
+			method := strings.ToLower(httpMethod)
+
+			if _, ok := doc[method]; !ok {
+				t.Fatalf("the file %s describes no %s method", file, httpMethod)
 			}
 
 			// Every level the description file lists opens the method, and every other level of the enumeration does not.
@@ -243,11 +255,6 @@ func TestTheAccessLevelsOfEveryMethodAreThoseOfYandexMarketsDescriptionFile(t *t
 			for _, scope := range allScopes(t) {
 				r := newReadyRig(t)
 				r.control("setup", map[string]any{"scopes": []string{scope}}, nil)
-
-				httpMethod := http.MethodPost
-				if path == pathCampaigns {
-					httpMethod = http.MethodGet
-				}
 
 				got := r.call(httpMethod, path, map[string]any{})
 				if opened := got.status != http.StatusForbidden; opened != listed[scope] {

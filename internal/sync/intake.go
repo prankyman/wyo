@@ -450,7 +450,7 @@ func (e *Engine) takeWarehouses(ctx context.Context, a account) error {
 	for _, w := range list {
 		rows = append(rows, store.Warehouse{
 			Number: w.Number, Name: w.Name, SellerDelivers: w.SellerDelivers, LabelType: w.LabelType, AutoAssembly: w.AutoAssembly,
-			Express: w.Express,
+			Express: w.Express, Group: w.Group, GroupName: w.GroupName, Shop: w.Shop,
 		})
 	}
 

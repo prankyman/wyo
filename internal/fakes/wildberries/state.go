@@ -103,6 +103,33 @@ type shippingPoint struct {
 	Available   bool    `json:"available"`
 }
 
+// card is a product card of the seller with one size (catalogue.go). Wildberries' cards may hold several sizes; the fake makes
+// one size a card, so a test counts sizes and cards alike.
+type card struct {
+	nmID       int
+	imtID      int
+	chrtID     uint64
+	vendorCode string
+	title      string
+	techSize   string
+	skus       []string
+	createdAt  time.Time
+	updatedAt  time.Time
+	trashed    bool
+}
+
+// ownRow is one row of the report of Wildberries' own warehouses (stock.go): one size on one warehouse.
+type ownRow struct {
+	chrtID          uint64
+	nmID            int
+	warehouseID     int64
+	warehouseName   string
+	regionName      string
+	quantity        int
+	inWayToClient   int
+	inWayFromClient int
+}
+
 // feedRow is a row of the statistics feed of orders (GET /api/v1/supplier/orders).
 type feedRow struct {
 	srid          string
@@ -137,6 +164,11 @@ type state struct {
 	supplies       map[string]*supply
 	supplyList     []*supply
 	feed           []*feedRow
+	cards          []*card
+	sellerStock    map[int64]map[uint64]int // seller warehouse -> size -> the number the seller set
+	ownRows        []*ownRow
+	nextNm         int
+	nextChrt       uint64
 	nextOrder      int64
 	nextSupply     int64
 	nextSticker    int
@@ -163,6 +195,9 @@ func newState(c clock.Clock) *state {
 		shippingNeeded: true,
 		orders:         map[int64]*order{},
 		supplies:       map[string]*supply{},
+		sellerStock:    map[int64]map[uint64]int{},
+		nextNm:         200000000,
+		nextChrt:       300000000,
 		nextOrder:      100000000,
 		nextSupply:     1000000,
 		nextSticker:    1000000000,

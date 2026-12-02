@@ -76,9 +76,11 @@
     let ownLooks: ReturnType<typeof setTimeout>[] = [];
 
     /** A `<summary>` cannot be a `Button`: it takes the pressed look and the focus ring from `press.ts`. */
-    const summaryClass = `flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2 select-none ${PRESS_FEEDBACK} ${FOCUS_RING} [&::-webkit-details-marker]:hidden`;
+    const summaryClass = `section-summary flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2 select-none ${PRESS_FEEDBACK} ${FOCUS_RING} [&::-webkit-details-marker]:hidden`;
 
-    /** A press on the «?» in the heading row must not fold or unfold the section: the row's own action is cancelled. */
+    /**
+     * The «?» is a 14 px glyph in a heading row 44 px tall (`.section-summary` in the style below widens what it takes to the
+     * whole row's height). A press on it must not fold or unfold the section: the row's own action is cancelled. */
     function keepSectionOnHelpPress(event: MouseEvent): void {
         if (event.target instanceof Element && event.target.closest('[data-help-icon]')) event.preventDefault();
     }
@@ -212,3 +214,16 @@
         {@render children()}
     </div>
 </details>
+
+<style>
+    /*
+     * The heading row is the section's own press and 44 px tall; the «?» in it is only as big as its glyph, so a press a few pixels
+     * above, below or beside the glyph used to open the section instead of the help. The «?» takes the row's whole height and a
+     * few pixels around it with an invisible layer on its own box; the layer belongs to the «?», so a press on it is a press on the «?».
+     */
+    .section-summary :global([data-help-icon] > button::after) {
+        content: '';
+        position: absolute;
+        inset: -15px -4px;
+    }
+</style>

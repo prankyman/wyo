@@ -13,7 +13,7 @@ import (
 // The control calls of this fake, besides the ones of fakekit.
 //
 //	POST /__control/setup                        seller, warehouses, offices, shipping_points, denied (areas the token may not
-//	                                             use: marketplace, statistics, common), shipping_required, token_refused
+//	                                             use: marketplace, statistics, common, content, analytics), shipping_required, token_refused
 //	                                             ("expired" or "invalid": every call answers 401; "" lifts it)
 //	POST /__control/orders                       a new assembly order (article, nm_id, chrt_id, skus, required_meta,
 //	                                             optional_meta, cargo_type, and the buyer's address and comment, which
@@ -28,6 +28,14 @@ import (
 //	                                             as it is (not cancelled) and no supply holds it. Whether Wildberries does this is
 //	                                             not sourced: the control models it, to test a supply that lost an order
 //	POST /__control/feed                         rows of the statistics feed (orders of other schemes)
+//	POST /__control/products                     a product: a card with one size (article, title, tech_size, skus); answers
+//	                                             {"chrt_id": ..., "nm_id": ...}
+//	POST /__control/products/{chrtId}/trash      the card goes to the trash: the list of cards no longer returns it
+//	POST /__control/stocks                       the number the seller set for a size in one of the seller's warehouses
+//	                                             (warehouse_id, chrt_id, amount)
+//	POST /__control/wb-stock                     a row of the report of Wildberries' own warehouses: a size in a warehouse
+//	                                             with its number and name (chrt_id, warehouse_id, warehouse_name, region_name,
+//	                                             quantity, in_way_to_client, in_way_from_client)
 func (s *Server) controlRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /__control/setup", s.controlSetup)
 	mux.HandleFunc("POST /__control/orders", s.controlOrder)
@@ -38,6 +46,10 @@ func (s *Server) controlRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /__control/supplies/{supplyId}/scan", s.controlScan)
 	mux.HandleFunc("POST /__control/supplies/{supplyId}/drop", s.controlDrop)
 	mux.HandleFunc("POST /__control/feed", s.controlFeed)
+	mux.HandleFunc("POST /__control/products", s.controlProduct)
+	mux.HandleFunc("POST /__control/products/{chrtId}/trash", s.controlTrash)
+	mux.HandleFunc("POST /__control/stocks", s.controlStock)
+	mux.HandleFunc("POST /__control/wb-stock", s.controlOwnStock)
 }
 
 func (s *Server) use(r *http.Request, fn func(st *state)) { s.kit.Use(s.kit.KeyOf(r), fn) }
@@ -59,8 +71,8 @@ func (s *Server) controlSetup(w http.ResponseWriter, r *http.Request) {
 
 	if in.Denied != nil {
 		for _, area := range *in.Denied {
-			if !slices.Contains([]string{areaMarketplace, areaStatistics, areaCommon}, area) {
-				fakekit.ControlError(w, http.StatusBadRequest, "denied names marketplace, statistics or common")
+			if !slices.Contains([]string{areaMarketplace, areaStatistics, areaCommon, areaContent, areaAnalytics}, area) {
+				fakekit.ControlError(w, http.StatusBadRequest, "denied names marketplace, statistics, common, content or analytics")
 
 				return
 			}

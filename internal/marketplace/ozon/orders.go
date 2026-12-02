@@ -2,7 +2,6 @@ package ozon
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"slices"
 	"strings"
@@ -407,29 +406,16 @@ func (a *Adapter) fillBarcodes(ctx context.Context, conn marketplace.Conn, order
 	return nil
 }
 
-// readBarcodes reads the barcodes of the SKUs given and keeps them; a SKU Ozon does not answer is kept with none, so it
-// is not asked again either.
+// readBarcodes reads the barcodes of the SKUs given and keeps them, through the one reading of Ozon's product details
+// (productDetails); a SKU Ozon does not answer is kept with none, so it is not asked again either.
 func (a *Adapter) readBarcodes(ctx context.Context, conn marketplace.Conn, skus []string) error {
-	client, err := a.client(conn)
+	details, err := a.productDetails(ctx, conn, bySKU, skus)
 	if err != nil {
-		return err
-	}
-
-	res, err := client.ProductAPIGetProductInfoListWithResponse(ctx, &ozonapi.ProductAPIGetProductInfoListParams{},
-		ozonapi.V3GetProductInfoListRequest{Sku: &skus})
-	if err != nil {
-		return err
-	}
-
-	if res.StatusCode() != http.StatusOK || res.JSON200 == nil {
-		refusal := refusalOf(res.StatusCode(), res.Body, categoryProduct)
-
-		var r *marketplace.Refusal
-		if errors.As(refusal, &r) && r.Code == codeAccessLevelMissing {
+		if levelMissing(err) {
 			return nil // the products' level was taken from the key: the lines go without barcodes
 		}
 
-		return refusal
+		return err
 	}
 
 	a.barcodesMu.Lock()
@@ -439,9 +425,9 @@ func (a *Adapter) readBarcodes(ctx context.Context, conn marketplace.Conn, skus 
 		a.barcodes[sku] = nil
 	}
 
-	for _, item := range adapterkit.Value(res.JSON200.Items) {
-		if barcodes := adapterkit.Value(item.Barcodes); item.Sku != nil && len(barcodes) > 0 {
-			a.barcodes[number(*item.Sku)] = barcodes
+	for _, d := range details {
+		if d.SKU != "" && len(d.Barcodes) > 0 {
+			a.barcodes[d.SKU] = d.Barcodes
 		}
 	}
 

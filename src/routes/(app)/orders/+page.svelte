@@ -46,6 +46,7 @@
         ORDER_TESTS,
         orderFilterSchema
     } from '$lib/validation/list-filters';
+    import { accountsToRefresh, rereadAfterRefresh } from '$lib/orders/refresh';
     import { onDestroy } from 'svelte';
     import type { PageData } from './$types';
 
@@ -66,10 +67,6 @@
 
     const lang = getLocale();
     const listPath = localizePath('/orders', lang);
-    /** The working states: an account in one of them is read by «Обновить». */
-    const READ_STATES = ['working', 'key_expiring', 'no_connection'];
-    /** When the page reads its list again after «Обновить»: the jobs answer within seconds. */
-    const REREAD_AFTER_MS = [3_000, 10_000];
 
     const search = pageSearch(orderFilterSchema, () => ({ ...data.filter }), ORDER_FILTER_ID);
     const { form: filters, errors: filterErrors, enhance, submitting } = search;
@@ -166,13 +163,14 @@
         ])
     );
 
-    const canRefresh = $derived(data.accounts.some((account) => READ_STATES.includes(account.state)));
+    const canRefresh = $derived(accountsToRefresh(data.accounts));
 
-    let rereads: ReturnType<typeof setTimeout>[] = [];
+    let cancelRereads: (() => void) | undefined;
     function refreshed(): void {
-        rereads = REREAD_AFTER_MS.map((delay) => setTimeout(() => void invalidateAll(), delay));
+        cancelRereads?.();
+        cancelRereads = rereadAfterRefresh(() => void invalidateAll());
     }
-    onDestroy(() => rereads.forEach((timer) => clearTimeout(timer)));
+    onDestroy(() => cancelRereads?.());
 
     const any = t('app.list.any', lang);
 </script>

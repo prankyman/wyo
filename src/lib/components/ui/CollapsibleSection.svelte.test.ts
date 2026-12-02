@@ -83,6 +83,15 @@ describe('CollapsibleSection', () => {
         expect(section).toHaveAttribute('open');
     });
 
+    it('marks the heading row whose style gives the «?» the whole height of the row to be pressed on (measured in the browser: e2e/specs/stock.spec.ts)', () => {
+        const body = createRawSnippet(() => ({ render: () => '<p>x</p>' }));
+        render(CollapsibleSection, {
+            props: { lang: 'ru', id: 'reports-list', title: 'Reports', help: 'Help.', children: body }
+        });
+
+        expect(screen.getByTestId('reports-list-heading')).toHaveClass('section-summary');
+    });
+
     it('arrives open when the screen asks for it (a create screen)', () => {
         render(CollapsibleSectionTestHarness, { props: { lang: 'ru', open: true } });
 

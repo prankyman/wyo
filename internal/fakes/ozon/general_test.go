@@ -144,6 +144,8 @@ type productsAnswer struct {
 		SKU      int64    `json:"sku"`
 		Name     string   `json:"name"`
 		Barcodes []string `json:"barcodes"`
+		// IsArchived is Ozon's «is_archived»: the product was archived by hand.
+		IsArchived bool `json:"is_archived"`
 	} `json:"items"`
 }
 

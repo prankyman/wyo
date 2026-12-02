@@ -265,8 +265,9 @@ func (q *Queries) InsertShop(ctx context.Context, arg InsertShopParams) error {
 }
 
 const insertWarehouse = `-- name: InsertWarehouse :exec
-INSERT INTO marketplace_warehouses (account_id, number, name, seller_delivers, label_type, auto_assembly, express, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO marketplace_warehouses (account_id, number, name, seller_delivers, label_type, auto_assembly, express, group_number,
+    group_name, shop, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `
 
 type InsertWarehouseParams struct {
@@ -277,6 +278,9 @@ type InsertWarehouseParams struct {
 	LabelType      string
 	AutoAssembly   int64
 	Express        int64
+	GroupNumber    string
+	GroupName      string
+	Shop           string
 	UpdatedAt      int64
 }
 
@@ -289,6 +293,9 @@ func (q *Queries) InsertWarehouse(ctx context.Context, arg InsertWarehouseParams
 		arg.LabelType,
 		arg.AutoAssembly,
 		arg.Express,
+		arg.GroupNumber,
+		arg.GroupName,
+		arg.Shop,
 		arg.UpdatedAt,
 	)
 	return err
@@ -386,7 +393,7 @@ func (q *Queries) ListShops(ctx context.Context, accountID int64) ([]Marketplace
 }
 
 const listWarehouses = `-- name: ListWarehouses :many
-SELECT account_id, number, name, updated_at, seller_delivers, label_type, auto_assembly, express FROM marketplace_warehouses WHERE account_id = ? ORDER BY name, number
+SELECT account_id, number, name, updated_at, seller_delivers, label_type, auto_assembly, express, group_number, group_name, shop FROM marketplace_warehouses WHERE account_id = ? ORDER BY name, number
 `
 
 func (q *Queries) ListWarehouses(ctx context.Context, accountID int64) ([]MarketplaceWarehouse, error) {
@@ -407,6 +414,9 @@ func (q *Queries) ListWarehouses(ctx context.Context, accountID int64) ([]Market
 			&i.LabelType,
 			&i.AutoAssembly,
 			&i.Express,
+			&i.GroupNumber,
+			&i.GroupName,
+			&i.Shop,
 		); err != nil {
 			return nil, err
 		}

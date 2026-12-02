@@ -3,6 +3,7 @@
 package server_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -21,6 +22,7 @@ import (
 	"github.com/prankyman/wyo/internal/outbound"
 	"github.com/prankyman/wyo/internal/server"
 	"github.com/prankyman/wyo/internal/store"
+	"github.com/prankyman/wyo/internal/testkit/apikit"
 )
 
 // The helpers of the tests that point a test build's wyo server at the fake Wildberries (only a build made with the
@@ -29,6 +31,7 @@ import (
 // wildberriesHosts are the hosts the Wildberries adapter calls.
 var wildberriesHosts = []string{
 	"marketplace-api.wildberries.ru", "marketplace-api-sandbox.wildberries.ru", "common-api.wildberries.ru", "statistics-api.wildberries.ru",
+	"content-api.wildberries.ru", "content-api-sandbox.wildberries.ru", "seller-analytics-api.wildberries.ru",
 }
 
 // ozonHost is the host the Ozon adapter calls.
@@ -180,12 +183,13 @@ func recordingGate(t *testing.T, fakeURL string) (*outbound.Gate, *addresses) {
 	return gate, record
 }
 
-// token is a made-up Personal token of the fake's seller with both categories, living 180 days from now; id makes it the
-// test's own (the fake keeps a state per token).
+// token is a made-up Personal token of the fake's seller with the four categories the wyo server reads with (the orders, the
+// statistics, the catalogue and the report of Wildberries' own warehouses), living 180 days from now; id makes it the test's
+// own (the fake keeps a state per token).
 func token(id string, now time.Time) string {
 	return fakewb.MakeToken(fakewb.TokenClaims{
 		ID: id, Seller: fakeSeller, Type: fakewb.TokenPersonal, Expires: now.Add(180 * 24 * time.Hour),
-		Categories: fakewb.CategoryMarketplace | fakewb.CategoryStatistics,
+		Categories: fakewb.CategoryMarketplace | fakewb.CategoryStatistics | fakewb.CategoryContent | fakewb.CategoryAnalytics,
 	})
 }
 
@@ -255,4 +259,113 @@ func hostOfFake(address, fakeURL string) string {
 	}
 
 	return ""
+}
+
+// controlDo makes one control call of a fake that must succeed.
+func controlDo(t *testing.T, control *fakekit.Control, path string, in, out any) {
+	t.Helper()
+
+	if err := control.Do(t.Context(), http.MethodPost, path, in, out); err != nil {
+		t.Fatalf("control %s %v: %v", path, in, err)
+	}
+}
+
+// seedWildberriesStock gives the fake Wildberries behind control one product of one size, in stock at the seller's warehouse
+// 1001 and at warehouse 507 of Wildberries' own, so that the readings of the catalogue and of both kinds of stock find
+// something.
+func seedWildberriesStock(t *testing.T, control *fakekit.Control) {
+	t.Helper()
+
+	var made struct {
+		ChrtID uint64 `json:"chrt_id"`
+	}
+
+	controlDo(t, control, "/__control/products", map[string]any{"article": "SHIRT", "title": "Рубашка", "tech_size": "M", "skus": []string{"4600001"}}, &made)
+	controlDo(t, control, "/__control/stocks", map[string]any{"warehouse_id": 1001, "chrt_id": made.ChrtID, "amount": 7}, nil)
+	controlDo(t, control, "/__control/wb-stock", map[string]any{
+		"chrt_id": made.ChrtID, "warehouse_id": 507, "warehouse_name": "Коледино", "region_name": "Центральный",
+		"quantity": 12, "in_way_to_client": 3, "in_way_from_client": 1,
+	}, nil)
+}
+
+// seedOzonStock gives the product SHIRT of a fake Ozon set up by addOzonAccount (the product 1 000 001) stock at the seller's
+// warehouse 1001 and at warehouse 2001 of Ozon's own.
+func seedOzonStock(t *testing.T, control *fakekit.Control) {
+	t.Helper()
+
+	controlDo(t, control, "/__control/stock/seller", map[string]any{"warehouse_id": 1001, "product_id": 1_000_001, "present": 9, "reserved": 2}, nil)
+	controlDo(t, control, "/__control/stock/ozon", map[string]any{"warehouse_id": 2001, "name": "Хоругвино", "product_id": 1_000_001, "present": 20, "reserved": 4}, nil)
+}
+
+// seedYandexStock sets the fake Яндекс Маркет behind control up with a shop of FBS (5001) and one of FBY (5002) and the
+// product SHIRT, in stock at the seller's warehouse 301 and at warehouse 9001 of Яндекс Маркет's own, read at the shop of FBY.
+func seedYandexStock(t *testing.T, control *fakekit.Control) {
+	t.Helper()
+
+	controlDo(t, control, "/__control/setup", map[string]any{
+		"campaigns": []map[string]any{{"id": 5001, "name": "shop.test", "placement_type": "FBS"}, {"id": 5002, "name": "fby.shop.test", "placement_type": "FBY"}},
+		"offers":    []map[string]any{{"offer_id": "SHIRT", "name": "Рубашка", "barcodes": []string{"4600001"}}},
+	}, nil)
+	controlDo(t, control, "/__control/stock", map[string]any{
+		"warehouse_id": 301, "offer_id": "SHIRT", "stocks": map[string]int{"AVAILABLE": 8, "FREEZE": 1, "FIT": 9, "QUARANTINE": 2},
+	}, nil)
+	controlDo(t, control, "/__control/stock/own", map[string]any{
+		"campaign_id": 5002, "warehouse_id": 9001, "warehouse_name": "Яндекс Маркет Тарасовка", "offer_id": "SHIRT",
+		"stocks": map[string]int{"AVAILABLE": 20, "DEFECT": 1},
+	}, nil)
+}
+
+// walkTheStockAPI makes every call the wyo interface's page «Остатки» makes of the wyo server's own API: the places, each
+// place's products (searched too), the products matched across places, and «Обновить». It fails unless the places named are
+// exactly want.
+func walkTheStockAPI(t *testing.T, call func(method, path, body string) apikit.Response, want int) {
+	t.Helper()
+
+	var places struct {
+		Places []struct {
+			ID string `json:"id"`
+		} `json:"places"`
+	}
+
+	listed := call(http.MethodGet, "/api/v1/stock/places", "")
+	if err := json.Unmarshal([]byte(listed.Body), &places); err != nil || listed.Status != http.StatusOK {
+		t.Fatalf("the places of the stock: %d %s, %v", listed.Status, listed.Body, err)
+	}
+
+	for _, place := range places.Places {
+		call(http.MethodGet, "/api/v1/stock/places/"+place.ID+"/products", "")
+		call(http.MethodGet, "/api/v1/stock/places/"+place.ID+"/products?q=SHIRT", "")
+	}
+
+	call(http.MethodGet, "/api/v1/stock/products", "")
+	call(http.MethodGet, "/api/v1/stock/products?q=SHIRT", "")
+	call(http.MethodPost, "/api/v1/stock/refresh", `{}`)
+
+	if again := call(http.MethodGet, "/api/v1/stock/places", ""); again.Status != http.StatusOK {
+		t.Fatalf("the places of the stock after «Обновить»: %d %s", again.Status, again.Body)
+	}
+
+	if len(places.Places) != want {
+		t.Fatalf("the stock API names %d places, want %d: %s", len(places.Places), want, listed.Body)
+	}
+}
+
+// theReadingsOfTheCatalogueAndTheStockAreInTheJournal fails unless the journal holds a finished request of the job that reads
+// the catalogue and one of the job that reads the stock: the canaries' look into the journal then covers those readings too.
+func theReadingsOfTheCatalogueAndTheStockAreInTheJournal(t *testing.T, rows []store.JournalEntry) {
+	t.Helper()
+
+	finished := map[string]bool{}
+
+	for _, row := range rows {
+		if row.Outcome == "done" {
+			finished[row.Job] = true
+		}
+	}
+
+	for _, job := range []string{string(marketplace.ProductsRead), string(marketplace.StockRead)} {
+		if !finished[job] {
+			t.Fatalf("the journal holds no finished request of the job %q, so the canary proves less than it says", job)
+		}
+	}
 }

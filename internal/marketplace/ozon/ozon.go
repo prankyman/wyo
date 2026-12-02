@@ -1,7 +1,8 @@
 // Package ozon is the Ozon adapter: the one package that knows Ozon (rule R6). It reads the key's two fields (the Client
 // ID and the API key), checks the key with the list of its roles and methods, reads the seller's name and warehouses, the
 // FBS postings waiting to be packed, their states and deadlines, the FBO postings of the last 30 days and the products'
-// barcodes, and turns Ozon's answers into the connector's own words. Besides reading, it does the writing half of the
+// barcodes, the catalogue of the seller's products and the stock in the seller's and in Ozon's own warehouses (products.go,
+// stock.go: only read, never written), and turns Ozon's answers into the connector's own words. Besides reading, it does the writing half of the
 // exchange with a fulfilment centre: it sends the marking codes and reads Ozon's verdict on them (codes.go), reports the
 // packing with the parcels' contents (pack.go), asks for the labels and fetches their files (labels.go, files.go), and makes
 // the day's shipment with exactly the hand-over's postings, approves it and fetches its documents (handover.go). It never
@@ -46,6 +47,13 @@ const (
 	categoryPostingFBO = "posting_fbo"
 	categoryProduct    = "product"
 	categorySellerInfo = "seller_info"
+	// The readings of Plan 9 each have a category of their own, so that a key that lacks one of them loses that reading only,
+	// and not the barcodes of the order lines: the list of the catalogue's products, the stock of a seller's warehouse, and the
+	// stock of Ozon's own warehouses with their names. Which role opens each is not documented (STK O§8 gap 1), so each is
+	// decided by the key's own list of methods and none names a level to add.
+	categoryProductList = "product_list"
+	categoryStockFBS    = "stock_fbs"
+	categoryStockFBO    = "stock_fbo"
 	// categoryPostingFBSWrite holds every method of the writing half, the ones that only read for it included: the marking
 	// codes, the packing report, the labels and the shipment. It is its own category, and not part of categoryPostingFBS,
 	// so that a key made for reading only is still accepted for reading the orders, and is shown as «only reads» with the
@@ -76,6 +84,12 @@ const (
 	pathPosting     = "/v3/posting/fbs/get"
 	pathFBOList     = "/v3/posting/fbo/list"
 	pathProducts    = "/v3/product/info/list"
+
+	// The methods that read the catalogue and the stock (Plan 9, STK O§2.2, §3.3, §4, §5.2). None of them writes.
+	pathProductList       = "/v3/product/list"
+	pathSellerStock       = "/v1/product/info/warehouse/stocks"
+	pathOzonStock         = "/v1/product/info/stocks-by-warehouse/fbo"
+	pathOzonWarehouseList = "/v1/warehouse/ozon/list"
 
 	pathExemplarGet    = "/v6/fbs/posting/product/exemplar/create-or-get"
 	pathExemplarSet    = "/v6/fbs/posting/product/exemplar/set"
@@ -159,6 +173,7 @@ func (a *Adapter) Describe() marketplace.Description {
 			marketplace.KeyCheck, marketplace.WarehousesRead, marketplace.OrdersNew, marketplace.OrdersStates, marketplace.OrdersFeed,
 			marketplace.OrdersPack, marketplace.LabelsFetch, marketplace.CodesReport, marketplace.CodesVerdict,
 			marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments,
+			marketplace.ProductsRead, marketplace.StockRead,
 		},
 		GivesDeadline: true,
 		CodesReplace:  true,
@@ -188,6 +203,10 @@ func (a *Adapter) Routes() []marketplace.Route {
 		route(pathPosting, categoryPostingFBS, false),
 		route(pathFBOList, categoryPostingFBO, false),
 		route(pathProducts, categoryProduct, false),
+		route(pathProductList, categoryProductList, false),
+		route(pathSellerStock, categoryStockFBS, false),
+		route(pathOzonStock, categoryStockFBO, false),
+		route(pathOzonWarehouseList, categoryStockFBO, false),
 	}
 
 	for _, w := range []struct {

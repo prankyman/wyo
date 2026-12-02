@@ -26,3 +26,9 @@ output-options:
         - getShipment
         - confirmShipment
         - downloadShipmentAct
+        # Plan 9: the products and the stock only read (getStocks and its neighbours never write; the methods that update stock
+        # or change a card are never listed).
+        - getStocksOnPartnerWarehouses
+        - getStocks
+        - getFulfillmentWarehouses
+        - getPagedWarehouses

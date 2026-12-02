@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/prankyman/wyo/internal/marketplace"
@@ -37,16 +38,21 @@ func TestEveryPartOfTheContractIsNamedAndOnlyThisStagesPartsAreSupported(t *test
 		marketplace.CodesVerdict: true, marketplace.HandoverGroup: true, marketplace.HandoverClose: true,
 		marketplace.HandoverDocuments: true, marketplace.OrdersChanges: true, marketplace.OrdersNamed: true,
 		marketplace.NotificationsReceive: true, marketplace.OrdersReady: true, marketplace.OrdersCourierCode: true,
+		marketplace.ProductsRead: true, marketplace.StockRead: true,
 	}
 
 	if !reflect.DeepEqual(supported, want) {
 		t.Fatalf("supported parts %v, want %v", supported, want)
 	}
 
-	for _, c := range []marketplace.Capability{
-		marketplace.StockPush, marketplace.StockRead, marketplace.SalesRead, marketplace.MoneyRead, marketplace.ProductsRead,
-		marketplace.SuppliesRequest, marketplace.SuppliesContents,
-	} {
+	// wyo never writes stock and Stage 5 was dropped (the maintainer, 2026-11-29): those parts are not even named.
+	for _, dropped := range []marketplace.Capability{"stock.push", "supplies.request", "supplies.contents"} {
+		if slices.Contains(all, dropped) {
+			t.Fatalf("%s is named; wyo never writes stock and builds no supplies", dropped)
+		}
+	}
+
+	for _, c := range []marketplace.Capability{marketplace.SalesRead, marketplace.MoneyRead} {
 		found := false
 		for _, named := range all {
 			found = found || named == c

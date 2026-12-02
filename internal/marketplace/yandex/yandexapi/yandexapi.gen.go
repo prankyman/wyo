@@ -38,25 +38,25 @@ func (e AgeUnitType) Valid() bool {
 
 // Defines values for ApiAvailabilityStatusType.
 const (
-	AVAILABLE                  ApiAvailabilityStatusType = "AVAILABLE"
-	DISABLEDBYINACTIVITY       ApiAvailabilityStatusType = "DISABLED_BY_INACTIVITY"
-	DISABLEDBYNOACTIVECONTRACT ApiAvailabilityStatusType = "DISABLED_BY_NO_ACTIVE_CONTRACT"
-	DISABLEDBYNOPLACEMENTTYPE  ApiAvailabilityStatusType = "DISABLED_BY_NO_PLACEMENT_TYPE"
-	MANUALLYDISABLED           ApiAvailabilityStatusType = "MANUALLY_DISABLED"
+	ApiAvailabilityStatusTypeAVAILABLE                  ApiAvailabilityStatusType = "AVAILABLE"
+	ApiAvailabilityStatusTypeDISABLEDBYINACTIVITY       ApiAvailabilityStatusType = "DISABLED_BY_INACTIVITY"
+	ApiAvailabilityStatusTypeDISABLEDBYNOACTIVECONTRACT ApiAvailabilityStatusType = "DISABLED_BY_NO_ACTIVE_CONTRACT"
+	ApiAvailabilityStatusTypeDISABLEDBYNOPLACEMENTTYPE  ApiAvailabilityStatusType = "DISABLED_BY_NO_PLACEMENT_TYPE"
+	ApiAvailabilityStatusTypeMANUALLYDISABLED           ApiAvailabilityStatusType = "MANUALLY_DISABLED"
 )
 
 // Valid indicates whether the value is a known member of the ApiAvailabilityStatusType enum.
 func (e ApiAvailabilityStatusType) Valid() bool {
 	switch e {
-	case AVAILABLE:
+	case ApiAvailabilityStatusTypeAVAILABLE:
 		return true
-	case DISABLEDBYINACTIVITY:
+	case ApiAvailabilityStatusTypeDISABLEDBYINACTIVITY:
 		return true
-	case DISABLEDBYNOACTIVECONTRACT:
+	case ApiAvailabilityStatusTypeDISABLEDBYNOACTIVECONTRACT:
 		return true
-	case DISABLEDBYNOPLACEMENTTYPE:
+	case ApiAvailabilityStatusTypeDISABLEDBYNOPLACEMENTTYPE:
 		return true
-	case MANUALLYDISABLED:
+	case ApiAvailabilityStatusTypeMANUALLYDISABLED:
 		return true
 	default:
 		return false
@@ -1940,13 +1940,13 @@ func (e PageFormatType) Valid() bool {
 
 // Defines values for PartnerWarehouseComponentType.
 const (
-	ADDRESS PartnerWarehouseComponentType = "ADDRESS"
+	PartnerWarehouseComponentTypeADDRESS PartnerWarehouseComponentType = "ADDRESS"
 )
 
 // Valid indicates whether the value is a known member of the PartnerWarehouseComponentType enum.
 func (e PartnerWarehouseComponentType) Valid() bool {
 	switch e {
-	case ADDRESS:
+	case PartnerWarehouseComponentTypeADDRESS:
 		return true
 	default:
 		return false
@@ -2178,6 +2178,36 @@ func (e TimeUnitType) Valid() bool {
 	}
 }
 
+// Defines values for TurnoverType.
+const (
+	ALMOSTLOW TurnoverType = "ALMOST_LOW"
+	FREESTORE TurnoverType = "FREE_STORE"
+	HIGH      TurnoverType = "HIGH"
+	LOW       TurnoverType = "LOW"
+	NOSALES   TurnoverType = "NO_SALES"
+	VERYHIGH  TurnoverType = "VERY_HIGH"
+)
+
+// Valid indicates whether the value is a known member of the TurnoverType enum.
+func (e TurnoverType) Valid() bool {
+	switch e {
+	case ALMOSTLOW:
+		return true
+	case FREESTORE:
+		return true
+	case HIGH:
+		return true
+	case LOW:
+		return true
+	case NOSALES:
+		return true
+	case VERYHIGH:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UinStatusType.
 const (
 	UinStatusTypeFAILED          UinStatusType = "FAILED"
@@ -2223,6 +2253,24 @@ func (e UinSubstatusType) Valid() bool {
 	}
 }
 
+// Defines values for WarehouseComponentType.
+const (
+	WarehouseComponentTypeADDRESS WarehouseComponentType = "ADDRESS"
+	WarehouseComponentTypeSTATUS  WarehouseComponentType = "STATUS"
+)
+
+// Valid indicates whether the value is a known member of the WarehouseComponentType enum.
+func (e WarehouseComponentType) Valid() bool {
+	switch e {
+	case WarehouseComponentTypeADDRESS:
+		return true
+	case WarehouseComponentTypeSTATUS:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WarehouseProgramType.
 const (
 	WarehouseProgramTypeDBS     WarehouseProgramType = "DBS"
@@ -2238,6 +2286,57 @@ func (e WarehouseProgramType) Valid() bool {
 	case WarehouseProgramTypeEXPRESS:
 		return true
 	case WarehouseProgramTypeFBS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WarehouseStatusType.
+const (
+	WarehouseStatusTypeDISABLEDMANUALLY WarehouseStatusType = "DISABLED_MANUALLY"
+	WarehouseStatusTypeOTHER            WarehouseStatusType = "OTHER"
+)
+
+// Valid indicates whether the value is a known member of the WarehouseStatusType enum.
+func (e WarehouseStatusType) Valid() bool {
+	switch e {
+	case WarehouseStatusTypeDISABLEDMANUALLY:
+		return true
+	case WarehouseStatusTypeOTHER:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WarehouseStockType.
+const (
+	WarehouseStockTypeAVAILABLE   WarehouseStockType = "AVAILABLE"
+	WarehouseStockTypeDEFECT      WarehouseStockType = "DEFECT"
+	WarehouseStockTypeEXPIRED     WarehouseStockType = "EXPIRED"
+	WarehouseStockTypeFIT         WarehouseStockType = "FIT"
+	WarehouseStockTypeFREEZE      WarehouseStockType = "FREEZE"
+	WarehouseStockTypeQUARANTINE  WarehouseStockType = "QUARANTINE"
+	WarehouseStockTypeUTILIZATION WarehouseStockType = "UTILIZATION"
+)
+
+// Valid indicates whether the value is a known member of the WarehouseStockType enum.
+func (e WarehouseStockType) Valid() bool {
+	switch e {
+	case WarehouseStockTypeAVAILABLE:
+		return true
+	case WarehouseStockTypeDEFECT:
+		return true
+	case WarehouseStockTypeEXPIRED:
+		return true
+	case WarehouseStockTypeFIT:
+		return true
+	case WarehouseStockTypeFREEZE:
+		return true
+	case WarehouseStockTypeQUARANTINE:
+		return true
+	case WarehouseStockTypeUTILIZATION:
 		return true
 	default:
 		return false
@@ -3880,6 +3979,24 @@ type FlippingPagerDTO struct {
 	Total *int32 `json:"total,omitempty"`
 }
 
+// FulfillmentWarehouseDTO Фулфилмент-склад Маркета.
+type FulfillmentWarehouseDTO struct {
+	// Address Адрес склада.
+	Address *WarehouseAddressDTO `json:"address,omitempty"`
+
+	// Id Идентификатор склада.
+	Id int64 `json:"id"`
+
+	// Name Название склада.
+	Name string `json:"name"`
+}
+
+// FulfillmentWarehousesDTO Список фулфилмент-складов Маркета.
+type FulfillmentWarehousesDTO struct {
+	// Warehouses Список фулфилмент-складов Маркета.
+	Warehouses []FulfillmentWarehouseDTO `json:"warehouses"`
+}
+
 // GetBusinessOrdersRequest Запрос на получение информации о заказах бизнеса.
 type GetBusinessOrdersRequest struct {
 	// CampaignIds Идентификаторы кампаний магазинов.
@@ -3940,6 +4057,18 @@ type GetCampaignsResponse struct {
 
 	// Paging Идентификатор следующей страницы.
 	Paging *PackagingForwardScrollingPagerDTO `json:"paging,omitempty"`
+}
+
+// GetFulfillmentWarehousesResponse defines model for GetFulfillmentWarehousesResponse.
+type GetFulfillmentWarehousesResponse struct {
+	// Result Список фулфилмент-складов Маркета.
+	Result *FulfillmentWarehousesDTO `json:"result,omitempty"`
+
+	// Status Тип ответа.
+	// Возможные значения:
+	// * `OK` — ошибок нет.
+	// * `ERROR` — при обработке запроса произошла ошибка.
+	Status ApiResponseStatusType `json:"status"`
 }
 
 // GetMappingDTO Информация о товарах в каталоге.
@@ -4366,6 +4495,38 @@ type GetOrderIdentifiersStatusResponse struct {
 	Status ApiResponseStatusType `json:"status"`
 }
 
+// GetPagedWarehousesRequest Запрос на получение складов кабинета.
+type GetPagedWarehousesRequest struct {
+	// CampaignIds Список идентификаторов кампании тех магазинов, склады которых необходимо вернуть.
+	//
+	// Их можно узнать с помощью запроса [GET v2/campaigns](../../reference/campaigns/getCampaigns.md) или найти в кабинете продавца на Маркете — нажмите на иконку вашего аккаунта → **Настройки** и в меню слева выберите **API и модули**:
+	//
+	//   * блок **Идентификатор кампании**;
+	//   * вкладка **Лог запросов** → выпадающий список в блоке **Показывать логи**.
+	//
+	// ⚠️ Не используйте вместо них идентификаторы магазинов, которые указаны в кабинете продавца на Маркете рядом с названием магазина и в некоторых отчетах.
+	CampaignIds *[]CampaignId `json:"campaignIds,omitempty"`
+
+	// Components Свойства складов, которые необходимо вернуть. Если какое-то значение параметра не задано, этой информации в ответе не будет.
+	//
+	// Передавайте параметр, только если нужна информация, которую он возвращает.
+	//
+	// Можно передать сразу несколько значений.
+	Components *[]WarehouseComponentType `json:"components,omitempty"`
+}
+
+// GetPagedWarehousesResponse defines model for GetPagedWarehousesResponse.
+type GetPagedWarehousesResponse struct {
+	// Result Информация о складах в кабинете.
+	Result *PagedWarehousesDTO `json:"result,omitempty"`
+
+	// Status Тип ответа.
+	// Возможные значения:
+	// * `OK` — ошибок нет.
+	// * `ERROR` — при обработке запроса произошла ошибка.
+	Status ApiResponseStatusType `json:"status"`
+}
+
 // GetPartnerWarehousesRequest Запрос на получение складов кабинета.
 type GetPartnerWarehousesRequest struct {
 	// Components Свойства складов, которые необходимо вернуть. Если какое-то значение параметра не задано, этой информации в ответе не будет.
@@ -4446,10 +4607,136 @@ type GetShipmentResponse struct {
 	Status ApiResponseStatusType `json:"status"`
 }
 
+// GetStocksOnPartnerWarehousesDTO Информация об остатках товаров на складе.
+type GetStocksOnPartnerWarehousesDTO struct {
+	// Offers Страница списка товаров.
+	Offers []PartnerWarehouseOfferDTO `json:"offers"`
+
+	// Paging Идентификатор следующей страницы.
+	Paging *PackagingForwardScrollingPagerDTO `json:"paging,omitempty"`
+
+	// PartnerWarehouseId Идентификатор склада.
+	PartnerWarehouseId int64 `json:"partnerWarehouseId"`
+}
+
+// GetStocksOnPartnerWarehousesRequest Фильтры для запроса остатков.
+type GetStocksOnPartnerWarehousesRequest struct {
+	// Archived Фильтр по нахождению в архиве.
+	//
+	// Передайте `true`, чтобы получить информацию об остатках товаров, которые находятся в архиве. Если фильтр не заполнен или передано `false`, в ответе возвращается информация о товарах, которые не находятся в архиве.
+	Archived *bool `json:"archived,omitempty"`
+
+	// OfferIds Фильтр по вашим SKU товаров.
+	//
+	// Возвращается информация об остатках всех переданных SKU, включая товары в архиве.
+	//
+	// {% note warning "Такой список возвращается только целиком" %}
+	//
+	// Если вы запрашиваете информацию по конкретным SKU, не заполняйте:
+	//
+	// * `pageToken`
+	// * `limit`
+	// * `archived`
+	//
+	// {% endnote %}
+	//
+	//
+	OfferIds *[]ShopSku `json:"offerIds,omitempty"`
+
+	// PartnerWarehouseId Идентификатор склада.
+	//
+	// Чтобы узнать идентификатор склада, воспользуйтесь запросом [POST v3/businesses/{businessId}/warehouses](../../reference/warehouses/getPartnerWarehouses.md).
+	PartnerWarehouseId int64 `json:"partnerWarehouseId"`
+}
+
+// GetStocksOnPartnerWarehousesResponse defines model for GetStocksOnPartnerWarehousesResponse.
+type GetStocksOnPartnerWarehousesResponse struct {
+	// Result Информация об остатках товаров на складе.
+	Result *GetStocksOnPartnerWarehousesDTO `json:"result,omitempty"`
+
+	// Status Тип ответа.
+	// Возможные значения:
+	// * `OK` — ошибок нет.
+	// * `ERROR` — при обработке запроса произошла ошибка.
+	Status ApiResponseStatusType `json:"status"`
+}
+
 // GetTokenInfoResponse Ответ на запрос получения информации о токене авторизации.
 type GetTokenInfoResponse struct {
 	// Result Информация о токене авторизации.
 	Result TokenDTO `json:"result"`
+
+	// Status Тип ответа.
+	// Возможные значения:
+	// * `OK` — ошибок нет.
+	// * `ERROR` — при обработке запроса произошла ошибка.
+	Status ApiResponseStatusType `json:"status"`
+}
+
+// GetWarehouseStocksDTO Список складов с информацией об остатках на каждом из них.
+type GetWarehouseStocksDTO struct {
+	// Paging Идентификатор следующей страницы.
+	Paging *PackagingForwardScrollingPagerDTO `json:"paging,omitempty"`
+
+	// Warehouses Страница списка складов.
+	//
+	// **Для моделей FBY и LaaS:** может содержать несколько складов Маркета.
+	//
+	// **Для модели FBS:** может содержать как партнерский склад, так и склад возвратов Маркета.
+	Warehouses []WarehouseOffersDTO `json:"warehouses"`
+}
+
+// GetWarehouseStocksRequest Фильтры для запроса остатков.
+type GetWarehouseStocksRequest struct {
+	// Archived Фильтр по нахождению в архиве.
+	//
+	// Передайте `true`, чтобы получить информацию об остатках товаров, которые находятся в архиве. Если фильтр не заполнен или передано `false`, в ответе возвращается информация о товарах, которые не находятся в архиве.
+	Archived *bool `json:"archived,omitempty"`
+
+	// HasStocks **Только для моделей FBY и LaaS**
+	//
+	// Фильтр по наличию товаров. Используйте только вместе со `stocksWarehouseId`.
+	//
+	// Передайте `false`, чтобы получить информацию о товарах, которых нет в наличие. При значении `true` возвращаются данные о товарах, которые есть на указанном складе.
+	HasStocks *bool `json:"hasStocks,omitempty"`
+
+	// OfferIds Фильтр по вашим SKU товаров.
+	//
+	// Возвращается информация об остатках всех переданных SKU, включая товары в архиве.
+	//
+	// {% note warning "Такой список возвращается только целиком" %}
+	//
+	// Если вы запрашиваете информацию по конкретным SKU, не заполняйте:
+	//
+	// * `pageToken`
+	// * `limit`
+	// * `archived`
+	// * `stocksOnWarehouse`
+	//
+	// {% endnote %}
+	//
+	//
+	OfferIds *[]ShopSku `json:"offerIds,omitempty"`
+
+	// StocksWarehouseId Идентификатор склада.
+	//
+	// Если параметр указан, возвращаются только товары на переданном складе.
+	//
+	// **Для моделей FBY и LaaS:** получить список складов Маркета можно с помощью метода [GET v2/warehouses](../../reference/warehouses/getFulfillmentWarehouses.md).
+	StocksWarehouseId *int64 `json:"stocksWarehouseId,omitempty"`
+
+	// WithTurnover **Только для моделей FBY и LaaS**
+	//
+	// Возвращать ли информацию по оборачиваемости.
+	//
+	// Значение по умолчанию: `false`. Если информация нужна, передайте значение `true`.
+	WithTurnover *bool `json:"withTurnover,omitempty"`
+}
+
+// GetWarehouseStocksResponse defines model for GetWarehouseStocksResponse.
+type GetWarehouseStocksResponse struct {
+	// Result Список складов с информацией об остатках на каждом из них.
+	Result *GetWarehouseStocksDTO `json:"result,omitempty"`
 
 	// Status Тип ответа.
 	// Возможные значения:
@@ -6520,6 +6807,15 @@ type PackagingForwardScrollingPagerDTO struct {
 // * `A4` — на листе A4 располагается ярлык того формата, который выбран в кабинете продавца на Маркете — перейдите на страницу **Заказы** → **Заказы и отгрузки** → на вкладке нужной модели работы нажмите кнопку **Формат ярлыков**.
 type PageFormatType string
 
+// PagedWarehousesDTO Информация о складах в кабинете.
+type PagedWarehousesDTO struct {
+	// Paging Идентификатор следующей страницы.
+	Paging *PackagingForwardScrollingPagerDTO `json:"paging,omitempty"`
+
+	// Warehouses Список складов.
+	Warehouses []WarehouseDetailsDTO `json:"warehouses"`
+}
+
 // PalletsCountDTO Количество палет в отгрузке.
 type PalletsCountDTO struct {
 	// Fact Количество палет, которое приняли в сортировочном центре.
@@ -6607,6 +6903,36 @@ type PartnerWarehouseModelDTO struct {
 	// * `DBS` — DBS.
 	// * `EXPRESS` — Экспресс.
 	PlacementType WarehouseProgramType `json:"placementType"`
+}
+
+// PartnerWarehouseOfferDTO Информация об остатках товара.
+type PartnerWarehouseOfferDTO struct {
+	// OfferId Ваш SKU — идентификатор товара в вашей системе.
+	//
+	// Правила использования SKU:
+	//
+	// * У каждого товара SKU должен быть свой.
+	//
+	// * Уже заданный SKU нельзя освободить и использовать заново для другого товара. Каждый товар должен получать новый идентификатор, до того никогда не использовавшийся в вашем каталоге.
+	//
+	// SKU товара можно изменить в кабинете продавца на Маркете. О том, как это сделать, читайте [в Справке Маркета для продавцов](https://yandex.ru/support2/marketplace/ru/assortment/operations/edit-sku).
+	//
+	// {% note warning %}
+	//
+	// Пробельные символы в начале и конце значения автоматически удаляются. Например, `"  SKU123  "` и `"SKU123"` будут обработаны как одинаковые значения.
+	//
+	// {% endnote %}
+	//
+	// [Что такое SKU и как его назначать](https://yandex.ru/support/marketplace/assortment/add/index.html#fields)
+	OfferId ShopSku `json:"offerId"`
+
+	// Stocks Информация об остатках.
+	Stocks []WarehouseStockDTO `json:"stocks"`
+
+	// UpdatedAt Дата и время последнего обновления информации об остатках.
+	//
+	// Формат даты и времени: ISO 8601 со смещением относительно UTC. Например, `2023-11-21T00:42:42+03:00`.
+	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
 }
 
 // PartnerWarehousesDTO Информация о складах в кабинете.
@@ -7064,6 +7390,38 @@ type TokenDTO struct {
 	ApiKey ApiKeyDTO `json:"apiKey"`
 }
 
+// TurnoverDTO Информация об оборачиваемости товара.
+//
+// Подробнее о хранении и оборачиваемости товаров читайте в [Справке Маркета для продавцов](https://yandex.ru/support/marketplace/ru/storage/logistics#turnover).
+type TurnoverDTO struct {
+	// Turnover Оценка оборачиваемости.
+	//
+	// |enum|Диапазон оборачиваемости|Комментарий|
+	// |-|-|-|
+	// |`LOW`|`turnoverDays` ≥ 120||
+	// |`ALMOST_LOW`|100 ≤ `turnoverDays` < 120||
+	// |`HIGH`|45 ≤ `turnoverDays` < 100||
+	// |`VERY_HIGH`|0 ≤ `turnoverDays` < 45||
+	// |`NO_SALES`|—|Продаж нет.|
+	// |`FREE_STORE`|Любое значение.|Платить за хранение товаров этой категории не требуется.|
+	Turnover TurnoverType `json:"turnover"`
+
+	// TurnoverDays Значение в днях.
+	TurnoverDays *float64 `json:"turnoverDays,omitempty"`
+}
+
+// TurnoverType Оценка оборачиваемости.
+//
+// |enum|Диапазон оборачиваемости|Комментарий|
+// |-|-|-|
+// |`LOW`|`turnoverDays` ≥ 120||
+// |`ALMOST_LOW`|100 ≤ `turnoverDays` < 120||
+// |`HIGH`|45 ≤ `turnoverDays` < 100||
+// |`VERY_HIGH`|0 ≤ `turnoverDays` < 45||
+// |`NO_SALES`|—|Продаж нет.|
+// |`FREE_STORE`|Любое значение.|Платить за хранение товаров этой категории не требуется.|
+type TurnoverType string
+
 // UinDTO Статус проверки и :no-translate[УИН].
 type UinDTO struct {
 	// Status Статус проверки УИНа:
@@ -7185,12 +7543,171 @@ type WarehouseAddressDTO struct {
 	Street *string `json:"street,omitempty"`
 }
 
+// WarehouseComponentType Свойства складов, которые необходимо вернуть:
+//
+// * `ADDRESS` — адрес склада.
+// * `STATUS` — статус склада.
+type WarehouseComponentType string
+
+// WarehouseDetailsDTO Информация о складе.
+type WarehouseDetailsDTO struct {
+	// Address Адрес склада.
+	Address *WarehouseAddressDTO `json:"address,omitempty"`
+
+	// CampaignId Идентификатор кампании (магазина) — технический идентификатор, который представляет ваш магазин в системе Яндекс Маркета при работе через API. Он однозначно связывается с вашим магазином, но предназначен только для автоматизированного взаимодействия.
+	//
+	// Его можно узнать с помощью запроса [GET v2/campaigns](../../reference/campaigns/getCampaigns.md) или найти в кабинете продавца на Маркете. Нажмите на иконку вашего аккаунта → **Настройки** и в меню слева выберите **API и модули**:
+	//
+	// * блок **Идентификатор кампании**;
+	// * вкладка **Лог запросов** → выпадающий список в блоке **Показывать логи**.
+	//
+	// ⚠️ Не путайте его с:
+	// - идентификатором магазина, который отображается в личном кабинете продавца;
+	// - рекламными кампаниями.
+	CampaignId CampaignId `json:"campaignId"`
+
+	// Express Возможна ли доставка для модели Экспресс.
+	Express bool `json:"express"`
+
+	// GroupInfo Информация о группе, к которой принадлежит склад.
+	//
+	// Возвращается только для складов в группах.
+	//
+	// [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks)
+	GroupInfo *WarehouseGroupInfoDTO `json:"groupInfo,omitempty"`
+
+	// Id Идентификатор склада.
+	Id int64 `json:"id"`
+
+	// Name Название склада.
+	Name string `json:"name"`
+
+	// Status Информация о статусе склада.
+	Status *WarehouseStatusDTO `json:"status,omitempty"`
+}
+
+// WarehouseGroupInfoDTO Информация о группе, к которой принадлежит склад.
+//
+// Возвращается только для складов в группах.
+//
+// [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks)
+type WarehouseGroupInfoDTO struct {
+	// Id Идентификатор группы складов.
+	Id int64 `json:"id"`
+
+	// Name Название группы, к которой принадлежит склад.
+	Name string `json:"name"`
+}
+
+// WarehouseOfferDTO Информация об остатках товара.
+type WarehouseOfferDTO struct {
+	// OfferId Ваш SKU — идентификатор товара в вашей системе.
+	//
+	// Правила использования SKU:
+	//
+	// * У каждого товара SKU должен быть свой.
+	//
+	// * Уже заданный SKU нельзя освободить и использовать заново для другого товара. Каждый товар должен получать новый идентификатор, до того никогда не использовавшийся в вашем каталоге.
+	//
+	// SKU товара можно изменить в кабинете продавца на Маркете. О том, как это сделать, читайте [в Справке Маркета для продавцов](https://yandex.ru/support2/marketplace/ru/assortment/operations/edit-sku).
+	//
+	// {% note warning %}
+	//
+	// Пробельные символы в начале и конце значения автоматически удаляются. Например, `"  SKU123  "` и `"SKU123"` будут обработаны как одинаковые значения.
+	//
+	// {% endnote %}
+	//
+	// [Что такое SKU и как его назначать](https://yandex.ru/support/marketplace/assortment/add/index.html#fields)
+	OfferId ShopSku `json:"offerId"`
+
+	// Stocks Информация об остатках.
+	Stocks []WarehouseStockDTO `json:"stocks"`
+
+	// TurnoverSummary Информация об оборачиваемости товара.
+	//
+	// Подробнее о хранении и оборачиваемости товаров читайте в [Справке Маркета для продавцов](https://yandex.ru/support/marketplace/ru/storage/logistics#turnover).
+	TurnoverSummary *TurnoverDTO `json:"turnoverSummary,omitempty"`
+
+	// UpdatedAt Дата и время последнего обновления информации об остатках.
+	//
+	// Формат даты и времени: ISO 8601 со смещением относительно UTC. Например, `2023-11-21T00:42:42+03:00`.
+	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
+}
+
+// WarehouseOffersDTO Информация об остатках товаров на складе.
+type WarehouseOffersDTO struct {
+	// Offers Информация об остатках.
+	Offers []WarehouseOfferDTO `json:"offers"`
+
+	// WarehouseId Идентификатор склада.
+	//
+	// **Для моделей FBY и LaaS:** возвращается идентификатор склада Маркета.
+	//
+	// **Для модели FBS:** может возвращаться идентификатор как партнерского склада, так и склада возвратов Маркета.
+	WarehouseId int64 `json:"warehouseId"`
+}
+
 // WarehouseProgramType Модель работы:
 //
 // * `FBS` — FBS.
 // * `DBS` — DBS.
 // * `EXPRESS` — Экспресс.
 type WarehouseProgramType string
+
+// WarehouseStatusDTO Информация о статусе склада.
+type WarehouseStatusDTO struct {
+	// Status Статус склада:
+	//
+	// * `DISABLED_MANUALLY` – отключен вами.
+	// * `OTHER` – другой статус. Например, склад включен или отключен Маркетом.
+	Status WarehouseStatusType `json:"status"`
+}
+
+// WarehouseStatusType Статус склада:
+//
+// * `DISABLED_MANUALLY` – отключен вами.
+// * `OTHER` – другой статус. Например, склад включен или отключен Маркетом.
+type WarehouseStatusType string
+
+// WarehouseStockDTO Информация об остатках товара.
+type WarehouseStockDTO struct {
+	// Count Значение остатков.
+	Count int64 `json:"count"`
+
+	// Type Тип остатков товаров на складе:
+	//
+	// * `AVAILABLE` (соответствует типу «Доступный к заказу» в отчете «Остатки на складе» в кабинете продавца на Маркете) — товар, доступный для продажи.
+	//
+	// * `DEFECT` (соответствует типу «Брак») — товар с браком.
+	//
+	// * `EXPIRED` (соответствует типу «Просрочен») — товар с истекшим сроком годности.
+	//
+	// * `FIT` (соответствует типу «Годный») — товар, который доступен для продажи или уже зарезервирован.
+	//
+	// * `FREEZE` — товар, который зарезервирован для заказов.
+	//
+	// * `QUARANTINE` (соответствует типу «Карантин») — товар, временно недоступный для продажи (например, товар перемещают из одного помещения склада в другое).
+	//
+	// * `UTILIZATION` — товар, который будет утилизирован.
+	Type WarehouseStockType `json:"type"`
+}
+
+// WarehouseStockType Тип остатков товаров на складе:
+//
+// * `AVAILABLE` (соответствует типу «Доступный к заказу» в отчете «Остатки на складе» в кабинете продавца на Маркете) — товар, доступный для продажи.
+//
+// * `DEFECT` (соответствует типу «Брак») — товар с браком.
+//
+// * `EXPIRED` (соответствует типу «Просрочен») — товар с истекшим сроком годности.
+//
+// * `FIT` (соответствует типу «Годный») — товар, который доступен для продажи или уже зарезервирован.
+//
+// * `FREEZE` — товар, который зарезервирован для заказов.
+//
+// * `QUARANTINE` (соответствует типу «Карантин») — товар, временно недоступный для продажи (например, товар перемещают из одного помещения склада в другое).
+//
+// * `UTILIZATION` — товар, который будет утилизирован.
+type WarehouseStockType string
 
 // AliasedPageToken defines model for AliasedPageToken.
 type AliasedPageToken = string
@@ -7212,6 +7729,18 @@ type CancelledOrders = bool
 // * `RU` — русский.
 // * `UZ` — узбекский.
 type CatalogLanguage = CatalogLanguageType
+
+// GetFulfillmentWarehousesCampaignId Идентификатор кампании (магазина) — технический идентификатор, который представляет ваш магазин в системе Яндекс Маркета при работе через API. Он однозначно связывается с вашим магазином, но предназначен только для автоматизированного взаимодействия.
+//
+// Его можно узнать с помощью запроса [GET v2/campaigns](../../reference/campaigns/getCampaigns.md) или найти в кабинете продавца на Маркете. Нажмите на иконку вашего аккаунта → **Настройки** и в меню слева выберите **API и модули**:
+//
+// * блок **Идентификатор кампании**;
+// * вкладка **Лог запросов** → выпадающий список в блоке **Показывать логи**.
+//
+// ⚠️ Не путайте его с:
+// - идентификатором магазина, который отображается в личном кабинете продавца;
+// - рекламными кампаниями.
+type GetFulfillmentWarehousesCampaignId = CampaignId
 
 // OrderId defines model for OrderId.
 type OrderId = int64
@@ -7293,6 +7822,9 @@ type N400 = ApiClientDataErrorResponse
 // N400Orders Ошибка в данных переданных от клиента.
 type N400Orders = ApiClientDataErrorResponse
 
+// N400Stocks Ошибка в данных переданных от клиента.
+type N400Stocks = ApiClientDataErrorResponse
+
 // N401 В запросе не указаны авторизационные данные.
 type N401 = ApiUnauthorizedErrorResponse
 
@@ -7337,6 +7869,19 @@ type GetOfferMappingsParams struct {
 	//
 	// Значение по умолчанию: `RU`.
 	Language *CatalogLanguage `form:"language,omitempty" json:"language,omitempty"`
+}
+
+// GetPagedWarehousesParams defines parameters for GetPagedWarehouses.
+type GetPagedWarehousesParams struct {
+	// PageToken Идентификатор страницы c результатами.
+	//
+	// Если параметр не указан, возвращается первая страница.
+	//
+	// Передавайте значение выходного параметра `nextPageToken`, полученное при последнем запросе.
+	PageToken *AliasedPageToken `form:"pageToken,omitempty" json:"pageToken,omitempty"`
+
+	// Limit {{ limit-param-description }}
+	Limit *PageLimit30 `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // GetCampaignsParams defines parameters for GetCampaigns.
@@ -7407,10 +7952,44 @@ type GetShipmentParams struct {
 	CancelledOrders *CancelledOrders `form:"cancelledOrders,omitempty" json:"cancelledOrders,omitempty"`
 }
 
+// GetStocksParams defines parameters for GetStocks.
+type GetStocksParams struct {
+	// PageToken Идентификатор страницы c результатами.
+	//
+	// Если параметр не указан, возвращается первая страница.
+	//
+	// Передавайте значение выходного параметра `nextPageToken`, полученное при последнем запросе.
+	PageToken *AliasedPageToken `form:"pageToken,omitempty" json:"pageToken,omitempty"`
+
+	// Limit {{ limit-truncate-param-description }}
+	Limit *PageLimit100Truncate `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // GenerateOrderLabelParams defines parameters for GenerateOrderLabel.
 type GenerateOrderLabelParams struct {
 	// Format Настройка размещения ярлыков на странице. Если параметра нет, возвращается PDF с ярлыками формата :no-translate[A7].
 	Format *PageFormat `form:"format,omitempty" json:"format,omitempty"`
+}
+
+// GetFulfillmentWarehousesParams defines parameters for GetFulfillmentWarehouses.
+type GetFulfillmentWarehousesParams struct {
+	// CampaignId Идентификатор кампании магазина.
+	//
+	// Указывается, если нужно вернуть все склады Маркета, которые привязаны к определенной кампании магазина.
+	CampaignId *GetFulfillmentWarehousesCampaignId `form:"campaignId,omitempty" json:"campaignId,omitempty"`
+}
+
+// GetStocksOnPartnerWarehousesParams defines parameters for GetStocksOnPartnerWarehouses.
+type GetStocksOnPartnerWarehousesParams struct {
+	// PageToken Идентификатор страницы c результатами.
+	//
+	// Если параметр не указан, возвращается первая страница.
+	//
+	// Передавайте значение выходного параметра `nextPageToken`, полученное при последнем запросе.
+	PageToken *AliasedPageToken `form:"pageToken,omitempty" json:"pageToken,omitempty"`
+
+	// Limit {{ limit-truncate-param-description }}
+	Limit *PageLimit100Truncate `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // GetPartnerWarehousesParams defines parameters for GetPartnerWarehouses.
@@ -7432,11 +8011,17 @@ type GetBusinessOrdersJSONRequestBody = GetBusinessOrdersRequest
 // GetOfferMappingsJSONRequestBody defines body for GetOfferMappings for application/json ContentType.
 type GetOfferMappingsJSONRequestBody = GetOfferMappingsRequest
 
+// GetPagedWarehousesJSONRequestBody defines body for GetPagedWarehouses for application/json ContentType.
+type GetPagedWarehousesJSONRequestBody = GetPagedWarehousesRequest
+
 // SearchShipmentsJSONRequestBody defines body for SearchShipments for application/json ContentType.
 type SearchShipmentsJSONRequestBody = SearchShipmentsRequest
 
 // ConfirmShipmentJSONRequestBody defines body for ConfirmShipment for application/json ContentType.
 type ConfirmShipmentJSONRequestBody = ConfirmShipmentRequest
+
+// GetStocksJSONRequestBody defines body for GetStocks for application/json ContentType.
+type GetStocksJSONRequestBody = GetWarehouseStocksRequest
 
 // SetOrderBoxLayoutJSONRequestBody defines body for SetOrderBoxLayout for application/json ContentType.
 type SetOrderBoxLayoutJSONRequestBody = SetOrderBoxLayoutRequest
@@ -7446,6 +8031,9 @@ type UpdateOrderStatusJSONRequestBody = UpdateOrderStatusRequest
 
 // VerifyOrderEacJSONRequestBody defines body for VerifyOrderEac for application/json ContentType.
 type VerifyOrderEacJSONRequestBody = VerifyOrderEacRequest
+
+// GetStocksOnPartnerWarehousesJSONRequestBody defines body for GetStocksOnPartnerWarehouses for application/json ContentType.
+type GetStocksOnPartnerWarehousesJSONRequestBody = GetStocksOnPartnerWarehousesRequest
 
 // GetPartnerWarehousesJSONRequestBody defines body for GetPartnerWarehouses for application/json ContentType.
 type GetPartnerWarehousesJSONRequestBody = GetPartnerWarehousesRequest
@@ -7683,6 +8271,44 @@ type ClientInterface interface {
 	// Corresponds with POST /v2/businesses/{businessId}/offer-mappings (the `GetOfferMappings` operationId).
 	GetOfferMappings(ctx context.Context, businessId BusinessIdParameter, params *GetOfferMappingsParams, body GetOfferMappingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetPagedWarehousesWithBody Список складов
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getPagedWarehouses.md) %}
+	//
+	// Возвращает список складов и информацию о них.
+	//
+	// {% note warning "Когда использовать этот метод" %}
+	//
+	// Метод актуален для кабинетов с группами складов. Если в кабинете нет групп складов, используйте метод [POST v3/businesses/{businessId}/warehouses](../../reference/warehouses/getPartnerWarehouses.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
+	//
+	// {% endnote %}
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getPagedWarehouses.md) %}
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v2/businesses/{businessId}/warehouses (the `GetPagedWarehouses` operationId).
+	GetPagedWarehousesWithBody(ctx context.Context, businessId BusinessIdParameter, params *GetPagedWarehousesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetPagedWarehouses Список складов
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getPagedWarehouses.md) %}
+	//
+	// Возвращает список складов и информацию о них.
+	//
+	// {% note warning "Когда использовать этот метод" %}
+	//
+	// Метод актуален для кабинетов с группами складов. Если в кабинете нет групп складов, используйте метод [POST v3/businesses/{businessId}/warehouses](../../reference/warehouses/getPartnerWarehouses.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
+	//
+	// {% endnote %}
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getPagedWarehouses.md) %}
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v2/businesses/{businessId}/warehouses (the `GetPagedWarehouses` operationId).
+	GetPagedWarehouses(ctx context.Context, businessId BusinessIdParameter, params *GetPagedWarehousesParams, body GetPagedWarehousesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetCampaigns Список магазинов пользователя
 	//
 	// {% include notitle [access](../../_auto/method_scopes/getCampaigns.md) %}
@@ -7842,6 +8468,78 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /v2/campaigns/{campaignId}/first-mile/shipments/{shipmentId}/confirm (the `ConfirmShipment` operationId).
 	ConfirmShipment(ctx context.Context, campaignId CampaignIdParameter, shipmentId ShipmentId3, body ConfirmShipmentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetStocksWithBody Информация об остатках и оборачиваемости
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getStocks.md) %}
+	//
+	// Возвращает данные об остатках товаров (для всех моделей) и об [оборачиваемости](*turnover) товаров (для модели FBY).
+	//
+	// {% note warning "Когда использовать этот метод" %}
+	//
+	// Метод актуален:
+	//
+	// * для моделей FBY и LaaS;
+	// * для моделей FBS, DBS и Экспресс, если в кабинете есть группы складов.
+	//
+	// Если в кабинете нет групп складов и вы работаете с моделями FBS, DBS или Экспресс, используйте метод [POST v3/businesses/{businessId}/offers/stocks](../../reference/stocks/getStocksOnPartnerWarehouses.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
+	//
+	// {% endnote %}
+	//
+	// {% note info "По умолчанию данные по оборачивамости не возращаются" %}
+	//
+	// Чтобы они были в ответе, передавайте `true` в поле `withTurnover`.
+	//
+	// {% endnote %}
+	//
+	// **Для моделей FBY и LaaS:** информация об остатках может возвращаться с нескольких складов Маркета, у которых будут разные `warehouseId`. Получить список складов Маркета можно с помощью метода [GET v2/warehouses](../../reference/warehouses/getFulfillmentWarehouses.md).
+	//
+	// **Для модели FBS:** в ответе может вернуться не только партнерский склад, но и склад возвратов Маркета. Это возможно, если возврат поступил в указанную продавцом точку возвратов и долго не был забран.
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getStocks.md) %}
+	//
+	// [//]: <> (turnover: Среднее количество дней, за которое товар продается. Подробно об оборачиваемости рассказано в Справке Маркета для продавцов https://yandex.ru/support/marketplace/analytics/turnover.html.)
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v2/campaigns/{campaignId}/offers/stocks (the `GetStocks` operationId).
+	GetStocksWithBody(ctx context.Context, campaignId CampaignIdParameter, params *GetStocksParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetStocks Информация об остатках и оборачиваемости
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getStocks.md) %}
+	//
+	// Возвращает данные об остатках товаров (для всех моделей) и об [оборачиваемости](*turnover) товаров (для модели FBY).
+	//
+	// {% note warning "Когда использовать этот метод" %}
+	//
+	// Метод актуален:
+	//
+	// * для моделей FBY и LaaS;
+	// * для моделей FBS, DBS и Экспресс, если в кабинете есть группы складов.
+	//
+	// Если в кабинете нет групп складов и вы работаете с моделями FBS, DBS или Экспресс, используйте метод [POST v3/businesses/{businessId}/offers/stocks](../../reference/stocks/getStocksOnPartnerWarehouses.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
+	//
+	// {% endnote %}
+	//
+	// {% note info "По умолчанию данные по оборачивамости не возращаются" %}
+	//
+	// Чтобы они были в ответе, передавайте `true` в поле `withTurnover`.
+	//
+	// {% endnote %}
+	//
+	// **Для моделей FBY и LaaS:** информация об остатках может возвращаться с нескольких складов Маркета, у которых будут разные `warehouseId`. Получить список складов Маркета можно с помощью метода [GET v2/warehouses](../../reference/warehouses/getFulfillmentWarehouses.md).
+	//
+	// **Для модели FBS:** в ответе может вернуться не только партнерский склад, но и склад возвратов Маркета. Это возможно, если возврат поступил в указанную продавцом точку возвратов и долго не был забран.
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getStocks.md) %}
+	//
+	// [//]: <> (turnover: Среднее количество дней, за которое товар продается. Подробно об оборачиваемости рассказано в Справке Маркета для продавцов https://yandex.ru/support/marketplace/analytics/turnover.html.)
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v2/campaigns/{campaignId}/offers/stocks (the `GetStocks` operationId).
+	GetStocks(ctx context.Context, campaignId CampaignIdParameter, params *GetStocksParams, body GetStocksJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SetOrderBoxLayoutWithBody Подготовка заказа
 	//
@@ -8582,6 +9280,55 @@ type ClientInterface interface {
 	// Corresponds with PUT /v2/campaigns/{campaignId}/orders/{orderId}/verifyEac (the `VerifyOrderEac` operationId).
 	VerifyOrderEac(ctx context.Context, campaignId CampaignIdParameter, orderId OrderId, body VerifyOrderEacJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetFulfillmentWarehouses Идентификаторы фулфилмент-складов Маркета
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getFulfillmentWarehouses.md) %}
+	//
+	// Возвращает список фулфилмент-складов Маркета с их идентификаторами.
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getFulfillmentWarehouses.md) %}
+	//
+	// Corresponds with GET /v2/warehouses (the `GetFulfillmentWarehouses` operationId).
+	GetFulfillmentWarehouses(ctx context.Context, params *GetFulfillmentWarehousesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetStocksOnPartnerWarehousesWithBody Информация об остатках
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getStocksOnPartnerWarehouses.md) %}
+	//
+	// Возвращает данные об остатках товаров на складе кабинета.
+	//
+	// {% note warning "Метод подходит, только если в кабинете нет групп складов" %}
+	//
+	// Если в кабинете есть группы складов, используйте метод [POST v2/campaigns/{campaignId}/offers/stocks](../../reference/stocks/getStocks.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
+	//
+	// {% endnote %}
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getStocksOnPartnerWarehouses.md) %}
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v3/businesses/{businessId}/offers/stocks (the `GetStocksOnPartnerWarehouses` operationId).
+	GetStocksOnPartnerWarehousesWithBody(ctx context.Context, businessId BusinessIdParameter, params *GetStocksOnPartnerWarehousesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetStocksOnPartnerWarehouses Информация об остатках
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getStocksOnPartnerWarehouses.md) %}
+	//
+	// Возвращает данные об остатках товаров на складе кабинета.
+	//
+	// {% note warning "Метод подходит, только если в кабинете нет групп складов" %}
+	//
+	// Если в кабинете есть группы складов, используйте метод [POST v2/campaigns/{campaignId}/offers/stocks](../../reference/stocks/getStocks.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
+	//
+	// {% endnote %}
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getStocksOnPartnerWarehouses.md) %}
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v3/businesses/{businessId}/offers/stocks (the `GetStocksOnPartnerWarehouses` operationId).
+	GetStocksOnPartnerWarehouses(ctx context.Context, businessId BusinessIdParameter, params *GetStocksOnPartnerWarehousesParams, body GetStocksOnPartnerWarehousesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetPartnerWarehousesWithBody Список складов
 	//
 	// {% include notitle [access](../../_auto/method_scopes/getPartnerWarehouses.md) %}
@@ -8832,6 +9579,64 @@ func (c *Client) GetOfferMappings(ctx context.Context, businessId BusinessIdPara
 	return c.Client.Do(req)
 }
 
+// GetPagedWarehousesWithBody Список складов
+//
+// {% include notitle [access](../../_auto/method_scopes/getPagedWarehouses.md) %}
+//
+// Возвращает список складов и информацию о них.
+//
+// {% note warning "Когда использовать этот метод" %}
+//
+// Метод актуален для кабинетов с группами складов. Если в кабинете нет групп складов, используйте метод [POST v3/businesses/{businessId}/warehouses](../../reference/warehouses/getPartnerWarehouses.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
+//
+// {% endnote %}
+//
+// {% include notitle [limit](../../_auto/method_limits/getPagedWarehouses.md) %}
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v2/businesses/{businessId}/warehouses (the `GetPagedWarehouses` operationId).
+func (c *Client) GetPagedWarehousesWithBody(ctx context.Context, businessId BusinessIdParameter, params *GetPagedWarehousesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetPagedWarehousesRequestWithBody(c.Server, businessId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetPagedWarehouses Список складов
+//
+// {% include notitle [access](../../_auto/method_scopes/getPagedWarehouses.md) %}
+//
+// Возвращает список складов и информацию о них.
+//
+// {% note warning "Когда использовать этот метод" %}
+//
+// Метод актуален для кабинетов с группами складов. Если в кабинете нет групп складов, используйте метод [POST v3/businesses/{businessId}/warehouses](../../reference/warehouses/getPartnerWarehouses.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
+//
+// {% endnote %}
+//
+// {% include notitle [limit](../../_auto/method_limits/getPagedWarehouses.md) %}
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v2/businesses/{businessId}/warehouses (the `GetPagedWarehouses` operationId).
+func (c *Client) GetPagedWarehouses(ctx context.Context, businessId BusinessIdParameter, params *GetPagedWarehousesParams, body GetPagedWarehousesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetPagedWarehousesRequest(c.Server, businessId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetCampaigns Список магазинов пользователя
 //
 // {% include notitle [access](../../_auto/method_scopes/getCampaigns.md) %}
@@ -9057,6 +9862,98 @@ func (c *Client) ConfirmShipmentWithBody(ctx context.Context, campaignId Campaig
 // Corresponds with POST /v2/campaigns/{campaignId}/first-mile/shipments/{shipmentId}/confirm (the `ConfirmShipment` operationId).
 func (c *Client) ConfirmShipment(ctx context.Context, campaignId CampaignIdParameter, shipmentId ShipmentId3, body ConfirmShipmentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewConfirmShipmentRequest(c.Server, campaignId, shipmentId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetStocksWithBody Информация об остатках и оборачиваемости
+//
+// {% include notitle [access](../../_auto/method_scopes/getStocks.md) %}
+//
+// Возвращает данные об остатках товаров (для всех моделей) и об [оборачиваемости](*turnover) товаров (для модели FBY).
+//
+// {% note warning "Когда использовать этот метод" %}
+//
+// Метод актуален:
+//
+// * для моделей FBY и LaaS;
+// * для моделей FBS, DBS и Экспресс, если в кабинете есть группы складов.
+//
+// Если в кабинете нет групп складов и вы работаете с моделями FBS, DBS или Экспресс, используйте метод [POST v3/businesses/{businessId}/offers/stocks](../../reference/stocks/getStocksOnPartnerWarehouses.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
+//
+// {% endnote %}
+//
+// {% note info "По умолчанию данные по оборачивамости не возращаются" %}
+//
+// Чтобы они были в ответе, передавайте `true` в поле `withTurnover`.
+//
+// {% endnote %}
+//
+// **Для моделей FBY и LaaS:** информация об остатках может возвращаться с нескольких складов Маркета, у которых будут разные `warehouseId`. Получить список складов Маркета можно с помощью метода [GET v2/warehouses](../../reference/warehouses/getFulfillmentWarehouses.md).
+//
+// **Для модели FBS:** в ответе может вернуться не только партнерский склад, но и склад возвратов Маркета. Это возможно, если возврат поступил в указанную продавцом точку возвратов и долго не был забран.
+//
+// {% include notitle [limit](../../_auto/method_limits/getStocks.md) %}
+//
+// [//]: <> (turnover: Среднее количество дней, за которое товар продается. Подробно об оборачиваемости рассказано в Справке Маркета для продавцов https://yandex.ru/support/marketplace/analytics/turnover.html.)
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v2/campaigns/{campaignId}/offers/stocks (the `GetStocks` operationId).
+func (c *Client) GetStocksWithBody(ctx context.Context, campaignId CampaignIdParameter, params *GetStocksParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetStocksRequestWithBody(c.Server, campaignId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetStocks Информация об остатках и оборачиваемости
+//
+// {% include notitle [access](../../_auto/method_scopes/getStocks.md) %}
+//
+// Возвращает данные об остатках товаров (для всех моделей) и об [оборачиваемости](*turnover) товаров (для модели FBY).
+//
+// {% note warning "Когда использовать этот метод" %}
+//
+// Метод актуален:
+//
+// * для моделей FBY и LaaS;
+// * для моделей FBS, DBS и Экспресс, если в кабинете есть группы складов.
+//
+// Если в кабинете нет групп складов и вы работаете с моделями FBS, DBS или Экспресс, используйте метод [POST v3/businesses/{businessId}/offers/stocks](../../reference/stocks/getStocksOnPartnerWarehouses.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
+//
+// {% endnote %}
+//
+// {% note info "По умолчанию данные по оборачивамости не возращаются" %}
+//
+// Чтобы они были в ответе, передавайте `true` в поле `withTurnover`.
+//
+// {% endnote %}
+//
+// **Для моделей FBY и LaaS:** информация об остатках может возвращаться с нескольких складов Маркета, у которых будут разные `warehouseId`. Получить список складов Маркета можно с помощью метода [GET v2/warehouses](../../reference/warehouses/getFulfillmentWarehouses.md).
+//
+// **Для модели FBS:** в ответе может вернуться не только партнерский склад, но и склад возвратов Маркета. Это возможно, если возврат поступил в указанную продавцом точку возвратов и долго не был забран.
+//
+// {% include notitle [limit](../../_auto/method_limits/getStocks.md) %}
+//
+// [//]: <> (turnover: Среднее количество дней, за которое товар продается. Подробно об оборачиваемости рассказано в Справке Маркета для продавцов https://yandex.ru/support/marketplace/analytics/turnover.html.)
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v2/campaigns/{campaignId}/offers/stocks (the `GetStocks` operationId).
+func (c *Client) GetStocks(ctx context.Context, campaignId CampaignIdParameter, params *GetStocksParams, body GetStocksJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetStocksRequest(c.Server, campaignId, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9889,6 +10786,85 @@ func (c *Client) VerifyOrderEac(ctx context.Context, campaignId CampaignIdParame
 	return c.Client.Do(req)
 }
 
+// GetFulfillmentWarehouses Идентификаторы фулфилмент-складов Маркета
+//
+// {% include notitle [access](../../_auto/method_scopes/getFulfillmentWarehouses.md) %}
+//
+// Возвращает список фулфилмент-складов Маркета с их идентификаторами.
+//
+// {% include notitle [limit](../../_auto/method_limits/getFulfillmentWarehouses.md) %}
+//
+// Corresponds with GET /v2/warehouses (the `GetFulfillmentWarehouses` operationId).
+func (c *Client) GetFulfillmentWarehouses(ctx context.Context, params *GetFulfillmentWarehousesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetFulfillmentWarehousesRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetStocksOnPartnerWarehousesWithBody Информация об остатках
+//
+// {% include notitle [access](../../_auto/method_scopes/getStocksOnPartnerWarehouses.md) %}
+//
+// Возвращает данные об остатках товаров на складе кабинета.
+//
+// {% note warning "Метод подходит, только если в кабинете нет групп складов" %}
+//
+// Если в кабинете есть группы складов, используйте метод [POST v2/campaigns/{campaignId}/offers/stocks](../../reference/stocks/getStocks.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
+//
+// {% endnote %}
+//
+// {% include notitle [limit](../../_auto/method_limits/getStocksOnPartnerWarehouses.md) %}
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v3/businesses/{businessId}/offers/stocks (the `GetStocksOnPartnerWarehouses` operationId).
+func (c *Client) GetStocksOnPartnerWarehousesWithBody(ctx context.Context, businessId BusinessIdParameter, params *GetStocksOnPartnerWarehousesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetStocksOnPartnerWarehousesRequestWithBody(c.Server, businessId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetStocksOnPartnerWarehouses Информация об остатках
+//
+// {% include notitle [access](../../_auto/method_scopes/getStocksOnPartnerWarehouses.md) %}
+//
+// Возвращает данные об остатках товаров на складе кабинета.
+//
+// {% note warning "Метод подходит, только если в кабинете нет групп складов" %}
+//
+// Если в кабинете есть группы складов, используйте метод [POST v2/campaigns/{campaignId}/offers/stocks](../../reference/stocks/getStocks.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
+//
+// {% endnote %}
+//
+// {% include notitle [limit](../../_auto/method_limits/getStocksOnPartnerWarehouses.md) %}
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v3/businesses/{businessId}/offers/stocks (the `GetStocksOnPartnerWarehouses` operationId).
+func (c *Client) GetStocksOnPartnerWarehouses(ctx context.Context, businessId BusinessIdParameter, params *GetStocksOnPartnerWarehousesParams, body GetStocksOnPartnerWarehousesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetStocksOnPartnerWarehousesRequest(c.Server, businessId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetPartnerWarehousesWithBody Список складов
 //
 // {% include notitle [access](../../_auto/method_scopes/getPartnerWarehouses.md) %}
@@ -10137,6 +11113,92 @@ func NewGetOfferMappingsRequestWithBody(server string, businessId BusinessIdPara
 		if params.Language != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "language", *params.Language, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetPagedWarehousesRequest calls the generic GetPagedWarehouses builder with application/json body
+func NewGetPagedWarehousesRequest(server string, businessId BusinessIdParameter, params *GetPagedWarehousesParams, body GetPagedWarehousesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewGetPagedWarehousesRequestWithBody(server, businessId, params, "application/json", bodyReader)
+}
+
+// NewGetPagedWarehousesRequestWithBody constructs an http.Request for the GetPagedWarehouses method, with any body, and a specified content type
+func NewGetPagedWarehousesRequestWithBody(server string, businessId BusinessIdParameter, params *GetPagedWarehousesParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "businessId", businessId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v2/businesses/%s/warehouses", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.PageToken != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageToken", *params.PageToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: "int32"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -10501,6 +11563,92 @@ func NewConfirmShipmentRequestWithBody(server string, campaignId CampaignIdParam
 	return req, nil
 }
 
+// NewGetStocksRequest calls the generic GetStocks builder with application/json body
+func NewGetStocksRequest(server string, campaignId CampaignIdParameter, params *GetStocksParams, body GetStocksJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewGetStocksRequestWithBody(server, campaignId, params, "application/json", bodyReader)
+}
+
+// NewGetStocksRequestWithBody constructs an http.Request for the GetStocks method, with any body, and a specified content type
+func NewGetStocksRequestWithBody(server string, campaignId CampaignIdParameter, params *GetStocksParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "campaignId", campaignId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v2/campaigns/%s/offers/stocks", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.PageToken != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageToken", *params.PageToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewSetOrderBoxLayoutRequest calls the generic SetOrderBoxLayout builder with application/json body
 func NewSetOrderBoxLayoutRequest(server string, campaignId CampaignIdParameter, orderId OrderId, body SetOrderBoxLayoutJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -10777,6 +11925,146 @@ func NewVerifyOrderEacRequestWithBody(server string, campaignId CampaignIdParame
 	}
 
 	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetFulfillmentWarehousesRequest constructs an http.Request for the GetFulfillmentWarehouses method
+func NewGetFulfillmentWarehousesRequest(server string, params *GetFulfillmentWarehousesParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v2/warehouses")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.CampaignId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "campaignId", *params.CampaignId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: "int64"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetStocksOnPartnerWarehousesRequest calls the generic GetStocksOnPartnerWarehouses builder with application/json body
+func NewGetStocksOnPartnerWarehousesRequest(server string, businessId BusinessIdParameter, params *GetStocksOnPartnerWarehousesParams, body GetStocksOnPartnerWarehousesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewGetStocksOnPartnerWarehousesRequestWithBody(server, businessId, params, "application/json", bodyReader)
+}
+
+// NewGetStocksOnPartnerWarehousesRequestWithBody constructs an http.Request for the GetStocksOnPartnerWarehouses method, with any body, and a specified content type
+func NewGetStocksOnPartnerWarehousesRequestWithBody(server string, businessId BusinessIdParameter, params *GetStocksOnPartnerWarehousesParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "businessId", businessId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v3/businesses/%s/offers/stocks", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.PageToken != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageToken", *params.PageToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -11077,6 +12365,44 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /v2/businesses/{businessId}/offer-mappings (the `GetOfferMappings` operationId).
 	GetOfferMappingsWithResponse(ctx context.Context, businessId BusinessIdParameter, params *GetOfferMappingsParams, body GetOfferMappingsJSONRequestBody, reqEditors ...RequestEditorFn) (*GetOfferMappingsResponse2, error)
 
+	// GetPagedWarehousesWithBodyWithResponse Список складов
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getPagedWarehouses.md) %}
+	//
+	// Возвращает список складов и информацию о них.
+	//
+	// {% note warning "Когда использовать этот метод" %}
+	//
+	// Метод актуален для кабинетов с группами складов. Если в кабинете нет групп складов, используйте метод [POST v3/businesses/{businessId}/warehouses](../../reference/warehouses/getPartnerWarehouses.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
+	//
+	// {% endnote %}
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getPagedWarehouses.md) %}
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v2/businesses/{businessId}/warehouses (the `GetPagedWarehouses` operationId).
+	GetPagedWarehousesWithBodyWithResponse(ctx context.Context, businessId BusinessIdParameter, params *GetPagedWarehousesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetPagedWarehousesResponse2, error)
+
+	// GetPagedWarehousesWithResponse Список складов
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getPagedWarehouses.md) %}
+	//
+	// Возвращает список складов и информацию о них.
+	//
+	// {% note warning "Когда использовать этот метод" %}
+	//
+	// Метод актуален для кабинетов с группами складов. Если в кабинете нет групп складов, используйте метод [POST v3/businesses/{businessId}/warehouses](../../reference/warehouses/getPartnerWarehouses.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
+	//
+	// {% endnote %}
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getPagedWarehouses.md) %}
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v2/businesses/{businessId}/warehouses (the `GetPagedWarehouses` operationId).
+	GetPagedWarehousesWithResponse(ctx context.Context, businessId BusinessIdParameter, params *GetPagedWarehousesParams, body GetPagedWarehousesJSONRequestBody, reqEditors ...RequestEditorFn) (*GetPagedWarehousesResponse2, error)
+
 	// GetCampaignsWithResponse Список магазинов пользователя
 	//
 	// {% include notitle [access](../../_auto/method_scopes/getCampaigns.md) %}
@@ -11242,6 +12568,78 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /v2/campaigns/{campaignId}/first-mile/shipments/{shipmentId}/confirm (the `ConfirmShipment` operationId).
 	ConfirmShipmentWithResponse(ctx context.Context, campaignId CampaignIdParameter, shipmentId ShipmentId3, body ConfirmShipmentJSONRequestBody, reqEditors ...RequestEditorFn) (*ConfirmShipmentResponse, error)
+
+	// GetStocksWithBodyWithResponse Информация об остатках и оборачиваемости
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getStocks.md) %}
+	//
+	// Возвращает данные об остатках товаров (для всех моделей) и об [оборачиваемости](*turnover) товаров (для модели FBY).
+	//
+	// {% note warning "Когда использовать этот метод" %}
+	//
+	// Метод актуален:
+	//
+	// * для моделей FBY и LaaS;
+	// * для моделей FBS, DBS и Экспресс, если в кабинете есть группы складов.
+	//
+	// Если в кабинете нет групп складов и вы работаете с моделями FBS, DBS или Экспресс, используйте метод [POST v3/businesses/{businessId}/offers/stocks](../../reference/stocks/getStocksOnPartnerWarehouses.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
+	//
+	// {% endnote %}
+	//
+	// {% note info "По умолчанию данные по оборачивамости не возращаются" %}
+	//
+	// Чтобы они были в ответе, передавайте `true` в поле `withTurnover`.
+	//
+	// {% endnote %}
+	//
+	// **Для моделей FBY и LaaS:** информация об остатках может возвращаться с нескольких складов Маркета, у которых будут разные `warehouseId`. Получить список складов Маркета можно с помощью метода [GET v2/warehouses](../../reference/warehouses/getFulfillmentWarehouses.md).
+	//
+	// **Для модели FBS:** в ответе может вернуться не только партнерский склад, но и склад возвратов Маркета. Это возможно, если возврат поступил в указанную продавцом точку возвратов и долго не был забран.
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getStocks.md) %}
+	//
+	// [//]: <> (turnover: Среднее количество дней, за которое товар продается. Подробно об оборачиваемости рассказано в Справке Маркета для продавцов https://yandex.ru/support/marketplace/analytics/turnover.html.)
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v2/campaigns/{campaignId}/offers/stocks (the `GetStocks` operationId).
+	GetStocksWithBodyWithResponse(ctx context.Context, campaignId CampaignIdParameter, params *GetStocksParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetStocksResponse, error)
+
+	// GetStocksWithResponse Информация об остатках и оборачиваемости
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getStocks.md) %}
+	//
+	// Возвращает данные об остатках товаров (для всех моделей) и об [оборачиваемости](*turnover) товаров (для модели FBY).
+	//
+	// {% note warning "Когда использовать этот метод" %}
+	//
+	// Метод актуален:
+	//
+	// * для моделей FBY и LaaS;
+	// * для моделей FBS, DBS и Экспресс, если в кабинете есть группы складов.
+	//
+	// Если в кабинете нет групп складов и вы работаете с моделями FBS, DBS или Экспресс, используйте метод [POST v3/businesses/{businessId}/offers/stocks](../../reference/stocks/getStocksOnPartnerWarehouses.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
+	//
+	// {% endnote %}
+	//
+	// {% note info "По умолчанию данные по оборачивамости не возращаются" %}
+	//
+	// Чтобы они были в ответе, передавайте `true` в поле `withTurnover`.
+	//
+	// {% endnote %}
+	//
+	// **Для моделей FBY и LaaS:** информация об остатках может возвращаться с нескольких складов Маркета, у которых будут разные `warehouseId`. Получить список складов Маркета можно с помощью метода [GET v2/warehouses](../../reference/warehouses/getFulfillmentWarehouses.md).
+	//
+	// **Для модели FBS:** в ответе может вернуться не только партнерский склад, но и склад возвратов Маркета. Это возможно, если возврат поступил в указанную продавцом точку возвратов и долго не был забран.
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getStocks.md) %}
+	//
+	// [//]: <> (turnover: Среднее количество дней, за которое товар продается. Подробно об оборачиваемости рассказано в Справке Маркета для продавцов https://yandex.ru/support/marketplace/analytics/turnover.html.)
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v2/campaigns/{campaignId}/offers/stocks (the `GetStocks` operationId).
+	GetStocksWithResponse(ctx context.Context, campaignId CampaignIdParameter, params *GetStocksParams, body GetStocksJSONRequestBody, reqEditors ...RequestEditorFn) (*GetStocksResponse, error)
 
 	// SetOrderBoxLayoutWithBodyWithResponse Подготовка заказа
 	//
@@ -11986,6 +13384,57 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PUT /v2/campaigns/{campaignId}/orders/{orderId}/verifyEac (the `VerifyOrderEac` operationId).
 	VerifyOrderEacWithResponse(ctx context.Context, campaignId CampaignIdParameter, orderId OrderId, body VerifyOrderEacJSONRequestBody, reqEditors ...RequestEditorFn) (*VerifyOrderEacResponse2, error)
 
+	// GetFulfillmentWarehousesWithResponse Идентификаторы фулфилмент-складов Маркета
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getFulfillmentWarehouses.md) %}
+	//
+	// Возвращает список фулфилмент-складов Маркета с их идентификаторами.
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getFulfillmentWarehouses.md) %}
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v2/warehouses (the `GetFulfillmentWarehouses` operationId).
+	GetFulfillmentWarehousesWithResponse(ctx context.Context, params *GetFulfillmentWarehousesParams, reqEditors ...RequestEditorFn) (*GetFulfillmentWarehousesResponse2, error)
+
+	// GetStocksOnPartnerWarehousesWithBodyWithResponse Информация об остатках
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getStocksOnPartnerWarehouses.md) %}
+	//
+	// Возвращает данные об остатках товаров на складе кабинета.
+	//
+	// {% note warning "Метод подходит, только если в кабинете нет групп складов" %}
+	//
+	// Если в кабинете есть группы складов, используйте метод [POST v2/campaigns/{campaignId}/offers/stocks](../../reference/stocks/getStocks.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
+	//
+	// {% endnote %}
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getStocksOnPartnerWarehouses.md) %}
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v3/businesses/{businessId}/offers/stocks (the `GetStocksOnPartnerWarehouses` operationId).
+	GetStocksOnPartnerWarehousesWithBodyWithResponse(ctx context.Context, businessId BusinessIdParameter, params *GetStocksOnPartnerWarehousesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetStocksOnPartnerWarehousesResponse2, error)
+
+	// GetStocksOnPartnerWarehousesWithResponse Информация об остатках
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getStocksOnPartnerWarehouses.md) %}
+	//
+	// Возвращает данные об остатках товаров на складе кабинета.
+	//
+	// {% note warning "Метод подходит, только если в кабинете нет групп складов" %}
+	//
+	// Если в кабинете есть группы складов, используйте метод [POST v2/campaigns/{campaignId}/offers/stocks](../../reference/stocks/getStocks.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
+	//
+	// {% endnote %}
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getStocksOnPartnerWarehouses.md) %}
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v3/businesses/{businessId}/offers/stocks (the `GetStocksOnPartnerWarehouses` operationId).
+	GetStocksOnPartnerWarehousesWithResponse(ctx context.Context, businessId BusinessIdParameter, params *GetStocksOnPartnerWarehousesParams, body GetStocksOnPartnerWarehousesJSONRequestBody, reqEditors ...RequestEditorFn) (*GetStocksOnPartnerWarehousesResponse2, error)
+
 	// GetPartnerWarehousesWithBodyWithResponse Список складов
 	//
 	// {% include notitle [access](../../_auto/method_scopes/getPartnerWarehouses.md) %}
@@ -12265,6 +13714,82 @@ func (r GetOfferMappingsResponse2) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetOfferMappingsResponse2) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetPagedWarehousesResponse2 struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *GetPagedWarehousesResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *N400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *N401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *N403
+	// JSON420 the response for an HTTP 420 `application/json` response
+	JSON420 *N420
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *N500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetPagedWarehousesResponse2) GetJSON200() *GetPagedWarehousesResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetPagedWarehousesResponse2) GetJSON400() *N400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetPagedWarehousesResponse2) GetJSON401() *N401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetPagedWarehousesResponse2) GetJSON403() *N403 {
+	return r.JSON403
+}
+
+// GetJSON420 returns the response for an HTTP 420 `application/json` response
+func (r GetPagedWarehousesResponse2) GetJSON420() *N420 {
+	return r.JSON420
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GetPagedWarehousesResponse2) GetJSON500() *N500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r GetPagedWarehousesResponse2) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetPagedWarehousesResponse2) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetPagedWarehousesResponse2) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetPagedWarehousesResponse2) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -12679,6 +14204,82 @@ func (r ConfirmShipmentResponse) ContentType() string {
 	return ""
 }
 
+type GetStocksResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *GetWarehouseStocksResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *N400Stocks
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *N401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *N403
+	// JSON420 the response for an HTTP 420 `application/json` response
+	JSON420 *N420
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *N500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetStocksResponse) GetJSON200() *GetWarehouseStocksResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetStocksResponse) GetJSON400() *N400Stocks {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetStocksResponse) GetJSON401() *N401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetStocksResponse) GetJSON403() *N403 {
+	return r.JSON403
+}
+
+// GetJSON420 returns the response for an HTTP 420 `application/json` response
+func (r GetStocksResponse) GetJSON420() *N420 {
+	return r.JSON420
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GetStocksResponse) GetJSON500() *N500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r GetStocksResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetStocksResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetStocksResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetStocksResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type SetOrderBoxLayoutResponse2 struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -13087,6 +14688,172 @@ func (r VerifyOrderEacResponse2) ContentType() string {
 	return ""
 }
 
+type GetFulfillmentWarehousesResponse2 struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *GetFulfillmentWarehousesResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *N400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *N401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *N403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *N404
+	// JSON420 the response for an HTTP 420 `application/json` response
+	JSON420 *N420
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *N500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetFulfillmentWarehousesResponse2) GetJSON200() *GetFulfillmentWarehousesResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetFulfillmentWarehousesResponse2) GetJSON400() *N400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetFulfillmentWarehousesResponse2) GetJSON401() *N401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetFulfillmentWarehousesResponse2) GetJSON403() *N403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetFulfillmentWarehousesResponse2) GetJSON404() *N404 {
+	return r.JSON404
+}
+
+// GetJSON420 returns the response for an HTTP 420 `application/json` response
+func (r GetFulfillmentWarehousesResponse2) GetJSON420() *N420 {
+	return r.JSON420
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GetFulfillmentWarehousesResponse2) GetJSON500() *N500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r GetFulfillmentWarehousesResponse2) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetFulfillmentWarehousesResponse2) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetFulfillmentWarehousesResponse2) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetFulfillmentWarehousesResponse2) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetStocksOnPartnerWarehousesResponse2 struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *GetStocksOnPartnerWarehousesResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *N400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *N401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *N403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *N404
+	// JSON420 the response for an HTTP 420 `application/json` response
+	JSON420 *N420
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *N500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetStocksOnPartnerWarehousesResponse2) GetJSON200() *GetStocksOnPartnerWarehousesResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetStocksOnPartnerWarehousesResponse2) GetJSON400() *N400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetStocksOnPartnerWarehousesResponse2) GetJSON401() *N401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetStocksOnPartnerWarehousesResponse2) GetJSON403() *N403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetStocksOnPartnerWarehousesResponse2) GetJSON404() *N404 {
+	return r.JSON404
+}
+
+// GetJSON420 returns the response for an HTTP 420 `application/json` response
+func (r GetStocksOnPartnerWarehousesResponse2) GetJSON420() *N420 {
+	return r.JSON420
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GetStocksOnPartnerWarehousesResponse2) GetJSON500() *N500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r GetStocksOnPartnerWarehousesResponse2) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetStocksOnPartnerWarehousesResponse2) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetStocksOnPartnerWarehousesResponse2) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetStocksOnPartnerWarehousesResponse2) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetPartnerWarehousesResponse2 struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -13352,6 +15119,56 @@ func (c *ClientWithResponses) GetOfferMappingsWithResponse(ctx context.Context, 
 	return ParseGetOfferMappingsResponse2(rsp)
 }
 
+// GetPagedWarehousesWithBodyWithResponse Список складов
+//
+// {% include notitle [access](../../_auto/method_scopes/getPagedWarehouses.md) %}
+//
+// Возвращает список складов и информацию о них.
+//
+// {% note warning "Когда использовать этот метод" %}
+//
+// Метод актуален для кабинетов с группами складов. Если в кабинете нет групп складов, используйте метод [POST v3/businesses/{businessId}/warehouses](../../reference/warehouses/getPartnerWarehouses.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
+//
+// {% endnote %}
+//
+// {% include notitle [limit](../../_auto/method_limits/getPagedWarehouses.md) %}
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v2/businesses/{businessId}/warehouses (the `GetPagedWarehouses` operationId).
+func (c *ClientWithResponses) GetPagedWarehousesWithBodyWithResponse(ctx context.Context, businessId BusinessIdParameter, params *GetPagedWarehousesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetPagedWarehousesResponse2, error) {
+	rsp, err := c.GetPagedWarehousesWithBody(ctx, businessId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetPagedWarehousesResponse2(rsp)
+}
+
+// GetPagedWarehousesWithResponse Список складов
+//
+// {% include notitle [access](../../_auto/method_scopes/getPagedWarehouses.md) %}
+//
+// Возвращает список складов и информацию о них.
+//
+// {% note warning "Когда использовать этот метод" %}
+//
+// Метод актуален для кабинетов с группами складов. Если в кабинете нет групп складов, используйте метод [POST v3/businesses/{businessId}/warehouses](../../reference/warehouses/getPartnerWarehouses.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
+//
+// {% endnote %}
+//
+// {% include notitle [limit](../../_auto/method_limits/getPagedWarehouses.md) %}
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v2/businesses/{businessId}/warehouses (the `GetPagedWarehouses` operationId).
+func (c *ClientWithResponses) GetPagedWarehousesWithResponse(ctx context.Context, businessId BusinessIdParameter, params *GetPagedWarehousesParams, body GetPagedWarehousesJSONRequestBody, reqEditors ...RequestEditorFn) (*GetPagedWarehousesResponse2, error) {
+	rsp, err := c.GetPagedWarehouses(ctx, businessId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetPagedWarehousesResponse2(rsp)
+}
+
 // GetCampaignsWithResponse Список магазинов пользователя
 //
 // {% include notitle [access](../../_auto/method_scopes/getCampaigns.md) %}
@@ -13563,6 +15380,90 @@ func (c *ClientWithResponses) ConfirmShipmentWithResponse(ctx context.Context, c
 		return nil, err
 	}
 	return ParseConfirmShipmentResponse(rsp)
+}
+
+// GetStocksWithBodyWithResponse Информация об остатках и оборачиваемости
+//
+// {% include notitle [access](../../_auto/method_scopes/getStocks.md) %}
+//
+// Возвращает данные об остатках товаров (для всех моделей) и об [оборачиваемости](*turnover) товаров (для модели FBY).
+//
+// {% note warning "Когда использовать этот метод" %}
+//
+// Метод актуален:
+//
+// * для моделей FBY и LaaS;
+// * для моделей FBS, DBS и Экспресс, если в кабинете есть группы складов.
+//
+// Если в кабинете нет групп складов и вы работаете с моделями FBS, DBS или Экспресс, используйте метод [POST v3/businesses/{businessId}/offers/stocks](../../reference/stocks/getStocksOnPartnerWarehouses.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
+//
+// {% endnote %}
+//
+// {% note info "По умолчанию данные по оборачивамости не возращаются" %}
+//
+// Чтобы они были в ответе, передавайте `true` в поле `withTurnover`.
+//
+// {% endnote %}
+//
+// **Для моделей FBY и LaaS:** информация об остатках может возвращаться с нескольких складов Маркета, у которых будут разные `warehouseId`. Получить список складов Маркета можно с помощью метода [GET v2/warehouses](../../reference/warehouses/getFulfillmentWarehouses.md).
+//
+// **Для модели FBS:** в ответе может вернуться не только партнерский склад, но и склад возвратов Маркета. Это возможно, если возврат поступил в указанную продавцом точку возвратов и долго не был забран.
+//
+// {% include notitle [limit](../../_auto/method_limits/getStocks.md) %}
+//
+// [//]: <> (turnover: Среднее количество дней, за которое товар продается. Подробно об оборачиваемости рассказано в Справке Маркета для продавцов https://yandex.ru/support/marketplace/analytics/turnover.html.)
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v2/campaigns/{campaignId}/offers/stocks (the `GetStocks` operationId).
+func (c *ClientWithResponses) GetStocksWithBodyWithResponse(ctx context.Context, campaignId CampaignIdParameter, params *GetStocksParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetStocksResponse, error) {
+	rsp, err := c.GetStocksWithBody(ctx, campaignId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetStocksResponse(rsp)
+}
+
+// GetStocksWithResponse Информация об остатках и оборачиваемости
+//
+// {% include notitle [access](../../_auto/method_scopes/getStocks.md) %}
+//
+// Возвращает данные об остатках товаров (для всех моделей) и об [оборачиваемости](*turnover) товаров (для модели FBY).
+//
+// {% note warning "Когда использовать этот метод" %}
+//
+// Метод актуален:
+//
+// * для моделей FBY и LaaS;
+// * для моделей FBS, DBS и Экспресс, если в кабинете есть группы складов.
+//
+// Если в кабинете нет групп складов и вы работаете с моделями FBS, DBS или Экспресс, используйте метод [POST v3/businesses/{businessId}/offers/stocks](../../reference/stocks/getStocksOnPartnerWarehouses.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
+//
+// {% endnote %}
+//
+// {% note info "По умолчанию данные по оборачивамости не возращаются" %}
+//
+// Чтобы они были в ответе, передавайте `true` в поле `withTurnover`.
+//
+// {% endnote %}
+//
+// **Для моделей FBY и LaaS:** информация об остатках может возвращаться с нескольких складов Маркета, у которых будут разные `warehouseId`. Получить список складов Маркета можно с помощью метода [GET v2/warehouses](../../reference/warehouses/getFulfillmentWarehouses.md).
+//
+// **Для модели FBS:** в ответе может вернуться не только партнерский склад, но и склад возвратов Маркета. Это возможно, если возврат поступил в указанную продавцом точку возвратов и долго не был забран.
+//
+// {% include notitle [limit](../../_auto/method_limits/getStocks.md) %}
+//
+// [//]: <> (turnover: Среднее количество дней, за которое товар продается. Подробно об оборачиваемости рассказано в Справке Маркета для продавцов https://yandex.ru/support/marketplace/analytics/turnover.html.)
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v2/campaigns/{campaignId}/offers/stocks (the `GetStocks` operationId).
+func (c *ClientWithResponses) GetStocksWithResponse(ctx context.Context, campaignId CampaignIdParameter, params *GetStocksParams, body GetStocksJSONRequestBody, reqEditors ...RequestEditorFn) (*GetStocksResponse, error) {
+	rsp, err := c.GetStocks(ctx, campaignId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetStocksResponse(rsp)
 }
 
 // SetOrderBoxLayoutWithBodyWithResponse Подготовка заказа
@@ -14359,6 +16260,75 @@ func (c *ClientWithResponses) VerifyOrderEacWithResponse(ctx context.Context, ca
 	return ParseVerifyOrderEacResponse2(rsp)
 }
 
+// GetFulfillmentWarehousesWithResponse Идентификаторы фулфилмент-складов Маркета
+//
+// {% include notitle [access](../../_auto/method_scopes/getFulfillmentWarehouses.md) %}
+//
+// Возвращает список фулфилмент-складов Маркета с их идентификаторами.
+//
+// {% include notitle [limit](../../_auto/method_limits/getFulfillmentWarehouses.md) %}
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v2/warehouses (the `GetFulfillmentWarehouses` operationId).
+func (c *ClientWithResponses) GetFulfillmentWarehousesWithResponse(ctx context.Context, params *GetFulfillmentWarehousesParams, reqEditors ...RequestEditorFn) (*GetFulfillmentWarehousesResponse2, error) {
+	rsp, err := c.GetFulfillmentWarehouses(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetFulfillmentWarehousesResponse2(rsp)
+}
+
+// GetStocksOnPartnerWarehousesWithBodyWithResponse Информация об остатках
+//
+// {% include notitle [access](../../_auto/method_scopes/getStocksOnPartnerWarehouses.md) %}
+//
+// Возвращает данные об остатках товаров на складе кабинета.
+//
+// {% note warning "Метод подходит, только если в кабинете нет групп складов" %}
+//
+// Если в кабинете есть группы складов, используйте метод [POST v2/campaigns/{campaignId}/offers/stocks](../../reference/stocks/getStocks.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
+//
+// {% endnote %}
+//
+// {% include notitle [limit](../../_auto/method_limits/getStocksOnPartnerWarehouses.md) %}
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v3/businesses/{businessId}/offers/stocks (the `GetStocksOnPartnerWarehouses` operationId).
+func (c *ClientWithResponses) GetStocksOnPartnerWarehousesWithBodyWithResponse(ctx context.Context, businessId BusinessIdParameter, params *GetStocksOnPartnerWarehousesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetStocksOnPartnerWarehousesResponse2, error) {
+	rsp, err := c.GetStocksOnPartnerWarehousesWithBody(ctx, businessId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetStocksOnPartnerWarehousesResponse2(rsp)
+}
+
+// GetStocksOnPartnerWarehousesWithResponse Информация об остатках
+//
+// {% include notitle [access](../../_auto/method_scopes/getStocksOnPartnerWarehouses.md) %}
+//
+// Возвращает данные об остатках товаров на складе кабинета.
+//
+// {% note warning "Метод подходит, только если в кабинете нет групп складов" %}
+//
+// Если в кабинете есть группы складов, используйте метод [POST v2/campaigns/{campaignId}/offers/stocks](../../reference/stocks/getStocks.md). [Что такое группы складов и зачем они нужны](https://yandex.ru/support/marketplace/assortment/operations/stocks.html#unified-stocks).
+//
+// {% endnote %}
+//
+// {% include notitle [limit](../../_auto/method_limits/getStocksOnPartnerWarehouses.md) %}
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v3/businesses/{businessId}/offers/stocks (the `GetStocksOnPartnerWarehouses` operationId).
+func (c *ClientWithResponses) GetStocksOnPartnerWarehousesWithResponse(ctx context.Context, businessId BusinessIdParameter, params *GetStocksOnPartnerWarehousesParams, body GetStocksOnPartnerWarehousesJSONRequestBody, reqEditors ...RequestEditorFn) (*GetStocksOnPartnerWarehousesResponse2, error) {
+	rsp, err := c.GetStocksOnPartnerWarehouses(ctx, businessId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetStocksOnPartnerWarehousesResponse2(rsp)
+}
+
 // GetPartnerWarehousesWithBodyWithResponse Список складов
 //
 // {% include notitle [access](../../_auto/method_scopes/getPartnerWarehouses.md) %}
@@ -14590,6 +16560,67 @@ func ParseGetOfferMappingsResponse2(rsp *http.Response) (*GetOfferMappingsRespon
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 420:
+		var dest N420
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON420 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest N500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetPagedWarehousesResponse2 parses an HTTP response from a GetPagedWarehousesWithResponse call
+func ParseGetPagedWarehousesResponse2(rsp *http.Response) (*GetPagedWarehousesResponse2, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetPagedWarehousesResponse2{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GetPagedWarehousesResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest N400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest N401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest N403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 420:
 		var dest N420
@@ -14943,6 +16974,67 @@ func ParseConfirmShipmentResponse(rsp *http.Response) (*ConfirmShipmentResponse,
 	return response, nil
 }
 
+// ParseGetStocksResponse parses an HTTP response from a GetStocksWithResponse call
+func ParseGetStocksResponse(rsp *http.Response) (*GetStocksResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetStocksResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GetWarehouseStocksResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest N400Stocks
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest N401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest N403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 420:
+		var dest N420
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON420 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest N500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseSetOrderBoxLayoutResponse2 parses an HTTP response from a SetOrderBoxLayoutWithResponse call
 func ParseSetOrderBoxLayoutResponse2(rsp *http.Response) (*SetOrderBoxLayoutResponse2, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -15224,6 +17316,142 @@ func ParseVerifyOrderEacResponse2(rsp *http.Response) (*VerifyOrderEacResponse2,
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest VerifyOrderEacResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest N400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest N401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest N403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest N404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 420:
+		var dest N420
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON420 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest N500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetFulfillmentWarehousesResponse2 parses an HTTP response from a GetFulfillmentWarehousesWithResponse call
+func ParseGetFulfillmentWarehousesResponse2(rsp *http.Response) (*GetFulfillmentWarehousesResponse2, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetFulfillmentWarehousesResponse2{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GetFulfillmentWarehousesResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest N400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest N401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest N403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest N404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 420:
+		var dest N420
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON420 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest N500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetStocksOnPartnerWarehousesResponse2 parses an HTTP response from a GetStocksOnPartnerWarehousesWithResponse call
+func ParseGetStocksOnPartnerWarehousesResponse2(rsp *http.Response) (*GetStocksOnPartnerWarehousesResponse2, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetStocksOnPartnerWarehousesResponse2{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GetStocksOnPartnerWarehousesResponse
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

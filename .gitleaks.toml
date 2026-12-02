@@ -39,6 +39,9 @@ regexes = [
     # internal/fulfilment/fcapi/fcapi.gen.go: a line of the compressed API description the generator embeds (it follows a
     # line ending in "key"). It changes when api/fulfilment-centre.yaml changes; read the new value before replacing it.
     '''^3f2iZIsFfaufYJeoyXOHVnYOsT8utxxQqzHx0zf4dXruRGb5mNsHdpJbYSy53CAXYkVZGqeVgnfXmmIN$''',
+    # internal/httpapi/gen/server.gen.go: a line of the compressed API description the generator embeds (it follows a line
+    # ending in "OApiVtt"). It changes when api/wyo.yaml changes; read the new value before replacing it.
+    '''^yOfhu3eV2t38JKPxKBnYY2c\+KCJryr\+o1nxjaJq8nfWmz2XvFxHc384rWMJNgITbkXeKu\+tqLF8sh7jD$''',
     # Plan 4's tests: made-up keys of the fake fulfilment centre and made-up signing secrets, none of them a secret.
     # internal/server/canary_exchange_wyotest_test.go: the fulfilment centre's canary key a test proves stays on its side.
     '''^FC-CANARY-0b9d4e7a61c3f258$''',

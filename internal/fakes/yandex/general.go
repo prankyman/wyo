@@ -169,7 +169,8 @@ func (c *call) warehouses() {
 	var matching []warehouse
 
 	for _, w := range c.st.warehouses {
-		if asked(w) {
+		// «возвращает только отдельные склады и не возвращает группы складов» (YMC-stock Y§3): a warehouse in a group is left out.
+		if asked(w) && w.GroupID == 0 {
 			matching = append(matching, w)
 		}
 	}
@@ -217,14 +218,17 @@ func (st *state) modelsOf(w warehouse) []yandexapi.PartnerWarehouseModelDTO {
 // largestOfferList is the most articles one request may name (the schema GetOfferMappingsRequest: maxItems 100).
 const largestOfferList = 100
 
-// offerMappingsRequest is what getOfferMappings reads of its body: the articles to give.
+// offerMappingsRequest is what getOfferMappings reads of its body: the articles to give, and the filter «archived».
 type offerMappingsRequest struct {
 	OfferIDs *[]string `json:"offerIds"`
+	Archived *bool     `json:"archived"`
 }
 
 // offerMappings is getOfferMappings: the barcodes of the articles asked, whole and in the order asked; or, when no article is
 // asked, the whole catalogue in pages. An article that is not in the catalogue is left out. The fake gives each offer only its
-// article and its barcodes, which is all the wyo server reads of it (YMC section 6).
+// article, its name, its barcodes, whether it is archived and its card's number, which is all the wyo server reads of it (YMC
+// section 6). A request without the filter «archived», or with false, gives the products that are not in the archive; with true,
+// the ones that are (the description of the filter).
 func (c *call) offerMappings() {
 	var req offerMappingsRequest
 	if !c.body(&req) {
@@ -237,7 +241,7 @@ func (c *call) offerMappings() {
 		return
 	}
 
-	var listed []offer
+	var matching []offer
 
 	nextToken := ""
 
@@ -246,7 +250,7 @@ func (c *call) offerMappings() {
 		for _, id := range *req.OfferIDs {
 			for _, o := range c.st.offers {
 				if o.OfferID == id {
-					listed = append(listed, o)
+					matching = append(matching, o)
 				}
 			}
 		}
@@ -256,18 +260,30 @@ func (c *call) offerMappings() {
 			return
 		}
 
+		var shown []offer
+
+		for _, o := range c.st.offers {
+			if listed(o, req.Archived) {
+				shown = append(shown, o)
+			}
+		}
+
 		var ok2 bool
 
-		listed, nextToken, ok2 = page(c, c.st.offers, func(o offer) int { return o.seq }, token, size)
+		matching, nextToken, ok2 = page(c, shown, func(o offer) int { return o.seq }, token, size)
 		if !ok2 {
 			return
 		}
 	}
 
-	out := make([]yandexapi.GetOfferMappingDTO, len(listed))
+	out := make([]yandexapi.GetOfferMappingDTO, len(matching))
 
-	for i, o := range listed {
-		dto := yandexapi.GetOfferDTO{OfferId: o.OfferID}
+	for i, o := range matching {
+		dto := yandexapi.GetOfferDTO{OfferId: o.OfferID, Archived: ptr(o.Archived)}
+
+		if o.Name != "" {
+			dto.Name = ptr(o.Name)
+		}
 
 		if len(o.Barcodes) > 0 {
 			barcodes := yandexapi.OfferBarcodes(o.Barcodes)
@@ -275,6 +291,10 @@ func (c *call) offerMappings() {
 		}
 
 		out[i] = yandexapi.GetOfferMappingDTO{Offer: &dto}
+
+		if o.MarketSku > 0 {
+			out[i].Mapping = &yandexapi.GetMappingDTO{MarketSku: ptr(o.MarketSku)}
+		}
 	}
 
 	c.json(http.StatusOK, yandexapi.GetOfferMappingsResponse{
