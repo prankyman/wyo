@@ -151,7 +151,7 @@ Kept as they were said. Every part about a fulfilment centre was withdrawn on 20
 | 0                            | The repository and its development set-up (below).                                                                                                                                                                                                                 |
 | 1 — the first usable version | Installation; the owner's sign-in; the keys of Wildberries with their health and expiry dates; one order list (FBS orders with their state; FBO orders read-only); the journal of requests; updates.                                                            |
 | 2                            | Ozon and Яндекс Маркет: keys and the order list. Stock: what lies in each marketplace's own warehouses and in the seller's warehouses at it, read and shown, never written (Plan 9).                                                                             |
-| 3                            | Sales and money: sales and returns, the marketplaces' commissions, logistics and advertising spend read in; the cost price typed per product; profit per product and per marketplace.                                                                             |
+| 3                            | Sales and money: sales and returns, the marketplaces' commissions, logistics and advertising spend read in; the cost price typed per product; profit per product and per marketplace (Plans 10, 11 and 12).                                                        |
 | 4                            | Planning — the need to replenish the stock: how many days each product's stock will last at the present speed of sales, what to buy and when, a purchase list as a file.                                                                                           |
 | 5                            | **Dropped on 2026-11-29** (it was supplies to marketplace warehouses through a fulfilment centre).                                                                                                                                                                 |
 | 6                            | Мегамаркет; Авито and Лемана ПРО on demand.                                                                                                                                                                                                                        |
@@ -232,6 +232,22 @@ Plan 8a switches the connection to a fulfilment centre off and hides it; **Plan 
 (`.agents/plans/wyo-stock-products-and-stock-read-from-the-marketplaces-stock-page-that-only-shows-wildberries-product-names.md`) reads
 and shows the stock and closes Stage 2. The two stock plans written on 2026-11-21 that wrote stock to the marketplaces were dropped
 the same day.
+
+**Stage 3, written on 2026-12-02:** three plans by layer (the maintainer: «3»), each releasable alone. **Plan 10**,
+`.agents/plans/wyo-sales-returns-order-prices-cost-price-and-the-profit-page-with-preliminary-numbers.md`: sales and returns of the three
+marketplaces, the prices of orders on «Заказы», the cost price per matched product with its start day — typed or loaded from a file —,
+the tax, and the page «Прибыль» with preliminary numbers. **Plan 11**,
+`.agents/plans/wyo-money-the-marketplaces-financial-reports-final-numbers-delivery-storage-fines-and-every-other-charge.md`: the
+marketplaces' financial reports once a day — final numbers, and delivery, storage, acceptance, fines and every other charge. **Plan 12**,
+`.agents/plans/wyo-advertising-spend-read-from-the-three-marketplaces-with-the-optional-ozon-advertising-key.md`: advertising spend per
+campaign and per product, Ozon's through a second, optional key of its advertising cabinet. The maintainer's answers of 2026-12-02: the
+cost price is typed once for a product matched by barcode, then article, and counts on every marketplace, each price from its day
+(«yes»); typed and loaded from a file («both»); profit before and after one tax percentage, of revenue or of profit («with tax»); the
+past read 12 months back where the marketplace keeps it, «Заказы» staying at 90 days («12 months»); each order shows what the buyer paid
+and what the seller gets («Yes»); one page «Прибыль» with three tabs, on the phone's strip in place of «Площадки», and a card on «Обзор»
+(«Agree»); Ozon's advertising through a second key («Second key, optional, with explanation how to get it and what it is for»). The
+research they rely on is in `.agents/research/*-check-2026-12-02.md`; what the documents leave open is checked on the first real
+accounts (register items 46, 47 and 48).
 
 ## Not in this plan
 

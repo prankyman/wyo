@@ -12,6 +12,40 @@ This file exists because a request the maintainer makes while testing one plan m
 
 ## Open
 
+### 48. The checks of Plan 12 on the first real accounts (2026-12-02)
+
+Plan 12 (`.agents/plans/wyo-advertising-spend-read-from-the-three-marketplaces-with-the-optional-ozon-advertising-key.md`) is built against
+the fakes only; its readings are reading calls, so the checks are safe on a working shop (the plan's «After the release»): Wildberries — the
+unit of `updSum`, what the payment types `Бонусы` and `Кэшбэк` are, whether a past day's `fullstats` changes, how far back `upd` and
+`fullstats` answer, whether the sum of `fullstats` agrees with `upd`; Ozon's advertising cabinet — the token's refusals and `expires_in`,
+who may create its key, the answer at a limit and whose the 100 000 requests a day are, whether `expense` counts as an export and its CSV
+header, what «не раньше предыдущего дня» refuses, VAT in «расход», how its three spend columns add up, when a day is final, the report's
+`link`, **whether the cabinet's spend is in Ozon's accruals** (if not, a follow-up counts it) and which SKU carries pay-per-order spend;
+Яндекс Маркет — whether `SERVICE_PRICE` of an advertising sheet includes `BONUS_PAID`
+(`.agents/research/ozon-performance-advertising-check-2026-12-02.md`, «Not documented»;
+`.agents/research/wildberries-sales-and-money-check-2026-12-02.md`, section E). Plan 12 is not built yet; the checks start after its
+release.
+
+### 47. The checks of Plan 11 on the first real accounts (2026-12-02)
+
+Plan 11 (`.agents/plans/wyo-money-the-marketplaces-financial-reports-final-numbers-delivery-storage-fines-and-every-other-charge.md`) is
+built against the fakes only; the checks are reading calls (the plan's «After the release»): how often a Wildberries weekly report appears
+and whether it changes, the values of `docTypeName`, `sellerOperName` and `bonusTypeName`, which rows carry `nmId` and `srid`, the signs of
+a return's columns, whether `acquiringFee` is inside `forPay`, how `bankPaymentSum` is composed; which Ozon role opens the accrual and
+balance methods, the list of accrual types, how long a day's accruals change, whether `/v1/finance/accrual/postings` holds accruals the days
+lack, whether the balance agrees with the days; the host of Яндекс Маркет's report files (added to the adapter's hosts at once), how long a
+report is kept, how late a service is booked, the strings of `SERVICE_NAME` and the number format in the JSON files; the real limit headers
+against the budget. Plan 11 is not built yet.
+
+### 46. The checks of Plan 10 on the first real accounts (2026-12-02)
+
+Plan 10 (`.agents/plans/wyo-sales-returns-order-prices-cost-price-and-the-profit-page-with-preliminary-numbers.md`) is built against the
+fakes only; the checks are reading calls (the plan's «After the release»): the signs of a Wildberries return row's amounts and how long
+`forPay` stays 0; whether Ozon's `financial_data` amounts are per unit or per line and when they are final, which role opens
+`/v1/returns/list` and `/v4/posting/fbs/list`, how far back the returns list reads; how far back and how wide a window Яндекс Маркет's
+`getOrdersStats` and `getReturns` accept, whether `getOrdersStats` returns test orders, whether `BUYER`, `CASHBACK` and `MARKETPLACE` make
+the seller's price; the real limit headers against the budget. Plan 10 is not built yet.
+
 ### 45. The checks of Plan 9 on the first real accounts (2026-11-29)
 
 Plan 9 is built against the fakes only; its readings are reading calls, so the checks are safe on a working shop (the plan's
@@ -76,6 +110,11 @@ lists them. What they find becomes the next plan's premises.
 Left out of Plan 7 (`.agents/plans/wyo-yandex-market-key-reading-orders-notifications-safety-read-test-orders-fake-yandex-market.md`,
 «Not in this plan»): the wyo server answers them `200` and reads nothing of them. Returns belong to a later stage (sales and
 returns, item 2); cancellation requests are DBS's (item 19); reviews and chats were not asked for.
+
+**2026-12-02 — the returns taken into Plan 10**
+(`.agents/plans/wyo-sales-returns-order-prices-cost-price-and-the-profit-page-with-preliminary-numbers.md`, section D):
+`ORDER_RETURN_CREATED` and `ORDER_RETURN_STATUS_UPDATED` are stored and the return they name is read at once. Cancellation requests (item
+19), reviews and chats stay open here.
 
 ### 40. The checks of Plan 7 on the first real Яндекс Маркет cabinet (2026-11-19)
 
@@ -217,6 +256,12 @@ older FBO order keeps the last state read. Revisited after the check of `since` 
 older FBO order's details that says its state is no longer read (plan section B): the adapter's window is its own, and the wyo
 interface has no way yet to know it; to be built with that revisit.
 
+**2026-12-02 — taken into Plan 10**
+(`.agents/plans/wyo-sales-returns-order-prices-cost-price-and-the-profit-page-with-preliminary-numbers.md`, section C): once a day the FBO
+postings of the last 90 days are read again with their money, so whatever `since` compares, a posting delivered or cancelled after its 30th
+day gets its state; an FBO order older than 90 days whose state is not final says in its details that Ozon no longer reports it. Closes at
+Plan 10's merge.
+
 ### 30. The checks of Plan 5 on the first real Ozon account (2026-11-18)
 
 Plan 5 is built against the fake Ozon only; Ozon has no sandbox. Only reading calls are made, so the checks are safe on a working shop
@@ -289,6 +334,12 @@ to 6 and 8 are the same checks. What they find becomes the next plan's premises.
 Taken into Plan 9 (2026-11-21, the maintainer: «Yes, include the names»; the plan rewritten on 2026-11-29 keeps it, item 29): a
 Wildberries order line gets its product's name from the
 product cards (the contract part `products.read`). Prices of orders and orders older than 90 days stay open here.
+
+**2026-12-02 — the rest taken into Plan 10**
+(`.agents/plans/wyo-sales-returns-order-prices-cost-price-and-the-profit-page-with-preliminary-numbers.md`, section E): each order line
+shows «Цена для покупателя» and «Ваша цена», and the order «Вам перечислят» once sold (the maintainer, question 6: «Yes»). Orders older than
+90 days: «Заказы» stays at 90 days and older sales show only on «Прибыль» (the maintainer, question 5: «12 months»). Closes at Plan 10's
+merge.
 
 **2026-11-29 — names built by Plan 9** (pull request #20): a Wildberries order line without a name is named from the catalogue by
 its card after each reading of it. Prices of orders and orders older than 90 days stay open (Stage 3, not asked).
@@ -394,6 +445,9 @@ test, never rewritten:**
   2026-11-18 (`docs/library-layout.md`);
 - ~~the shell parts (the header, the menu), the sign-in parts and the notification bell — Plan 2~~ — copied by Plan 2 on 2026-11-18
   (`docs/library-layout.md`); the rest of this list stays open.
+- `FilePicker` and `FileFormatButtons` — to be copied by Plan 10
+  (`.agents/plans/wyo-sales-returns-order-prices-cost-price-and-the-profit-page-with-preliminary-numbers.md`, section K; 2026-12-02), for
+  the cost price loaded from a file.
 
 ### 7. More people who sign in (2026-11-17)
 
@@ -436,6 +490,15 @@ exists, and Лемана ПРО issues keys only after an application; the advic
 stages. A plan of its own, written when Stage 5 is released.
 
 ### 2. Stages 3 and 4 — sales and money; planning (2026-11-17)
+
+**2026-12-02 — Stage 3 written as three plans** (the maintainer: «3»): Plan 10
+`.agents/plans/wyo-sales-returns-order-prices-cost-price-and-the-profit-page-with-preliminary-numbers.md`; Plan 11
+`.agents/plans/wyo-money-the-marketplaces-financial-reports-final-numbers-delivery-storage-fines-and-every-other-charge.md`; Plan 12
+`.agents/plans/wyo-advertising-spend-read-from-the-three-marketplaces-with-the-optional-ozon-advertising-key.md`. His answers that day, in
+his words: the cost price typed once for a product matched by barcode, then article, counting on every marketplace, each price from its day
+— «yes»; typed and loaded from a file — «both»; profit before and after tax — «with tax»; the past read 12 months back — «12 months»; the
+prices of each order — «Yes»; one page «Прибыль» with three tabs, on the phone's strip, and a card on «Обзор» — «Agree»; Ozon's advertising
+— «Second key, optional, with explanation how to get it and what it is for». Stage 3 closes here when Plan 12 is merged; Stage 4 stays open.
 
 **2026-11-29:** «the fulfilment centre's charges where its API gives them» is dropped with the connection (item 44); Stage 4's planning
 — what to buy and when — is the replenishment the maintainer named that day («helping to see the sales picture, and necessity to
