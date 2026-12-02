@@ -12,6 +12,14 @@ This file exists because a request the maintainer makes while testing one plan m
 
 ## Open
 
+### 49. The marketplaces' rate lists (2026-12-02)
+
+Left out of Plan 10 (`.agents/plans/wyo-sales-returns-order-prices-cost-price-and-the-profit-page-with-preliminary-numbers.md`,
+«Not in this plan»): Wildberries' `10-rates.yaml`, Ozon's `commissions` of a product, Яндекс Маркет's `getGoodsStats` and
+`calculateTariffs` are not read. Profit counts what a marketplace actually charged, and
+the rates only estimate it; the final charges come with the financial reports (Plan 11). Open until the maintainer asks for an estimate
+before a sale.
+
 ### 48. The checks of Plan 12 on the first real accounts (2026-12-02)
 
 Plan 12 (`.agents/plans/wyo-advertising-spend-read-from-the-three-marketplaces-with-the-optional-ozon-advertising-key.md`) is built against
@@ -44,7 +52,12 @@ fakes only; the checks are reading calls (the plan's «After the release»): the
 `forPay` stays 0; whether Ozon's `financial_data` amounts are per unit or per line and when they are final, which role opens
 `/v1/returns/list` and `/v4/posting/fbs/list`, how far back the returns list reads; how far back and how wide a window Яндекс Маркет's
 `getOrdersStats` and `getReturns` accept, whether `getOrdersStats` returns test orders, whether `BUYER`, `CASHBACK` and `MARKETPLACE` make
-the seller's price; the real limit headers against the budget. Plan 10 is not built yet.
+the seller's price; the real limit headers against the budget.
+
+**2026-12-02 — Plan 10 built** (pull request #21) against the fakes only; the checks stay open. Three decisions of the build to check
+too: Wildberries' sales list is read one page a reading (its limit is one request a minute; a backlog of more than one page is read over
+the next readings); Ozon's amounts are taken as those of one unit and multiplied by the units (gap 9 above); Яндекс Маркет's charges of
+an order are shared among its lines by their revenue, because the stats give them per order.
 
 ### 45. The checks of Plan 9 on the first real accounts (2026-11-29)
 
@@ -115,6 +128,9 @@ returns, item 2); cancellation requests are DBS's (item 19); reviews and chats w
 (`.agents/plans/wyo-sales-returns-order-prices-cost-price-and-the-profit-page-with-preliminary-numbers.md`, section D):
 `ORDER_RETURN_CREATED` and `ORDER_RETURN_STATUS_UPDATED` are stored and the return they name is read at once. Cancellation requests (item
 19), reviews and chats stay open here.
+
+**2026-12-02 — the returns built by Plan 10** (pull request #21): both notifications are stored before they are answered and the return
+is read at once by `getReturn`. Cancellation requests, reviews and chats stay open (Plan 10, «Not in this plan»).
 
 ### 40. The checks of Plan 7 on the first real Яндекс Маркет cabinet (2026-11-19)
 
@@ -249,19 +265,6 @@ regularly (`#tag/push_types` of `api/ozon/seller-api.json`); wyo reads the lists
 Plan 7 (2026-11-19) built the shared part `notifications.receive` and the address `/hooks/marketplace/<text>`; an Ozon adapter that
 claims it needs only its own reading of the body and its networks.
 
-### 31. Ozon's FBO orders older than 30 days (2026-11-18)
-
-Left out of Plan 5: the FBO list is read for the last 30 days at each reading, because what its `since` compares is not sourced; an
-older FBO order keeps the last state read. Revisited after the check of `since` on a real account (item 30). Plan 5 also did not build the sentence in an
-older FBO order's details that says its state is no longer read (plan section B): the adapter's window is its own, and the wyo
-interface has no way yet to know it; to be built with that revisit.
-
-**2026-12-02 — taken into Plan 10**
-(`.agents/plans/wyo-sales-returns-order-prices-cost-price-and-the-profit-page-with-preliminary-numbers.md`, section C): once a day the FBO
-postings of the last 90 days are read again with their money, so whatever `since` compares, a posting delivered or cancelled after its 30th
-day gets its state; an FBO order older than 90 days whose state is not final says in its details that Ozon no longer reports it. Closes at
-Plan 10's merge.
-
 ### 30. The checks of Plan 5 on the first real Ozon account (2026-11-18)
 
 Plan 5 is built against the fake Ozon only; Ozon has no sandbox. Only reading calls are made, so the checks are safe on a working shop
@@ -328,33 +331,6 @@ verdict stays unfinished; which supplies Wildberries refuses without a transport
 supply on a real account (the sandbox has neither, so a test token is not capable of the hand-over's parts); the time between a
 hand-over's request and its documents; notifications received at a real address behind a real certificate. Register item 5's points 1
 to 6 and 8 are the same checks. What they find becomes the next plan's premises.
-
-### 20. Wildberries' product cards, prices of orders, old orders (2026-11-18)
-
-Taken into Plan 9 (2026-11-21, the maintainer: «Yes, include the names»; the plan rewritten on 2026-11-29 keeps it, item 29): a
-Wildberries order line gets its product's name from the
-product cards (the contract part `products.read`). Prices of orders and orders older than 90 days stay open here.
-
-**2026-12-02 — the rest taken into Plan 10**
-(`.agents/plans/wyo-sales-returns-order-prices-cost-price-and-the-profit-page-with-preliminary-numbers.md`, section E): each order line
-shows «Цена для покупателя» and «Ваша цена», and the order «Вам перечислят» once sold (the maintainer, question 6: «Yes»). Orders older than
-90 days: «Заказы» stays at 90 days and older sales show only on «Прибыль» (the maintainer, question 5: «12 months»). Closes at Plan 10's
-merge.
-
-**2026-11-29 — names built by Plan 9** (pull request #20): a Wildberries order line without a name is named from the catalogue by
-its card after each reading of it. Prices of orders and orders older than 90 days stay open (Stage 3, not asked).
-
-Widened by Plan 7 (2026-11-19): Яндекс Маркет's product cards and prices; an order's lines show the article, the name and the
-barcodes (read by `getOfferMappings` when the key has the level «Просмотр товаров и карточек»).
-
-Widened by Plan 5 (2026-11-18): Ozon's product cards and prices; an Ozon order's lines show the name and the barcodes, the cards are the
-contract part `products.read` of a later stage.
-
-Left out of Plan 3 (`.agents/plans/wyo-wildberries-keys-adapter-synchronisation-engine-order-list-request-journal.md`, «Not in this
-plan»): the order list shows the product's kind, brand and size the orders feed gives — photographs and full names need reading the
-product cards (the contract part `products.read`, a later stage); the prices of orders are read with the money (Stage 3 of the
-high-level plan); orders older than 90 days and Wildberries' archive are not read, because the feed keeps 90 days and history before the
-installation was not asked for.
 
 ### 19. Orders the seller delivers to the buyer itself; tokens «Базовый» and «Сервисный» (2026-11-18)
 
@@ -445,9 +421,8 @@ test, never rewritten:**
   2026-11-18 (`docs/library-layout.md`);
 - ~~the shell parts (the header, the menu), the sign-in parts and the notification bell — Plan 2~~ — copied by Plan 2 on 2026-11-18
   (`docs/library-layout.md`); the rest of this list stays open.
-- `FilePicker` and `FileFormatButtons` — to be copied by Plan 10
-  (`.agents/plans/wyo-sales-returns-order-prices-cost-price-and-the-profit-page-with-preliminary-numbers.md`, section K; 2026-12-02), for
-  the cost price loaded from a file.
+- ~~`FilePicker` and `FileFormatButtons`~~ — copied by Plan 10 on 2026-12-02 (pull request #21, `docs/library-layout.md`), for the
+  cost price loaded from a file; the rest of the list stays open.
 
 ### 7. More people who sign in (2026-11-17)
 
@@ -500,6 +475,11 @@ his words: the cost price typed once for a product matched by barcode, then arti
 prices of each order — «Yes»; one page «Прибыль» with three tabs, on the phone's strip, and a card on «Обзор» — «Agree»; Ozon's advertising
 — «Second key, optional, with explanation how to get it and what it is for». Stage 3 closes here when Plan 12 is merged; Stage 4 stays open.
 
+**2026-12-02 — Plan 10 merged** (pull request #21): sales, returns, the prices of orders, the cost price and «Прибыль» with preliminary
+numbers. Left to Plan 11, as Plan 10's «Not in this plan» says: the financial reports — the final amounts, Wildberries' and Ozon's
+delivery, storage, fines and every other charge, Wildberries' sales older than 90 days; left to Plan 12: advertising spend and the second
+Ozon key; the rate lists are item 49.
+
 **2026-11-29:** «the fulfilment centre's charges where its API gives them» is dropped with the connection (item 44); Stage 4's planning
 — what to buy and when — is the replenishment the maintainer named that day («helping to see the sales picture, and necessity to
 replenish the stock»).
@@ -511,6 +491,52 @@ before it is released. Left out on purpose (other products do them, each adds a 
 advertising bid management, automatic answers to reviews, competitor tracking.
 
 ## Closed
+
+### 31. Ozon's FBO orders older than 30 days (2026-11-18)
+
+Left out of Plan 5: the FBO list is read for the last 30 days at each reading, because what its `since` compares is not sourced; an
+older FBO order keeps the last state read. Revisited after the check of `since` on a real account (item 30). Plan 5 also did not build the sentence in an
+older FBO order's details that says its state is no longer read (plan section B): the adapter's window is its own, and the wyo
+interface has no way yet to know it; to be built with that revisit.
+
+**2026-12-02 — taken into Plan 10**
+(`.agents/plans/wyo-sales-returns-order-prices-cost-price-and-the-profit-page-with-preliminary-numbers.md`, section C): once a day the FBO
+postings of the last 90 days are read again with their money, so whatever `since` compares, a posting delivered or cancelled after its 30th
+day gets its state; an FBO order older than 90 days whose state is not final says in its details that Ozon no longer reports it. Closes at
+Plan 10's merge.
+
+**Closed 2026-12-02 by Plan 10** (pull request #21): the FBO postings of the last 90 days are read again once a day with their money; an FBO
+order older than 90 days whose state is not final says in its details that Ozon no longer reports it.
+
+### 20. Wildberries' product cards, prices of orders, old orders (2026-11-18)
+
+Taken into Plan 9 (2026-11-21, the maintainer: «Yes, include the names»; the plan rewritten on 2026-11-29 keeps it, item 29): a
+Wildberries order line gets its product's name from the
+product cards (the contract part `products.read`). Prices of orders and orders older than 90 days stay open here.
+
+**2026-12-02 — the rest taken into Plan 10**
+(`.agents/plans/wyo-sales-returns-order-prices-cost-price-and-the-profit-page-with-preliminary-numbers.md`, section E): each order line
+shows «Цена для покупателя» and «Ваша цена», and the order «Вам перечислят» once sold (the maintainer, question 6: «Yes»). Orders older than
+90 days: «Заказы» stays at 90 days and older sales show only on «Прибыль» (the maintainer, question 5: «12 months»). Closes at Plan 10's
+merge.
+
+**2026-11-29 — names built by Plan 9** (pull request #20): a Wildberries order line without a name is named from the catalogue by
+its card after each reading of it. Prices of orders and orders older than 90 days stay open (Stage 3, not asked).
+
+Widened by Plan 7 (2026-11-19): Яндекс Маркет's product cards and prices; an order's lines show the article, the name and the
+barcodes (read by `getOfferMappings` when the key has the level «Просмотр товаров и карточек»).
+
+Widened by Plan 5 (2026-11-18): Ozon's product cards and prices; an Ozon order's lines show the name and the barcodes, the cards are the
+contract part `products.read` of a later stage.
+
+Left out of Plan 3 (`.agents/plans/wyo-wildberries-keys-adapter-synchronisation-engine-order-list-request-journal.md`, «Not in this
+plan»): the order list shows the product's kind, brand and size the orders feed gives — photographs and full names need reading the
+product cards (the contract part `products.read`, a later stage); the prices of orders are read with the money (Stage 3 of the
+high-level plan); orders older than 90 days and Wildberries' archive are not read, because the feed keeps 90 days and history before the
+installation was not asked for.
+
+**Closed 2026-12-02 by Plan 10** (pull request #21): each order line shows «Цена для покупателя» and «Ваша цена», each order — in the list
+and in its details — «Вам перечислят» once sold; older sales show on «Прибыль».
 
 ### 29. Stock (2026-11-18)
 
@@ -554,7 +580,6 @@ This item and item 1's stock half close at Plan 9's merge.
 **Closed 2026-12-02 by Plan 9** (pull request #20): products and stock read from the three marketplaces and shown on
 «Остатки», only read; one product across marketplaces matched by barcode, then article; Яндекс Маркет groups of warehouses;
 Wildberries product names in order lines. The checks on the first real accounts are item 45.
-
 
 ### 1. Stage 2 — Ozon and Яндекс Маркет; stock (2026-11-17)
 

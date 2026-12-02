@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { metaAnswer } from '$test/support/meta';
+import { salesOverviewOf } from '$test/support/profit';
 
 vi.mock('$lib/api/api', async (original) => ({
     ...(await original<typeof import('$lib/api/api')>()),
@@ -34,15 +35,17 @@ const NO_ACCOUNTS: TMarketplacesOverview = {
 
 const EXTERNAL_API_EMPTY: TExternalApiOverview = { state: 'empty', attention: 0, handoversWaiting: 0 };
 
-/** The wyo server's answers to the page's three calls: the installation, the marketplaces' counts and the external API's card. */
+/** The wyo server's answers to the page's four calls: the installation, the marketplaces' counts, the external API's card and the sales of 30 days. */
 function answers(
     installation: TApiResult<unknown> = { ok: true, data: INSTALLATION },
     marketplaces: TApiResult<unknown> = { ok: true, data: NO_ACCOUNTS },
-    externalApi: TApiResult<unknown> = { ok: true, data: EXTERNAL_API_EMPTY }
+    externalApi: TApiResult<unknown> = { ok: true, data: EXTERNAL_API_EMPTY },
+    sales: TApiResult<unknown> = { ok: true, data: salesOverviewOf() }
 ): void {
     get.mockImplementation(async (path: string) => {
         if (path === '/api/v1/installation') return installation as never;
         if (path === '/api/v1/overview/external-api') return externalApi as never;
+        if (path === '/api/v1/overview/sales') return sales as never;
         return marketplaces as never;
     });
 }
@@ -74,7 +77,7 @@ describe('«Обзор»', () => {
         expect(await screen.findByTestId('overview-cards')).toBeInTheDocument();
     });
 
-    it('asks for the installation, the marketplaces and the external API once each, and draws a card for each part they tell', async () => {
+    it('asks for the installation, the marketplaces, the external API and the sales once each, and draws a card for each part they tell', async () => {
         answers();
 
         render(Page);
@@ -89,7 +92,10 @@ describe('«Обзор»', () => {
         expect(get).toHaveBeenCalledWith('/api/v1/installation');
         expect(get).toHaveBeenCalledWith('/api/v1/overview/marketplaces');
         expect(get).toHaveBeenCalledWith('/api/v1/overview/external-api');
-        expect(get).toHaveBeenCalledTimes(3);
+        expect(get).toHaveBeenCalledWith('/api/v1/overview/sales');
+        expect(get).toHaveBeenCalledTimes(4);
+        expect(await screen.findByTestId('overview-sales')).toHaveTextContent('Продажи за 30 дней');
+        expect(screen.getByTestId('overview-sales-open')).toHaveAttribute('href', '/profit');
         expect(await screen.findByTestId('overview-card-externalApi')).toHaveTextContent('Не заполнено');
         expect(screen.queryByTestId('overview-loading')).toBeNull();
     });
@@ -143,6 +149,16 @@ describe('«Обзор»', () => {
         expect(await screen.findByTestId('overview-external-api-refusal')).toHaveTextContent('произошла ошибка');
         expect(screen.getByTestId('overview-card-version')).toBeInTheDocument();
         expect(screen.queryByTestId('overview-card-externalApi')).toBeNull();
+    });
+
+    it('keeps the other cards and words the refusal when the sales cannot be read', async () => {
+        answers(undefined, undefined, undefined, { ok: false, status: 500, refusal: { code: 'internal' } });
+
+        render(Page);
+
+        expect(await screen.findByTestId('overview-sales-refusal')).toHaveTextContent('произошла ошибка');
+        expect(screen.getByTestId('overview-card-version')).toBeInTheDocument();
+        expect(screen.queryByTestId('overview-sales')).toBeNull();
     });
 
     it('keeps the installation’s cards and words the refusal when the marketplaces cannot be read', async () => {

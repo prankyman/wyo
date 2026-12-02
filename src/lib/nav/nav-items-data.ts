@@ -13,14 +13,9 @@ export const NAV_ITEM_DATA = [
     { labelKey: 'nav.overview', href: '/', testId: 'nav-overview', phoneTab: 1 },
     { labelKey: 'nav.orders', href: '/orders', testId: 'nav-orders', phoneTab: 2 },
     { labelKey: 'nav.stock', href: '/stock', testId: 'nav-stock', phoneTab: 4 },
+    { labelKey: 'nav.profit', href: '/profit', testId: 'nav-profit', phoneTab: 3 },
     { labelKey: 'nav.handovers', href: '/handovers', testId: 'nav-handovers', needs: 'fulfilmentCentre' },
-    {
-        labelKey: 'nav.marketplaces',
-        phoneLabelKey: 'nav.marketplacesPhone',
-        href: '/marketplaces',
-        testId: 'nav-marketplaces',
-        phoneTab: 3
-    },
+    { labelKey: 'nav.marketplaces', href: '/marketplaces', testId: 'nav-marketplaces' },
     { labelKey: 'nav.externalApi', href: '/external-api', testId: 'nav-external-api', needs: 'fulfilmentCentre' },
     { labelKey: 'nav.journal', href: '/journal', testId: 'nav-journal' },
     { labelKey: 'nav.settings', href: '/settings', testId: 'nav-settings', phoneTab: 5 }

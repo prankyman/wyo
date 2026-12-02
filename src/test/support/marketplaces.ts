@@ -1,5 +1,5 @@
 import type { TJournalEntry } from '$lib/components/journal/types';
-import type { TAccount, TMarketplace } from '$lib/components/marketplaces/types';
+import type { TAccount, TMarketplace, TSalesReading } from '$lib/components/marketplaces/types';
 import type { TOrder, TOrderDetails, TOrderLine } from '$lib/components/orders/types';
 
 /**
@@ -127,6 +127,19 @@ export function accountOf(overrides: Partial<TAccount> = {}): TAccount {
         failuresInRow: 0,
         hasOrders: true,
         createdAt: '2026-11-17T12:00:00',
+        ...overrides
+    };
+}
+
+/** How far the account's sales have been read (`Account.sales`): read, with the history done; a test changes what it needs. */
+export function salesReadingOf(overrides: Partial<TSalesReading> = {}): TSalesReading {
+    return {
+        accountId: 7,
+        accountName: 'Магазин одежды',
+        marketplace: MARKETPLACE_CODE,
+        reads: true,
+        read: true,
+        historyDone: true,
         ...overrides
     };
 }

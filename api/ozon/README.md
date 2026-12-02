@@ -1,16 +1,23 @@
 # Ozon's description file
 
 `seller-api.json` is Ozon's own description of its Seller API (OpenAPI 3.0.0, `info.title` «Документация Ozon Seller API»,
-`info.version` 2.1, 497 methods), committed exactly as Ozon publishes it. The wyo server's Ozon client
+`info.version` 2.1, 500 methods), committed exactly as Ozon publishes it. The wyo server's Ozon client
 (`internal/marketplace/ozon/ozonapi/`) is generated from it by `pnpm generate`.
 
 ## Where it came from
 
 - **Address:** `https://docs.ozon.ru/api/seller/swagger.json`.
-- **Saved on 2026-11-18 by the maintainer from a browser.** Ozon refuses the file to the machine the research ran on (an answer
-  `307 Temporary Redirect`, then `403` with the header `ozon-antibot: 1`), so it could not be downloaded by a program.
-- **SHA-256:** `57f27f1a08d09f75473601183b8ee2d0f2e3336c084ca295d41d4969a0be8b2f`, 4 378 503 bytes.
-- **The research that reads it:** `.agents/research/ozon-official-seller-api-check-2026-11-18.md`, section 1.
+- **Saved on 2026-12-02 by the maintainer from a browser** (10:26), taken in by Plan 10. Ozon refuses the file to the machine the
+  research ran on (an answer `307 Temporary Redirect`, then `403` with the header `ozon-antibot: 1`), so it could not be downloaded by
+  a program.
+- **SHA-256:** `3ef3bedb5cf57c5a89caf52bcf6d08cc62a4074ba28ce89ef3ddc059bcb14ba2`, 4 429 779 bytes.
+- **Against the copy of 2026-11-18** (SHA-256 `57f27f1a08d09f75473601183b8ee2d0f2e3336c084ca295d41d4969a0be8b2f`, 497 methods): three
+  methods of products' marking are added (`/v1/product/marking/gtin/add`, `…/gtin/delete`, `…/info/list`), none removed, nine
+  changed; in the methods the wyo server calls only descriptions changed, and the FBO list's postings gained `is_extra_packed` and
+  `is_sealed` (`.agents/research/ozon-sales-and-money-check-2026-12-02.md`, «The official file of 2026-12-02»). The generated client
+  changed in exactly those places.
+- **The research that reads it:** `.agents/research/ozon-official-seller-api-check-2026-11-18.md`, section 1, and
+  `.agents/research/ozon-sales-and-money-check-2026-12-02.md`.
 
 ## How a later version is taken
 

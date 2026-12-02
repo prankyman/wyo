@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"net/http"
 	"slices"
 	"time"
@@ -143,7 +144,24 @@ func (a *api) answerAccount(w http.ResponseWriter, r *http.Request, status int, 
 		return
 	}
 
-	writeJSON(w, status, a.accountBody(v))
+	body := a.accountBody(v)
+	if body.Sales, err = a.salesOf(r.Context(), v.Account); err != nil {
+		a.fail(w, r, err)
+
+		return
+	}
+
+	writeJSON(w, status, body)
+}
+
+// salesOf is how far an account's sales are read, for the line «Продажи» of its card.
+func (a *api) salesOf(ctx context.Context, acc store.Account) (*gen.SalesReading, error) {
+	reading, err := a.reading(ctx, acc)
+	if err != nil {
+		return nil, err
+	}
+
+	return &reading, nil
 }
 
 // ListMarketplaces answers GET /api/v1/marketplaces.
@@ -167,8 +185,16 @@ func (a *api) ListAccounts(w http.ResponseWriter, r *http.Request) {
 	}
 
 	body := gen.AccountList{Accounts: make([]gen.Account, 0, len(list))}
+
 	for _, v := range list {
-		body.Accounts = append(body.Accounts, a.accountBody(v))
+		account := a.accountBody(v)
+		if account.Sales, err = a.salesOf(r.Context(), v.Account); err != nil {
+			a.fail(w, r, err)
+
+			return
+		}
+
+		body.Accounts = append(body.Accounts, account)
 	}
 
 	writeJSON(w, http.StatusOK, body)

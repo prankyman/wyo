@@ -401,6 +401,24 @@ func (e PostingV3PostingFboListRequestSortDirEnum) Valid() bool {
 	}
 }
 
+// Defines values for PostingV4PostingFbsListRequestSortDirEnum.
+const (
+	PostingV4PostingFbsListRequestSortDirEnumASC  PostingV4PostingFbsListRequestSortDirEnum = "ASC"
+	PostingV4PostingFbsListRequestSortDirEnumDESC PostingV4PostingFbsListRequestSortDirEnum = "DESC"
+)
+
+// Valid indicates whether the value is a known member of the PostingV4PostingFbsListRequestSortDirEnum enum.
+func (e PostingV4PostingFbsListRequestSortDirEnum) Valid() bool {
+	switch e {
+	case PostingV4PostingFbsListRequestSortDirEnumASC:
+		return true
+	case PostingV4PostingFbsListRequestSortDirEnumDESC:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PostingV4PostingFbsUnfulfilledListRequestSortDirEnum.
 const (
 	PostingV4PostingFbsUnfulfilledListRequestSortDirEnumASC  PostingV4PostingFbsUnfulfilledListRequestSortDirEnum = "ASC"
@@ -1168,6 +1186,313 @@ type GetProductInfoListResponseVisibilityDetails struct {
 	HasStock *bool `json:"has_stock,omitempty"`
 }
 
+// GetReturnsListRequestFilter Фильтры. Используйте только один фильтр в запросе: `logistic_return_date`, `storage_tariffication_start_date` или `visual_status_change_moment`, иначе вернётся ошибка.
+type GetReturnsListRequestFilter struct {
+	// Barcode Фильтр по штрихкоду возвратной этикетки.
+	Barcode *string `json:"barcode,omitempty"`
+
+	// CompensationStatusId Фильтр по статусу компенсации:
+	// - `1` — отправлена;
+	// - `2` — получена;
+	// - `3` — отменена;
+	// - `4` — проведена декомпенсация.
+	CompensationStatusId *int32 `json:"compensation_status_id,omitempty"`
+
+	// LogisticReturnDate Фильтр по дате создания возврата.
+	LogisticReturnDate *V1TimeRangeReturnDate `json:"logistic_return_date,omitempty"`
+
+	// OfferId Фильтр по артикулу товара.
+	OfferId *string `json:"offer_id,omitempty"`
+
+	// OrderId Фильтр по идентификатору заказа.
+	OrderId *int64 `json:"order_id,omitempty"`
+
+	// PostingNumbers Фильтр по номеру отправления. Передавайте не больше 50 постингов.
+	PostingNumbers *[]string `json:"posting_numbers,omitempty"`
+
+	// ProductName Фильтр по названию товара.
+	ProductName *string `json:"product_name,omitempty"`
+
+	// ReturnSchema Фильтр по схеме доставки: `FBS` или `FBO`.
+	ReturnSchema *string `json:"return_schema,omitempty"`
+
+	// StorageTarifficationStartDate Фильтр по дате начала тарификации.
+	StorageTarifficationStartDate *V1TimeRangeStorageTariffication `json:"storage_tariffication_start_date,omitempty"`
+
+	// VisualStatusChangeMoment Фильтр по дате изменения статуса возврата.
+	VisualStatusChangeMoment *V1TimeRangeVisualStatus `json:"visual_status_change_moment,omitempty"`
+
+	// VisualStatusName Фильтр по статусу возврата:
+	// - `DisputeOpened` — открыт спор с покупателем;
+	// - `OnSellerApproval` — на согласовании у продавца;
+	// - `ArrivedAtReturnPlace` — в пункте выдачи;
+	// - `OnSellerClarification` — на уточнении у продавца;
+	// - `OnSellerClarificationAfterPartialCompensation` — на уточнении у продавца после частичной компенсации;
+	// - `OfferedPartialCompensation` — предложена частичная компенсация;
+	// - `ReturnMoneyApproved` — одобрен возврат денег;
+	// - `PartialCompensationReturned` — вернули часть денег;
+	// - `CancelledDisputeNotOpen` — возврат отклонён, спор не открыт;
+	// - `Rejected` — заявка отклонена;
+	// - `CrmRejected` — заявка отклонена Ozon;
+	// - `Cancelled` — заявка отменена;
+	// - `Approved` — заявка одобрена продавцом;
+	// - `ApprovedByOzon` — заявка одобрена Ozon;
+	// - `ReceivedBySeller` — продавец получил возврат;
+	// - `MovingToSeller` — возврат на пути к продавцу;
+	// - `ReturningToSellerByCourier` — курьер везёт возврат продавцу;
+	// - `Utilizing` — на утилизации;
+	// - `Utilized` — утилизирован;
+	// - `MoneyReturned` — покупателю вернули всю сумму;
+	// - `PartialCompensationInProcess` — одобрен частичный возврат денег;
+	// - `DisputeYouOpened` — продавец открыл спор;
+	// - `CompensationRejected` — отказано в компенсации;
+	// - `DisputeOpening` — обращение в поддержку отправлено;
+	// - `CompensationOffered` — ожидает вашего решения по компенсации;
+	// - `WaitingCompensation` — ожидает компенсации;
+	// - `SendingError` — ошибка при отправке обращения в поддержку;
+	// - `CompensationRejectedBySla` — истёк срок решения;
+	// - `CompensationRejectedBySeller` — продавец отказался от компенсации;
+	// - `MovingToOzon` — едет на склад Ozon;
+	// - `ReturnedToOzon` — на складе Ozon;
+	// - `MoneyReturnedBySystem` — быстрый возврат;
+	// - `WaitingShipment` — ожидает отправки.
+	VisualStatusName *string `json:"visual_status_name,omitempty"`
+
+	// WarehouseId Фильтр по идентификатору склада. Можно получить с помощью метода [/v1/warehouse/list](#operation/WarehouseAPI_WarehouseList).
+	WarehouseId *int64 `json:"warehouse_id,omitempty"`
+}
+
+// GetReturnsListResponseAdditionalInfo Дополнительная информация.
+type GetReturnsListResponseAdditionalInfo struct {
+	// IsOpened `true`, если возврат вскрыт.
+	IsOpened *bool `json:"is_opened,omitempty"`
+
+	// IsSuperEconom `true`, если возврат относится к товарам «Суперэконом».
+	IsSuperEconom *bool `json:"is_super_econom,omitempty"`
+}
+
+// GetReturnsListResponseCompensation Информация о статусе компенсации.
+type GetReturnsListResponseCompensation struct {
+	// ChangeMoment Дата изменения статуса компенсации.
+	ChangeMoment *time.Time `json:"change_moment,omitempty"`
+
+	// Status Статус компенсации.
+	Status *GetReturnsListResponseCompensationStatus `json:"status,omitempty"`
+}
+
+// GetReturnsListResponseCompensationStatus Статус компенсации.
+type GetReturnsListResponseCompensationStatus struct {
+	// DisplayName Название статуса:
+	// - «Отправлено на компенсацию»,
+	// - «Вы получили компенсацию»,
+	// - «Компенсация отменена»,
+	// - «Провели декомпенсацию».
+	DisplayName *string `json:"display_name,omitempty"`
+
+	// Id Идентификатор статуса.
+	Id *int32 `json:"id,omitempty"`
+
+	// SysName Системное название статуса:
+	// - `Sent` — отправлена;
+	// - `Received` — получена;
+	// - `Canceled` — отменена;
+	// - `DecompensationSent` — проведена декомпенсация.
+	SysName *string `json:"sys_name,omitempty"`
+}
+
+// GetReturnsListResponseExemplar defines model for GetReturnsListResponseExemplar.
+type GetReturnsListResponseExemplar struct {
+	// Id Идентификатор экземпляра.
+	Id *int64 `json:"id,omitempty"`
+}
+
+// GetReturnsListResponseLogistic Информация о возврате.
+type GetReturnsListResponseLogistic struct {
+	// Barcode Штрихкод этикетки возврата.
+	Barcode *string `json:"barcode,omitempty"`
+
+	// CancelledWithCompensationMoment Дата, когда продавцу компенсировали возврат.
+	CancelledWithCompensationMoment *time.Time `json:"cancelled_with_compensation_moment,omitempty"`
+
+	// FinalMoment Дата, когда возврат прибыл на фулфилмент или выдан продавцу.
+	FinalMoment *time.Time `json:"final_moment,omitempty"`
+
+	// ReturnDate Дата, когда покупатель вернул товар.
+	ReturnDate *time.Time `json:"return_date,omitempty"`
+
+	// TechnicalReturnMoment Дата, когда заказ поставили на технический возврат.
+	TechnicalReturnMoment *time.Time `json:"technical_return_moment,omitempty"`
+}
+
+// GetReturnsListResponsePlaceNow Склад, где находится возврат.
+type GetReturnsListResponsePlaceNow struct {
+	// Address Адрес.
+	Address *string `json:"address,omitempty"`
+
+	// Id Идентификатор склада.
+	Id *int64 `json:"id,omitempty"`
+
+	// Name Название.
+	Name *string `json:"name,omitempty"`
+}
+
+// GetReturnsListResponsePlaceTarget Склад, куда едет возврат.
+type GetReturnsListResponsePlaceTarget struct {
+	// Address Адрес.
+	Address *string `json:"address,omitempty"`
+
+	// Id Идентификатор склада.
+	Id *int64 `json:"id,omitempty"`
+
+	// Name Название.
+	Name *string `json:"name,omitempty"`
+}
+
+// GetReturnsListResponseProduct Информация о товаре.
+type GetReturnsListResponseProduct struct {
+	// Commission Информация о комиссии.
+	Commission *SellerReturnsv1MoneyCommission `json:"commission,omitempty"`
+
+	// CommissionPercent Процент комиссии.
+	CommissionPercent *float64 `json:"commission_percent,omitempty"`
+
+	// Name Название товара.
+	Name *string `json:"name,omitempty"`
+
+	// OfferId Идентификатор товара в системе продавца — артикул.
+	OfferId *string `json:"offer_id,omitempty"`
+
+	// Price Стоимость товара.
+	Price *SellerReturnsv1MoneyProduct `json:"price,omitempty"`
+
+	// PriceWithoutCommission Стоимость товара без комиссии.
+	PriceWithoutCommission *SellerReturnsv1MoneyWithoutCommission `json:"price_without_commission,omitempty"`
+
+	// Quantity Количество товара.
+	Quantity *int32 `json:"quantity,omitempty"`
+
+	// Sku Идентификатор товара в системе Ozon — SKU.
+	Sku *int64 `json:"sku,omitempty"`
+}
+
+// GetReturnsListResponseReturnsItem defines model for GetReturnsListResponseReturnsItem.
+type GetReturnsListResponseReturnsItem struct {
+	// AdditionalInfo Дополнительная информация.
+	AdditionalInfo *GetReturnsListResponseAdditionalInfo `json:"additional_info,omitempty"`
+
+	// ClearingId Штрихкод изначального отправления.
+	ClearingId *int64 `json:"clearing_id,omitempty"`
+
+	// CompanyId Идентификатор продавца.
+	CompanyId *int64 `json:"company_id,omitempty"`
+
+	// CompensationStatus Информация о статусе компенсации.
+	CompensationStatus *GetReturnsListResponseCompensation `json:"compensation_status,omitempty"`
+
+	// CourierDelivery Информация о доставке товара курьером.
+	CourierDelivery *SellerReturnsV1GetReturnsListResponseReturnsItemCourierDelivery `json:"courier_delivery,omitempty"`
+
+	// Exemplars Информация об экземплярах.
+	Exemplars *[]GetReturnsListResponseExemplar `json:"exemplars,omitempty"`
+
+	// Id Идентификатор возврата.
+	Id *int64 `json:"id,omitempty"`
+
+	// Logistic Информация о возврате.
+	Logistic *GetReturnsListResponseLogistic `json:"logistic,omitempty"`
+
+	// OrderId Идентификатор заказа.
+	OrderId *int64 `json:"order_id,omitempty"`
+
+	// OrderNumber Номер заказа.
+	OrderNumber *string `json:"order_number,omitempty"`
+
+	// Place Склад, где находится возврат.
+	Place *GetReturnsListResponsePlaceNow `json:"place,omitempty"`
+
+	// PostingNumber Номер отправления.
+	PostingNumber *string `json:"posting_number,omitempty"`
+
+	// Product Информация о товаре.
+	Product *GetReturnsListResponseProduct `json:"product,omitempty"`
+
+	// ReturnClearingId Возвратный штрихкод изначального отправления.
+	ReturnClearingId *int64 `json:"return_clearing_id,omitempty"`
+
+	// ReturnReasonName Причина возврата или отмены.
+	ReturnReasonName *string `json:"return_reason_name,omitempty"`
+
+	// Schema Схема возврата:
+	// `FBS`;
+	// `FBO`.
+	Schema *string `json:"schema,omitempty"`
+
+	// SourceId Предыдущий идентификатор возврата.
+	SourceId *int64 `json:"source_id,omitempty"`
+
+	// Storage Информация о хранении.
+	Storage *GetReturnsListResponseStorage `json:"storage,omitempty"`
+
+	// TargetPlace Склад, куда едет возврат.
+	TargetPlace *GetReturnsListResponsePlaceTarget `json:"target_place,omitempty"`
+
+	// Type Тип возврата:
+	// `Cancellation` - отмена (до вручения);
+	// `FullReturn` - полный отказ при вручении;
+	// `PartialReturn` - частичный отказ при вручении;
+	// `ClientReturn` - клиентский возврат (после вручения);
+	// `Unknown` - технический возврат.
+	Type *string `json:"type,omitempty"`
+
+	// Visual Информация о статусе возврата.
+	Visual *GetReturnsListResponseVisual `json:"visual,omitempty"`
+}
+
+// GetReturnsListResponseStorage Информация о хранении.
+type GetReturnsListResponseStorage struct {
+	// ArrivedMoment Дата, когда возврат был готов к выдаче.
+	ArrivedMoment *time.Time `json:"arrived_moment,omitempty"`
+
+	// Days Сколько дней возврат ожидает выдачи продавцу.
+	Days *int64 `json:"days,omitempty"`
+
+	// Sum Стоимость хранения.
+	Sum *SellerReturnsv1MoneyStorage `json:"sum,omitempty"`
+
+	// TarifficationFirstDate Первый день тарификации за хранение.
+	TarifficationFirstDate *time.Time `json:"tariffication_first_date,omitempty"`
+
+	// TarifficationStartDate Дата старта тарификации за хранение.
+	TarifficationStartDate *time.Time `json:"tariffication_start_date,omitempty"`
+
+	// UtilizationForecastDate Планируемая дата утилизации.
+	UtilizationForecastDate *string `json:"utilization_forecast_date,omitempty"`
+
+	// UtilizationSum Стоимость утилизации.
+	UtilizationSum *SellerReturnsv1MoneyUtilization `json:"utilization_sum,omitempty"`
+}
+
+// GetReturnsListResponseVisual Информация о статусе возврата.
+type GetReturnsListResponseVisual struct {
+	// ChangeMoment Дата изменения статуса возврата.
+	ChangeMoment *time.Time `json:"change_moment,omitempty"`
+
+	// Status Статус возврата.
+	Status *GetReturnsListResponseVisualStatus `json:"status,omitempty"`
+}
+
+// GetReturnsListResponseVisualStatus Статус возврата.
+type GetReturnsListResponseVisualStatus struct {
+	// DisplayName Название статуса возврата.
+	DisplayName *string `json:"display_name,omitempty"`
+
+	// Id Идентификатор статуса возврата.
+	Id *int32 `json:"id,omitempty"`
+
+	// SysName Системное название статуса возврата.
+	SysName *string `json:"sys_name,omitempty"`
+}
+
 // HumanTextsParam defines model for HumanTextsParam.
 type HumanTextsParam struct {
 	// Name Название параметра.
@@ -1809,10 +2134,11 @@ type CarriageCarriageGetResponse struct {
 	RetryCount *int32 `json:"retry_count,omitempty"`
 
 	// Status Статус перевозки:
-	// - `received` — идёт приёмка,
-	// - `closed` — завершена после приёмки,
-	// - `sended` — отправлена,
-	// - `cancelled` — отменена.
+	// - `new`, `awaiting_retry`, `in_process`, `success`, `pending` — ожидает подтверждения;
+	// - `error` — в перевозке найдены ошибки;
+	// - `received`, `formed`, `sended`, `completion_enqueued`, `completion_processing`, `completion_failed` — сформирована;
+	// - `completed` — завершена;
+	// - `cancelation_enqueued`, `cancelation_processing`, `cancelation_failed` — отменена.
 	Status *string `json:"status,omitempty"`
 
 	// TplProviderId Идентификатор провайдера доставки.
@@ -2124,6 +2450,12 @@ type PostingV3PostingFboListResponsePostings struct {
 	// InProcessAt Дата и время начала обработки отправления.
 	InProcessAt *time.Time `json:"in_process_at,omitempty"`
 
+	// IsExtraPacked `true`, если в отправлении есть товары, которые нужно доупаковать при отгрузке.
+	IsExtraPacked *bool `json:"is_extra_packed,omitempty"`
+
+	// IsSealed `true`, если в отправлении есть товары, которые нужно опломбировать при отгрузке.
+	IsSealed *bool `json:"is_sealed,omitempty"`
+
 	// LegalInfo Юридическая информация о покупателе.
 	LegalInfo *PostingV3PostingFboListResponsePostingsLegalInfo `json:"legal_info,omitempty"`
 
@@ -2355,6 +2687,474 @@ type PostingV3PostingFbsPackageLabelCreateResponseTasks struct {
 	TaskType *string `json:"task_type,omitempty"`
 }
 
+// PostingV4PostingFbsListRequest defines model for posting.v4.PostingFbsListRequest.
+type PostingV4PostingFbsListRequest struct {
+	// Cursor Указатель для выборки следующих данных.
+	Cursor *string `json:"cursor,omitempty"`
+
+	// Filter Фильтр.
+	Filter PostingV4PostingFbsListRequestFilter `json:"filter"`
+
+	// Limit Количество значений в ответе.
+	Limit int64 `json:"limit"`
+
+	// SortDir Направление сортировки:
+	// - `ASC` — по возрастанию;
+	// - `DESC` — по убыванию.
+	SortDir *PostingV4PostingFbsListRequestSortDirEnum `json:"sort_dir,omitempty"`
+
+	// Translit `true`, чтобы включить транслитерацию адреса из кириллицы в латиницу.
+	Translit *bool `json:"translit,omitempty"`
+
+	// With Дополнительные поля, которые нужно добавить в ответ.
+	With *PostingV4PostingFbsListRequestWith `json:"with,omitempty"`
+}
+
+// PostingV4PostingFbsListRequestFilter Фильтр.
+type PostingV4PostingFbsListRequestFilter struct {
+	// DeliveryMethodIds Идентификатор способа доставки. Можно получить с помощью метода [/v1/delivery-method/list](#operation/WarehouseAPI_DeliveryMethodList).
+	DeliveryMethodIds *[]string `json:"delivery_method_ids,omitempty"`
+
+	// IntegrationTypeFlow Процесс обработки отправления:
+	// - `ozon` — доставка силами Ozon;
+	// - `aggregator` — доставка внешней службой, Ozon регистрирует заказ;
+	// - `non_integrated` — доставка силами продавца;
+	// - `3pl_tracking` — доставка внешней службой, продавец регистрирует заказ;
+	// - `hybrid` — гибридная интеграция;
+	// - `hybrid_aggregator` — гибридная интеграция с доставкой внешней службой, Ozon регистрирует заказ;
+	// - `hybrid_non_integrated` — гибридная интеграция с доставкой силами продавца;
+	// - `hybrid_3pl_tracking` — гибридная интеграция с доставкой внешней службой, продавец регистрирует заказ;
+	// - `click_and_collect` — бронирование в магазине партнёра.
+	IntegrationTypeFlow *[]string `json:"integration_type_flow,omitempty"`
+
+	// IsBlrTraceable `true`, если товар отслеживаемый.
+	IsBlrTraceable *bool `json:"is_blr_traceable,omitempty"`
+
+	// LastChangedStatusDate Период, в который последний раз изменялся статус у отправлений.
+	LastChangedStatusDate *PostingV4PostingFbsListRequestFilterLastChangedStatusDate `json:"last_changed_status_date,omitempty"`
+
+	// OrderId Идентификатор заказа.
+	OrderId *int64 `json:"order_id,omitempty"`
+
+	// OrderNumbers Номера заказов, к которым относятся отправления.
+	OrderNumbers *[]string `json:"order_numbers,omitempty"`
+
+	// ProviderIds Идентификатор службы доставки. Можно получить с помощью метода [/v1/delivery-method/list](#operation/WarehouseAPI_DeliveryMethodList).
+	ProviderIds *[]string `json:"provider_ids,omitempty"`
+
+	// Since Дата начала периода, за который нужно получить список отправлений.
+	Since time.Time `json:"since"`
+
+	// Statuses Статус отправления:
+	// - `awaiting_registration` — ожидает регистрации;
+	// - `acceptance_in_progress` — идёт приёмка;
+	// - `awaiting_approve` — ожидает подтверждения;
+	// - `awaiting_packaging` — ожидает упаковки;
+	// - `awaiting_deliver` — ожидает отгрузки;
+	// - `arbitration` — арбитраж;
+	// - `client_arbitration` — клиентский арбитраж доставки;
+	// - `delivering` — доставляется;
+	// - `driver_pickup` — у водителя;
+	// - `delivered` — доставлено;
+	// - `cancelled` — отменено;
+	// - `not_accepted` — не принято на сортировочном центре;
+	// - `sent_by_seller` – отправлено продавцом.
+	Statuses *[]string `json:"statuses,omitempty"`
+
+	// To Дата конца периода, за который нужно получить список отправлений.
+	To time.Time `json:"to"`
+
+	// WarehouseIds Идентификатор склада. Можно получить с помощью метода [/v1/warehouse/list](#operation/WarehouseAPI_WarehouseList).
+	WarehouseIds *[]string `json:"warehouse_ids,omitempty"`
+}
+
+// PostingV4PostingFbsListRequestFilterLastChangedStatusDate Период, в который последний раз изменялся статус у отправлений.
+type PostingV4PostingFbsListRequestFilterLastChangedStatusDate struct {
+	// From Дата начала периода.
+	From *time.Time `json:"from,omitempty"`
+
+	// To Дата окончания периода.
+	To *time.Time `json:"to,omitempty"`
+}
+
+// PostingV4PostingFbsListRequestSortDirEnum Направление сортировки:
+// - `ASC` — по возрастанию;
+// - `DESC` — по убыванию.
+type PostingV4PostingFbsListRequestSortDirEnum string
+
+// PostingV4PostingFbsListRequestWith Дополнительные поля, которые нужно добавить в ответ.
+type PostingV4PostingFbsListRequestWith struct {
+	// AnalyticsData `true`, чтобы добавить в ответ данные аналитики.
+	AnalyticsData *bool `json:"analytics_data,omitempty"`
+
+	// Barcodes `true`, чтобы добавить в ответ штрихкоды отправления.
+	Barcodes *bool `json:"barcodes,omitempty"`
+
+	// FinancialData `true`, чтобы добавить в ответ финансовые данные.
+	FinancialData *bool `json:"financial_data,omitempty"`
+
+	// LegalInfo `true`, чтобы добавить в ответ юридическую информацию.
+	LegalInfo *bool `json:"legal_info,omitempty"`
+}
+
+// PostingV4PostingFbsListResponse defines model for posting.v4.PostingFbsListResponse.
+type PostingV4PostingFbsListResponse struct {
+	// Cursor Указатель для выборки следующих данных.
+	Cursor *string `json:"cursor,omitempty"`
+
+	// HasNext `true`, если в ответе вернулись не все отправления.
+	HasNext *bool `json:"has_next,omitempty"`
+
+	// Postings Список отправлений.
+	Postings interface{} `json:"postings,omitempty"`
+}
+
+// PostingV4PostingFbsListResponsePostings defines model for posting.v4.PostingFbsListResponse.Postings.
+type PostingV4PostingFbsListResponsePostings struct {
+	// Addressee Контактные данные получателя.
+	Addressee *PostingV4PostingFbsListResponsePostingsAddressee `json:"addressee,omitempty"`
+
+	// AnalyticsData Данные аналитики.
+	AnalyticsData *PostingV4PostingFbsListResponsePostingsAnalyticsData `json:"analytics_data,omitempty"`
+
+	// AvailableActions Доступные действия и информация об отправлении:
+	// - `arbitration` — открыть спор;
+	// - `awaiting_delivery` — перевести в статус «Ожидает отгрузки»;
+	// - `can_create_chat` — начать чат с покупателем;
+	// - `cancel` — отменить отправление;
+	// - `click_track_number` — просмотреть по трек-номеру историю изменения статусов в личном кабинете;
+	// - `customer_phone_available` — телефон покупателя;
+	// - `has_weight_products` — весовые товары в отправлении;
+	// - `hide_region_and_city` — скрыть регион и город покупателя в отчёте;
+	// - `invoice_get` —  получить информацию из счёта-фактуры;
+	// - `invoice_send` — создать счёт-фактуру;
+	// - `invoice_update` — отредактировать счёт-фактуру;
+	// - `label_download_big` — скачать большую этикетку;
+	// - `label_download_small` — скачать маленькую этикетку;
+	// - `label_download` — скачать этикетку;
+	// - `non_int_delivered` — перевести в статус «Условно доставлен»;
+	// - `non_int_delivering` — перевести в статус «Доставляется»;
+	// - `non_int_last_mile` — перевести в статус «Курьер в пути»;
+	// - `product_cancel` — отменить часть товаров в отправлении;
+	// - `set_cutoff` — укажите дату отгрузки методом [/v1/posting/cutoff/set](#operation/PostingAPI_SetPostingCutoff) не позже даты в параметре `shipment_date`;
+	// - `set_timeslot` — изменить время доставки покупателю;
+	// - `set_track_number` — указать или изменить трек-номер;
+	// - `ship_async_in_process` — отправление собирается;
+	// - `ship_async_retry` — собрать отправление повторно после ошибки сборки;
+	// - `ship_async` — собрать отправление;
+	// - `ship_with_additional_info` — заполните дополнительную информацию методом [/v6/fbs/posting/product/exemplar/set](https://docs.ozon.ru/api/seller/#operation/PostingAPI_FbsPostingProductExemplarSetV6);
+	// - `ship` — собрать отправление;
+	// - `update_cis` — изменить дополнительную информацию;
+	// - `edit_seal_number` — изменить номера пломб товаров в отправлении;
+	// - `set_seal_number` — указать номера пломб товаров в отправлении.
+	AvailableActions *[]string `json:"available_actions,omitempty"`
+
+	// Barcodes Штрихкоды отправления.
+	Barcodes *PostingV4PostingFbsListResponsePostingsBarcodes `json:"barcodes,omitempty"`
+
+	// Cancellation Информация об отмене.
+	Cancellation *PostingV4PostingFbsListResponsePostingsCancellation `json:"cancellation,omitempty"`
+
+	// Container Информация о грузоместе.
+	Container *PostingV4PostingFbsListResponsePostingsContainer `json:"container,omitempty"`
+
+	// ContainerSortType Тип сортировки грузоместа:
+	//   - `SORT` — сортируемый;
+	//   - `NON-SORT` — несортируемый.
+	ContainerSortType *string `json:"container_sort_type,omitempty"`
+
+	// Customer Информация о покупателе.
+	Customer *PostingV4PostingFbsListResponsePostingsCustomer `json:"customer,omitempty"`
+
+	// DeliveringDate Дата передачи отправления в доставку.
+	DeliveringDate *time.Time `json:"delivering_date,omitempty"`
+
+	// DeliveryMethod Информация о способе доставки.
+	DeliveryMethod *PostingV4PostingFbsListResponsePostingsDeliveryMethod `json:"delivery_method,omitempty"`
+
+	// DeliverySchema Схема доставки:
+	// - `SDS` — идентификатор единого SKU;
+	// - `FBO` — идентификатор товара, который продаётся со склада Ozon;
+	// - `FBS` — идентификатор товара, который продаётся со склада FBS;
+	// - `Crossborder` — идентификатор товара, который продаётся из-за границы.
+	DeliverySchema *string `json:"delivery_schema,omitempty"`
+
+	// DestinationPlaceId Идентификатор места назначения.
+	DestinationPlaceId *int64 `json:"destination_place_id,omitempty"`
+
+	// DestinationPlaceName Название места назначения.
+	DestinationPlaceName *string `json:"destination_place_name,omitempty"`
+
+	// ExternalOrder Информация о заказе с внешней платформы.
+	ExternalOrder *PostingV4PostingFbsListResponsePostingsExternalOrder `json:"external_order,omitempty"`
+
+	// FinancialData Информация о стоимости товара, размере скидки, выплате и комиссии.
+	FinancialData *PostingV4PostingFbsListResponsePostingsFinancialData `json:"financial_data,omitempty"`
+
+	// InProcessAt Дата и время начала обработки отправления.
+	InProcessAt *time.Time `json:"in_process_at,omitempty"`
+
+	// IntegrationTypeFlow Процесс обработки отправления:
+	// - `ozon` — доставка силами Ozon;
+	// - `aggregator` — доставка внешней службой, Ozon регистрирует заказ;
+	// - `non_integrated` — доставка силами продавца;
+	// - `3pl_tracking` — доставка внешней службой, продавец регистрирует заказ;
+	// - `hybrid` — гибридная интеграция;
+	// - `hybrid_aggregator` — гибридная интеграция с доставкой внешней службой, Ozon регистрирует заказ;
+	// - `hybrid_non_integrated` — гибридная интеграция с доставкой силами продавца;
+	// - `hybrid_3pl_tracking` — гибридная интеграция с доставкой внешней службой, продавец регистрирует заказ;
+	// - `click_and_collect` — бронирование в магазине партнёра.
+	IntegrationTypeFlow *string `json:"integration_type_flow,omitempty"`
+
+	// IsClickAndCollect `true`, если отправление доставляется методом «Самовывоз из магазина».
+	IsClickAndCollect *bool `json:"is_click_and_collect,omitempty"`
+
+	// IsExpress `true`, если использовалась быстрая доставка Ozon Express.
+	IsExpress *bool `json:"is_express,omitempty"`
+
+	// IsMultibox Признак, что в отправлении есть многокоробочный товар и нужно передать количество коробок для него:
+	//
+	// - `true` — до сборки передайте количество коробок через метод [/v3/posting/multiboxqty/set](#operation/PostingAPI_PostingMultiBoxQtySetV3).
+	// - `false` — отправление собрано с указанием количества коробок в параметре `multi_box_qty` или в отправлении нет многокоробочного товара.
+	IsMultibox *bool `json:"is_multibox,omitempty"`
+
+	// IsPresortable `true`, если товар — пересорт.
+	IsPresortable *bool `json:"is_presortable,omitempty"`
+
+	// LegalInfo Юридическая информация о покупателе.
+	LegalInfo *PostingV4PostingFbsListResponsePostingsLegalInfo `json:"legal_info,omitempty"`
+
+	// MultiBoxQty Количество коробок, в которые упакован товар.
+	MultiBoxQty *int32 `json:"multi_box_qty,omitempty"`
+
+	// Optional Список товаров с дополнительными характеристиками.
+	Optional *PostingV4PostingFbsListResponsePostingsOptional `json:"optional,omitempty"`
+
+	// OrderId Идентификатор заказа, к которому относится отправление.
+	OrderId *int64 `json:"order_id,omitempty"`
+
+	// OrderNumber Номер заказа, к которому относится отправление.
+	OrderNumber *string `json:"order_number,omitempty"`
+
+	// ParentPostingNumber Номер родительского отправления, в результате разделения которого появилось текущее.
+	ParentPostingNumber *string `json:"parent_posting_number,omitempty"`
+
+	// PickupCodeVerifiedAt Дата и время успешной валидации кода курьера. Проверьте код курьера методом [/v1/posting/fbs/pick-up-code/verify](#operation/PostingAPI_PostingFBSPickupCodeVerify).
+	PickupCodeVerifiedAt *time.Time `json:"pickup_code_verified_at,omitempty"`
+
+	// PostingNumber Номер отправления.
+	PostingNumber *string `json:"posting_number,omitempty"`
+
+	// Products Список товаров в отправлении.
+	Products *[]PostingV4PostingFbsListResponsePostingsProducts `json:"products,omitempty"`
+
+	// PrrOption Код услуги погрузочно-разгрузочных работ:
+	// - `lift` — подъём на лифте;
+	// - `stairs` — подъём по лестнице;
+	// - `none` — покупатель отказался от услуги, поднимать товары не нужно;
+	// - `delivery_default` — доставка включена в стоимость, по условиям оферты нужно доставить товар на этаж.
+	//
+	// Для КГТ-отправлений с доставкой силами продавца или интегрированной службой.
+	PrrOption *string `json:"prr_option,omitempty"`
+
+	// QuantumId Идентификатор эконом-товара.
+	QuantumId *int64 `json:"quantum_id,omitempty"`
+
+	// RequireBlrTraceableAttrs `true`, если нужно заполнить атрибуты отслеживаемости.
+	RequireBlrTraceableAttrs *bool `json:"require_blr_traceable_attrs,omitempty"`
+
+	// Requirements Товары, для которых нужна дополнительная информация.
+	//
+	// Чтобы перевести отправление в следующий статус, передайте:
+	// - страну-изготовителя;
+	// - номер грузовой таможенной декларации (ГТД);
+	// - регистрационный номер партии товара (РНПТ);
+	// - маркировку «Честный знак»;
+	// - другие маркировки;
+	// - вес.
+	Requirements *PostingV4PostingFbsListResponsePostingsRequirements `json:"requirements,omitempty"`
+
+	// Scanit Штрихкод ScanIt товара.
+	Scanit *string `json:"scanit,omitempty"`
+
+	// ShipmentDate Дата и время, до которой нужно собрать отправление. Показываем рекомендованное время отгрузки. По истечении этого времени начнёт применяться новый тариф, информацию о нём получите в поле `tariffication`.
+	ShipmentDate *time.Time `json:"shipment_date,omitempty"`
+
+	// ShipmentDateWithoutDelay Дата и время отгрузки без просрочки.
+	ShipmentDateWithoutDelay *time.Time `json:"shipment_date_without_delay,omitempty"`
+
+	// SortingCenter Информация о сортировочном центре, в который нужно привезти отправление. Для `integration_type_flow = hybrid_3pl_tracking`.
+	// Если значение `null`, информацию получить не удалось.
+	SortingCenter *PostingV4PostingFbsListResponsePostingsSortingCenter `json:"sorting_center,omitempty"`
+
+	// Status Статус отправления:
+	// - `acceptance_in_progress` — идёт приёмка;
+	// - `arbitration` — арбитраж;
+	// - `awaiting_approve` — ожидает подтверждения;
+	// - `awaiting_deliver` — ожидает отгрузки;
+	// - `awaiting_packaging` — ожидает упаковки;
+	// - `awaiting_registration` — ожидает регистрации;
+	// - `awaiting_verification` — создано;
+	// - `cancelled` — отменено;
+	// - `cancelled_from_split_pending` — отменено из-за разделения отправления;
+	// - `client_arbitration` — клиентский арбитраж доставки;
+	// - `delivering` — доставляется;
+	// - `driver_pickup` — у водителя;
+	// - `not_accepted` — не принято на сортировочном центре.
+	Status *string `json:"status,omitempty"`
+
+	// Substatus Подстатус отправления:
+	// - `posting_acceptance_in_progress`— идёт приёмка;
+	// - `posting_in_arbitration` — арбитраж;
+	// - `posting_created` — создано;
+	// - `posting_in_carriage` — в перевозке;
+	// - `posting_not_in_carriage` — не добавлено в перевозку;
+	// - `posting_registered` — зарегистрировано;
+	// - `posting_transferring_to_delivery`, если `status=awaiting_deliver` — передаётся в доставку;
+	// - `posting_awaiting_passport_data` — ожидает паспортных данных;
+	// - `posting_created` — создано;
+	// - `posting_awaiting_registration` — ожидает регистрации;
+	// - `posting_registration_error` — ошибка регистрации;
+	// - `posting_transferring_to_delivery`, если `status=awaiting_registration` — передаётся курьеру;
+	// - `posting_split_pending` — создано;
+	// - `posting_canceled` — отменено;
+	// - `posting_in_client_arbitration` — клиентский арбитраж доставки;
+	// - `posting_delivered` — доставлено;
+	// - `posting_received` — получено;
+	// - `posting_conditionally_delivered` — условно доставлено;
+	// - `posting_in_courier_service` — курьер в пути;
+	// - `posting_in_pickup_point` — в пункте выдачи;
+	// - `posting_on_way_to_city` — в пути в ваш город;
+	// - `posting_on_way_to_pickup_point` — в пути в пункт выдачи;
+	// - `posting_returned_to_warehouse` — возвращено на склад;
+	// - `posting_transferred_to_courier_service` — передаётся в службу доставки;
+	// - `posting_driver_pick_up` — у водителя;
+	// - `posting_not_in_sort_center` — не принято на сортировочном центре;
+	// - `ship_failed` — сборка не удалась.
+	Substatus *string `json:"substatus,omitempty"`
+
+	// Tariffication Информация по тарификации отгрузки.
+	Tariffication *PostingV4PostingFbsListResponsePostingsTariffication `json:"tariffication,omitempty"`
+
+	// TarifficationSteps Этапы тарификации.
+	TarifficationSteps *[]PostingV4PostingFbsListResponsePostingsTarifficationStep `json:"tariffication_steps,omitempty"`
+
+	// TplIntegrationType Тип интеграции со службой доставки:
+	//   - `ozon` — доставка службой Ozon;
+	//   - `3pl_tracking` — доставка интегрированной службой;
+	//   - `non_integrated` — доставка сторонней службой;
+	//   - `aggregator` — доставка через партнёрскую доставку Ozon;
+	//   - `hybryd` — схема доставки Почты России.
+	TplIntegrationType *string `json:"tpl_integration_type,omitempty"`
+
+	// TrackingNumber Трек-номер отправления.
+	TrackingNumber *string `json:"tracking_number,omitempty"`
+
+	// VolumeWeight Объёмный вес товара.
+	VolumeWeight *float64 `json:"volume_weight,omitempty"`
+}
+
+// PostingV4PostingFbsListResponsePostingsAddressee Контактные данные получателя.
+type PostingV4PostingFbsListResponsePostingsAddressee struct {
+	// Name Имя получателя.
+	Name *string `json:"name,omitempty"`
+}
+
+// PostingV4PostingFbsListResponsePostingsAnalyticsData Данные аналитики.
+type PostingV4PostingFbsListResponsePostingsAnalyticsData struct {
+	// City Город доставки. Только для отправлений rFBS и продавцов из СНГ.
+	City *string `json:"city,omitempty"`
+
+	// ClientDeliveryDateBegin Дата и время начала доставки. Только для отправлений, оформленных через [Ozon Доставку](#tag/OzonLogistics).
+	ClientDeliveryDateBegin *time.Time `json:"client_delivery_date_begin,omitempty"`
+
+	// ClientDeliveryDateEnd Ожидаемая дата, до которой заказ будет доставлен. Только для отправлений, оформленных через [Ozon Доставку](#tag/OzonLogistics).
+	ClientDeliveryDateEnd *time.Time `json:"client_delivery_date_end,omitempty"`
+
+	// DeliveryDateBegin Дата и время начала доставки.
+	DeliveryDateBegin *time.Time `json:"delivery_date_begin,omitempty"`
+
+	// DeliveryDateEnd Дата и время конца доставки.
+	DeliveryDateEnd *time.Time `json:"delivery_date_end,omitempty"`
+
+	// DeliveryType Способ доставки.
+	DeliveryType *string `json:"delivery_type,omitempty"`
+
+	// IsLegal `true`, если получатель юридическое лицо.
+	IsLegal *bool `json:"is_legal,omitempty"`
+
+	// IsPremium `true`, если у получателя есть подписка Premium.
+	IsPremium *bool `json:"is_premium,omitempty"`
+
+	// PaymentTypeGroupName Способ оплаты:
+	// - `картой онлайн`;
+	// - `карта Ozon Банка`;
+	// - `автосписание с карты Ozon Банка при выдаче`;
+	// - `сохранённой картой при получении`;
+	// - `Система Быстрых Платежей`;
+	// - `Ozon Рассрочка`;
+	// - `оплата на расчётный счёт`;
+	// - `SberPay`;
+	// - `предоплата на стороне внешнего продавца`.
+	PaymentTypeGroupName *string `json:"payment_type_group_name,omitempty"`
+
+	// Region Регион доставки. Только для отправлений rFBS.
+	Region *string `json:"region,omitempty"`
+
+	// TplProvider Служба доставки.
+	TplProvider *string `json:"tpl_provider,omitempty"`
+
+	// TplProviderId Идентификатор службы доставки.
+	TplProviderId *int64 `json:"tpl_provider_id,omitempty"`
+
+	// Warehouse Название склада отправки заказа.
+	Warehouse *string `json:"warehouse,omitempty"`
+
+	// WarehouseId Идентификатор склада.
+	WarehouseId *int64 `json:"warehouse_id,omitempty"`
+}
+
+// PostingV4PostingFbsListResponsePostingsBarcodes Штрихкоды отправления.
+type PostingV4PostingFbsListResponsePostingsBarcodes struct {
+	// LowerBarcode Нижний штрихкод на маркировке отправления.
+	LowerBarcode *string `json:"lower_barcode,omitempty"`
+
+	// UpperBarcode Верхний штрихкод на маркировке отправления.
+	UpperBarcode *string `json:"upper_barcode,omitempty"`
+}
+
+// PostingV4PostingFbsListResponsePostingsCancellation Информация об отмене.
+type PostingV4PostingFbsListResponsePostingsCancellation struct {
+	// AffectCancellationRating `true`, если отмена влияет на рейтинг продавца.
+	AffectCancellationRating *bool `json:"affect_cancellation_rating,omitempty"`
+
+	// CancelReason Причина отмены.
+	CancelReason *string `json:"cancel_reason,omitempty"`
+
+	// CancelReasonId Идентификатор причины отмены отправления.
+	CancelReasonId *int64 `json:"cancel_reason_id,omitempty"`
+
+	// CancellationInitiator Инициатор отмены:
+	// - `Продавец`,
+	// - `Клиент`,
+	// - `Покупатель`,
+	// - `Ozon`,
+	// - `Система`,
+	// - `Служба доставки`.
+	CancellationInitiator *string `json:"cancellation_initiator,omitempty"`
+
+	// CancellationType Тип отмены:
+	// - `seller` — отменено продавцом;
+	// - `client` или `customer` — отменено покупателем;
+	// - `ozon` — отменено Ozon;
+	// - `system` — отменено системой;
+	// - `delivery` — отменено службой доставки.
+	CancellationType *string `json:"cancellation_type,omitempty"`
+
+	// CancelledAfterShip `true`, если отмена произошла после сборки отправления.
+	CancelledAfterShip *bool `json:"cancelled_after_ship,omitempty"`
+}
+
 // PostingV4PostingFbsListResponsePostingsContainer Информация о грузоместе.
 type PostingV4PostingFbsListResponsePostingsContainer struct {
 	// CargoType Тип грузоместа:
@@ -2370,6 +3170,289 @@ type PostingV4PostingFbsListResponsePostingsContainer struct {
 
 	// ContainerNumber Порядковый номер грузоместа.
 	ContainerNumber *int32 `json:"container_number,omitempty"`
+}
+
+// PostingV4PostingFbsListResponsePostingsCustomer Информация о покупателе.
+type PostingV4PostingFbsListResponsePostingsCustomer struct {
+	// Address Адрес доставки.
+	Address *PostingV4PostingFbsListResponsePostingsCustomerAddress `json:"address,omitempty"`
+
+	// CustomerEmail Электронная почта покупателя.
+	CustomerEmail *string `json:"customer_email,omitempty"`
+
+	// CustomerId Идентификатор покупателя.
+	CustomerId *int64 `json:"customer_id,omitempty"`
+
+	// Name Имя покупателя.
+	Name *string `json:"name,omitempty"`
+
+	// Phone Подменный контактный телефон покупателя.
+	Phone *string `json:"phone,omitempty"`
+}
+
+// PostingV4PostingFbsListResponsePostingsCustomerAddress Адрес доставки.
+type PostingV4PostingFbsListResponsePostingsCustomerAddress struct {
+	// AddressTail Адрес в текстовом формате.
+	AddressTail *string `json:"address_tail,omitempty"`
+
+	// City Город доставки.
+	City *string `json:"city,omitempty"`
+
+	// Comment Комментарий к заказу.
+	Comment *string `json:"comment,omitempty"`
+
+	// Country Страна доставки.
+	Country *string `json:"country,omitempty"`
+
+	// District Район доставки.
+	District *string `json:"district,omitempty"`
+
+	// Latitude Широта.
+	Latitude *float64 `json:"latitude,omitempty"`
+
+	// Longitude Долгота.
+	Longitude *float64 `json:"longitude,omitempty"`
+
+	// ProviderPvzCode Код пункта выдачи заказов 3PL-провайдера.
+	ProviderPvzCode *string `json:"provider_pvz_code,omitempty"`
+
+	// PvzCode Код пункта выдачи заказов.
+	PvzCode *int64 `json:"pvz_code,omitempty"`
+
+	// Region Регион доставки.
+	Region *string `json:"region,omitempty"`
+
+	// ZipCode Почтовый индекс получателя.
+	ZipCode *string `json:"zip_code,omitempty"`
+}
+
+// PostingV4PostingFbsListResponsePostingsDeliveryMethod Информация о способе доставки.
+type PostingV4PostingFbsListResponsePostingsDeliveryMethod struct {
+	// Id Идентификатор способа доставки.
+	Id *int64 `json:"id,omitempty"`
+
+	// Name Название способа доставки.
+	Name *string `json:"name,omitempty"`
+
+	// TplProvider Служба доставки.
+	TplProvider *string `json:"tpl_provider,omitempty"`
+
+	// TplProviderId Идентификатор службы доставки.
+	TplProviderId *int64 `json:"tpl_provider_id,omitempty"`
+
+	// Warehouse Название склада.
+	Warehouse *string `json:"warehouse,omitempty"`
+
+	// WarehouseId Идентификатор склада.
+	WarehouseId *int64 `json:"warehouse_id,omitempty"`
+}
+
+// PostingV4PostingFbsListResponsePostingsExternalOrder Информация о заказе с внешней платформы.
+type PostingV4PostingFbsListResponsePostingsExternalOrder struct {
+	// IsExternal `true`, если заказ с внешней платформы.
+	IsExternal *bool `json:"is_external,omitempty"`
+
+	// PlatformName Название платформы, с которой сделали заказ.
+	PlatformName *string `json:"platform_name,omitempty"`
+}
+
+// PostingV4PostingFbsListResponsePostingsFinancialData Информация о стоимости товара, размере скидки, выплате и комиссии.
+type PostingV4PostingFbsListResponsePostingsFinancialData struct {
+	// ClusterFrom Код региона, откуда отправляется заказ.
+	ClusterFrom *string `json:"cluster_from,omitempty"`
+
+	// ClusterTo Код региона, куда доставляется заказ.
+	ClusterTo *string `json:"cluster_to,omitempty"`
+
+	// Products Список товаров в заказе.
+	Products *[]PostingV4PostingFbsListResponsePostingsFinancialDataProducts `json:"products,omitempty"`
+}
+
+// PostingV4PostingFbsListResponsePostingsFinancialDataProducts defines model for posting.v4.PostingFbsListResponse.Postings.FinancialData.Products.
+type PostingV4PostingFbsListResponsePostingsFinancialDataProducts struct {
+	// Actions Список акций.
+	Actions *[]string `json:"actions,omitempty"`
+
+	// Commission Комиссия за товар.
+	Commission *PostingV4PostingFbsListResponsePostingsFinancialDataProductsCommission `json:"commission,omitempty"`
+
+	// CustomerPrice Цена товара.
+	CustomerPrice *MoneyPostingMoney `json:"customer_price,omitempty"`
+
+	// OldPrice Цена до учёта скидок. На карточке товара отображается зачёркнутой.
+	OldPrice *float64 `json:"old_price,omitempty"`
+
+	// Payout Выплата продавцу.
+	Payout *float64 `json:"payout,omitempty"`
+
+	// Price Цена товара с учётом акций, кроме акций за счёт Ozon.
+	Price *float64 `json:"price,omitempty"`
+
+	// ProductId Идентификатор товара в системе Ozon — SKU.
+	ProductId *int64 `json:"product_id,omitempty"`
+
+	// Quantity Количество товара в отправлении.
+	Quantity *int64 `json:"quantity,omitempty"`
+
+	// TotalDiscountPercent Процент скидки.
+	TotalDiscountPercent *float64 `json:"total_discount_percent,omitempty"`
+
+	// TotalDiscountValue Сумма скидки.
+	TotalDiscountValue *float64 `json:"total_discount_value,omitempty"`
+}
+
+// PostingV4PostingFbsListResponsePostingsFinancialDataProductsCommission Комиссия за товар.
+type PostingV4PostingFbsListResponsePostingsFinancialDataProductsCommission struct {
+	// Amount Размер комиссии за товар.
+	Amount *float64 `json:"amount,omitempty"`
+
+	// Currency Код валюты, в которой рассчитывалась комиссия.
+	Currency *string `json:"currency,omitempty"`
+
+	// Percent Процент комиссии.
+	Percent *int64 `json:"percent,omitempty"`
+}
+
+// PostingV4PostingFbsListResponsePostingsLegalInfo Юридическая информация о покупателе.
+type PostingV4PostingFbsListResponsePostingsLegalInfo struct {
+	// CompanyName Название компании.
+	CompanyName *string `json:"company_name,omitempty"`
+
+	// Inn ИНН.
+	Inn *string `json:"inn,omitempty"`
+
+	// Kpp КПП.
+	Kpp *string `json:"kpp,omitempty"`
+}
+
+// PostingV4PostingFbsListResponsePostingsOptional Список товаров с дополнительными характеристиками.
+type PostingV4PostingFbsListResponsePostingsOptional struct {
+	// ProductsWithPossibleMandatoryMark Список товаров с возможной маркировкой.
+	ProductsWithPossibleMandatoryMark *[]string `json:"products_with_possible_mandatory_mark,omitempty"`
+}
+
+// PostingV4PostingFbsListResponsePostingsProducts defines model for posting.v4.PostingFbsListResponse.Postings.Products.
+type PostingV4PostingFbsListResponsePostingsProducts struct {
+	// Imei Список IMEI мобильных устройств.
+	Imei *[]string `json:"imei,omitempty"`
+
+	// IsBlrTraceable `true`, если товар отслеживаемый.
+	IsBlrTraceable *bool `json:"is_blr_traceable,omitempty"`
+
+	// IsMarketplaceBuyout `true`, если Ozon выкупил товар.
+	//
+	// [Подробнее о выкупе товаров в Базе знаний продавца](https://seller-edu.ozon.ru/commissions-tariffs/commissions-tariffs-ozon/prodaji-tovarov-v-eaes-i-drugie-strany#какие-товары-выкупает-ozon)
+	IsMarketplaceBuyout *bool `json:"is_marketplace_buyout,omitempty"`
+
+	// Name Название товара.
+	Name *string `json:"name,omitempty"`
+
+	// OfferId Идентификатор товара в системе продавца — артикул.
+	OfferId *string `json:"offer_id,omitempty"`
+
+	// Price Цена товара.
+	Price *MoneyPostingMoney `json:"price,omitempty"`
+
+	// ProductColor Цвет товара.
+	ProductColor *string `json:"product_color,omitempty"`
+
+	// Quantity Количество товара в отправлении.
+	Quantity *int32 `json:"quantity,omitempty"`
+
+	// SealingAllowed `true`, если товар можно опломбировать.
+	SealingAllowed *bool `json:"sealing_allowed,omitempty"`
+
+	// Sku Идентификатор товара в системе Ozon — SKU.
+	Sku *int64 `json:"sku,omitempty"`
+
+	// Weight Вес товара в упаковке.
+	Weight *float64 `json:"weight,omitempty"`
+}
+
+// PostingV4PostingFbsListResponsePostingsRequirements Товары, для которых нужна дополнительная информация.
+//
+// Чтобы перевести отправление в следующий статус, передайте:
+// - страну-изготовителя;
+// - номер грузовой таможенной декларации (ГТД);
+// - регистрационный номер партии товара (РНПТ);
+// - маркировку «Честный знак»;
+// - другие маркировки;
+// - вес.
+type PostingV4PostingFbsListResponsePostingsRequirements struct {
+	// ProductsRequiringChangeCountry Список идентификаторов товаров (SKU), для которых нужно изменить страну-изготовителя. Чтобы изменить страну-изготовителя, используйте методы [/v2/posting/fbs/product/country/list](#operation/PostingAPI_ListCountryProductFbsPostingV2) и [/v2/posting/fbs/product/country/set](#operation/PostingAPI_SetCountryProductFbsPostingV2).
+	ProductsRequiringChangeCountry *[]string `json:"products_requiring_change_country,omitempty"`
+
+	// ProductsRequiringCountry Список идентификаторов товаров (SKU), для которых нужно передать информацию о стране-изготовителе.
+	//
+	// Для сборки отправления передайте информацию о стране-изготовителе для всех перечисленных товаров методом [/v2/posting/fbs/product/country/set](#operation/PostingAPI_SetCountryProductFbsPostingV2).
+	ProductsRequiringCountry *[]string `json:"products_requiring_country,omitempty"`
+
+	// ProductsRequiringGtd Список идентификаторов товаров (SKU), для которых нужно передать номера грузовой таможенной декларации (ГТД).
+	//
+	// До сборки отправления передайте для всех перечисленных товаров номер грузовой таможенной декларации или информацию о том,
+	// что номера нет, методом [/v6/fbs/posting/product/exemplar/set](#operation/PostingAPI_FbsPostingProductExemplarSetV6).
+	ProductsRequiringGtd *[]string `json:"products_requiring_gtd,omitempty"`
+
+	// ProductsRequiringImei Список идентификаторов товаров, для которых нужно передать IMEI.
+	ProductsRequiringImei *[]string `json:"products_requiring_imei,omitempty"`
+
+	// ProductsRequiringJwUin Список товаров, для которых нужно передать уникальный идентификационный номер (УИН) ювелирного изделия.
+	//
+	// До сборки отправления передайте для всех перечисленных товаров УИН методом [/v6/fbs/posting/product/exemplar/set](#operation/PostingAPI_FbsPostingProductExemplarSetV6).
+	ProductsRequiringJwUin *[]string `json:"products_requiring_jw_uin,omitempty"`
+
+	// ProductsRequiringMandatoryMark Список идентификаторов товаров (SKU), для которых нужно передать маркировку «Честный знак».
+	//
+	// До сборки отправления передайте для всех перечисленных товаров маркировку «Честный знак» методом [/v6/fbs/posting/product/exemplar/set](#operation/PostingAPI_FbsPostingProductExemplarSetV6).
+	ProductsRequiringMandatoryMark *[]string `json:"products_requiring_mandatory_mark,omitempty"`
+
+	// ProductsRequiringRnpt Список идентификаторов товаров (SKU), для которых нужно передать регистрационный номер партии товара (РНПТ).
+	//
+	// До сборки отправления передайте для всех перечисленных товаров РНПТ методом [/v6/fbs/posting/product/exemplar/set](#operation/PostingAPI_FbsPostingProductExemplarSetV6).
+	ProductsRequiringRnpt *[]string `json:"products_requiring_rnpt,omitempty"`
+
+	// ProductsRequiringWeight Список товаров, для которых нужно передать вес.
+	ProductsRequiringWeight *[]string `json:"products_requiring_weight,omitempty"`
+}
+
+// PostingV4PostingFbsListResponsePostingsSortingCenter Информация о сортировочном центре, в который нужно привезти отправление. Для `integration_type_flow = hybrid_3pl_tracking`.
+// Если значение `null`, информацию получить не удалось.
+type PostingV4PostingFbsListResponsePostingsSortingCenter struct {
+	// Code Код сортировочного центра.
+	Code *string `json:"code,omitempty"`
+
+	// Name Название сортировочного центра.
+	Name *string `json:"name,omitempty"`
+}
+
+// PostingV4PostingFbsListResponsePostingsTariffication Информация по тарификации отгрузки.
+type PostingV4PostingFbsListResponsePostingsTariffication struct {
+	// CurrentTariffCharge Скидка или надбавка.
+	CurrentTariffCharge *MoneyMoneyCurrentTariffCharge `json:"current_tariff_charge,omitempty"`
+
+	// CurrentTariffMinCharge Минимальная скидка или надбавка.
+	CurrentTariffMinCharge *MoneyMoneyCurrentTariffMinCharge `json:"current_tariff_min_charge,omitempty"`
+
+	// CurrentTariffRate Процент тарификации.
+	CurrentTariffRate *float64 `json:"current_tariff_rate,omitempty"`
+
+	// CurrentTariffType Тип тарификации — скидка или надбавка.
+	CurrentTariffType *string `json:"current_tariff_type,omitempty"`
+
+	// NextTariffCharge Скидка или надбавка через время из параметра `next_tariff_starts_at`.
+	NextTariffCharge *MoneyMoneyNextTariffCharge `json:"next_tariff_charge,omitempty"`
+
+	// NextTariffMinCharge Минимальная скидка или надбавка через время из параметра `next_tariff_starts_at`.
+	NextTariffMinCharge *MoneyMoneyNextTariffMinCharge `json:"next_tariff_min_charge,omitempty"`
+
+	// NextTariffRate Процент, по которому будет тарифицироваться отправление через время из параметра `next_tariff_starts_at`.
+	NextTariffRate *float64 `json:"next_tariff_rate,omitempty"`
+
+	// NextTariffStartsAt Дата и время, когда начнёт применяться новый тариф.
+	NextTariffStartsAt *time.Time `json:"next_tariff_starts_at,omitempty"`
+
+	// NextTariffType Тип тарификации через время из параметра `next_tariff_starts_at` — скидка или надбавка.
+	NextTariffType *string `json:"next_tariff_type,omitempty"`
 }
 
 // PostingV4PostingFbsListResponsePostingsTarifficationStep defines model for posting.v4.PostingFbsListResponse.Postings.TarifficationStep.
@@ -3460,6 +4543,60 @@ type RpcStatus struct {
 	Message *string `json:"message,omitempty"`
 }
 
+// SellerReturnsV1GetReturnsListResponseReturnsItemCourierDelivery Информация о доставке товара курьером.
+type SellerReturnsV1GetReturnsListResponseReturnsItemCourierDelivery struct {
+	// FailedAttempts Количество неудачных попыток доставки.
+	FailedAttempts *int32 `json:"failed_attempts,omitempty"`
+
+	// TotalAttempts Количество попыток доставки.
+	TotalAttempts *int32 `json:"total_attempts,omitempty"`
+}
+
+// SellerReturnsv1MoneyCommission Информация о комиссии.
+type SellerReturnsv1MoneyCommission struct {
+	// CurrencyCode Валюта.
+	CurrencyCode *string `json:"currency_code,omitempty"`
+
+	// Price Размер комиссии.
+	Price *float64 `json:"price,omitempty"`
+}
+
+// SellerReturnsv1MoneyProduct Стоимость товара.
+type SellerReturnsv1MoneyProduct struct {
+	// CurrencyCode Валюта.
+	CurrencyCode *string `json:"currency_code,omitempty"`
+
+	// Price Стоимость товара.
+	Price *float64 `json:"price,omitempty"`
+}
+
+// SellerReturnsv1MoneyStorage Стоимость хранения.
+type SellerReturnsv1MoneyStorage struct {
+	// CurrencyCode Валюта.
+	CurrencyCode *string `json:"currency_code,omitempty"`
+
+	// Price Стоимость хранения.
+	Price *float64 `json:"price,omitempty"`
+}
+
+// SellerReturnsv1MoneyUtilization Стоимость утилизации.
+type SellerReturnsv1MoneyUtilization struct {
+	// CurrencyCode Валюта.
+	CurrencyCode *string `json:"currency_code,omitempty"`
+
+	// Price Стоимость утилизации.
+	Price *float64 `json:"price,omitempty"`
+}
+
+// SellerReturnsv1MoneyWithoutCommission Стоимость товара без комиссии.
+type SellerReturnsv1MoneyWithoutCommission struct {
+	// CurrencyCode Валюта.
+	CurrencyCode *string `json:"currency_code,omitempty"`
+
+	// Price Стоимость товара без комиссии.
+	Price *float64 `json:"price,omitempty"`
+}
+
 // V1CarriageApproveRequest defines model for v1CarriageApproveRequest.
 type V1CarriageApproveRequest struct {
 	// CarriageId Идентификатор отгрузки.
@@ -3505,6 +4642,27 @@ type V1CarriageCreateRequest struct {
 type V1CarriageCreateResponse struct {
 	// CarriageId Идентификатор перевозки.
 	CarriageId *int64 `json:"carriage_id,omitempty"`
+}
+
+// V1GetReturnsListRequest defines model for v1GetReturnsListRequest.
+type V1GetReturnsListRequest struct {
+	// Filter Фильтры. Используйте только один фильтр в запросе: `logistic_return_date`, `storage_tariffication_start_date` или `visual_status_change_moment`, иначе вернётся ошибка.
+	Filter *GetReturnsListRequestFilter `json:"filter,omitempty"`
+
+	// LastId Идентификатор последнего подгруженного возврата.
+	LastId *int64 `json:"last_id,omitempty"`
+
+	// Limit Количество подгружаемых возвратов. Максимальное значение — 500.
+	Limit int32 `json:"limit"`
+}
+
+// V1GetReturnsListResponse defines model for v1GetReturnsListResponse.
+type V1GetReturnsListResponse struct {
+	// HasNext `true`, если у продавца есть другие возвраты.
+	HasNext *bool `json:"has_next,omitempty"`
+
+	// Returns Информация о возвратах.
+	Returns *[]GetReturnsListResponseReturnsItem `json:"returns,omitempty"`
 }
 
 // V1GetTreeResponseItem defines model for v1GetTreeResponseItem.
@@ -3599,6 +4757,33 @@ type V1SetPostingsRequest struct {
 // V1SetPostingsResponse defines model for v1SetPostingsResponse.
 type V1SetPostingsResponse struct {
 	Result interface{} `json:"result,omitempty"`
+}
+
+// V1TimeRangeReturnDate Фильтр по дате создания возврата.
+type V1TimeRangeReturnDate struct {
+	// TimeFrom Начало периода.
+	TimeFrom *time.Time `json:"time_from,omitempty"`
+
+	// TimeTo Окончание периода.
+	TimeTo *time.Time `json:"time_to,omitempty"`
+}
+
+// V1TimeRangeStorageTariffication Фильтр по дате начала тарификации.
+type V1TimeRangeStorageTariffication struct {
+	// TimeFrom Начало периода.
+	TimeFrom *time.Time `json:"time_from,omitempty"`
+
+	// TimeTo Окончание периода.
+	TimeTo *time.Time `json:"time_to,omitempty"`
+}
+
+// V1TimeRangeVisualStatus Фильтр по дате изменения статуса возврата.
+type V1TimeRangeVisualStatus struct {
+	// TimeFrom Начало периода.
+	TimeFrom *time.Time `json:"time_from,omitempty"`
+
+	// TimeTo Окончание периода.
+	TimeTo *time.Time `json:"time_to,omitempty"`
 }
 
 // V1WarehouseOZONListRequest defines model for v1WarehouseOZONListRequest.
@@ -4982,6 +6167,15 @@ type ProductAPIGetProductListParams struct {
 	ApiKey ApiKey `json:"Api-Key"`
 }
 
+// PostingFbsListParams defines parameters for PostingFbsList.
+type PostingFbsListParams struct {
+	// ClientId Идентификатор клиента.
+	ClientId ClientId `json:"Client-Id"`
+
+	// ApiKey API-ключ.
+	ApiKey ApiKey `json:"Api-Key"`
+}
+
 // PostingAPIShipFbsPostingV4Params defines parameters for PostingAPIShipFbsPostingV4.
 type PostingAPIShipFbsPostingV4Params struct {
 	// ClientId Идентификатор клиента.
@@ -5048,6 +6242,9 @@ type GetProductInfoStocksByWarehouseFboJSONRequestBody = ProductV1GetProductInfo
 // ProductInfoWarehouseStocksJSONRequestBody defines body for ProductInfoWarehouseStocks for application/json ContentType.
 type ProductInfoWarehouseStocksJSONRequestBody = V1ProductInfoWarehouseStocksRequest
 
+// ReturnsListJSONRequestBody defines body for ReturnsList for application/json ContentType.
+type ReturnsListJSONRequestBody = V1GetReturnsListRequest
+
 // WarehouseOZONListJSONRequestBody defines body for WarehouseOZONList for application/json ContentType.
 type WarehouseOZONListJSONRequestBody = V1WarehouseOZONListRequest
 
@@ -5089,6 +6286,9 @@ type ProductAPIGetProductInfoListJSONRequestBody = V3GetProductInfoListRequest
 
 // ProductAPIGetProductListJSONRequestBody defines body for ProductAPIGetProductList for application/json ContentType.
 type ProductAPIGetProductListJSONRequestBody = Productv3GetProductListRequest
+
+// PostingFbsListJSONRequestBody defines body for PostingFbsList for application/json ContentType.
+type PostingFbsListJSONRequestBody = PostingV4PostingFbsListRequest
 
 // PostingAPIShipFbsPostingV4JSONRequestBody defines body for PostingAPIShipFbsPostingV4 for application/json ContentType.
 type PostingAPIShipFbsPostingV4JSONRequestBody = Fbsv4FbsPostingShipV4Request
@@ -5346,6 +6546,24 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /v1/product/info/warehouse/stocks (the `ProductInfoWarehouseStocks` operationId).
 	ProductInfoWarehouseStocks(ctx context.Context, body ProductInfoWarehouseStocksJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ReturnsListWithBody Информация о возвратах FBO и FBS
+	//
+	// Метод для получения информации о возвратах FBO и FBS.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/returns/list (the `ReturnsList` operationId).
+	ReturnsListWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ReturnsList Информация о возвратах FBO и FBS
+	//
+	// Метод для получения информации о возвратах FBO и FBS.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/returns/list (the `ReturnsList` operationId).
+	ReturnsList(ctx context.Context, body ReturnsListJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// AccessAPIRolesByToken Получить список ролей и методов по API-ключу
 	//
@@ -5640,7 +6858,7 @@ type ClientInterface interface {
 	// ProductAPIGetProductListWithBody Список товаров
 	//
 	// <aside class="warning">
-	//   23 ноября 2026 года отключим параметр <code>result.total</code> в ответе метода. Переключитесь на <code>result.total_items</code>.
+	//   7 декабря 2026 года отключим параметр <code>result.total</code> в ответе метода. Переключитесь на <code>result.total_items</code>.
 	// </aside>
 	//
 	// Метод для получения списка всех товаров.
@@ -5659,7 +6877,7 @@ type ClientInterface interface {
 	// ProductAPIGetProductList Список товаров
 	//
 	// <aside class="warning">
-	//   23 ноября 2026 года отключим параметр <code>result.total</code> в ответе метода. Переключитесь на <code>result.total_items</code>.
+	//   7 декабря 2026 года отключим параметр <code>result.total</code> в ответе метода. Переключитесь на <code>result.total_items</code>.
 	// </aside>
 	//
 	// Метод для получения списка всех товаров.
@@ -5674,6 +6892,28 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /v3/product/list (the `ProductAPIGetProductList` operationId).
 	ProductAPIGetProductList(ctx context.Context, params *ProductAPIGetProductListParams, body ProductAPIGetProductListJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PostingFbsListWithBody Получить список отправлений
+	//
+	// Возвращает список отправлений за указанный период времени — он должен быть не больше одного года.
+	//
+	//  Чтобы получать актуальную дату отгрузки, регулярно обновляйте информацию об отправлениях или подключите [пуш-уведомления](#tag/push_start).
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v4/posting/fbs/list (the `PostingFbsList` operationId).
+	PostingFbsListWithBody(ctx context.Context, params *PostingFbsListParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PostingFbsList Получить список отправлений
+	//
+	// Возвращает список отправлений за указанный период времени — он должен быть не больше одного года.
+	//
+	//  Чтобы получать актуальную дату отгрузки, регулярно обновляйте информацию об отправлениях или подключите [пуш-уведомления](#tag/push_start).
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v4/posting/fbs/list (the `PostingFbsList` operationId).
+	PostingFbsList(ctx context.Context, params *PostingFbsListParams, body PostingFbsListJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PostingAPIShipFbsPostingV4WithBody Собрать заказ (версия 4)
 	//
@@ -6246,6 +7486,44 @@ func (c *Client) ProductInfoWarehouseStocksWithBody(ctx context.Context, content
 // Corresponds with POST /v1/product/info/warehouse/stocks (the `ProductInfoWarehouseStocks` operationId).
 func (c *Client) ProductInfoWarehouseStocks(ctx context.Context, body ProductInfoWarehouseStocksJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewProductInfoWarehouseStocksRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ReturnsListWithBody Информация о возвратах FBO и FBS
+//
+// Метод для получения информации о возвратах FBO и FBS.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/returns/list (the `ReturnsList` operationId).
+func (c *Client) ReturnsListWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReturnsListRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ReturnsList Информация о возвратах FBO и FBS
+//
+// Метод для получения информации о возвратах FBO и FBS.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/returns/list (the `ReturnsList` operationId).
+func (c *Client) ReturnsList(ctx context.Context, body ReturnsListJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReturnsListRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -6832,7 +8110,7 @@ func (c *Client) ProductAPIGetProductInfoList(ctx context.Context, params *Produ
 //
 // <aside class="warning">
 //
-//	23 ноября 2026 года отключим параметр <code>result.total</code> в ответе метода. Переключитесь на <code>result.total_items</code>.
+//	7 декабря 2026 года отключим параметр <code>result.total</code> в ответе метода. Переключитесь на <code>result.total_items</code>.
 //
 // </aside>
 //
@@ -6863,7 +8141,7 @@ func (c *Client) ProductAPIGetProductListWithBody(ctx context.Context, params *P
 //
 // <aside class="warning">
 //
-//	23 ноября 2026 года отключим параметр <code>result.total</code> в ответе метода. Переключитесь на <code>result.total_items</code>.
+//	7 декабря 2026 года отключим параметр <code>result.total</code> в ответе метода. Переключитесь на <code>result.total_items</code>.
 //
 // </aside>
 //
@@ -6880,6 +8158,48 @@ func (c *Client) ProductAPIGetProductListWithBody(ctx context.Context, params *P
 // Corresponds with POST /v3/product/list (the `ProductAPIGetProductList` operationId).
 func (c *Client) ProductAPIGetProductList(ctx context.Context, params *ProductAPIGetProductListParams, body ProductAPIGetProductListJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewProductAPIGetProductListRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PostingFbsListWithBody Получить список отправлений
+//
+// Возвращает список отправлений за указанный период времени — он должен быть не больше одного года.
+//
+//	Чтобы получать актуальную дату отгрузки, регулярно обновляйте информацию об отправлениях или подключите [пуш-уведомления](#tag/push_start).
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v4/posting/fbs/list (the `PostingFbsList` operationId).
+func (c *Client) PostingFbsListWithBody(ctx context.Context, params *PostingFbsListParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostingFbsListRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PostingFbsList Получить список отправлений
+//
+// Возвращает список отправлений за указанный период времени — он должен быть не больше одного года.
+//
+//	Чтобы получать актуальную дату отгрузки, регулярно обновляйте информацию об отправлениях или подключите [пуш-уведомления](#tag/push_start).
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v4/posting/fbs/list (the `PostingFbsList` operationId).
+func (c *Client) PostingFbsList(ctx context.Context, params *PostingFbsListParams, body PostingFbsListJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostingFbsListRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -7623,6 +8943,46 @@ func NewProductInfoWarehouseStocksRequestWithBody(server string, contentType str
 	}
 
 	operationPath := fmt.Sprintf("/v1/product/info/warehouse/stocks")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewReturnsListRequest calls the generic ReturnsList builder with application/json body
+func NewReturnsListRequest(server string, body ReturnsListJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewReturnsListRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewReturnsListRequestWithBody constructs an http.Request for the ReturnsList method, with any body, and a specified content type
+func NewReturnsListRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/returns/list")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -8608,6 +9968,68 @@ func NewProductAPIGetProductListRequestWithBody(server string, params *ProductAP
 	return req, nil
 }
 
+// NewPostingFbsListRequest calls the generic PostingFbsList builder with application/json body
+func NewPostingFbsListRequest(server string, params *PostingFbsListParams, body PostingFbsListJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPostingFbsListRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewPostingFbsListRequestWithBody constructs an http.Request for the PostingFbsList method, with any body, and a specified content type
+func NewPostingFbsListRequestWithBody(server string, params *PostingFbsListParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v4/posting/fbs/list")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Client-Id", params.ClientId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Client-Id", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Api-Key", params.ApiKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Api-Key", headerParam1)
+
+	}
+
+	return req, nil
+}
+
 // NewPostingAPIShipFbsPostingV4Request calls the generic PostingAPIShipFbsPostingV4 builder with application/json body
 func NewPostingAPIShipFbsPostingV4Request(server string, params *PostingAPIShipFbsPostingV4Params, body PostingAPIShipFbsPostingV4JSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -9130,6 +10552,24 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /v1/product/info/warehouse/stocks (the `ProductInfoWarehouseStocks` operationId).
 	ProductInfoWarehouseStocksWithResponse(ctx context.Context, body ProductInfoWarehouseStocksJSONRequestBody, reqEditors ...RequestEditorFn) (*ProductInfoWarehouseStocksResponse, error)
 
+	// ReturnsListWithBodyWithResponse Информация о возвратах FBO и FBS
+	//
+	// Метод для получения информации о возвратах FBO и FBS.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/returns/list (the `ReturnsList` operationId).
+	ReturnsListWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReturnsListResponse, error)
+
+	// ReturnsListWithResponse Информация о возвратах FBO и FBS
+	//
+	// Метод для получения информации о возвратах FBO и FBS.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/returns/list (the `ReturnsList` operationId).
+	ReturnsListWithResponse(ctx context.Context, body ReturnsListJSONRequestBody, reqEditors ...RequestEditorFn) (*ReturnsListResponse, error)
+
 	// AccessAPIRolesByTokenWithResponse Получить список ролей и методов по API-ключу
 	//
 	// Метод для получения информации и ролях и методах, привязанных к API-ключу.
@@ -9427,7 +10867,7 @@ type ClientWithResponsesInterface interface {
 	// ProductAPIGetProductListWithBodyWithResponse Список товаров
 	//
 	// <aside class="warning">
-	//   23 ноября 2026 года отключим параметр <code>result.total</code> в ответе метода. Переключитесь на <code>result.total_items</code>.
+	//   7 декабря 2026 года отключим параметр <code>result.total</code> в ответе метода. Переключитесь на <code>result.total_items</code>.
 	// </aside>
 	//
 	// Метод для получения списка всех товаров.
@@ -9446,7 +10886,7 @@ type ClientWithResponsesInterface interface {
 	// ProductAPIGetProductListWithResponse Список товаров
 	//
 	// <aside class="warning">
-	//   23 ноября 2026 года отключим параметр <code>result.total</code> в ответе метода. Переключитесь на <code>result.total_items</code>.
+	//   7 декабря 2026 года отключим параметр <code>result.total</code> в ответе метода. Переключитесь на <code>result.total_items</code>.
 	// </aside>
 	//
 	// Метод для получения списка всех товаров.
@@ -9461,6 +10901,28 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /v3/product/list (the `ProductAPIGetProductList` operationId).
 	ProductAPIGetProductListWithResponse(ctx context.Context, params *ProductAPIGetProductListParams, body ProductAPIGetProductListJSONRequestBody, reqEditors ...RequestEditorFn) (*ProductAPIGetProductListResponse, error)
+
+	// PostingFbsListWithBodyWithResponse Получить список отправлений
+	//
+	// Возвращает список отправлений за указанный период времени — он должен быть не больше одного года.
+	//
+	//  Чтобы получать актуальную дату отгрузки, регулярно обновляйте информацию об отправлениях или подключите [пуш-уведомления](#tag/push_start).
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v4/posting/fbs/list (the `PostingFbsList` operationId).
+	PostingFbsListWithBodyWithResponse(ctx context.Context, params *PostingFbsListParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostingFbsListResponse, error)
+
+	// PostingFbsListWithResponse Получить список отправлений
+	//
+	// Возвращает список отправлений за указанный период времени — он должен быть не больше одного года.
+	//
+	//  Чтобы получать актуальную дату отгрузки, регулярно обновляйте информацию об отправлениях или подключите [пуш-уведомления](#tag/push_start).
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v4/posting/fbs/list (the `PostingFbsList` operationId).
+	PostingFbsListWithResponse(ctx context.Context, params *PostingFbsListParams, body PostingFbsListJSONRequestBody, reqEditors ...RequestEditorFn) (*PostingFbsListResponse, error)
 
 	// PostingAPIShipFbsPostingV4WithBodyWithResponse Собрать заказ (версия 4)
 	//
@@ -10181,6 +11643,54 @@ func (r ProductInfoWarehouseStocksResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ProductInfoWarehouseStocksResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ReturnsListResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *V1GetReturnsListResponse
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *RpcStatus
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ReturnsListResponse) GetJSON200() *V1GetReturnsListResponse {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r ReturnsListResponse) GetJSONDefault() *RpcStatus {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ReturnsListResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ReturnsListResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ReturnsListResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ReturnsListResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -11249,6 +12759,82 @@ func (r ProductAPIGetProductListResponse) ContentType() string {
 	return ""
 }
 
+type PostingFbsListResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *PostingV4PostingFbsListResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *RpcStatus
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *RpcStatus
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *RpcStatus
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *RpcStatus
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *RpcStatus
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PostingFbsListResponse) GetJSON200() *PostingV4PostingFbsListResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r PostingFbsListResponse) GetJSON400() *RpcStatus {
+	return r.JSON400
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r PostingFbsListResponse) GetJSON403() *RpcStatus {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r PostingFbsListResponse) GetJSON404() *RpcStatus {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r PostingFbsListResponse) GetJSON409() *RpcStatus {
+	return r.JSON409
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r PostingFbsListResponse) GetJSON500() *RpcStatus {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r PostingFbsListResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PostingFbsListResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PostingFbsListResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PostingFbsListResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type PostingAPIShipFbsPostingV4Response struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -11786,6 +13372,36 @@ func (c *ClientWithResponses) ProductInfoWarehouseStocksWithResponse(ctx context
 	return ParseProductInfoWarehouseStocksResponse(rsp)
 }
 
+// ReturnsListWithBodyWithResponse Информация о возвратах FBO и FBS
+//
+// Метод для получения информации о возвратах FBO и FBS.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/returns/list (the `ReturnsList` operationId).
+func (c *ClientWithResponses) ReturnsListWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReturnsListResponse, error) {
+	rsp, err := c.ReturnsListWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReturnsListResponse(rsp)
+}
+
+// ReturnsListWithResponse Информация о возвратах FBO и FBS
+//
+// Метод для получения информации о возвратах FBO и FBS.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/returns/list (the `ReturnsList` operationId).
+func (c *ClientWithResponses) ReturnsListWithResponse(ctx context.Context, body ReturnsListJSONRequestBody, reqEditors ...RequestEditorFn) (*ReturnsListResponse, error) {
+	rsp, err := c.ReturnsList(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReturnsListResponse(rsp)
+}
+
 // AccessAPIRolesByTokenWithResponse Получить список ролей и методов по API-ключу
 //
 // Метод для получения информации и ролях и методах, привязанных к API-ключу.
@@ -12254,7 +13870,7 @@ func (c *ClientWithResponses) ProductAPIGetProductInfoListWithResponse(ctx conte
 //
 // <aside class="warning">
 //
-//	23 ноября 2026 года отключим параметр <code>result.total</code> в ответе метода. Переключитесь на <code>result.total_items</code>.
+//	7 декабря 2026 года отключим параметр <code>result.total</code> в ответе метода. Переключитесь на <code>result.total_items</code>.
 //
 // </aside>
 //
@@ -12281,7 +13897,7 @@ func (c *ClientWithResponses) ProductAPIGetProductListWithBodyWithResponse(ctx c
 //
 // <aside class="warning">
 //
-//	23 ноября 2026 года отключим параметр <code>result.total</code> в ответе метода. Переключитесь на <code>result.total_items</code>.
+//	7 декабря 2026 года отключим параметр <code>result.total</code> в ответе метода. Переключитесь на <code>result.total_items</code>.
 //
 // </aside>
 //
@@ -12302,6 +13918,40 @@ func (c *ClientWithResponses) ProductAPIGetProductListWithResponse(ctx context.C
 		return nil, err
 	}
 	return ParseProductAPIGetProductListResponse(rsp)
+}
+
+// PostingFbsListWithBodyWithResponse Получить список отправлений
+//
+// Возвращает список отправлений за указанный период времени — он должен быть не больше одного года.
+//
+//	Чтобы получать актуальную дату отгрузки, регулярно обновляйте информацию об отправлениях или подключите [пуш-уведомления](#tag/push_start).
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v4/posting/fbs/list (the `PostingFbsList` operationId).
+func (c *ClientWithResponses) PostingFbsListWithBodyWithResponse(ctx context.Context, params *PostingFbsListParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostingFbsListResponse, error) {
+	rsp, err := c.PostingFbsListWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostingFbsListResponse(rsp)
+}
+
+// PostingFbsListWithResponse Получить список отправлений
+//
+// Возвращает список отправлений за указанный период времени — он должен быть не больше одного года.
+//
+//	Чтобы получать актуальную дату отгрузки, регулярно обновляйте информацию об отправлениях или подключите [пуш-уведомления](#tag/push_start).
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v4/posting/fbs/list (the `PostingFbsList` operationId).
+func (c *ClientWithResponses) PostingFbsListWithResponse(ctx context.Context, params *PostingFbsListParams, body PostingFbsListJSONRequestBody, reqEditors ...RequestEditorFn) (*PostingFbsListResponse, error) {
+	rsp, err := c.PostingFbsList(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostingFbsListResponse(rsp)
 }
 
 // PostingAPIShipFbsPostingV4WithBodyWithResponse Собрать заказ (версия 4)
@@ -12974,6 +14624,39 @@ func ParseProductInfoWarehouseStocksResponse(rsp *http.Response) (*ProductInfoWa
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest V1ProductInfoWarehouseStocksResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest RpcStatus
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseReturnsListResponse parses an HTTP response from a ReturnsListWithResponse call
+func ParseReturnsListResponse(rsp *http.Response) (*ReturnsListResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ReturnsListResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest V1GetReturnsListResponse
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -13768,6 +15451,67 @@ func ParseProductAPIGetProductListResponse(rsp *http.Response) (*ProductAPIGetPr
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest Productv3GetProductListResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest RpcStatus
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest RpcStatus
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest RpcStatus
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest RpcStatus
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest RpcStatus
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePostingFbsListResponse parses an HTTP response from a PostingFbsListWithResponse call
+func ParsePostingFbsListResponse(rsp *http.Response) (*PostingFbsListResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PostingFbsListResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest PostingV4PostingFbsListResponse
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

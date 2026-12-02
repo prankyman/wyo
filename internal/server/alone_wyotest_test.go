@@ -40,7 +40,8 @@ type madeUpDay struct {
 // runAMadeUpDay runs the wyo server's scheduler through a made-up day with «External API» empty, behind an outbound gate that
 // records every address its clients are asked to call, for the accounts of tc. Each account's fake holds a product with its
 // numbers in a warehouse of the seller and in one of the marketplace's own, so that the day's readings of the catalogue and the
-// stock find something. Яндекс Маркет gets two orders, one a test order.
+// stock find something, and a sale of it with its return, for the readings of the sales (Plan 10). Яндекс Маркет gets two
+// orders, one a test order.
 func runAMadeUpDay(t *testing.T, tc dayCase) *madeUpDay {
 	t.Helper()
 
@@ -73,6 +74,7 @@ func runAMadeUpDay(t *testing.T, tc dayCase) *madeUpDay {
 		left.accounts["wildberries"] = append(left.accounts["wildberries"], addAccount(t, app, name, text, clk.Now()))
 		left.controls["wildberries"] = append(left.controls["wildberries"], control)
 		seedWildberriesStock(t, control)
+		seedWildberriesSales(t, control)
 	}
 
 	for range tc.ozon {
@@ -82,6 +84,7 @@ func runAMadeUpDay(t *testing.T, tc dayCase) *madeUpDay {
 		left.accounts["ozon"] = append(left.accounts["ozon"], id)
 		left.controls["ozon"] = append(left.controls["ozon"], control)
 		seedOzonStock(t, control)
+		seedOzonSales(t, control)
 	}
 
 	for range tc.yandex {
@@ -92,6 +95,7 @@ func runAMadeUpDay(t *testing.T, tc dayCase) *madeUpDay {
 		left.accounts["yandex"] = append(left.accounts["yandex"], id)
 		left.controls["yandex"] = append(left.controls["yandex"], control)
 		seedYandexStock(t, control)
+		seedYandexSales(t, control)
 
 		// Orders arrive during the day, one of them a test order: with «Внешний API» empty they are only read.
 		for _, test := range []bool{false, true} {
@@ -168,7 +172,8 @@ var readings = map[string][]reading{
 // address and the certificate authority; a marketplace with no account is never reached (Яндекс Маркет's host among them);
 // with no account, no marketplace host appears at all. The day's readings of the catalogue and of the stock of every account
 // happen, each one at its own marketplace: the hosts of the catalogue and of the report of Wildberries' own warehouses are
-// reached only with a Wildberries account.
+// reached only with a Wildberries account. Widened by Plan 10 (section J): the readings of the sales and the returns of every
+// account happen at its own marketplace too, and what they read is kept.
 func TestAMadeUpDayReachesOnlyTheMarketplacesOfTheAccounts(t *testing.T) {
 	t.Parallel()
 
@@ -250,6 +255,17 @@ func TestAMadeUpDayReachesOnlyTheMarketplacesOfTheAccounts(t *testing.T) {
 					products, err := day.app.Store.Read().Products(t.Context(), day.accounts[code][i])
 					if err != nil || len(products) != 1 {
 						t.Errorf("the %s account keeps %d products, %v; want its one", code, len(products), err)
+					}
+
+					for _, end := range salesReadings[code] {
+						if answered(calls, end) == 0 {
+							t.Errorf("the day's calls of a %s account never read %s", code, end)
+						}
+					}
+
+					sales, err := day.app.Store.Read().CountSalesOfAccount(t.Context(), day.accounts[code][i])
+					if err != nil || sales < 2 {
+						t.Errorf("the %s account keeps %d records of sales, %v; want its sale and its return", code, sales, err)
 					}
 				}
 			}

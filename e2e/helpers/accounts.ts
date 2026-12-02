@@ -91,3 +91,29 @@ export async function readOrdersThroughApi(context: BrowserContext, server: IWyo
         })
         .toBe(total);
 }
+
+/**
+ * «Обновить» of the sales through the API (`POST /api/v1/sales/refresh`), then waits until the order `orderId` shows its payout
+ * (`GET /api/v1/orders/{id}`, `order.payout`): the readings go on after the answer, so the condition is asked again until it holds,
+ * never after a fixed time. Returns the payout as the wyo server gives it.
+ */
+export async function readSalesThroughApi(
+    context: BrowserContext,
+    server: IWyoServer,
+    orderId: number
+): Promise<{ amount?: number; currency: string; preliminary: boolean; workedOut: boolean; waiting: boolean }> {
+    const response = await context.request.post(`${server.origin}/api/v1/sales/refresh`, { data: {} });
+    expect(response.status(), 'the wyo server started the readings of the sales').toBe(202);
+    type TPayout = { amount?: number; currency: string; preliminary: boolean; workedOut: boolean; waiting: boolean };
+    const payoutOf = async (): Promise<TPayout | undefined> => {
+        const details = await context.request.get(`${server.origin}/api/v1/orders/${orderId}`);
+        return ((await details.json()) as { order: { payout?: TPayout } }).order.payout;
+    };
+    await expect
+        .poll(async () => (await payoutOf()) !== undefined, {
+            message: `the order ${orderId} never got a payout`,
+            timeout: 30_000
+        })
+        .toBe(true);
+    return (await payoutOf()) as TPayout;
+}

@@ -31,13 +31,14 @@ func (st *state) assemblyOrder(o *order, isNew bool) map[string]any {
 	out := map[string]any{
 		"id": o.id, "rid": o.rid, "orderUid": o.orderUID, "article": o.article, "nmId": o.nmID, "chrtId": o.chrtID,
 		"skus": o.skus, "createdAt": o.createdAt.Format(time.RFC3339), "warehouseId": o.warehouseID, "officeId": o.officeID,
-		"offices": []string{"Moscow"}, "price": 100000, "convertedPrice": 100000, "currencyCode": 643, "convertedCurrencyCode": 643,
+		"offices": []string{"Moscow"}, "price": 100000, "convertedPrice": 100000, "currencyCode": o.currencyISO, "convertedCurrencyCode": 643,
 		"cargoType": o.cargoType, "crossBorderType": 0, "deliveryType": "fbs", "isZeroOrder": false,
 		"options": map[string]any{"isB2B": false},
 	}
 
 	if isNew {
 		out["requiredMeta"], out["optionalMeta"] = required, optional
+		out["salePrice"], out["finalPrice"] = o.salePrice, o.finalPrice
 
 		// OrderNew's address and comment (api/wildberries/03-orders-fbs.yaml): sent only when a test set them.
 		if o.buyerAddress != "" {

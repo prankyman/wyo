@@ -61,6 +61,11 @@ const (
 	pathWarehouses = "/v3/businesses/{businessId}/warehouses"
 	pathOffers     = "/v2/businesses/{businessId}/offer-mappings"
 
+	// The three methods of Plan 10, all reading (YSM A2, C1): the orders with their prices and fees of a shop, its returns, and one return.
+	pathStats   = "/v2/campaigns/{campaignId}/stats/orders"
+	pathReturns = "/v2/campaigns/{campaignId}/returns"
+	pathReturn  = "/v2/campaigns/{campaignId}/orders/{orderId}/returns/{returnId}"
+
 	// The four methods of Plan 9, all reading: the stock of a warehouse in no group, the stock of a shop (its groups of warehouses,
 	// and Яндекс Маркет's own warehouses at a shop of FBY), the names of Яндекс Маркет's own warehouses and the warehouses of a
 	// cabinet with groups. The two methods that update stock are never called.
@@ -111,6 +116,12 @@ var groups = map[string]marketplace.LimitGroup{
 	"orders":     limitOf("orders", 364*time.Millisecond, 100),
 	"warehouses": limitOf("warehouses", 40*time.Second, 10),
 	"offers":     limitOf("offers", 667*time.Millisecond, 10),
+
+	// The three methods of Plan 10 (x-resource-limit-config of their description files): getOrdersStats 10 000 an hour (100 + 9 890 =
+	// 9 990), getReturns 5 000 an hour (50 + 4 931 = 4 981) and getReturn 7 000 an hour (70 + 6 923 = 6 993).
+	"stats":   limitOf("stats", 364*time.Millisecond, 100),
+	"returns": limitOf("returns", 730*time.Millisecond, 50),
+	"return":  limitOf("return", 520*time.Millisecond, 70),
 
 	"partnerStocks": limitOf("partnerStocks", 123*time.Millisecond, 10),
 	"shopStocks":    limitOf("shopStocks", 61*time.Millisecond, 10),
@@ -171,7 +182,7 @@ func (a *Adapter) Describe() marketplace.Description {
 		KeyFields: []marketplace.KeyField{{Name: fieldAPIKey, Secret: true}},
 		Capabilities: []marketplace.Capability{
 			marketplace.KeyCheck, marketplace.WarehousesRead, marketplace.OrdersChanges, marketplace.OrdersNamed,
-			marketplace.NotificationsReceive, marketplace.ProductsRead, marketplace.StockRead,
+			marketplace.NotificationsReceive, marketplace.ProductsRead, marketplace.StockRead, marketplace.SalesRead, marketplace.SalesNamed,
 			marketplace.OrdersPack, marketplace.OrdersReady, marketplace.LabelsFetch, marketplace.CodesVerdict, marketplace.OrdersCourierCode,
 			marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments,
 		},
@@ -190,10 +201,13 @@ func (a *Adapter) Describe() marketplace.Description {
 		ProgramHeader: programHeader,
 		// «Обработка заказов и учёт товаров» is the level only the writing half needs: a key without it reads all the same.
 		WriteCategories: []string{categoryOrdersWrite},
+		// The history of sales is read 12 months back, a month a window (the maintainer, 2026-12-02); Яндекс Маркет writes no limit of
+		// how far back (YSM, «Not documented» 3), so a window it refuses ends the history.
+		SalesHistory: salesHistory,
 	}
 }
 
-// Routes implements marketplace.Adapter: the five reading methods of YMC §5, the four of Plan 9 and the nine of Plan 8, each in a limit group of its
+// Routes implements marketplace.Adapter: the five reading methods of YMC §5, the four of Plan 9, the three of Plan 10 and the nine of Plan 8, each in a limit group of its
 // own. Four of the nine change something at Яндекс Маркет and are marked as writes: the boxes, the status, the courier's code
 // and the confirmation of a shipment; the verdicts, the labels, the search and the reading of a shipment, and the act, only
 // read or make a file. The levels are those of x-auth-scopes of each description file: the reading ones need the level for
@@ -209,6 +223,9 @@ func (a *Adapter) Routes() []marketplace.Route {
 		{Method: http.MethodPost, Template: pathShopStocks, Group: "shopStocks", Category: categoryProducts},
 		{Method: http.MethodGet, Template: pathFulfilment, Group: "fulfilment", Category: categoryProducts},
 		{Method: http.MethodPost, Template: pathPaged, Group: "paged", Category: categoryOrders},
+		{Method: http.MethodPost, Template: pathStats, Group: "stats", Category: categoryOrders},
+		{Method: http.MethodGet, Template: pathReturns, Group: "returns", Category: categoryOrders},
+		{Method: http.MethodGet, Template: pathReturn, Group: "return", Category: categoryOrders},
 		{Method: http.MethodPut, Template: pathBoxes, Group: "boxes", Category: categoryOrdersWrite, Write: true},
 		{Method: http.MethodPost, Template: pathVerdicts, Group: "verdicts", Category: categoryOrders},
 		{Method: http.MethodGet, Template: pathLabel, Group: "label", Category: categoryOrdersWrite},

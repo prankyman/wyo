@@ -54,6 +54,11 @@ const (
 	categoryProductList = "product_list"
 	categoryStockFBS    = "stock_fbs"
 	categoryStockFBO    = "stock_fbo"
+	// The readings of Plan 10 each have a category of their own as well: the list of FBS postings that gives the sales and the list
+	// of returns. Which role opens either is not documented (OSM gap 7), so each is decided by the key's own list of methods, and
+	// none names a level to add. The sales of the FBO postings need the category of the FBO postings, posting_fbo.
+	categorySalesFBS = "sales_fbs"
+	categoryReturns  = "returns"
 	// categoryPostingFBSWrite holds every method of the writing half, the ones that only read for it included: the marking
 	// codes, the packing report, the labels and the shipment. It is its own category, and not part of categoryPostingFBS,
 	// so that a key made for reading only is still accepted for reading the orders, and is shown as «only reads» with the
@@ -84,6 +89,10 @@ const (
 	pathPosting     = "/v3/posting/fbs/get"
 	pathFBOList     = "/v3/posting/fbo/list"
 	pathProducts    = "/v3/product/info/list"
+
+	// The methods that read the sales and the returns (Plan 10, OSM C and E). None of them writes.
+	pathFBSList = "/v4/posting/fbs/list"
+	pathReturns = "/v1/returns/list"
 
 	// The methods that read the catalogue and the stock (Plan 9, STK O§2.2, §3.3, §4, §5.2). None of them writes.
 	pathProductList       = "/v3/product/list"
@@ -173,7 +182,7 @@ func (a *Adapter) Describe() marketplace.Description {
 			marketplace.KeyCheck, marketplace.WarehousesRead, marketplace.OrdersNew, marketplace.OrdersStates, marketplace.OrdersFeed,
 			marketplace.OrdersPack, marketplace.LabelsFetch, marketplace.CodesReport, marketplace.CodesVerdict,
 			marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments,
-			marketplace.ProductsRead, marketplace.StockRead,
+			marketplace.ProductsRead, marketplace.StockRead, marketplace.SalesRead,
 		},
 		GivesDeadline: true,
 		CodesReplace:  true,
@@ -182,6 +191,10 @@ func (a *Adapter) Describe() marketplace.Description {
 		StatesPeriod:  exchangePeriod,
 		// «Posting FBS» is the level only the writing half needs: a key without it reads all the same.
 		WriteCategories: []string{categoryPostingFBSWrite},
+		// The history of sales is read as far back as the maintainer asked, 12 months (2026-12-02), which is also the one limit Ozon
+		// states for a period (PERIOD_IS_TOO_LONG, OSM C); the FBO postings are read again for 90 days once a day (register item 31).
+		SalesHistory:    salesHistory,
+		OwnOrdersWindow: ownOrdersWindow,
 	}
 }
 
@@ -207,6 +220,8 @@ func (a *Adapter) Routes() []marketplace.Route {
 		route(pathSellerStock, categoryStockFBS, false),
 		route(pathOzonStock, categoryStockFBO, false),
 		route(pathOzonWarehouseList, categoryStockFBO, false),
+		route(pathFBSList, categorySalesFBS, false),
+		route(pathReturns, categoryReturns, false),
 	}
 
 	for _, w := range []struct {

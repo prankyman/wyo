@@ -57,6 +57,8 @@ type wirePosting struct {
 	Requirements        wireRequirements   `json:"requirements"`
 	Customer            wireCustomer       `json:"customer"`
 	Addressee           wireAddressee      `json:"addressee"`
+	// FinancialData is the money of the products, in the shape of the method that answers (sales.go); left out unless asked for.
+	FinancialData any `json:"financial_data,omitempty"`
 }
 
 type wireDeliveryMethod struct {
@@ -71,8 +73,9 @@ type wireCancellation struct {
 	CancelledAfterShip    bool   `json:"cancelled_after_ship"`
 }
 
-// wire writes a posting. A posting that was not cancelled carries an empty cancellation, as Ozon's examples show.
-func (st *state) wire(p *posting, listing bool) wirePosting {
+// wire writes a posting. A posting that was not cancelled carries an empty cancellation, as Ozon's examples show. The lists
+// (listing) and the single call write the money of the products in their own shapes, and only when finance says it was asked for.
+func (st *state) wire(p *posting, listing, finance bool) wirePosting {
 	warehouse, _ := st.warehouseOf(p.warehouseID)
 
 	var cancelled wireCancellation
@@ -85,12 +88,21 @@ func (st *state) wire(p *posting, listing bool) wirePosting {
 
 	customer, addressee := buyerOf(listing)
 
+	var money any
+
+	switch {
+	case finance && listing:
+		money = financeOfList(p.items, p.finance)
+	case finance:
+		money = financeOfGet(p.items, p.finance)
+	}
+
 	return wirePosting{
 		PostingNumber: p.number, OrderNumber: p.orderNumber, Status: p.status, Substatus: p.substatus,
 		DeliveryMethod: wireDeliveryMethod{WarehouseID: p.warehouseID, Warehouse: warehouse.Name},
 		InProcessAt:    p.inProcessAt, ShipmentDate: p.shipmentDate, ParentPostingNumber: p.parent,
 		Cancellation: cancelled, Products: slices.Clone(p.items), IsMultibox: p.multibox,
-		Requirements: st.requirementsOf(p.items), Customer: customer, Addressee: addressee,
+		Requirements: st.requirementsOf(p.items), Customer: customer, Addressee: addressee, FinancialData: money,
 	}
 }
 
@@ -176,7 +188,7 @@ func (c *call) unfulfilledPostings() {
 
 	out := wirePostings{Postings: make([]wirePosting, len(page)), Count: len(page), Cursor: next, HasNext: next != ""}
 	for i, p := range page {
-		out.Postings[i] = c.st.wire(p, true)
+		out.Postings[i] = c.st.wire(p, true, req.With != nil && deref(req.With.FinancialData))
 	}
 
 	c.json(http.StatusOK, out)
@@ -245,7 +257,7 @@ func (c *call) onePosting() {
 	// A report of the packing that was answered and has not taken effect takes effect with the reading its readings run out on.
 	c.st.readPosting(p)
 
-	c.json(http.StatusOK, map[string]wirePosting{"result": c.st.wire(p, false)})
+	c.json(http.StatusOK, map[string]wirePosting{"result": c.st.wire(p, false, req.With != nil && deref(req.With.FinancialData))})
 }
 
 // periodTooLong is the word Ozon gives for a period of /v3/posting/fbo/list longer than a year.
@@ -308,26 +320,45 @@ func (c *call) fboPostings() {
 		return
 	}
 
-	out := make([]ozonapi.PostingV3PostingFboListResponsePostings, len(page))
+	withFinance := req.With != nil && deref(req.With.FinancialData)
+	out := wireFBOPostings{Postings: make([]wireFBOPosting, len(page)), Cursor: next, HasNext: next != ""}
+
 	for i, p := range page {
-		out[i] = fboWire(p)
+		out.Postings[i] = fboWire(p, withFinance)
 	}
 
-	c.json(http.StatusOK, ozonapi.PostingV3PostingFboListResponse{Postings: &out, Cursor: new(next), HasNext: new(next != "")})
+	c.json(http.StatusOK, out)
+}
+
+// wireFBOPostings is the answer of /v3/posting/fbo/list.
+type wireFBOPostings struct {
+	Postings []wireFBOPosting `json:"postings"`
+	Cursor   string           `json:"cursor"`
+	HasNext  bool             `json:"has_next"`
+}
+
+// wireFBOPosting is an FBO posting with the fields the connector reads; the money of its products only when it was asked for.
+type wireFBOPosting struct {
+	PostingNumber string                       `json:"posting_number"`
+	OrderNumber   string                       `json:"order_number"`
+	Status        string                       `json:"status"`
+	CreatedAt     time.Time                    `json:"created_at"`
+	InProcessAt   time.Time                    `json:"in_process_at"`
+	Products      []lineItem                   `json:"products"`
+	FinancialData *wireFinance[wireProductFBO] `json:"financial_data,omitempty"`
 }
 
 // fboWire writes an FBO posting with the fields the connector reads. Ozon's answer has no buyer in it.
-func fboWire(p *fboPosting) ozonapi.PostingV3PostingFboListResponsePostings {
-	products := make([]ozonapi.PostingV3PostingFboListResponsePostingsProducts, len(p.items))
-
-	for i, it := range p.items {
-		products[i] = ozonapi.PostingV3PostingFboListResponsePostingsProducts{
-			Name: new(it.Name), OfferId: new(it.OfferID), Quantity: new(int64(it.Quantity)), Sku: new(it.SKU),
-		}
+func fboWire(p *fboPosting, finance bool) wireFBOPosting {
+	out := wireFBOPosting{
+		PostingNumber: p.number, OrderNumber: p.orderNumber, Status: p.status, CreatedAt: p.createdAt, InProcessAt: p.inProcessAt,
+		Products: slices.Clone(p.items),
 	}
 
-	return ozonapi.PostingV3PostingFboListResponsePostings{
-		PostingNumber: new(p.number), OrderNumber: new(p.orderNumber), Status: new(p.status),
-		CreatedAt: new(p.createdAt), InProcessAt: new(p.inProcessAt), Products: &products,
+	if finance {
+		money := financeOfFBO(p.items, p.finance)
+		out.FinancialData = &money
 	}
+
+	return out
 }

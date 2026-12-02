@@ -1,0 +1,323 @@
+import { screen, within } from '@testing-library/svelte';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    accountOf,
+    MARKETPLACE,
+    MARKETPLACE_CODE,
+    MARKETPLACE_NAME,
+    SECOND_MARKETPLACE,
+    SECOND_MARKETPLACE_CODE
+} from '$test/support/marketplaces';
+import { renderPageWith } from '$test/support/render-page';
+import { resetPage, setPageUrl } from '$test/support/page-state.svelte';
+import {
+    costProductOf,
+    profitAnswerOf,
+    profitProductOf,
+    readingOf,
+    saleOf,
+    totalsOf,
+    uncountedOf
+} from '$test/support/profit';
+import type { TProfitAnswer, TProfitProduct, TProfitProductList, TSale, TSaleList } from '$lib/components/profit/types';
+import type { TProfitFilter } from '$lib/validation/list-filters';
+
+vi.mock('$app/state', async () => {
+    const state = await import('$test/support/page-state.svelte');
+    return { page: state.page, navigating: state.navigating };
+});
+vi.mock('$app/navigation', async () => (await import('$test/support/navigation')).navigationModule);
+
+import Page from './+page.svelte';
+
+const spaced = (text: string | null) => (text ?? '').replace(/\s/g, ' ').trim();
+
+/** The data the page's load hands it; each test changes only what it is about. */
+function pageData(
+    change: {
+        tab?: 'marketplaces' | 'products' | 'sales';
+        filter?: Partial<TProfitFilter>;
+        profit?: TProfitAnswer | null;
+        accounts?: ReturnType<typeof accountOf>[];
+        products?: TProfitProductList | null;
+        sales?: TSaleList | null;
+        opened?: TProfitProduct | TSale | null;
+        refusal?: string | null;
+    } = {}
+) {
+    return {
+        tab: change.tab ?? 'marketplaces',
+        filter: { from: '', to: '', q: '', filter: '', kind: '', ...change.filter },
+        profit: change.profit === undefined ? profitAnswerOf() : change.profit,
+        accounts: change.accounts ?? [accountOf()],
+        marketplaces: [MARKETPLACE, SECOND_MARKETPLACE],
+        products: change.products ?? null,
+        sales: change.sales ?? null,
+        opened: change.opened ?? null,
+        refusal: change.refusal ?? null
+    };
+}
+
+const PRODUCTS = (products: TProfitProduct[], total = products.length): TProfitProductList => ({
+    products,
+    total,
+    page: 1,
+    pageSize: 50
+});
+const SALES = (sales: TSale[], total = sales.length): TSaleList => ({ sales, total, page: 1, pageSize: 50 });
+
+beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 10, 18, 12));
+    setPageUrl('/profit');
+});
+afterEach(() => {
+    vi.useRealTimers();
+    resetPage();
+});
+
+describe('«Прибыль»', () => {
+    it('draws its heading with one «?», the intro of the plan, «Обновить продажи», the period and the three tabs with the first open', () => {
+        renderPageWith(Page, pageData());
+
+        expect(screen.getByTestId('profit-heading')).toHaveTextContent('Прибыль');
+        expect(screen.getAllByTestId('profit-help-button')).toHaveLength(1);
+        expect(screen.getByTestId('profit-intro')).toHaveTextContent(
+            'Здесь видно, сколько вы продали, сколько маркетплейсы вам перечислят и сколько вы заработали после себестоимости товара и налога. wyo только читает продажи у маркетплейсов и ничего у них не меняет.'
+        );
+        expect(screen.getByTestId('sales-refresh')).toHaveTextContent('Обновить продажи');
+        expect(screen.getByTestId('profit-period-tab-month30')).toHaveClass('active');
+        expect(screen.getByTestId('profit-tab-tab-marketplaces')).toHaveAttribute('aria-current', 'page');
+        expect(screen.getByTestId('profit-tab-tab-marketplaces')).toHaveAttribute('href', '/profit');
+        expect(screen.getByTestId('profit-tab-tab-products')).toHaveAttribute('href', '/profit?tab=products');
+        expect(screen.getByTestId('profit-tab-tab-sales')).toHaveAttribute('href', '/profit?tab=sales');
+    });
+
+    it('draws a card for the whole business and one for each marketplace, each linking to the products without a cost price', () => {
+        renderPageWith(
+            Page,
+            pageData({
+                profit: profitAnswerOf({
+                    business: uncountedOf({ withoutCost: 2 }),
+                    marketplaces: [
+                        { marketplace: MARKETPLACE_CODE, totals: uncountedOf({ withoutCost: 2 }), accounts: [] },
+                        { marketplace: SECOND_MARKETPLACE_CODE, totals: totalsOf(), accounts: [] }
+                    ]
+                })
+            })
+        );
+
+        const cards = within(screen.getByTestId('profit-cards'));
+        expect(cards.getByTestId('profit-business-name')).toHaveTextContent('Весь бизнес');
+        expect(cards.getByTestId(`profit-marketplace-${MARKETPLACE_CODE}-name`)).toHaveTextContent(MARKETPLACE_NAME);
+        expect(cards.getByTestId(`profit-marketplace-${SECOND_MARKETPLACE_CODE}-name`)).toBeInTheDocument();
+        expect(cards.getByTestId('profit-business-not-counted-products-link')).toHaveAttribute(
+            'href',
+            '/profit?tab=products&filter=withoutCost'
+        );
+    });
+
+    it('says what to do when no account is added, with the link to «Маркетплейсы», and draws neither the period nor the tabs', () => {
+        renderPageWith(Page, pageData({ accounts: [], profit: null }));
+
+        expect(screen.getByTestId('profit-empty-no-accounts')).toHaveTextContent('не добавлен ни один аккаунт');
+        expect(screen.getByTestId('profit-open-marketplaces')).toHaveAttribute('href', '/marketplaces');
+        expect(screen.queryByTestId('profit-tab-tab-sales')).toBeNull();
+        expect(screen.queryByTestId('profit-period')).toBeNull();
+        expect(screen.getByTestId('sales-refresh')).toBeDisabled();
+    });
+
+    it('says nothing is read yet, and when wyo reads, when an account reads sales but none was read', () => {
+        renderPageWith(
+            Page,
+            pageData({ profit: profitAnswerOf({ readings: [readingOf({ read: false, historyDone: false })] }) })
+        );
+
+        expect(screen.getByTestId('profit-empty-not-read')).toHaveTextContent(
+            'Ещё не прочитано: wyo читает продажи раз в 30 минут, или нажмите «Обновить продажи»'
+        );
+        expect(screen.queryByTestId('profit-cards')).toBeNull();
+        expect(screen.queryByTestId('profit-note-notRead-7')).toBeNull();
+    });
+
+    it('says the period has no sales, and what to try, when the numbers are all empty', () => {
+        renderPageWith(
+            Page,
+            pageData({
+                profit: profitAnswerOf({
+                    business: totalsOf({ sold: 0, returned: 0, refused: 0, revenue: 0, payout: 0, cost: 0, profit: 0 }),
+                    marketplaces: []
+                })
+            })
+        );
+
+        expect(screen.getByTestId('profit-empty-period')).toHaveTextContent('За этот период продаж нет');
+        expect(screen.queryByTestId('profit-cards')).toBeNull();
+    });
+
+    it('says the history is still being read, with the month reached, an account’s reading a marketplace stopped, and an account that reads no sales', () => {
+        renderPageWith(
+            Page,
+            pageData({
+                profit: profitAnswerOf({
+                    readings: [
+                        readingOf({ accountId: 7, historyDone: false, historyReadBackTo: '2026-05-10T12:00:00' }),
+                        readingOf({
+                            accountId: 8,
+                            accountName: 'Магазин платьев',
+                            historyDone: false,
+                            historyStoppedCode: 'limited',
+                            historyStoppedText: 'Слишком много запросов'
+                        }),
+                        readingOf({ accountId: 9, accountName: 'Пробный', reads: false, read: false })
+                    ]
+                })
+            })
+        );
+
+        // The month in the words of the account's card, and one full stop after the year.
+        expect(screen.getByTestId('profit-note-history-7')).toHaveTextContent(
+            'прочитаны месяцы до мая 2026 года. Это займёт'
+        );
+        expect(screen.getByTestId('profit-note-history-7')).toHaveTextContent('Это займёт несколько часов');
+        expect(screen.getByTestId('profit-note-stopped-8')).toHaveTextContent('Магазин платьев');
+        expect(screen.getByTestId('profit-note-stopped-8')).toHaveTextContent('Слишком много запросов');
+        expect(screen.getByTestId('profit-note-noReads-9')).toHaveTextContent('Пробный');
+        expect(screen.getByTestId('profit-note-noReads-9')).toHaveTextContent('не читает продажи');
+    });
+
+    it('names an account whose sales are not read yet while others are read', () => {
+        renderPageWith(
+            Page,
+            pageData({
+                profit: profitAnswerOf({
+                    readings: [readingOf(), readingOf({ accountId: 8, accountName: 'Магазин платьев', read: false })]
+                })
+            })
+        );
+
+        expect(screen.getByTestId('profit-note-notRead-8')).toHaveTextContent(
+            'Продажи аккаунта «Магазин платьев» ещё не прочитаны'
+        );
+        expect(screen.getByTestId('profit-cards')).toBeInTheDocument();
+    });
+
+    it('says what the key of an account lacks for its sales, in the card’s words, in place of «not read yet», which no reading would end', () => {
+        renderPageWith(
+            Page,
+            pageData({
+                accounts: [
+                    accountOf(),
+                    accountOf({ id: 8, name: 'Магазин без статистики', missingCategories: ['content', 'statistics'] })
+                ],
+                profit: profitAnswerOf({
+                    readings: [
+                        readingOf(),
+                        readingOf({ accountId: 8, accountName: 'Магазин без статистики', read: false })
+                    ]
+                })
+            })
+        );
+
+        const missing = screen.getByTestId('profit-note-missing-8');
+        expect(missing).toHaveTextContent('Аккаунт «Магазин без статистики».');
+        expect(missing).toHaveTextContent('У ключа нет категории «Статистика»');
+        expect(missing).not.toHaveTextContent('Контент');
+        expect(missing).toHaveTextContent('Кнопка «Заменить ключ» — на карточке аккаунта на странице «Маркетплейсы».');
+        expect(screen.queryByTestId('profit-note-notRead-8')).toBeNull();
+        expect(screen.queryByTestId('profit-note-missing-7')).toBeNull();
+    });
+
+    it('words the wyo server’s refusal and offers to try again', () => {
+        renderPageWith(Page, pageData({ refusal: 'internal', profit: null }));
+
+        expect(screen.getByTestId('profit-refusal')).toHaveAttribute('role', 'alert');
+        expect(screen.getByTestId('profit-retry')).toBeInTheDocument();
+        expect(screen.queryByTestId('profit-cards')).toBeNull();
+    });
+
+    describe('the tab «По товарам»', () => {
+        const RED = profitProductOf();
+        const HAT = profitProductOf({
+            product: costProductOf({ id: 'a:HAT', article: 'HAT', name: 'Шапка', barcodes: [], history: [] }),
+            totals: uncountedOf({ withoutCost: 1 })
+        });
+
+        beforeEach(() => setPageUrl('/profit?tab=products'));
+
+        it('draws «Себестоимость из файла» closed, the search folded with the list, and a row for each product linked to its details, and the pages', () => {
+            renderPageWith(Page, pageData({ tab: 'products', products: PRODUCTS([RED, HAT], 120) }));
+
+            expect(screen.getByTestId('profit-tab-tab-products')).toHaveAttribute('aria-current', 'page');
+            expect(screen.getByTestId('cost-file')).not.toHaveAttribute('open');
+            expect((screen.getByTestId('profit-filter') as HTMLDetailsElement).open).toBe(false);
+            expect(screen.getByTestId('profit-filter-products')).toBeInTheDocument();
+            expect(screen.queryByTestId('profit-filter-kind')).toBeNull();
+            const rows = within(screen.getByTestId('profit-products-table')).getAllByTestId('profit-products-row');
+            expect(rows).toHaveLength(2);
+            expect(within(rows[1]).getByTestId('profit-products-link')).toHaveAttribute(
+                'href',
+                '/profit?tab=products&row=a%3AHAT'
+            );
+            expect(screen.getByTestId('profit-pagination')).toHaveTextContent('Показано 1–50 из 120');
+        });
+
+        it('says the search found nothing, in words of the filters, when a filter is in use and no product matches', () => {
+            setPageUrl('/profit?tab=products&q=ZZZ');
+            renderPageWith(Page, pageData({ tab: 'products', filter: { q: 'ZZZ' }, products: PRODUCTS([]) }));
+
+            expect(screen.getByTestId('profit-empty-filtered')).toHaveTextContent('По фильтру ничего не найдено');
+            expect(screen.getByTestId('profit-empty-filtered')).toHaveTextContent('Поиск: ZZZ');
+            expect(screen.queryByTestId('profit-pagination')).toBeNull();
+        });
+
+        it('opens the details of the product the address names: its numbers, the cost-price form and the earlier prices', () => {
+            setPageUrl('/profit?tab=products&row=b%3A2040000000017');
+            renderPageWith(Page, pageData({ tab: 'products', products: PRODUCTS([RED]), opened: RED }));
+
+            const panel = within(screen.getByTestId('profit-details-content'));
+            expect(screen.getByTestId('profit-details-panel')).toBeInTheDocument();
+            expect(panel.getByTestId('profit-details-product-cost')).toBeInTheDocument();
+            expect(panel.getByTestId('profit-details-product-history')).toBeInTheDocument();
+        });
+    });
+
+    describe('the tab «Продажи и возвраты»', () => {
+        const SALE = saleOf();
+        const RETURN = saleOf({ id: 42, number: 'R1', kind: 'return', units: 1, revenue: -100000, payout: -88000 });
+
+        beforeEach(() => setPageUrl('/profit?tab=sales'));
+
+        it('draws the search with the kind, a row for each record linked to its details, and the pages', () => {
+            renderPageWith(Page, pageData({ tab: 'sales', sales: SALES([RETURN, SALE], 120) }));
+
+            expect(screen.getByTestId('profit-tab-tab-sales')).toHaveAttribute('aria-current', 'page');
+            expect(screen.getByTestId('profit-filter-kind')).toBeInTheDocument();
+            expect(screen.queryByTestId('profit-filter-products')).toBeNull();
+            expect(screen.queryByTestId('cost-file')).toBeNull();
+            const rows = within(screen.getByTestId('profit-sales-table')).getAllByTestId('profit-sales-row');
+            expect(rows).toHaveLength(2);
+            expect(within(rows[0]).getByTestId('profit-sales-kind')).toHaveTextContent('Возврат');
+            expect(within(rows[1]).getByTestId('profit-sales-link')).toHaveAttribute(
+                'href',
+                '/profit?tab=sales&row=41'
+            );
+            expect(screen.getByTestId('profit-pagination')).toHaveTextContent('Показано 1–50 из 120');
+        });
+
+        it('says there is no record in the period, and what to do, when the list is empty and no filter is in use', () => {
+            renderPageWith(Page, pageData({ tab: 'sales', sales: SALES([]) }));
+
+            expect(screen.getByTestId('profit-sales-empty')).toHaveTextContent('Записей о продажах за этот период нет');
+        });
+
+        it('opens the details of the record the address names, with its amounts and the link to its order', () => {
+            setPageUrl('/profit?tab=sales&row=41');
+            renderPageWith(Page, pageData({ tab: 'sales', sales: SALES([SALE]), opened: SALE }));
+
+            const panel = within(screen.getByTestId('profit-details-content'));
+            expect(spaced(panel.getByTestId('profit-details-sale-facts-payout').textContent)).toBe('1 760,00 ₽');
+            expect(panel.getByTestId('profit-details-sale-order')).toHaveAttribute('href', '/orders?order=5');
+        });
+    });
+});

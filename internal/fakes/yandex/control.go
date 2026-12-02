@@ -50,6 +50,11 @@ import (
 //	POST /__control/products/remove     warehouse of the seller (or of its group) and in a warehouse of Яндекс Маркет
 //	POST /__control/stock
 //	POST /__control/stock/own
+//	POST /__control/sales/deliver       (notifies ORDER_STATUS_UPDATED) the sales and returns (control_sales.go): deliver an order with
+//	POST /__control/sales/fees          its prices and fees, partly or whole; change the fees of a delivered order; set the longest
+//	POST /__control/sales/window        period in days the stats and returns answer; make a return or a refusal before receipt (notifies
+//	POST /__control/returns/make        ORDER_RETURN_CREATED, answers return_id); move its status (notifies ORDER_RETURN_STATUS_UPDATED)
+//	POST /__control/returns/status
 //
 // Every change of an order moves its updateDate to the clock's now.
 func (s *Server) controlRoutes(mux *http.ServeMux) {
@@ -62,6 +67,7 @@ func (s *Server) controlRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/__control/campaigns/api-off", controlCall(s, false, (*state).setAPIOff))
 	s.writingControlRoutes(mux)
 	s.stockControlRoutes(mux)
+	s.salesControlRoutes(mux)
 	mux.HandleFunc("/__control/", func(w http.ResponseWriter, _ *http.Request) {
 		fakekit.ControlError(w, http.StatusNotFound, "no such control call")
 	})
@@ -72,6 +78,7 @@ func (s *Server) controlRoutes(mux *http.ServeMux) {
 type outcome struct {
 	orderID    int64
 	shipmentID int64
+	returnID   int64
 	notices    []notice
 }
 
@@ -80,6 +87,7 @@ type controlAnswer struct {
 	Status        string  `json:"status"`
 	OrderID       int64   `json:"order_id,omitempty"`
 	ShipmentID    int64   `json:"shipment_id,omitempty"`
+	ReturnID      int64   `json:"return_id,omitempty"`
 	Notifications *[]sent `json:"notifications,omitempty"`
 }
 
@@ -113,7 +121,7 @@ func controlCall[In any](s *Server, notifies bool, change func(*state, In) (outc
 			return
 		}
 
-		answer := controlAnswer{Status: "ok", OrderID: out.orderID, ShipmentID: out.shipmentID}
+		answer := controlAnswer{Status: "ok", OrderID: out.orderID, ShipmentID: out.shipmentID, ReturnID: out.returnID}
 
 		if notifies {
 			delivered := s.deliver(r.Context(), out.notices)

@@ -1,7 +1,7 @@
 // Package adapterkit holds the helpers every marketplace adapter shares, written once (rule «everything is a component
 // and is reused»): reading the optional fields of a generated client's answers, writing a marketplace's number as text,
-// cutting a marketplace's long refusal text, telling a success from an answer without a body, and cutting a list into
-// requests of at most N. It lives outside internal/marketplace, where every folder is an adapter, and knows no
+// cutting a marketplace's long refusal text, telling a success from an answer without a body, cutting a list into
+// requests of at most N, and reading an amount of money as whole kopecks (money.go). It lives outside internal/marketplace, where every folder is an adapter, and knows no
 // marketplace.
 package adapterkit
 

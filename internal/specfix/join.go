@@ -18,6 +18,11 @@ import (
 // and every reference to a component file, $ref: ../components/<kind>/<Name>.yaml or ./<Name>.yaml, becomes
 // #/components/<kind>/<Name>. Nothing else changes, and a reference that is neither a component file nor, in the root's
 // paths, a path file stops the join, so that a new kind of reference is read by a person.
+//
+// One correction (Plan 10, listed in the README beside the tree): a parameter written in a method's own file that is marked
+// deprecated and names its replacement (x-deprecation-config.replacement-field) is left out when the method has that
+// replacement, because the generator gives both the same Go name (getReturns' from_date beside fromDate, «Параметр устарел
+// и будет отключен 12.10.2026») and the wyo server sends the replacement.
 
 // componentFile is a component file of the tree: components/<kind>/<Name>.yaml.
 var componentFile = regexp.MustCompile(`^components/([A-Za-z]+)/([^/]+)\.yaml$`)
@@ -108,10 +113,44 @@ func joinPaths(tree fs.FS, dir string, top *yaml.Node) error {
 			return err
 		}
 
+		dropReplaced(content)
 		paths.Content[i] = content
 	}
 
 	return nil
+}
+
+// dropReplaced leaves out of every method of a path the parameters written there that are deprecated and name a
+// replacement the method has.
+func dropReplaced(item *yaml.Node) {
+	for i := 1; i < len(item.Content); i += 2 {
+		params := valueOf(item.Content[i], "parameters")
+		if params == nil || params.Kind != yaml.SequenceNode {
+			continue
+		}
+
+		names := map[string]bool{}
+		for _, p := range params.Content {
+			if name := valueOf(p, "name"); name != nil {
+				names[name.Value] = true
+			}
+		}
+
+		kept := params.Content[:0]
+
+		for _, p := range params.Content {
+			replacement := valueOf(valueOf(p, "x-deprecation-config"), "replacement-field")
+			deprecated := valueOf(p, "deprecated")
+
+			if deprecated != nil && deprecated.Value == "true" && replacement != nil && names[replacement.Value] {
+				continue
+			}
+
+			kept = append(kept, p)
+		}
+
+		params.Content = kept
+	}
 }
 
 // joinComponents makes every component file an entry of components/<kind>, sorted by name, beside what the root holds.

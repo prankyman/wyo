@@ -89,9 +89,11 @@ func (a *Adapter) NewOrders(ctx context.Context, conn marketplace.Conn) ([]marke
 
 		list = append(list, marketplace.Order{
 			Number: adapterkit.Number(o.Id), Scheme: marketplace.SchemeFBS, JoinKey: adapterkit.Value(o.Rid), WarehouseNumber: adapterkit.Number(o.WarehouseId),
-			Lines: []marketplace.Line{{
+			// «Сумма к оплате покупателем … умноженная на 100» is «Цена для покупателя»; «Цена продавца … с учётом скидки продавца,
+			// … умноженная на 100» is «Ваша цена», both in the currency of «Код валюты продажи».
+			Lines: []marketplace.Line{withPrices(marketplace.Line{
 				ProductID: adapterkit.Number(o.NmId), Article: adapterkit.Value(o.Article), Barcodes: adapterkit.Value(o.Skus), Quantity: 1,
-			}},
+			}, kopecksOf(o.FinalPrice), kopecksOf(o.SalePrice), currencyOf(o.CurrencyCode))},
 			CreatedAt: adapterkit.Value(o.CreatedAt).UTC(),
 			Group:     groupOf(o), ItemID: adapterkit.Number(o.ChrtId), Required: identifiersOf(adapterkit.Value(o.RequiredMeta)), Optional: identifiersOf(adapterkit.Value(o.OptionalMeta)),
 			// The list of new orders gives no statuses; a new assembly order is «Новое сборочное задание».

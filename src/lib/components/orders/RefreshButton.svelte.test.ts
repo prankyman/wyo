@@ -83,4 +83,17 @@ describe('RefreshButton', () => {
         expect(screen.getByTestId('stock-refresh')).toBeDisabled();
         expect(screen.getByTestId('stock-refresh-reason')).toHaveTextContent('Обновить можно через 5 мин.');
     });
+    it('reads the sales instead of the orders when it is given the sales’ scope: its own address, its own texts and its own test ids', async () => {
+        post.mockResolvedValue({ ok: true, data: { lastRefreshAt: NOW, nextAllowedAt: '2026-11-18T12:05:00' } });
+        render(RefreshButton, { props: { lang: 'ru', refresh: {}, canRefresh: true, scope: 'sales' } });
+        expect(screen.getByTestId('sales-refresh')).toHaveTextContent('Обновить продажи');
+        expect(screen.getByTestId('sales-refresh-help-button')).toBeInTheDocument();
+
+        await fireEvent.click(screen.getByTestId('sales-refresh'));
+
+        await waitFor(() => expect(post).toHaveBeenCalledExactlyOnceWith('/api/v1/sales/refresh', {}));
+        expect(screen.getByTestId('sales-refresh-answer-saved')).toHaveTextContent('Чтение продаж началось');
+        expect(screen.getByTestId('sales-refresh')).toBeDisabled();
+        expect(screen.getByTestId('sales-refresh-reason')).toHaveTextContent('Обновить можно через 5 мин.');
+    });
 });

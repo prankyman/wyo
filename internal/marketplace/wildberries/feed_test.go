@@ -3,6 +3,7 @@ package wildberries_test
 import (
 	"net/http"
 	"net/url"
+	"reflect"
 	"testing"
 	"time"
 
@@ -74,5 +75,31 @@ func TestAFeedTheTokenMayNotReadIsARefusalThatKeepsTheAccount(t *testing.T) {
 	refusal, ok := err.(*marketplace.Refusal)
 	if !ok || refusal.Code != "category_missing" || refusal.StopsJobs || refusal.State != "" {
 		t.Fatalf("Feed = %v; want category_missing that keeps the account working", err)
+	}
+}
+
+func TestTheLinesOfAnFBORowCarryTheBuyersPriceAndTheSellersPriceInKopecks(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t)
+	token := r.token(t)
+	r.control(t, token, http.MethodPost, "/__control/feed", map[string]any{"rows": []map[string]any{
+		{"srid": "fbo-1", "warehouse_type": "Склад WB", "finished_price": 114500, "price_with_disc": 154710},
+		{"srid": "fbo-2", "warehouse_type": "Склад WB", "finished_price": 0, "price_with_disc": 0},
+	}}, nil)
+
+	page, err := r.adapter.Feed(t.Context(), r.conn(t, token, false), "", synckit.Noon().Add(-time.Hour))
+	if err != nil || len(page.Rows) != 2 {
+		t.Fatalf("Feed = %+v, %v", page, err)
+	}
+
+	// «Цена с учетом всех скидок» is «Цена для покупателя», «Цена со скидкой продавца» is «Ваша цена», in roubles of the seller.
+	got := page.Rows[0].Lines[0]
+	if !reflect.DeepEqual(got.BuyerPrice, count(114500)) || !reflect.DeepEqual(got.SellerPrice, count(154710)) || got.Currency != "RUB" {
+		t.Fatalf("the prices of the row: %+v", got)
+	}
+
+	if none := page.Rows[1].Lines[0]; none.BuyerPrice != nil || none.SellerPrice != nil || none.Currency != "" {
+		t.Fatalf("a row whose amounts are 0 gives no price: %+v", none)
 	}
 }

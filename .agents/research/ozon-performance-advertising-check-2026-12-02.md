@@ -18,7 +18,7 @@ show as `¤` in the output). Where this matters it is stated: e.g. p.2 shows `Ho
 
 | What | Value |
 |---|---|
-| Official page (printed PDF) | `/home/igor/projects/wyo/docs/marketplaces/Ozon - Документация Ozon Performance API Dec 02 2026.pdf` |
+| Official page (printed PDF) | `docs/marketplaces/Ozon - Документация Ozon Performance API Dec 02 2026.pdf` |
 | sha256 | `0d98b717641a748453df02911f0b99cfabf1d7307a479dcd237eaefadb3783ba` (re-computed 2026-12-02, matches) |
 | Pages | 135 (PDF header: title «Документация Ozon Performance API», created by Chrome 158 / Skia, creation date 2026-12-02 15:28:10 UTC) |
 | Address it was printed from | Not carried by the PDF (no footer or header address). Links inside it point to `https://docs.ozon.ru/...`, to the key page `https://seller.ozon.ru/app/settings/api-keys?currentTab=performanceApi` (p.1) and to three report-example ZIP files on `https://cdn.ozone.ru/s3/ozon-disk-api/techdoc/performance/api/report-examples/` (p.60). **Inference:** the page is `https://docs.ozon.ru/api/performance/` (the third-party copy's `x-source` names `https://docs.ozon.ru/api/performance/swagger.json`). |

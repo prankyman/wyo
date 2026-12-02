@@ -76,6 +76,7 @@ type Engine struct {
 
 	orders refresher
 	stock  refresher
+	sales  refresher
 	runs   stdsync.WaitGroup
 
 	// lastDue is when each account was last read by a job that reads at its adapter's own period (RunNewOrdersDue,
@@ -115,8 +116,8 @@ func (e *Engine) lockOf(accountID int64) *stdsync.Mutex {
 }
 
 // Jobs are the engine's scheduled jobs: the orders every 30 minutes, the safety read of the accounts read by changes at
-// their own periods (it wakes every minute), the warehouses and the key check once a day, each shifted by up to Spread,
-// and the journal's nightly prune.
+// their own periods (it wakes every minute), the warehouses and the key check once a day, the catalogue every hour, the
+// stock and the sales every 30 minutes, each shifted by up to Spread, and the journal's nightly prune.
 func (e *Engine) Jobs() []schedule.Job {
 	every := func(name string, period time.Duration, run func(context.Context) error) schedule.Job {
 		return schedule.Job{Name: name, Plan: schedule.Every{Period: period, Spread: Spread}, Run: run}
@@ -128,6 +129,7 @@ func (e *Engine) Jobs() []schedule.Job {
 		every("warehouses", warehousesPeriod, e.RunWarehouses),
 		every("products", productsPeriod, e.RunProducts),
 		every("stock", stockPeriod, e.RunStock),
+		every("sales", salesPeriod, e.RunSales),
 		every("key.check", keyCheckPeriod, e.RunKeyChecks),
 		e.opts.Journal.Job(e.opts.Location),
 	}

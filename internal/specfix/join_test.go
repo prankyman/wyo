@@ -169,3 +169,59 @@ func TestAFileThatIsNotYAMLStopsTheJoin(t *testing.T) {
 		t.Fatal("Join of a root that is not there gave no error")
 	}
 }
+
+func TestADeprecatedParameterWhoseReplacementTheMethodHasIsLeftOutOfTheJoinedCopy(t *testing.T) {
+	t.Parallel()
+
+	// Яндекс Маркет's getReturns keeps the old from_date beside fromDate, «Параметр устарел и будет отключен 12.10.2026»: the
+	// generator names both FromDate. A deprecated parameter whose replacement the method has goes; one whose replacement it
+	// lacks stays, and so does every parameter that is not deprecated.
+	path := `get:
+  operationId: getReturns
+  parameters:
+    - $ref: ../components/parameters/businessId.yaml
+    - {in: query, name: fromDate, schema: {type: string}}
+    - in: query
+      name: from_date
+      deprecated: true
+      x-deprecation-config: {shutdown-date: '2026-10-12', replacement-field: fromDate}
+      schema: {type: string}
+    - in: query
+      name: page
+      deprecated: true
+      x-deprecation-config: {replacement-field: pageToken}
+      schema: {type: integer}
+  responses:
+    '200':
+      description: ok
+`
+
+	joined, err := specfix.Join(tree(path), "openapi.yaml")
+	if err != nil {
+		t.Fatalf("Join: %v", err)
+	}
+
+	var doc struct {
+		Paths map[string]map[string]struct {
+			Parameters []map[string]any `yaml:"parameters"`
+		} `yaml:"paths"`
+	}
+
+	if err := yaml.Unmarshal(joined, &doc); err != nil {
+		t.Fatalf("the joined file: %v", err)
+	}
+
+	var names []string
+	for _, p := range doc.Paths["/v2/auth/token"]["get"].Parameters {
+		name, _ := p["name"].(string)
+		if ref, ok := p["$ref"].(string); ok {
+			name = ref
+		}
+
+		names = append(names, name)
+	}
+
+	if strings.Join(names, ",") != "#/components/parameters/businessId,fromDate,page" {
+		t.Fatalf("the parameters left: %v", names)
+	}
+}

@@ -81,7 +81,7 @@ func TestAKitOverAGivenDatabaseBuildsTheEngineOfTheGivenAdapters(t *testing.T) {
 
 	// The orders, the safety read of the accounts read by changes (Plan 7), the warehouses, the catalogue and the stock (Plan 9),
 	// the key check, the journal's prune.
-	want := []string{"orders", "orders.changes", "warehouses", "products", "stock", "key.check", "journal.prune"}
+	want := []string{"orders", "orders.changes", "warehouses", "products", "stock", "sales", "key.check", "journal.prune"}
 
 	var names []string
 	for _, job := range engine.Jobs() {

@@ -24,7 +24,7 @@ func newService(t *testing.T) (*settings.Service, *store.Store) {
 	return settings.NewService(st, clock.NewFixed(noon())), st
 }
 
-func TestTheRegistryHoldsTheTwoSettingsOfThisPlanInTwoGroups(t *testing.T) {
+func TestTheRegistryHoldsItsSettingsInThreeGroups(t *testing.T) {
 	t.Parallel()
 
 	svc, _ := newService(t)
@@ -34,8 +34,16 @@ func TestTheRegistryHoldsTheTwoSettingsOfThisPlanInTwoGroups(t *testing.T) {
 		t.Fatalf("Groups: %v", err)
 	}
 
-	if len(groups) != 2 || groups[0].ID != "updates" || groups[1].ID != "security" {
+	if len(groups) != 3 || groups[0].ID != "updates" || groups[1].ID != "security" || groups[2].ID != "tax" {
 		t.Fatalf("groups %+v", groups)
+	}
+
+	// The tax (Plan 10): the rate in hundredths of a percent, 0 to 100 %, 0 when no tax is counted, and what it is counted of.
+	rate, base := groups[2].Settings[0], groups[2].Settings[1]
+	if rate.Key != "tax.rate" || rate.Kind != settings.KindInteger || rate.Value != 0 || *rate.Min != 0 || *rate.Max != 10000 ||
+		base.Key != "tax.base" || base.Kind != settings.KindChoice || base.Value != "revenue" ||
+		len(base.Choices) != 2 || base.Choices[0] != "revenue" || base.Choices[1] != "profit" {
+		t.Fatalf("the tax: %+v, %+v", rate, base)
 	}
 
 	auto := groups[0].Settings[0]
@@ -98,6 +106,34 @@ func TestAGroupIsSavedAndReadBack(t *testing.T) {
 
 	if auto, err := svc.AutoUpdates(ctx); err != nil || auto {
 		t.Fatalf("AutoUpdates: %v, %v", auto, err)
+	}
+}
+
+func TestTheTaxIsSavedAndReadBackAndAChoiceOutsideItsListIsRefused(t *testing.T) {
+	t.Parallel()
+
+	svc, _ := newService(t)
+	ctx := t.Context()
+
+	if rate, base, err := svc.Tax(ctx); err != nil || rate != 0 || base != "revenue" {
+		t.Fatalf("the tax never saved: %d %q, %v", rate, base, err)
+	}
+
+	if _, err := svc.Save(ctx, "tax", map[string]any{"tax.rate": float64(650), "tax.base": "profit"}); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+
+	if rate, base, err := svc.Tax(ctx); err != nil || rate != 650 || base != "profit" {
+		t.Fatalf("the tax saved: %d %q, %v", rate, base, err)
+	}
+
+	for _, wrong := range []any{"turnover", float64(1), nil} {
+		_, err := svc.Save(ctx, "tax", map[string]any{"tax.base": wrong})
+
+		var refused *issue.Error
+		if !errors.As(err, &refused) || refused.Issues[0].Path != "tax.base" || refused.Issues[0].Code != issue.WrongKind {
+			t.Fatalf("the choice %v: %v", wrong, err)
+		}
 	}
 }
 

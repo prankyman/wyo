@@ -131,6 +131,17 @@ func TestAYandexMarketKeyStaysInTheApiKeyHeaderItsNotificationsBringOrdersAndThe
 		t.Fatalf("the notified orders did not arrive without «Обновить»: %s\nnotifications: %s", orders.Body, notified.String())
 	}
 
+	// An order delivered and returned (Plan 10, section J): the return's notification brings it without «Обновить».
+	seedYandexSales(t, control)
+
+	if err := app.Engine.ReadNotified(ctx); err != nil {
+		t.Fatalf("ReadNotified: %v", err)
+	}
+
+	if returned := call(http.MethodGet, "/api/v1/sales?kind=return", ""); !strings.Contains(returned.Body, `"kind":"return"`) {
+		t.Fatalf("the notified return did not arrive without «Обновить»: %s", returned.Body)
+	}
+
 	var errorTexts strings.Builder
 
 	run := func(name string, job func(context.Context) error) {
@@ -145,6 +156,7 @@ func TestAYandexMarketKeyStaysInTheApiKeyHeaderItsNotificationsBringOrdersAndThe
 		run("warehouses", app.Engine.RunWarehouses)
 		run("products", app.Engine.RunProducts)
 		run("stock", app.Engine.RunStock)
+		run("sales", app.Engine.RunSales)
 		run("key checks", app.Engine.RunKeyChecks)
 	}
 	fault := func(f fakekit.Fault) {
@@ -199,6 +211,9 @@ func TestAYandexMarketKeyStaysInTheApiKeyHeaderItsNotificationsBringOrdersAndThe
 	// The stock page's calls of the wyo server's own API, over the stock the readings kept: the seller's two warehouses (the
 	// FBS and the DBS one) and one of Яндекс Маркет's own.
 	walkTheStockAPI(t, call, 3)
+
+	// The page «Прибыль»'s calls over the sale and the return the readings of the sales kept (Plan 10, section J).
+	walkTheSalesAPI(t, call, 2)
 
 	app.Engine.Wait()
 

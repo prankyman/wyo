@@ -105,6 +105,10 @@ type posting struct {
 	shipmentDate time.Time
 	items        []lineItem
 	cancelled    *cancellation
+	// changedAt is the moment the posting's status last changed (changed() gives the moment it was processed when none is set), and
+	// finance the money of its products (sales.go); a product without a line has no amount in an answer.
+	changedAt time.Time
+	finance   []financeLine
 	// multibox is Ozon's «is_multibox»: the products of the posting go in several boxes, and Ozon asks how many (multi_box_qty).
 	multibox bool
 
@@ -130,6 +134,7 @@ type fboPosting struct {
 	createdAt   time.Time
 	inProcessAt time.Time
 	items       []lineItem
+	finance     []financeLine
 }
 
 // state is everything one key (one API key) has at the fake.
@@ -157,6 +162,7 @@ type state struct {
 	ozonWarehouses []ozonWarehouse
 	postings       []*posting
 	fbo            []*fboPosting
+	returns        []*clientReturn
 	nextSeq        int
 
 	nextExemplar int64

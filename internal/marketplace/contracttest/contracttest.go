@@ -100,6 +100,8 @@ type Fixture struct {
 
 	// Stock holds the control calls of the parts of Plan 9 (products.read, stock.read).
 	Stock StockFixture
+	// Sales holds the control calls of the parts of Plan 10 (sales.read, sales.named).
+	Sales SalesFixture
 }
 
 // maxFeedReadings bounds the readings of a feed in one case: a feed that never ends is a defect.
@@ -140,6 +142,10 @@ func RunAdapterContract(t *testing.T, f Fixture) {
 	}
 
 	for c, run := range stockCases() {
+		cases[c] = run
+	}
+
+	for c, run := range salesCases() {
 		cases[c] = run
 	}
 
@@ -193,6 +199,8 @@ func checkDescription(t *testing.T, a marketplace.Adapter, desc marketplace.Desc
 		"the adapter claims orders.changes beside orders.new or orders.states: the changes are read in place of both")
 	expect(t, !desc.Supports(marketplace.NotificationsReceive) || desc.Supports(marketplace.OrdersNamed),
 		"the adapter claims notifications.receive and not orders.named, which reads the orders a notification names")
+	expect(t, !desc.Supports(marketplace.SalesNamed) || (desc.Supports(marketplace.SalesRead) && desc.Supports(marketplace.NotificationsReceive)),
+		"the adapter claims sales.named without sales.read and notifications.receive, which bring the records it reads")
 	expect(t, desc.MaxInFlight >= 0 && len(desc.ProgramHeader) <= 100, "at most %d requests at once and the program header %q",
 		desc.MaxInFlight, desc.ProgramHeader)
 

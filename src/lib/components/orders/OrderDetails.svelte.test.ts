@@ -208,4 +208,43 @@ describe('OrderDetails', () => {
         expect(screen.getByTestId('order-facts-parts')).toHaveTextContent('89491381-0072-2, 89491381-0072-3');
         expect(screen.queryByTestId('order-facts-parent')).toBeNull();
     });
+
+    it('draws «Вам перечислят» with the payout the wyo server counted, marked as preliminary', () => {
+        render(OrderDetails, {
+            props: {
+                lang: 'ru',
+                details: orderDetailsOf({
+                    order: orderOf({
+                        payout: { amount: 88000, currency: 'RUB', preliminary: true, workedOut: false, waiting: false }
+                    })
+                })
+            }
+        });
+
+        expect(screen.getByTestId('order-payout-amount')).toHaveTextContent('880,00');
+        expect(screen.getByTestId('order-payout-money-preliminary')).toHaveTextContent('предварительно');
+    });
+
+    it('says the payout appears when the order is sold while it has none, and draws no note about the days it reads back', () => {
+        render(OrderDetails, { props: { lang: 'ru', details: orderDetailsOf() } });
+
+        expect(screen.getByTestId('order-payout-amount')).toHaveTextContent('Появится, когда заказ будет продан');
+        expect(screen.queryByTestId('order-own-window')).toBeNull();
+    });
+
+    it('draws no payout for a test order, which is never sold', () => {
+        render(OrderDetails, {
+            props: { lang: 'ru', details: orderDetailsOf({ order: orderOf({ test: true }) }) }
+        });
+
+        expect(screen.queryByTestId('order-payout-amount')).toBeNull();
+    });
+
+    it('says the marketplace no longer reports the order’s state when the wyo server names the days its daily reading reaches back', () => {
+        render(OrderDetails, { props: { lang: 'ru', details: orderDetailsOf({ ownWindowDays: 90 }) } });
+
+        expect(screen.getByTestId('order-own-window')).toHaveTextContent(
+            `${MARKETPLACE_NAME} больше не сообщает wyo состояние этого заказа: wyo читает заказы со склада маркетплейса за последние 90 дней, а этот заказ старше.`
+        );
+    });
 });

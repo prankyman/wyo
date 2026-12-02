@@ -50,6 +50,8 @@ const (
 	groupPing        = "ping"
 	groupSellerInfo  = "seller_info"
 	groupStatistics  = "statistics"
+	// groupSales is the sales list, which has a limit of its own.
+	groupSales = "statistics_sales"
 	// groupContent is the catalogue's list of cards; groupOwnStock the report of Wildberries' own warehouses.
 	groupContent  = "content"
 	groupOwnStock = "analytics_stock"
@@ -63,6 +65,7 @@ const (
 	pathOrdersNew   = "/api/v3/orders/new"
 	pathOrderStates = "/api/v3/orders/status"
 	pathFeed        = "/api/v1/supplier/orders"
+	pathSales       = "/api/v1/supplier/sales"
 	pathCards       = "/content/v2/get/cards/list"
 	pathStock       = "/api/v3/stocks/{warehouseId}"
 	pathOwnStock    = "/api/analytics/v1/stocks-report/wb-warehouses"
@@ -97,7 +100,7 @@ func (a *Adapter) Describe() marketplace.Description {
 		Capabilities: []marketplace.Capability{
 			marketplace.KeyCheck, marketplace.WarehousesRead, marketplace.OrdersNew, marketplace.OrdersStates, marketplace.OrdersFeed,
 			marketplace.OrdersConfirm, marketplace.LabelsFetch, marketplace.CodesReport, marketplace.CodesVerdict,
-			marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments, marketplace.ProductsRead, marketplace.StockRead,
+			marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments, marketplace.ProductsRead, marketplace.StockRead, marketplace.SalesRead,
 		},
 		HandoverSettings: handoverSettings(),
 		// A supply takes the orders put into it, is given its boxes and its shipping, is closed and then has its documents:
@@ -107,6 +110,8 @@ func (a *Adapter) Describe() marketplace.Description {
 		StatesPeriod:  5 * time.Minute,
 		// The list of cards is read on from the cursor of its last answer: only the cards changed since (STK W§3).
 		ProductChanges: true,
+		// «Информация о заказе хранится 90 дней с момента оформления» (12-reports.yaml, getV1SupplierSales).
+		SalesHistory: salesHistory,
 	}
 }
 
@@ -120,6 +125,7 @@ func (a *Adapter) Routes() []marketplace.Route {
 		{Method: http.MethodGet, Template: pathOrdersNew, Group: groupMarketplace, Category: categoryMarketplace},
 		{Method: http.MethodPost, Template: pathOrderStates, Group: groupMarketplace, Category: categoryMarketplace},
 		{Method: http.MethodGet, Template: pathFeed, Group: groupStatistics, Category: categoryStatistics},
+		{Method: http.MethodGet, Template: pathSales, Group: groupSales, Category: categoryStatistics},
 		// The catalogue and the stock are only read: the reading methods of the files (x-readonly-method: true). The stock of a
 		// seller's warehouse counts in the pool of the category «Маркетплейс», with the orders.
 		{Method: http.MethodPost, Template: pathCards, Group: groupContent, Category: categoryContent},
@@ -137,6 +143,9 @@ var limits = map[string]marketplace.LimitGroup{
 	groupPing:        withHeaders(marketplace.LimitGroup{Name: groupPing, Interval: 10 * time.Second, Burst: 99, ErrorCost: 1}),
 	groupSellerInfo:  withHeaders(marketplace.LimitGroup{Name: groupSellerInfo, Interval: time.Minute, Burst: 10, ErrorCost: 1}),
 	groupStatistics:  withHeaders(marketplace.LimitGroup{Name: groupStatistics, Interval: time.Minute, Burst: 10, ErrorCost: 1}),
+	// «1 мин | 1 запрос | 1 мин | 1 запрос»: the sales list (12-reports.yaml, getV1SupplierSales); the files say nothing of a 4xx
+	// counting more, so one is counted.
+	groupSales: withHeaders(marketplace.LimitGroup{Name: groupSales, Interval: time.Minute, Burst: 1, ErrorCost: 1}),
 	// «1 мин | 80 запросов | 750 мс | 5 запросов» (STK W§3); the files say nothing of a 4xx counting more, so one is counted.
 	groupContent: withHeaders(marketplace.LimitGroup{Name: groupContent, Interval: 750 * time.Millisecond, Burst: 5, ErrorCost: 1}),
 	// «1 мин | 3 запроса | 20 сек | 1 запрос» (STK W§4.1).
@@ -180,11 +189,12 @@ func (a *Adapter) Limit(group string, test bool) (marketplace.LimitGroup, bool) 
 }
 
 // sandboxLacks are the parts a test token cannot do. The sandbox has no orders feed, no shipping-point method and no
-// shipping-method method (WBC §2, column S is "–" for them). A supply is not closed without its shipping («Specify
+// shipping-method method (WBC §2, column S is "–" for them), and the sales list has none («Тестовый токен работает только с
+// песочницей», 01-general.yaml; WSM H). A supply is not closed without its shipping («Specify
 // shipping point, type and date to close the supply»), so a test token cannot close one, and its code and its boxes'
 // stickers exist only for a closed supply: handover.group, handover.close and handover.documents are out with them.
 var sandboxLacks = []marketplace.Capability{
-	marketplace.OrdersFeed, marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments,
+	marketplace.OrdersFeed, marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments, marketplace.SalesRead,
 }
 
 // Capable implements marketplace.Adapter: a test token talks only to the sandbox, which lacks the parts of sandboxLacks.

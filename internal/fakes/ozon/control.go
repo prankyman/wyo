@@ -22,9 +22,14 @@ import (
 //	                                    product_page (the largest page of /v3/product/list) and stock_page (of the two stock methods), to read pages without a thousand rows,
 //	                                    archived on a product. The control calls of the catalogue and the stock are in stock.go.
 //	POST /__control/postings            a new FBS posting: posting_number, order_number, warehouse_id, status (awaiting_packaging
-//	                                    when left out), in_process_at (now), shipment_date, products [{sku, offer_id, name, quantity}]
+//	                                    when left out), in_process_at (now), status_changed_at (in_process_at), shipment_date,
+//	                                    products [{sku, offer_id, name, quantity}], finance [{sku, price, old_price, customer_price,
+//	                                    commission, commission_percent, payout, currency, customer_currency}]: the money of the
+//	                                    products, which the lists give when they are asked for it (sales.go)
 //	POST /__control/postings/status     posting_number, status, substatus, cancellation_type (seller, client, customer, ozon,
-//	                                    system or delivery: only with the status cancelled), cancelled_after_ship
+//	                                    system or delivery: only with the status cancelled), cancelled_after_ship, changed_at (now:
+//	                                    the moment of the change, which last_changed_status_date of /v4/posting/fbs/list compares),
+//	                                    finance (replaces the money of the products when it is given)
 //	POST /__control/postings/split      the split made in the seller's cabinet: posting_number, parts [{posting_number, products
 //	                                    [{sku, quantity}]}]
 //	POST /__control/ship-split          original_split_pending (true or false): for the key's next reports of a packing with several
@@ -39,10 +44,15 @@ import (
 //	                                    quantity}] (the quantity the posting has of the product now; 0 takes the line off); not every
 //	                                    product may be taken off
 //	POST /__control/fbo-postings        a new FBO posting: posting_number, order_number, status, created_at, in_process_at
-//	                                    (created_at), products [{sku, offer_id, name, quantity}]
+//	                                    (created_at), products [{sku, offer_id, name, quantity}], finance (as above)
+//	POST /__control/fbo-postings/status posting_number, status, finance: sales.go
+//	POST /__control/returns             a return: posting_number, type, product {sku, offer_id, name, quantity, price,
+//	                                    price_without_commission, commission}, id, order_number, schema, reason, currency, status {id,
+//	                                    display_name, sys_name}, change_moment, return_date: returns.go
 func (s *Server) controlRoutes(mux *http.ServeMux) {
 	s.writingControlRoutes(mux)
 	s.stockControlRoutes(mux)
+	s.salesControlRoutes(mux)
 
 	mux.HandleFunc("POST /__control/setup", controlCall(s, (*state).setUp))
 	mux.HandleFunc("POST /__control/postings", controlCall(s, (*state).addPosting))
@@ -244,6 +254,9 @@ type postingRequest struct {
 	ShipmentDate  *time.Time `json:"shipment_date"`
 	Products      []lineItem `json:"products"`
 	IsMultibox    bool       `json:"is_multibox"`
+	// StatusChangedAt is the moment of the posting's last change of status when it is not the one it was processed at.
+	StatusChangedAt *time.Time    `json:"status_changed_at"`
+	Finance         []financeLine `json:"finance"`
 }
 
 func (st *state) addPosting(in postingRequest) error {
@@ -271,16 +284,26 @@ func (st *state) addPosting(in postingRequest) error {
 		return err
 	}
 
+	if err := checkFinance(in.Finance, in.Products); err != nil {
+		return err
+	}
+
 	inProcessAt := st.now()
 	if in.InProcessAt != nil {
 		inProcessAt = in.InProcessAt.UTC()
 	}
 
-	st.postings = append(st.postings, &posting{
+	added := &posting{
 		seq: st.newSeq(), number: in.PostingNumber, orderNumber: in.OrderNumber, status: status, warehouseID: in.WarehouseID,
 		inProcessAt: inProcessAt, shipmentDate: in.ShipmentDate.UTC(), items: slices.Clone(in.Products),
-		multibox: in.IsMultibox,
-	})
+		multibox: in.IsMultibox, finance: in.Finance,
+	}
+
+	if in.StatusChangedAt != nil {
+		added.changedAt = in.StatusChangedAt.UTC()
+	}
+
+	st.postings = append(st.postings, added)
 
 	return nil
 }
@@ -301,10 +324,14 @@ type statusRequest struct {
 	Substatus          string `json:"substatus"`
 	CancellationType   string `json:"cancellation_type"`
 	CancelledAfterShip bool   `json:"cancelled_after_ship"`
+	// ChangedAt is the moment of the change, now when left out; Finance replaces the money of the posting's products when given.
+	ChangedAt *time.Time    `json:"changed_at"`
+	Finance   []financeLine `json:"finance"`
 }
 
 // setStatus gives a posting the status and the substatus as they are given (a substatus left out is empty). A posting that is
-// cancelled with a kind of cancellation carries the cancellation; a posting moved to any other status loses it.
+// cancelled with a kind of cancellation carries the cancellation; a posting moved to any other status loses it. The change is made
+// at the moment the request names, or now; the money of the posting's products is replaced when the request names any.
 func (st *state) setStatus(in statusRequest) error {
 	p := st.postingOf(in.PostingNumber)
 
@@ -322,7 +349,19 @@ func (st *state) setStatus(in statusRequest) error {
 		return fmt.Errorf("cancellation_type is one of seller, client, customer, ozon, system, delivery, got %q", in.CancellationType)
 	}
 
-	p.status, p.substatus = in.Status, in.Substatus
+	if err := checkFinance(in.Finance, p.items); err != nil {
+		return err
+	}
+
+	p.status, p.substatus, p.changedAt = in.Status, in.Substatus, st.now()
+
+	if in.ChangedAt != nil {
+		p.changedAt = in.ChangedAt.UTC()
+	}
+
+	if in.Finance != nil {
+		p.finance = in.Finance
+	}
 
 	switch {
 	case in.CancellationType != "":
@@ -525,6 +564,8 @@ type fboRequest struct {
 	CreatedAt     *time.Time `json:"created_at"`
 	InProcessAt   *time.Time `json:"in_process_at"`
 	Products      []lineItem `json:"products"`
+	// Finance is the money of the posting's products (sales.go).
+	Finance []financeLine `json:"finance"`
 }
 
 func (st *state) addFBO(in fboRequest) error {
@@ -543,6 +584,10 @@ func (st *state) addFBO(in fboRequest) error {
 		return err
 	}
 
+	if err := checkFinance(in.Finance, in.Products); err != nil {
+		return err
+	}
+
 	created := in.CreatedAt.UTC()
 
 	inProcessAt := created
@@ -552,7 +597,7 @@ func (st *state) addFBO(in fboRequest) error {
 
 	st.fbo = append(st.fbo, &fboPosting{
 		seq: st.newSeq(), number: in.PostingNumber, orderNumber: in.OrderNumber, status: in.Status,
-		createdAt: created, inProcessAt: inProcessAt, items: slices.Clone(in.Products),
+		createdAt: created, inProcessAt: inProcessAt, items: slices.Clone(in.Products), finance: in.Finance,
 	})
 
 	return nil

@@ -14,11 +14,11 @@ Earlier research this builds on: `.agents/research/wildberries-official-descript
 ## Part W — Wildberries
 Scope: (a) showing what lies in Wildberries' own warehouses, (b) sending the fulfilment centre's free stock to the seller's own
 warehouses on Wildberries. Sources: Wildberries' own description files (committed copies of 2026-11-17 in
-`/home/igor/projects/wyo/api/wildberries/`, cited by file and line) and one official help-centre page. Every fact carries its source.
+`api/wildberries/`, cited by file and line) and one official help-centre page. Every fact carries its source.
 "Not documented" = the files and the page do not say it. Nothing was checked against a real account; no method was called.
 
 Short names: ITEMS = `02-items.yaml`, GEN = `01-general.yaml`, AN = `11-analytics.yaml`, REP = `12-reports.yaml`,
-FBS = `03-orders-fbs.yaml` (all in `/home/igor/projects/wyo/api/wildberries/`; line numbers are of the committed copies, which equal the
+FBS = `03-orders-fbs.yaml` (all in `api/wildberries/`; line numbers are of the committed copies, which equal the
 live files for everything below except FBS, see 6).
 HELP = Wildberries help-centre page «Управление остатками по модели FBS» (shows «Обновлено 27.08.2026»),
 `https://seller.wildberries.ru/instructions/ru/ru/material/stocks-management`, read 2026-11-21. It was reached from the address
@@ -277,10 +277,10 @@ Scope: what the wyo server needs for the stock stage: (a) show what lies in Ozon
 
 | Cite | Source | Read |
 | ---- | ------ | ---- |
-| **[JSON]** | `/home/igor/projects/wyo/api/ozon/seller-api.json` (Ozon's own file, `info.version` 2.1, 497 methods, saved by the maintainer 2026-11-18, SHA-256 `57f27f1a08d09f75473601183b8ee2d0f2e3336c084ca295d41d4969a0be8b2f`, see `/home/igor/projects/wyo/api/ozon/README.md`). Location is written as method path plus JSON place, e.g. `/v2/products/stocks` `post.description`. Tag texts are `tags[name=...].description`; **Errors** = tag `Errors` (table «Частые ошибки»), **News** = tag `News` (Ozon's dated list of changes), **Process** = tag `Process` («Порядок работы с методами»), **Limits** = tag `Limits`. | 2026-11-21 |
-| **[ROLES]** | `/home/igor/projects/wyo/docs/marketplaces/Ozon - Маппинг ролей и методов Seller API – Ozon for dev.pdf` (24 pages; the table is dated by Ozon 15 August 2024; Ozon writes on page 1 «Методы иногда устаревают, но мы стараемся постоянно обновлять информацию»). No PDF tool exists on this machine; the text was pulled out of the PDF's own text streams with a small Python script (a few letter pairs such as «fb», «fi», «ф» in some words came out as `?`; method paths stay readable). Page numbers below are the PDF's own page order. | 2026-11-21 |
+| **[JSON]** | `api/ozon/seller-api.json` (Ozon's own file, `info.version` 2.1, 497 methods, saved by the maintainer 2026-11-18, SHA-256 `57f27f1a08d09f75473601183b8ee2d0f2e3336c084ca295d41d4969a0be8b2f`, see `api/ozon/README.md`). Location is written as method path plus JSON place, e.g. `/v2/products/stocks` `post.description`. Tag texts are `tags[name=...].description`; **Errors** = tag `Errors` (table «Частые ошибки»), **News** = tag `News` (Ozon's dated list of changes), **Process** = tag `Process` («Порядок работы с методами»), **Limits** = tag `Limits`. | 2026-11-21 |
+| **[ROLES]** | `docs/marketplaces/Ozon - Маппинг ролей и методов Seller API – Ozon for dev.pdf` (24 pages; the table is dated by Ozon 15 August 2024; Ozon writes on page 1 «Методы иногда устаревают, но мы стараемся постоянно обновлять информацию»). No PDF tool exists on this machine; the text was pulled out of the PDF's own text streams with a small Python script (a few letter pairs such as «fb», «fi», «ф» in some words came out as `?`; method paths stay readable). Page numbers below are the PDF's own page order. | 2026-11-21 |
 | **[GH]** | `https://raw.githubusercontent.com/vispar-tech/ozon-seller-api-schema/main/schemas/ozon-seller-api-openapi.json`, a third party's copy, last commit `86921fb8013a` of 2026-11-20 ("chore: update schema (2026-11-20)"), 4 380 658 bytes, SHA-256 `f4f387d2340e4ccfe91c48342bf6467d4e0b2b83f29424f780f732a121047897`. Downloaded to (a copy kept for the day) and only read as JSON. | 2026-11-21 |
-| **[RES]** | existing research `/home/igor/projects/wyo/.agents/research/ozon-official-seller-api-check-2026-11-18.md` (sections 3, 4, 5); **[DOC]** `/home/igor/projects/wyo/docs/ozon.md`; **[CFG]** `/home/igor/projects/wyo/api/codegen/ozon.cfg.yaml`. | 2026-11-21 |
+| **[RES]** | existing research `.agents/research/ozon-official-seller-api-check-2026-11-18.md` (sections 3, 4, 5); **[DOC]** `docs/ozon.md`; **[CFG]** `api/codegen/ozon.cfg.yaml`. | 2026-11-21 |
 
 What the wyo server has today [CFG]: only `WarehouseListV2` (`/v2/warehouse/list`) and `ProductAPI_GetProductInfoList` (`/v3/product/info/list`)
 of the methods below are generated; none of the stock methods is.
@@ -667,12 +667,12 @@ Each gap below stays open until a real call is made (not allowed here; R3 says t
 
 ## Part Y — Яндекс Маркет
 > Research for the stock plan (showing what lies in each marketplace's own warehouses; sending a fulfilment centre's free stock to the
-> seller's own FBS / Express warehouses). Cited «YMC» = `/home/igor/projects/wyo/.agents/research/yandex-market-official-partner-api-check-2026-11-19.md`.
+> seller's own FBS / Express warehouses). Cited «YMC» = `.agents/research/yandex-market-official-partner-api-check-2026-11-19.md`.
 > Nothing was sent to the API: only documentation pages (`.md` versions), the description files and the GitHub repository were read.
 
 ### 0. Sources and how they were read
 
-- **S1 — the committed description tree** `/home/igor/projects/wyo/api/yandex/` = commit `9be9f98e111133efdb31f7260bdb27358b378b29`
+- **S1 — the committed description tree** `api/yandex/` = commit `9be9f98e111133efdb31f7260bdb27358b378b29`
   (SHA-256 of `openapi.yaml` `16157bbf…15ae`, re-checked equal to `git show 9be9f98e…:openapi/openapi.yaml`). Paths are cited as
   `paths/<file>:<line>`. Server: `https://api.partner.market.yandex.ru` (`openapi.yaml:26-27`). Authorization: header `Api-Key`
   (`openapi.yaml` securitySchemes, ~line 357).
@@ -797,7 +797,7 @@ HTTP status that the path files list: `400, 401, 403, 404, 420, 500` (v3 update,
   `scopes_summary/pages/offers-and-cards-management.md`, section «Остатки и оборачиваемость», lines 147-170).
 - **NOT `inventory-and-order-processing`.** That level («Обработка заказов и учёт товаров») does not open any stock method
   (grep of S2 `scopes_summary/pages/inventory-and-order-processing.md`: only warehouse methods). The wyo server today treats
-  `OFFERS_AND_CARDS_MANAGEMENT` as «нет изменения заказов, да чтение товаров» (`/home/igor/projects/wyo/docs/yandex.md:186-200`); writing stock will need
+  `OFFERS_AND_CARDS_MANAGEMENT` as «нет изменения заказов, да чтение товаров» (`docs/yandex.md:186-200`); writing stock will need
   that level to be treated as a write level, as the orders write level is `INVENTORY_AND_ORDER_PROCESSING`.
 - The warehouse list the write needs (`getPartnerWarehouses`) opens with `inventory-and-order-processing` (and `…:read-only`) or `all-methods`
   (section 3) — a key with only `offers-and-cards-management` can write stock but cannot list the warehouse ids (**Inference** from the two lists).

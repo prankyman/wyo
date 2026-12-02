@@ -5,6 +5,7 @@
     import BackupsSection from '$lib/components/settings/BackupsSection.svelte';
     import { settingsSections, type TSettingsSection } from '$lib/components/settings/sections';
     import SettingsSection from '$lib/components/settings/SettingsSection.svelte';
+    import TaxSection from '$lib/components/settings/TaxSection.svelte';
     import UpdatesStatus from '$lib/components/settings/UpdatesStatus.svelte';
     import Button from '$lib/components/ui/Button.svelte';
     import NoteBox from '$lib/components/ui/NoteBox.svelte';
@@ -19,7 +20,8 @@
 
     /**
      * «Настройки»: folded sections, each one a form with its own «Сохранить». «Обновления» and «Вход и безопасность» are groups of
-     * the settings registry (`GET /api/v1/settings`), drawn by `SettingsSection`; «Резервные копии» holds no setting and is
+     * the settings registry (`GET /api/v1/settings`), drawn by `SettingsSection`, and «Налог» is the registry's group `tax`, drawn by
+     * `TaxSection` because its rate is typed as per cent; «Резервные копии» holds no setting and is
      * `BackupsSection`. The page reads the three things it shows — the registry, the installation (for the version and the
      * updater's request) and the list of copies — and hands each section its part.
      */
@@ -90,6 +92,8 @@
                             />
                         {/snippet}
                     </SettingsSection>
+                {:else if section.group.id === 'tax'}
+                    <TaxSection {lang} group={section.group} />
                 {:else}
                     <SettingsSection {lang} group={section.group} />
                 {/if}

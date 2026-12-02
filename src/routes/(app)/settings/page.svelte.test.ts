@@ -106,4 +106,32 @@ describe('«Настройки»', () => {
         expect(await screen.findByTestId('settings-sections')).toBeInTheDocument();
         expect(screen.queryByTestId('settings-refusal')).toBeNull();
     });
+
+    it('draws the group «tax» of the registry as the section «Налог», its rate shown as per cent', async () => {
+        const tax = {
+            id: 'tax',
+            settings: [
+                { key: 'tax.rate', kind: 'integer', value: 650, defaultValue: 0, min: 0, max: 10000 },
+                {
+                    key: 'tax.base',
+                    kind: 'choice',
+                    value: 'profit',
+                    defaultValue: 'revenue',
+                    choices: ['revenue', 'profit']
+                }
+            ]
+        };
+        get.mockImplementation(async (path: string) => {
+            if (path === '/api/v1/settings') return { ok: true, data: { groups: [...SETTINGS.groups, tax] } };
+            if (path === '/api/v1/installation') return { ok: true, data: INSTALLATION };
+            return { ok: true, data: BACKUPS };
+        });
+
+        render(Page);
+        await screen.findByTestId('settings-sections');
+
+        expect(screen.getByTestId('settings-tax-heading')).toHaveTextContent('Налог');
+        expect((screen.getByTestId('setting-rate') as HTMLInputElement).value).toBe('6,5');
+        expect((screen.getByTestId('setting-base') as HTMLSelectElement).value).toBe('profit');
+    });
 });

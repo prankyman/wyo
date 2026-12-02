@@ -197,3 +197,51 @@ func TestAnAccountThatWaitsDoesNotHoldUpTheReadingsOfAnother(t *testing.T) {
 		t.Fatalf("RunOrders = %v; the other account's order kept while one account waited: %v", err, kept)
 	}
 }
+
+func TestALinesPricesAreKeptAReadingWithoutThemKeepsThemAndAChangedPriceIsWritten(t *testing.T) {
+	t.Parallel()
+
+	r := newMemoryRig(t, 10)
+	ctx := t.Context()
+
+	row := func(buyer, seller *int64, currency string, state marketplace.State) marketplace.FeedRow {
+		return marketplace.FeedRow{
+			JoinKey: "fbo-1", Number: "fbo-1", Scheme: marketplace.SchemeFBO, CreatedAt: synckit.Noon(), Status: marketplace.Status{State: state},
+			Lines: []marketplace.Line{{ProductID: "9", Article: "SHIRT", Quantity: 2, BuyerPrice: buyer, SellerPrice: seller, Currency: currency}},
+		}
+	}
+
+	lines := func() []store.OrderLine {
+		t.Helper()
+
+		if err := r.engine.RunOrders(ctx); err != nil {
+			t.Fatalf("RunOrders: %v", err)
+		}
+
+		o, err := r.kit.Store.Read().OrderByNumber(ctx, r.account.ID, "fbo-1")
+		if err != nil {
+			t.Fatalf("OrderByNumber: %v", err)
+		}
+
+		return o.Lines
+	}
+
+	r.adapter.AddFeedRow(row(one(99000), one(120000), marketplace.Rouble, marketplace.StateNew))
+	first := lines()
+
+	r.adapter.AddFeedRow(row(nil, nil, "", marketplace.StateInDelivery))
+	kept := lines()
+
+	r.adapter.AddFeedRow(row(one(95000), one(120000), marketplace.Rouble, marketplace.StateReceived))
+	changed := lines()
+
+	want := store.OrderLine{ProductID: "9", Article: "SHIRT", Quantity: 2, BuyerPrice: one(99000), SellerPrice: one(120000), Currency: marketplace.Rouble}
+	if !reflect.DeepEqual(first, []store.OrderLine{want}) || !reflect.DeepEqual(kept, first) {
+		t.Fatalf("the line read %+v, after a reading without prices %+v; want %+v both times", first, kept, want)
+	}
+
+	want.BuyerPrice = one(95000)
+	if !reflect.DeepEqual(changed, []store.OrderLine{want}) {
+		t.Fatalf("the changed price: %+v, want %+v", changed, want)
+	}
+}

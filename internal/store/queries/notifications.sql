@@ -1,5 +1,5 @@
 -- name: InsertNotification :one
-INSERT INTO marketplace_notifications (account_id, at, kind, numbers) VALUES (?, ?, ?, ?)
+INSERT INTO marketplace_notifications (account_id, at, kind, numbers, sales) VALUES (?, ?, ?, ?, ?)
 RETURNING id;
 
 -- name: ListUnreadNotifications :many

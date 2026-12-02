@@ -52,37 +52,47 @@ func (row *feedRow) json() map[string]any {
 		"warehouseType": row.warehouseType, "supplierArticle": row.article, "nmId": row.nmID, "barcode": row.barcode,
 		"category": "Test category", "subject": "Test subject", "brand": "Test brand", "techSize": "0",
 		"incomeID": 0, "isSupply": false, "isRealization": true, "totalPrice": 1000, "discountPercent": 10, "spp": 5,
-		"finishedPrice": 855, "priceWithDisc": 900, "isCancel": row.cancelled, "cancelDate": cancelDate, "sticker": "",
+		"finishedPrice": rubles(row.finishedPrice), "priceWithDisc": rubles(row.priceWithDisc), "isCancel": row.cancelled, "cancelDate": cancelDate, "sticker": "",
 		"countryName": "Россия", "oblastOkrugName": "Центральный федеральный округ", "regionName": region,
 	}
 }
 
-// GET /api/v1/supplier/orders?dateFrom=&flag=: the orders of every scheme, one row for one unit. Without flag (or flag=0)
-// the rows whose lastChangeDate is later than dateFrom, at most 80000, oldest change first; the next request names the last
-// row's lastChangeDate in full, and an empty array means everything was read. With flag=1 the rows of the day of dateFrom.
-func (c *call) feedOrders() {
+// stamped is a row of a statistics list (the orders feed, the sales list): it has the moment it is dated by and the moment it
+// was last changed at.
+type stamped interface {
+	when() time.Time
+	changed() time.Time
+}
+
+func (row *feedRow) when() time.Time { return row.date }
+
+// statisticsPage is the one reading of the statistics lists' dateFrom and flag. Without flag (or flag=0) it gives the rows whose
+// lastChangeDate is later than dateFrom, at most `most`, oldest change first; the next request names the last row's
+// lastChangeDate in full, and an empty array means everything was read. With flag=1 it gives the rows of the day of dateFrom.
+// A request that cannot be read is answered 400 here and false is given.
+func statisticsPage[R stamped](c *call, all []R, most int) ([]R, bool) {
 	text := c.r.URL.Query().Get("dateFrom")
 	if text == "" {
 		c.json(http.StatusBadRequest, map[string]any{"errors": []string{"dateFrom: field required"}})
 
-		return
+		return nil, false
 	}
 
 	from, ok := dateFrom(text)
 	if !ok {
 		c.json(http.StatusBadRequest, map[string]any{"errors": "dateFrom: Value not validated"})
 
-		return
+		return nil, false
 	}
 
 	byDay := c.r.URL.Query().Get("flag") == "1"
 	day := from.In(moscow).Format("2006-01-02")
 
-	var rows []*feedRow
+	var rows []R
 
-	for _, row := range c.st.feed {
+	for _, row := range all {
 		switch {
-		case byDay && row.date.In(moscow).Format("2006-01-02") == day:
+		case byDay && row.when().In(moscow).Format("2006-01-02") == day:
 			rows = append(rows, row)
 		case !byDay && row.changed().After(from):
 			rows = append(rows, row)
@@ -91,8 +101,18 @@ func (c *call) feedOrders() {
 
 	sort.SliceStable(rows, func(i, j int) bool { return rows[i].changed().Before(rows[j].changed()) })
 
-	if len(rows) > maxFeedRows {
-		rows = rows[:maxFeedRows]
+	if len(rows) > most {
+		rows = rows[:most]
+	}
+
+	return rows, true
+}
+
+// GET /api/v1/supplier/orders?dateFrom=&flag=: the orders of every scheme, one row for one unit (see statisticsPage).
+func (c *call) feedOrders() {
+	rows, ok := statisticsPage(c, c.st.feed, maxFeedRows)
+	if !ok {
+		return
 	}
 
 	out := make([]map[string]any, len(rows))

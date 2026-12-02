@@ -415,3 +415,32 @@ func TestOrdersWantedAgainAreListedForReshipment(t *testing.T) {
 	r.rawJSON(http.MethodGet, "/api/v3/supplies/orders/reshipment", "", http.StatusOK, &out)
 	same(t, "no longer listed", len(out.Orders), 0)
 }
+
+func TestANewOrderCarriesTheSellersPriceTheBuyersAmountAndTheCurrencyInKopecks(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t)
+	r.newOrder(map[string]any{})
+	r.newOrder(map[string]any{"sale_price": 123456, "final_price": 111100, "currency_code": 840})
+
+	res, err := r.orders.GetV3OrdersNewWithResponse(r.ctx())
+	if err != nil || res.JSON200 == nil || res.JSON200.Orders == nil || len(*res.JSON200.Orders) != 2 {
+		t.Fatalf("new orders: %v %s", err, res.Body)
+	}
+
+	list := *res.JSON200.Orders
+
+	// «Цена продавца … умноженная на 100» and «Сумма к оплате покупателем … умноженная на 100» (03-orders-fbs.yaml).
+	same(t, "the fake's own amounts", [3]int{*list[0].SalePrice, *list[0].FinalPrice, *list[0].CurrencyCode}, [3]int{90000, 85500, 643})
+	same(t, "the amounts of the test", [3]int{*list[1].SalePrice, *list[1].FinalPrice, *list[1].CurrencyCode}, [3]int{123456, 111100, 840})
+}
+
+func TestAnAmountOfAnOrderBelowNothingIsRefused(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t)
+
+	if err := r.ctl.Do(r.ctx(), http.MethodPost, "/__control/orders", map[string]any{"final_price": -1}, nil); err == nil {
+		t.Fatal("an order whose amount is below nothing was made")
+	}
+}

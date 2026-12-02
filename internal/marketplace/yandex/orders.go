@@ -2,6 +2,7 @@ package yandex
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"slices"
 	"strconv"
@@ -87,6 +88,8 @@ func (a *Adapter) read(ctx context.Context, conn marketplace.Conn, ask func(fake
 
 	var raw []yandexapi.BusinessOrderDTO
 
+	prices := map[int64][]linePrice{}
+
 	for _, fake := range []bool{false, true} {
 		if named != nil && fake {
 			*named = slices.DeleteFunc(*named, func(id int64) bool {
@@ -98,25 +101,29 @@ func (a *Adapter) read(ctx context.Context, conn marketplace.Conn, ask func(fake
 			}
 		}
 
-		part, err := a.orders(ctx, conn, business, ask(fake))
+		part, more, err := a.orders(ctx, conn, business, ask(fake))
 		if err != nil {
 			return nil, err
 		}
 
+		maps.Copy(prices, more)
+
 		raw = append(raw, part...)
 	}
 
-	return a.ordersOf(ctx, conn, business, raw)
+	return a.ordersOf(ctx, conn, business, raw, prices)
 }
 
-// orders reads every page of one request of getBusinessOrders.
-func (a *Adapter) orders(ctx context.Context, conn marketplace.Conn, business int64, body yandexapi.GetBusinessOrdersRequest) ([]yandexapi.BusinessOrderDTO, error) {
+// orders reads every page of one request of getBusinessOrders, with the lines' prices of each order (pricesOf), by its number.
+func (a *Adapter) orders(ctx context.Context, conn marketplace.Conn, business int64, body yandexapi.GetBusinessOrdersRequest) ([]yandexapi.BusinessOrderDTO, map[int64][]linePrice, error) {
 	client, err := a.client(conn)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	return readPages(func(token *string) ([]yandexapi.BusinessOrderDTO, *string, error) {
+	prices := map[int64][]linePrice{}
+
+	list, err := readPages(func(token *string) ([]yandexapi.BusinessOrderDTO, *string, error) {
 		limit := yandexapi.PageLimit50Truncate(ordersPage)
 
 		res, err := client.GetBusinessOrdersWithResponse(ctx, business, &yandexapi.GetBusinessOrdersParams{PageToken: token, Limit: &limit}, body)
@@ -128,14 +135,18 @@ func (a *Adapter) orders(ctx context.Context, conn marketplace.Conn, business in
 			return nil, nil, refusalOf(res.StatusCode(), res.Body, categoryOrders)
 		}
 
+		maps.Copy(prices, pricesOf(res.Body))
+
 		return res.JSON200.Orders, nextToken(res.JSON200.Paging), nil
 	})
+
+	return list, prices, err
 }
 
 // ordersOf turns Яндекс Маркет's orders into the connector's: each order once, of a scheme the connector reads, with its
 // warehouse and its lines' barcodes. Nothing of the buyer is taken: the buyer's comment (notes) and the delivery's address,
 // courier and recipient are never read.
-func (a *Adapter) ordersOf(ctx context.Context, conn marketplace.Conn, business int64, raw []yandexapi.BusinessOrderDTO) ([]marketplace.Order, error) {
+func (a *Adapter) ordersOf(ctx context.Context, conn marketplace.Conn, business int64, raw []yandexapi.BusinessOrderDTO, prices map[int64][]linePrice) ([]marketplace.Order, error) {
 	warehouses, err := a.knownWarehouses(ctx, conn, business)
 	if err != nil {
 		return nil, err
@@ -153,7 +164,7 @@ func (a *Adapter) ordersOf(ctx context.Context, conn marketplace.Conn, business 
 		}
 
 		seen[o.OrderId] = true
-		list = append(list, orderOf(o, scheme, warehouses))
+		list = append(list, orderOf(o, scheme, warehouses, prices[o.OrderId]))
 	}
 
 	if err := a.addBarcodes(ctx, conn, business, list); err != nil {
@@ -193,7 +204,7 @@ func schemeOf(p *yandexapi.SellingProgramType) (marketplace.Scheme, bool) {
 
 // orderOf turns one order into the connector's: its number, scheme, creation, last change, the shipment's day and time as
 // its deadline, its state, its test mark, its lines and the identifiers its lines require.
-func orderOf(o yandexapi.BusinessOrderDTO, scheme marketplace.Scheme, warehouses []cabinetWarehouse) marketplace.Order {
+func orderOf(o yandexapi.BusinessOrderDTO, scheme marketplace.Scheme, warehouses []cabinetWarehouse, prices []linePrice) marketplace.Order {
 	out := marketplace.Order{
 		Number: strconv.FormatInt(o.OrderId, 10), Scheme: scheme, CreatedAt: o.CreationDate, ChangedAt: adapterkit.Value(o.UpdateDate),
 		ShipBy: shipBy(o.Delivery.Shipment), Status: statusOf(string(o.Status), string(o.Substatus)), Test: o.Fake,
@@ -206,8 +217,14 @@ func orderOf(o yandexapi.BusinessOrderDTO, scheme marketplace.Scheme, warehouses
 		out.WarehouseText = adapterkit.Value(o.Delivery.WarehouseId)
 	}
 
-	for _, item := range o.Items {
-		out.Lines = append(out.Lines, marketplace.Line{Article: item.OfferId, Name: item.OfferName, Quantity: max(1, item.Count)})
+	for i, item := range o.Items {
+		line := marketplace.Line{Article: item.OfferId, Name: item.OfferName, Quantity: max(1, item.Count)}
+
+		if i < len(prices) && prices[i].buyer != nil {
+			line.BuyerPrice, line.Currency = prices[i].buyer, prices[i].currency
+		}
+
+		out.Lines = append(out.Lines, line)
 
 		for _, kind := range adapterkit.Value(item.RequiredInstanceTypes) {
 			id, optional := identifierOf(kind)

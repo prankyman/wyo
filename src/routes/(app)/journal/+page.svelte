@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { marketplaceName } from '$lib/marketplaces/marketplace-name';
     import { goto, invalidateAll } from '$app/navigation';
     import { page } from '$app/state';
     import { refusalKey } from '$lib/api/refusal-key';
@@ -93,11 +94,7 @@
     );
 
     const targetName = (code: string) =>
-        code === FULFILMENT_TARGET
-            ? t('journal.target.fulfilment', lang)
-            : hasMessage(`marketplace.${code}.name`, lang)
-              ? t(`marketplace.${code}.name`, lang)
-              : code;
+        code === FULFILMENT_TARGET ? t('journal.target.fulfilment', lang) : marketplaceName(code, lang);
     // The fulfilment centre is a place to choose only while the connection to it is on, which no release is.
     const targetOptions = $derived([
         ...data.marketplaces.map((marketplace) => ({ value: marketplace.code, label: targetName(marketplace.code) })),

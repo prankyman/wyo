@@ -126,8 +126,16 @@ func (a *Adapter) NewOrders(ctx context.Context, conn marketplace.Conn) ([]marke
 	return orders, a.fillBarcodes(ctx, conn, orders)
 }
 
-// unfulfilled reads every page of the postings waiting to be packed in the warehouses given.
-func (a *Adapter) unfulfilled(ctx context.Context, conn marketplace.Conn, warehouses []string) ([]ozonapi.PostingV4PostingFbsUnfulfilledListResponsePostings, error) {
+// fbsPosting is a posting of the list of the unprocessed ones with the money of its products as Ozon gave it, by SKU.
+type fbsPosting struct {
+	ozonapi.PostingV4PostingFbsUnfulfilledListResponsePostings
+
+	money map[int64]financeProduct
+}
+
+// unfulfilled reads every page of the postings waiting to be packed in the warehouses given, with the financial data of their
+// products («with.financial_data»: the prices of the order's lines come with the reading, no request is added).
+func (a *Adapter) unfulfilled(ctx context.Context, conn marketplace.Conn, warehouses []string) ([]fbsPosting, error) {
 	client, err := a.client(conn)
 	if err != nil {
 		return nil, err
@@ -138,8 +146,9 @@ func (a *Adapter) unfulfilled(ctx context.Context, conn marketplace.Conn, wareho
 	statuses := []string{statusAwaitingPackaging}
 
 	var (
-		list   []ozonapi.PostingV4PostingFbsUnfulfilledListResponsePostings
+		list   []fbsPosting
 		cursor *string
+		money  = true
 	)
 
 	for {
@@ -149,6 +158,7 @@ func (a *Adapter) unfulfilled(ctx context.Context, conn marketplace.Conn, wareho
 				Filter: &ozonapi.PostingV4PostingFbsUnfulfilledListRequestFilter{
 					CutoffFrom: &from, CutoffTo: &to, Statuses: &statuses, WarehouseIds: &warehouses,
 				},
+				With: &ozonapi.PostingV4PostingFbsUnfulfilledListRequestWith{FinancialData: &money},
 			})
 		if err != nil {
 			return nil, err
@@ -158,7 +168,14 @@ func (a *Adapter) unfulfilled(ctx context.Context, conn marketplace.Conn, wareho
 			return nil, refusalOf(res.StatusCode(), res.Body, categoryPostingFBS)
 		}
 
-		list = append(list, adapterkit.Value(res.JSON200.Postings)...)
+		amounts, err := moneyOfPostings(res.Body)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, p := range adapterkit.Value(res.JSON200.Postings) {
+			list = append(list, fbsPosting{PostingV4PostingFbsUnfulfilledListResponsePostings: p, money: amounts[adapterkit.Value(p.PostingNumber)]})
+		}
 
 		if !adapterkit.Value(res.JSON200.HasNext) || adapterkit.Value(res.JSON200.Cursor) == "" {
 			return list, nil
@@ -171,7 +188,7 @@ func (a *Adapter) unfulfilled(ctx context.Context, conn marketplace.Conn, wareho
 // fbsOrder turns a posting of the unprocessed list into an order: the posting number is the order's number (and what a
 // feed row would join it by), the order number its basket, the warehouse its warehouse, «in_process_at» its creation,
 // «shipment_date» its deadline, «parent_posting_number» the order it was split from; each product is a line.
-func fbsOrder(p ozonapi.PostingV4PostingFbsUnfulfilledListResponsePostings) marketplace.Order {
+func fbsOrder(p fbsPosting) marketplace.Order {
 	o := marketplace.Order{
 		Number: adapterkit.Value(p.PostingNumber), Scheme: marketplace.SchemeFBS, JoinKey: adapterkit.Value(p.PostingNumber),
 		Basket: adapterkit.Value(p.OrderNumber), CreatedAt: utc(p.InProcessAt), ShipBy: utc(p.ShipmentDate),
@@ -193,13 +210,27 @@ func fbsOrder(p ozonapi.PostingV4PostingFbsUnfulfilledListResponsePostings) mark
 	o.Status = StatusOf(fbsStates, adapterkit.Value(p.Status), adapterkit.Value(p.Substatus), cancellation)
 
 	for _, product := range adapterkit.Value(p.Products) {
-		o.Lines = append(o.Lines, marketplace.Line{
+		o.Lines = append(o.Lines, priced(marketplace.Line{
 			ProductID: adapterkit.Number(product.Sku), Article: adapterkit.Value(product.OfferId), Name: adapterkit.Value(product.Name),
 			Quantity: int(adapterkit.Value(product.Quantity)),
-		})
+		}, p.money[adapterkit.Value(product.Sku)]))
 	}
 
 	return o
+}
+
+// priced gives an order's line the prices of ONE unit of its product that Ozon gives («price — Цена товара с учётом акций, кроме
+// акций за счёт Ozon», «customer_price — Цена товара для покупателя с учётом скидок продавца и Ozon»), and their currency; a line
+// whose product has no price keeps none, and no currency. Whether Ozon's amounts are for one unit or for the line is not documented
+// (OSM gap 9): they are read as for one unit, so a line of two units is never multiplied.
+func priced(l marketplace.Line, f financeProduct) marketplace.Line {
+	l.SellerPrice, l.BuyerPrice = f.Price, f.buyerPrice()
+
+	if l.SellerPrice != nil || l.BuyerPrice != nil {
+		l.Currency = f.currency()
+	}
+
+	return l
 }
 
 // utc is an optional moment in UTC, zero when absent («Seller API работает по UTC», OZC §2).
@@ -277,58 +308,92 @@ func (a *Adapter) Feed(ctx context.Context, conn marketplace.Conn, mark string, 
 		return page, nil
 	}
 
-	postings, err := a.fboPostings(ctx, conn)
+	now := a.opts.Clock.Now().UTC()
+
+	postings, err := a.fboPostings(ctx, conn, now.Add(-fboWindow), now, nil)
 	if err != nil {
 		return marketplace.FeedPage{}, err
 	}
 
+	if page.Rows, err = a.fboRows(ctx, conn, postings); err != nil {
+		return marketplace.FeedPage{}, err
+	}
+
+	return page, nil
+}
+
+// fboRows makes the rows of the orders feed of FBO postings, each with its lines' barcodes: the one function that turns FBO
+// postings into the rows of the feed, for the reading of the feed and the daily reading of the sales alike.
+func (a *Adapter) fboRows(ctx context.Context, conn marketplace.Conn, postings []fboPosting) ([]marketplace.FeedRow, error) {
 	orders := make([]marketplace.Order, 0, len(postings))
 	for _, p := range postings {
 		orders = append(orders, fboOrder(p))
 	}
 
 	if err := a.fillBarcodes(ctx, conn, orders); err != nil {
-		return marketplace.FeedPage{}, err
+		return nil, err
 	}
 
+	rows := make([]marketplace.FeedRow, 0, len(orders))
+
 	for _, o := range orders {
-		page.Rows = append(page.Rows, marketplace.FeedRow{
+		rows = append(rows, marketplace.FeedRow{
 			JoinKey: o.JoinKey, Scheme: marketplace.SchemeFBO, Number: o.Number, Basket: o.Basket, Warehouse: o.WarehouseName,
 			Lines: o.Lines, CreatedAt: o.CreatedAt, Status: o.Status,
 		})
 	}
 
-	return page, nil
+	return rows, nil
 }
 
-// fboPostings reads every page of the FBO postings of the window.
-func (a *Adapter) fboPostings(ctx context.Context, conn marketplace.Conn) ([]ozonapi.PostingV3PostingFboListResponsePostings, error) {
+// fboPosting is an FBO posting with the money of its products as Ozon gave it, by SKU.
+type fboPosting struct {
+	ozonapi.PostingV3PostingFboListResponsePostings
+
+	money map[int64]financeProduct
+}
+
+// fboPostings reads every page of the FBO postings created inside [since, to], in the statuses given (every one when none), with
+// their financial data («with.financial_data»: the prices of the order's lines and the amounts of the sales come with the
+// reading, no request is added).
+func (a *Adapter) fboPostings(ctx context.Context, conn marketplace.Conn, since, to time.Time, statuses []string) ([]fboPosting, error) {
 	client, err := a.client(conn)
 	if err != nil {
 		return nil, err
 	}
 
-	now := a.opts.Clock.Now().UTC()
-	since, limit := now.Add(-fboWindow), int64(postingsPage)
+	filter := ozonapi.PostingV3PostingFboListRequestFilter{Since: &since, To: &to}
+	if len(statuses) > 0 {
+		filter.Statuses = &statuses
+	}
 
 	var (
-		list   []ozonapi.PostingV3PostingFboListResponsePostings
+		list   []fboPosting
 		cursor *string
+		limit  = int64(postingsPage)
+		money  = true
 	)
 
 	for {
 		res, err := client.PostingFboListWithResponse(ctx, &ozonapi.PostingFboListParams{}, ozonapi.PostingV3PostingFboListRequest{
-			Cursor: cursor, Limit: &limit, Filter: &ozonapi.PostingV3PostingFboListRequestFilter{Since: &since, To: &now},
+			Cursor: cursor, Limit: &limit, Filter: &filter, With: &ozonapi.PostingV3PostingFboListRequestWith{FinancialData: &money},
 		})
 		if err != nil {
 			return nil, err
 		}
 
 		if res.StatusCode() != http.StatusOK || res.JSON200 == nil {
-			return nil, refusalOf(res.StatusCode(), res.Body, categoryPostingFBO)
+			return nil, wordRefusal(res.StatusCode(), res.Body, categoryPostingFBO)
 		}
 
-		list = append(list, adapterkit.Value(res.JSON200.Postings)...)
+		amounts, err := moneyOfPostings(res.Body)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, p := range adapterkit.Value(res.JSON200.Postings) {
+			list = append(list, fboPosting{PostingV3PostingFboListResponsePostings: p, money: amounts[adapterkit.Value(p.PostingNumber)]})
+		}
 
 		if !adapterkit.Value(res.JSON200.HasNext) || adapterkit.Value(res.JSON200.Cursor) == "" {
 			return list, nil
@@ -339,7 +404,7 @@ func (a *Adapter) fboPostings(ctx context.Context, conn marketplace.Conn) ([]ozo
 }
 
 // fboOrder turns an FBO posting into an order of the marketplace's own warehouse.
-func fboOrder(p ozonapi.PostingV3PostingFboListResponsePostings) marketplace.Order {
+func fboOrder(p fboPosting) marketplace.Order {
 	o := marketplace.Order{
 		Number: adapterkit.Value(p.PostingNumber), Scheme: marketplace.SchemeFBO, JoinKey: adapterkit.Value(p.PostingNumber),
 		Basket: adapterkit.Value(p.OrderNumber), CreatedAt: utc(p.InProcessAt),
@@ -361,10 +426,10 @@ func fboOrder(p ozonapi.PostingV3PostingFboListResponsePostings) marketplace.Ord
 	o.Status = StatusOf(fboStates, adapterkit.Value(p.Status), adapterkit.Value(p.Substatus), cancellation)
 
 	for _, product := range adapterkit.Value(p.Products) {
-		o.Lines = append(o.Lines, marketplace.Line{
+		o.Lines = append(o.Lines, priced(marketplace.Line{
 			ProductID: adapterkit.Number(product.Sku), Article: adapterkit.Value(product.OfferId), Name: adapterkit.Value(product.Name),
 			Quantity: int(adapterkit.Value(product.Quantity)),
-		})
+		}, p.money[adapterkit.Value(product.Sku)]))
 	}
 
 	return o

@@ -1,6 +1,15 @@
 <!--
 Sync Impact Report:
-- Version change: 1.10.0 → 1.11.0 (MINOR) — Plan 9
+- Version change: 1.11.0 → 1.12.0 (MINOR) — Plan 10
+  (`.agents/plans/wyo-sales-returns-order-prices-cost-price-and-the-profit-page-with-preliminary-numbers.md`). A principle added,
+  nothing removed: XIV «Sales and money» — sales, returns and money are read from every marketplace and shown, never written;
+  money is whole kopecks, never a floating-point number; an amount the marketplace does not give is empty and never worked out,
+  and a difference wyo works out is marked as wyo's; a preliminary amount is marked; profit is shown only with a cost price for
+  every unit sold, and a number wyo does not count says on the screen why and what the owner can do; one cost price per matched
+  product from its start day; one profit function; a test order is counted in no total; its tests named. Principle X names the
+  parts `sales.read` and `sales.named`. «Where code lives» gained `internal/sales`, `internal/profit`, `src/lib/money`,
+  `src/lib/files`.
+- Earlier: 1.10.0 → 1.11.0 (MINOR) — Plan 9
   (`.agents/plans/wyo-stock-products-and-stock-read-from-the-marketplaces-stock-page-that-only-shows-wildberries-product-names.md`;
   the maintainer, 2026-11-29: «WYO now only reads and analyzes»; asked whether wyo only reads and shows stock and never writes a
   number to a marketplace: «Yes»). A principle added, nothing removed: XIII «Stock» — products and stock are read from every
@@ -421,8 +430,9 @@ This is rule R3 seen from the Go side.
 ### X. One adapter contract, one contract test suite (NON-NEGOTIABLE)
 
 `internal/marketplace` holds the one list of things every marketplace adapter can be asked to do (`key.check`, `warehouses.read`,
-`orders.new`, `orders.states`, `orders.feed`, `products.read`, `stock.read`, and the parts of later plans and stages, named; the parts
-that would write stock or make supplies are not in it, principle XIII). An adapter says which parts it supports;
+`orders.new`, `orders.states`, `orders.feed`, `products.read`, `stock.read`, `sales.read`, `sales.named`, and the parts of later plans
+and stages, named; the parts that would write stock or make supplies are not in it, principle XIII, nor any that would write prices or
+returns, principle XIV). An adapter says which parts it supports;
 the wyo interface draws a marketplace's key form, mark and capability-bound columns from `GET /api/v1/marketplaces`, never from a
 marketplace's name. Each adapter is one package (`internal/marketplace/<code>`), the only place that knows its marketplace: its generated
 client, its hosts, its limit groups with the headers by which its marketplace tells its budget, its states table, its refusals. An
@@ -771,6 +781,36 @@ menu item that does not exist (`readme-policy.test.ts`, from Plan 2 on).
 
 ## Project Structure Standards
 
+### XIV. Sales and money: read and shown, never written (NON-NEGOTIABLE)
+
+Sales, returns and their money are read from every marketplace and shown on «Прибыль», on «Заказы» and on «Обзор» (Plan 10); wyo
+never writes a marketplace's prices, discounts or returns, and no writing method of them is generated.
+
+- **Read through the one contract:** `sales.read` (the quick reading every 30 minutes from the mark, the history one window at a time,
+  a marketplace's daily reading of its own warehouse's orders) and `sales.named` (the records a notification names, read at once
+  through the one store-then-kick of `internal/notify`), driven by the one engine through the one caller, the one budget and the one
+  journal. A window the marketplace refuses ends the history at that window, in the marketplace's own words, and leaves the account
+  working. «Обновить продажи» on «Прибыль» is answered at most once in 5 minutes.
+- **Money is whole kopecks**, read from the answer's own text by the one function `adapterkit.Kopecks` (and `adapterkit.Money`),
+  never through a floating-point number; another currency is counted only as «another currency», never converted.
+- **An amount the marketplace does not give is empty, never worked out.** A difference wyo works out (Яндекс Маркет's payout: revenue
+  less the charges) is marked as wyo's. A preliminary amount is marked «предварительно» until a final one replaces it.
+- **Profit is shown only with a cost price for every unit sold.** A number wyo does not count says on the screen, where the number
+  would stand, why it is not counted and what the owner can do (no cost price, different cost prices of one matched product, no
+  revenue, no payout yet, a return without its sale).
+- **One cost price per matched product** from its start day, typed or loaded from a file, kept against every barcode of the product
+  (its article when it has none); the first price counts for every sale before it.
+- **One profit function** (`internal/profit`, `Count`): payout less cost; a return takes back its sale's amounts and cost; the tax
+  counted once for the business and shared by the largest remainder. **A test order is counted in no total.**
+- **Tests:** `TestNoWritingMethodOfSalesOrReturnsIsGeneratedInThisRepository` (`internal/archtest`);
+  `TestNoSaleOrReturnIsWrittenToAnyMarketplace`, `TestAMadeUpDayReachesOnlyTheMarketplacesOfTheAccounts` and the canary tests of rule
+  R4 (`internal/server`); `TestKopecksReadsAnAmountOfRoublesWithoutAFloatingPointStep`,
+  `TestMoneyReadsAnOptionalAmountOfAnAnswerAsKopecksOrNothing` (`internal/adapterkit`); `TestTheOneProfitFunctionCountsEachNumberOfAPeriod`,
+  `TestTheTaxIsCountedOnceForTheBusinessAndItsSharesAddUpToIt` (`internal/profit`); `TestAPeriodIsCountedFromItsRecordsTheirMatchedProductsTheCostPricesAndTheTax`,
+  `TestAPriceIsKeptAgainstEveryBarcodeAndAKeyThatJoinsLaterGetsTheHistory` (`internal/sales`); `TestATestOrderIsCountedInNoTotal`
+  (`internal/store`); the contract suite's cases `sales.read` and `sales.named` (`RunAdapterContract`) for the three adapters; the hour
+  tests of rule R5.
+
 ### Where code lives
 
 ```
@@ -794,6 +834,8 @@ internal/adapterkit/          the helpers every adapter shares      internal/spe
 internal/sync/                the synchronisation engine: the one caller, the budget, the jobs, the marks
 internal/journal/             the journal of every request sent to a marketplace
 internal/stock/               the one matching rule of products and the views of «Остатки» (principle XIII)
+internal/sales/               the catalogue of matched products, the cost prices and their file, a period's records (XIV)
+internal/profit/              the one profit function and the tax (principle XIV)
 internal/accounts/            the seller's marketplace accounts
 internal/fulfilment/          the one fulfilment-centre client; fcapi/ is generated from api/fulfilment-centre.yaml; fcswitch/ is the switch (XII)
 internal/exchange/, handover/ the exchange with a fulfilment centre and the hand-overs' steps (principle XII)
@@ -802,6 +844,7 @@ internal/archtest/            the architecture tests
 tools/covercheck/             the Go coverage floors
 api/                          wyo.yaml, fulfilment-centre.yaml, wildberries/*.yaml, ozon/seller-api.json, yandex/ (a tree)
 src/lib/components/ui/        the component library          src/lib/forms/, validation/, i18n/, api/, stores/, utils/
+src/lib/money/, files/        the money helpers; the files' writers, readers and limits (principle XIV)
 src/routes/                   (app)/ pages, auth/login, /showcase  src/test/ (support, harnesses, mocks)
 scripts/install.sh            the installer                  scripts/ci/ (the pipeline's installer job)
 messages/ru.json              e2e/ (specs, helpers, fixtures) scripts/ (coverage-check.cjs, tools/, e2e/)
@@ -935,4 +978,4 @@ file records every amendment with its version change and the request that caused
 pull request's description. The version follows semantic versioning of the rules: a principle added or a rule tightened raises the
 second number, a wording change the third; the first number is raised only by the maintainer.
 
-**Version**: 1.11.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-11-29
+**Version**: 1.12.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-12-02

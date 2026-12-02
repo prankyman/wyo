@@ -331,6 +331,10 @@ func (o *order) wire() yandexapi.BusinessOrderDTO {
 	for i, it := range o.items {
 		items[i] = yandexapi.BusinessOrderItemDTO{Id: int64(i + 1), OfferId: it.OfferID, OfferName: it.OfferName, Count: it.Count}
 
+		if o.sale != nil {
+			items[i].Prices = o.sale.prices[it.OfferID].orderWire()
+		}
+
 		if len(it.RequiredInstanceTypes) > 0 {
 			types := make([]yandexapi.OrderItemInstanceType, len(it.RequiredInstanceTypes))
 			for j, t := range it.RequiredInstanceTypes {

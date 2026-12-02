@@ -11,9 +11,12 @@ func groupBody(g settings.Group) gen.SettingsGroup {
 	list := make([]gen.Setting, 0, len(g.Settings))
 
 	for _, s := range g.Settings {
-		list = append(list, gen.Setting{
-			Key: s.Key, Kind: gen.SettingKind(s.Kind), Value: s.Value, DefaultValue: s.Default, Min: s.Min, Max: s.Max,
-		})
+		body := gen.Setting{Key: s.Key, Kind: gen.SettingKind(s.Kind), Value: s.Value, DefaultValue: s.Default, Min: s.Min, Max: s.Max}
+		if len(s.Choices) > 0 {
+			body.Choices = &s.Choices
+		}
+
+		list = append(list, body)
 	}
 
 	return gen.SettingsGroup{Id: g.ID, Settings: list}

@@ -32,3 +32,8 @@ output-options:
         - getStocks
         - getFulfillmentWarehouses
         - getPagedWarehouses
+        # Plan 10, only reading: the orders' money and fees, the returns, one return. The methods that decide a return or change
+        # a price are never listed here.
+        - getOrdersStats
+        - getReturns
+        - getReturn

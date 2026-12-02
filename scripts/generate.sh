@@ -56,6 +56,7 @@ GENERATED=(
     internal/store/db/secrets.sql.go
     internal/store/db/sessions.sql.go
     internal/store/db/settings.sql.go
+    internal/store/db/sales.sql.go
     internal/store/db/stock.sql.go
 )
 

@@ -2,6 +2,8 @@
     import { api } from '$lib/api/api';
     import { refusalKey } from '$lib/api/refusal-key';
     import InstallationStateCard from '$lib/components/overview/InstallationStateCard.svelte';
+    import SalesOverviewCard from '$lib/components/profit/SalesOverviewCard.svelte';
+    import type { TSalesOverview } from '$lib/components/profit/types';
     import Button from '$lib/components/ui/Button.svelte';
     import NoteBox from '$lib/components/ui/NoteBox.svelte';
     import PageHeading from '$lib/components/ui/PageHeading.svelte';
@@ -20,9 +22,10 @@
      * stands (a card each for the version, the certificate and the last copy of the database, from `GET /api/v1/installation`), and
      * how the marketplaces stand (the accounts, the orders waiting and past their deadline, the last successful reading, from
      * `GET /api/v1/overview/marketplaces`), and, only while the connection to a fulfilment centre is on (no release has it), how
-     * «Внешний API» stands (`GET /api/v1/overview/external-api`). Once an account is added the strip moves on to the orders, and
+     * «Внешний API» stands (`GET /api/v1/overview/external-api`), and how the last 30 days of sales stand — units sold, revenue and
+     * profit, preliminary (`GET /api/v1/overview/sales`, `SalesOverviewCard`). Once an account is added the strip moves on to the orders, and
      * once «Внешний API» is filled to its fourth step, which the strip has only while the connection is on. The page adds nothing
-     * else: the cards are `InstallationStateCard`, the strip is `StepStrip`.
+     * else: the cards are `InstallationStateCard` and `SalesOverviewCard`, the strip is `StepStrip`.
      */
     const lang = getLocale();
     /** What the line under the strip says at each step: the strip's steps with no text of their own say what the step before says. */
@@ -39,6 +42,8 @@
     let marketplacesRefusal = $state<string | null>(null);
     let externalApi = $state<TExternalApiOverview | null>(null);
     let externalApiRefusal = $state<string | null>(null);
+    let sales = $state<TSalesOverview | null>(null);
+    let salesRefusal = $state<string | null>(null);
 
     const current = $derived(currentStep(marketplaces?.accounts ?? 0, externalApi?.state ?? 'empty'));
     const strip = $derived(overviewSteps(lang, current, fulfilmentCentreShown()));
@@ -56,12 +61,16 @@
         refusal = null;
         marketplacesRefusal = null;
         externalApiRefusal = null;
+        salesRefusal = null;
         await meta.load();
-        const [result, counts, external] = await Promise.all([
+        const [result, counts, external, soldAnswer] = await Promise.all([
             api.get<TInstallation>('/api/v1/installation'),
             api.get<TMarketplacesOverview>('/api/v1/overview/marketplaces'),
-            fulfilmentCentreShown() ? api.get<TExternalApiOverview>('/api/v1/overview/external-api') : null
+            fulfilmentCentreShown() ? api.get<TExternalApiOverview>('/api/v1/overview/external-api') : null,
+            api.get<TSalesOverview>('/api/v1/overview/sales')
         ]);
+        if (soldAnswer.ok) sales = soldAnswer.data;
+        else salesRefusal = t(refusalKey(soldAnswer.refusal.code), lang);
         if (counts.ok) marketplaces = counts.data;
         else marketplacesRefusal = t(refusalKey(counts.refusal.code), lang);
         if (external?.ok) externalApi = external.data;
@@ -92,6 +101,9 @@
     {#if externalApiRefusal && allCards}
         <NoteBox tone="error" role="alert" dataTest="overview-external-api-refusal">{externalApiRefusal}</NoteBox>
     {/if}
+    {#if salesRefusal && allCards}
+        <NoteBox tone="error" role="alert" dataTest="overview-sales-refusal">{salesRefusal}</NoteBox>
+    {/if}
     {#if allCards}
         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-test="overview-cards">
             {#each allCards as card (card.key)}
@@ -105,6 +117,9 @@
                     moreActions={card.moreActions}
                 />
             {/each}
+            {#if sales}
+                <SalesOverviewCard {lang} overview={sales} />
+            {/if}
         </div>
     {:else if refusal}
         <NoteBox tone="error" role="alert" dataTest="overview-refusal">{refusal}</NoteBox>

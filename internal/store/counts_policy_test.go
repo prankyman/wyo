@@ -19,18 +19,19 @@ var countsAllowed = map[string]string{
 	"CountExchangeAttention": "the list «Требуют внимания»: a test order that needs the owner is shown there, marked",
 	"CountNotReservedInTime": "the list «Требуют внимания»: a test order not reserved in time needs the owner as a real one does",
 	"CountWarehouseUnknown":  "the list «Требуют внимания»: a test order whose warehouse the marketplace did not tell needs the owner too",
+	"CountSalesOfAccount":    "says only whether an account's sales were read yet, so that «Прибыль» says «Ещё не прочитано» until they are",
 }
 
 var (
 	queryName = regexp.MustCompile(`(?m)^-- name: (\w+)`)
-	// readsOrders finds a query that reads the orders or the exchange's rows of orders.
-	readsOrders = regexp.MustCompile(`(?i)\b(FROM|JOIN)\s+(exchange_)?orders\b`)
+	// readsOrders finds a query that reads the orders, the exchange's rows of orders or the sales records (Plan 10).
+	readsOrders = regexp.MustCompile(`(?i)\b(FROM|JOIN)\s+((exchange_)?orders|sales)\b`)
 	testFilter  = regexp.MustCompile(`\btest\s*=\s*0\b`)
 )
 
 // TestATestOrderIsCountedInNoTotal is the policy test of principle X, «a test order is counted in no total»: every query
-// of internal/store/queries/ whose name begins with Count or Sum and that reads orders keeps only the orders whose test
-// mark is 0, or is on the allow-list above with its reason. An entry of the list that names no such query fails, so the
+// of internal/store/queries/ whose name begins with Count, Sum or ListCounted and that reads orders or sales records keeps
+// only the rows whose test mark is 0, or is on the allow-list above with its reason. An entry of the list that names no such query fails, so the
 // list can only shrink.
 func TestATestOrderIsCountedInNoTotal(t *testing.T) {
 	t.Parallel()
@@ -60,7 +61,8 @@ func TestATestOrderIsCountedInNoTotal(t *testing.T) {
 			}
 
 			body := text[m[1]:end]
-			if (!strings.HasPrefix(name, "Count") && !strings.HasPrefix(name, "Sum")) || !readsOrders.MatchString(body) {
+			counts := strings.HasPrefix(name, "Count") || strings.HasPrefix(name, "Sum") || strings.HasPrefix(name, "ListCounted")
+			if !counts || !readsOrders.MatchString(body) {
 				continue
 			}
 

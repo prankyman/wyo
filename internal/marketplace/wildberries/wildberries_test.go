@@ -33,7 +33,7 @@ func TestTheAdapterKeepsTheContractAgainstTheFake(t *testing.T) {
 		Adapter: r.adapter,
 		Now:     synckit.Noon(),
 		Key:     func(t *testing.T) map[string]string { return fields(r.token(t)) },
-		Conn:    func(t *testing.T, key map[string]string) marketplace.Conn { return r.conn(t, key["token"], false) },
+		Conn:    func(t *testing.T, key map[string]string) marketplace.Conn { return r.connEveryMinute(t, key["token"]) },
 		NewOrder: func(t *testing.T, key map[string]string) string {
 			return r.newOrder(t, key["token"], map[string]any{})
 		},
@@ -58,6 +58,7 @@ func TestTheAdapterKeepsTheContractAgainstTheFake(t *testing.T) {
 		},
 		HandoverSettings: settings,
 		Stock:            stockFixture(r),
+		Sales:            salesFixture(r),
 	})
 }
 

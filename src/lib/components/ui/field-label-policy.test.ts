@@ -31,7 +31,13 @@ const ROW_TICK =
 
 const ALLOWLIST: IException[] = [
     { path: 'src/lib/components/ui/DataList.svelte', reason: ROW_TICK },
-    { path: 'src/lib/components/ui/TickAllBox.svelte', reason: ROW_TICK }
+    { path: 'src/lib/components/ui/TickAllBox.svelte', reason: ROW_TICK },
+    // The buttons of the file chooser are the labels of hidden file boxes: a file box opens its chooser only from itself or its
+    // own label; the field's name is Field's, around the picker.
+    {
+        path: 'src/lib/components/ui/FilePicker.svelte',
+        reason: 'the chooser buttons are the labels of hidden file boxes; the field itself is labelled by Field'
+    }
 ];
 
 function svelteFiles(dir: string, acc: string[] = []): string[] {

@@ -38,7 +38,7 @@ func TestEveryPartOfTheContractIsNamedAndOnlyThisStagesPartsAreSupported(t *test
 		marketplace.CodesVerdict: true, marketplace.HandoverGroup: true, marketplace.HandoverClose: true,
 		marketplace.HandoverDocuments: true, marketplace.OrdersChanges: true, marketplace.OrdersNamed: true,
 		marketplace.NotificationsReceive: true, marketplace.OrdersReady: true, marketplace.OrdersCourierCode: true,
-		marketplace.ProductsRead: true, marketplace.StockRead: true,
+		marketplace.ProductsRead: true, marketplace.StockRead: true, marketplace.SalesRead: true, marketplace.SalesNamed: true,
 	}
 
 	if !reflect.DeepEqual(supported, want) {
@@ -52,7 +52,8 @@ func TestEveryPartOfTheContractIsNamedAndOnlyThisStagesPartsAreSupported(t *test
 		}
 	}
 
-	for _, c := range []marketplace.Capability{marketplace.SalesRead, marketplace.MoneyRead} {
+	// The financial reports are Plan 11's: named, not supported yet.
+	for _, c := range []marketplace.Capability{marketplace.MoneyRead} {
 		found := false
 		for _, named := range all {
 			found = found || named == c

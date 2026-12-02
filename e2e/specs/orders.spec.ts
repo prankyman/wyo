@@ -1,10 +1,16 @@
 import { expect, test } from '../fixtures/test.js';
-import { addAccountThroughApi, readOrdersThroughApi } from '../helpers/accounts.js';
+import { addAccountThroughApi, readOrdersThroughApi, readSalesThroughApi } from '../helpers/accounts.js';
 import { openScreen } from '../helpers/open-screen.js';
 import { expectInsidePhoneGutter, PHONE } from '../helpers/phone.js';
 import { openAllSections, openSection } from '../helpers/sections.js';
 import { sweepScreen } from '../helpers/sweep.js';
-import { addFakeFboOrder, makeFakeOrder, makeToken, setFakeWbStatus } from '../support/fake-wildberries.js';
+import {
+    addFakeFboOrder,
+    makeFakeOrder,
+    makeToken,
+    sellFakeUnit,
+    setFakeWbStatus
+} from '../support/fake-wildberries.js';
 import { screenOf } from '../support/screens.js';
 import { ruText } from '../support/texts.js';
 import { restartWyoServer } from '../support/wyo-server.js';
@@ -88,6 +94,52 @@ test('an order made in the fake appears after «Обновить», which then w
     expect(new URL(page.url()).searchParams.get('order')).toBeNull();
     // Rule R3: the page asked only the wyo server; the fake was asked by the wyo server alone.
     expect(requests.outside([baseURL!])).toEqual([]);
+});
+
+test('an order shows the buyer’s price and the seller’s price, and «Вам перечислят» once the fake has sold it', async ({
+    ownerPage: page,
+    server
+}) => {
+    const token = makeToken();
+    await addAccountThroughApi(page.context(), server, 'Магазин цен', token);
+    await addFakeFboOrder(token, {
+        srid: 'prices-fbo-1',
+        supplier_article: 'ART-PRICES-1',
+        barcode: '4600000000601',
+        warehouse_name: 'Коледино',
+        finished_price: 120000,
+        price_with_disc: 150050
+    });
+    await readOrdersThroughApi(page.context(), server, 1);
+    await openScreen(page, '/orders');
+    const row = page.getByTestId('orders-list-row');
+    const orderId = Number(await row.getAttribute('data-order-id'));
+    // The list row says what the buyer paid for one unit of its product and that the payout appears when the order is sold.
+    await expect(row.getByTestId('orders-list-money-buyer')).toContainText('1 200,00');
+    await expect(row.getByTestId('orders-list-money-payout')).toHaveText(ruText('orders.payout.notYet'));
+    await row.getByTestId('orders-list-link').click();
+
+    const panel = page.getByTestId('order-details-panel');
+    await expect(panel.getByTestId('order-lines-1-prices-buyer')).toContainText('1 200,00');
+    await expect(panel.getByTestId('order-lines-1-prices-seller')).toContainText('1 500,50');
+    await expect(panel.getByTestId('order-lines-1-prices-buyer-help-button')).toBeVisible();
+    await expect(panel.getByTestId('order-payout-amount')).toHaveText(ruText('orders.payout.notYet'));
+    // On a phone the details are a bottom sheet: the prices and the payout stand inside its padding.
+    await page.setViewportSize(PHONE);
+    await expectInsidePhoneGutter(panel.getByTestId('order-lines-1-prices'), "the product's prices");
+    await expectInsidePhoneGutter(panel.getByTestId('order-payout'), "the order's payout");
+
+    await sellFakeUnit(token, { srid: 'prices-fbo-1', for_pay: 70000 });
+    const payout = await readSalesThroughApi(page.context(), server, orderId);
+
+    expect(payout).toMatchObject({ amount: 70000, currency: 'RUB', preliminary: true, waiting: false });
+    await page.reload();
+    await expect(panel.getByTestId('order-payout-money')).toContainText('700,00');
+    await expect(panel.getByTestId('order-payout-money-preliminary')).toHaveText(ruText('money.preliminary'));
+    await expect(panel.getByTestId('order-payout-amount-help-button')).toBeVisible();
+    // The list row shows the same payout, marked as preliminary.
+    await expect(row.getByTestId('orders-list-money-payout-money')).toContainText('700,00');
+    await expect(row.getByTestId('orders-list-money-payout-money-preliminary')).toHaveText(ruText('money.preliminary'));
 });
 
 test('a cancellation made in the fake shows after the next reading', async ({ ownerPage: page, server }) => {

@@ -8,8 +8,9 @@ ON CONFLICT (account_id, number) DO NOTHING
 RETURNING id;
 
 -- name: InsertOrderLine :exec
-INSERT INTO order_lines (order_id, line, product_id, article, name, barcodes, kind, brand, size, quantity)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT INTO order_lines (order_id, line, product_id, article, name, barcodes, kind, brand, size, quantity, buyer_price,
+                         seller_price, currency)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 -- name: DeleteOrderLines :exec
 DELETE FROM order_lines WHERE order_id = ?;

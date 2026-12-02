@@ -111,13 +111,22 @@ describe('AppNav, the strip along the bottom of a phone', () => {
     });
 
     it('writes an item’s short phone label on the strip and its full label in the left column', () => {
-        const { unmount } = render(AppNav, { props: { ...PROPS, variant: 'tabstrip' } });
-        expect(screen.getByTestId('nav-marketplaces-tab')).toHaveTextContent('Площадки');
-        expect(screen.getByTestId('nav-orders-tab')).toHaveTextContent('Заказы');
+        const SHORT = [item('nav-x', '/x', { labelKey: 'nav.stock', phoneLabelKey: 'nav.orders', phoneTab: 1 })];
+        const { unmount } = render(AppNav, { props: { ...PROPS, items: SHORT, variant: 'tabstrip' } });
+        expect(screen.getByTestId('nav-x-tab')).toHaveTextContent('Заказы');
         unmount();
 
-        render(AppNav, { props: { ...PROPS, variant: 'sidebar' } });
-        expect(screen.getByTestId('nav-marketplaces')).toHaveTextContent('Маркетплейсы');
+        render(AppNav, { props: { ...PROPS, items: SHORT, variant: 'sidebar' } });
+        expect(screen.getByTestId('nav-x')).toHaveTextContent('Остатки');
+    });
+
+    it('draws «Прибыль» on the strip of the real menu and keeps «Маркетплейсы» whole in the «Ещё» sheet', async () => {
+        render(AppNav, { props: { ...PROPS, variant: 'tabstrip' } });
+
+        expect(screen.getByTestId('nav-profit-tab')).toHaveTextContent('Прибыль');
+        expect(screen.queryByTestId('nav-marketplaces-tab')).toBeNull();
+        await fireEvent.click(screen.getByTestId('nav-more-tab'));
+        expect(screen.getByTestId('nav-marketplaces-more')).toHaveTextContent('Маркетплейсы');
     });
 
     it('puts the items past the five tabs in the «Ещё» sheet, with their group, and closes the sheet on a choice', async () => {

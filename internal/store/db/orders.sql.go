@@ -381,21 +381,25 @@ func (q *Queries) InsertOrderEvent(ctx context.Context, arg InsertOrderEventPara
 }
 
 const insertOrderLine = `-- name: InsertOrderLine :exec
-INSERT INTO order_lines (order_id, line, product_id, article, name, barcodes, kind, brand, size, quantity)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO order_lines (order_id, line, product_id, article, name, barcodes, kind, brand, size, quantity, buyer_price,
+                         seller_price, currency)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `
 
 type InsertOrderLineParams struct {
-	OrderID   int64
-	Line      int64
-	ProductID string
-	Article   string
-	Name      string
-	Barcodes  string
-	Kind      string
-	Brand     string
-	Size      string
-	Quantity  int64
+	OrderID     int64
+	Line        int64
+	ProductID   string
+	Article     string
+	Name        string
+	Barcodes    string
+	Kind        string
+	Brand       string
+	Size        string
+	Quantity    int64
+	BuyerPrice  sql.NullInt64
+	SellerPrice sql.NullInt64
+	Currency    string
 }
 
 func (q *Queries) InsertOrderLine(ctx context.Context, arg InsertOrderLineParams) error {
@@ -410,6 +414,9 @@ func (q *Queries) InsertOrderLine(ctx context.Context, arg InsertOrderLineParams
 		arg.Brand,
 		arg.Size,
 		arg.Quantity,
+		arg.BuyerPrice,
+		arg.SellerPrice,
+		arg.Currency,
 	)
 	return err
 }
@@ -493,7 +500,7 @@ func (q *Queries) ListOrderEvents(ctx context.Context, orderID int64) ([]OrderEv
 }
 
 const listOrderLines = `-- name: ListOrderLines :many
-SELECT order_id, line, product_id, article, name, barcodes, kind, brand, size, quantity FROM order_lines WHERE order_id = ? ORDER BY line
+SELECT order_id, line, product_id, article, name, barcodes, kind, brand, size, quantity, buyer_price, seller_price, currency FROM order_lines WHERE order_id = ? ORDER BY line
 `
 
 func (q *Queries) ListOrderLines(ctx context.Context, orderID int64) ([]OrderLine, error) {
@@ -516,6 +523,9 @@ func (q *Queries) ListOrderLines(ctx context.Context, orderID int64) ([]OrderLin
 			&i.Brand,
 			&i.Size,
 			&i.Quantity,
+			&i.BuyerPrice,
+			&i.SellerPrice,
+			&i.Currency,
 		); err != nil {
 			return nil, err
 		}
@@ -531,7 +541,7 @@ func (q *Queries) ListOrderLines(ctx context.Context, orderID int64) ([]OrderLin
 }
 
 const listOrderLinesOf = `-- name: ListOrderLinesOf :many
-SELECT order_id, line, product_id, article, name, barcodes, kind, brand, size, quantity FROM order_lines WHERE order_id IN (/*SLICE:order_ids*/?) ORDER BY order_id, line
+SELECT order_id, line, product_id, article, name, barcodes, kind, brand, size, quantity, buyer_price, seller_price, currency FROM order_lines WHERE order_id IN (/*SLICE:order_ids*/?) ORDER BY order_id, line
 `
 
 func (q *Queries) ListOrderLinesOf(ctx context.Context, orderIds []int64) ([]OrderLine, error) {
@@ -564,6 +574,9 @@ func (q *Queries) ListOrderLinesOf(ctx context.Context, orderIds []int64) ([]Ord
 			&i.Brand,
 			&i.Size,
 			&i.Quantity,
+			&i.BuyerPrice,
+			&i.SellerPrice,
+			&i.Currency,
 		); err != nil {
 			return nil, err
 		}

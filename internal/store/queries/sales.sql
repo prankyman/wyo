@@ -1,0 +1,46 @@
+-- name: GetSaleByNumber :one
+SELECT * FROM sales WHERE account_id = ? AND number = ?;
+
+-- name: InsertSale :one
+INSERT INTO sales (account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue,
+                   payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+RETURNING id;
+
+-- name: UpdateSale :exec
+UPDATE sales SET kind = ?, order_number = ?, product = ?, card = ?, size = ?, barcode = ?, article = ?, name = ?, units = ?, at = ?,
+    day = ?, revenue = ?, payout = ?, payout_worked_out = ?, buyer_price = ?, currency = ?, status = ?, waiting = ?, test = ?,
+    read_at = ?
+WHERE id = ?;
+
+-- name: DeleteSaleCharges :exec
+DELETE FROM sale_charges WHERE sale_id = ?;
+
+-- name: InsertSaleCharge :exec
+INSERT INTO sale_charges (sale_id, line, kind, amount, counted) VALUES (?, ?, ?, ?, ?);
+
+-- name: ListSaleChargesOf :many
+SELECT * FROM sale_charges WHERE sale_id IN (sqlc.slice(sale_ids)) ORDER BY sale_id, line;
+
+-- name: ListSalesOfDays :many
+SELECT * FROM sales WHERE day BETWEEN sqlc.arg(from_day) AND sqlc.arg(to_day) ORDER BY at DESC, id DESC;
+
+-- name: ListCountedSalesOfDays :many
+SELECT * FROM sales WHERE day BETWEEN sqlc.arg(from_day) AND sqlc.arg(to_day) AND test = 0 AND waiting = 0 ORDER BY at, id;
+
+-- name: ListSalesOfOrder :many
+SELECT * FROM sales WHERE account_id = ? AND order_number = ? ORDER BY at, id;
+
+-- name: CountSalesOfAccount :one
+SELECT count(*) FROM sales WHERE account_id = ?;
+
+-- name: ListCostPrices :many
+SELECT * FROM cost_prices ORDER BY key_kind, key, starts_on;
+
+-- name: UpsertCostPrice :execrows
+INSERT INTO cost_prices (key_kind, key, starts_on, price, source, changed_at) VALUES (?, ?, ?, ?, ?, ?)
+ON CONFLICT (key_kind, key, starts_on) DO UPDATE SET price = excluded.price, source = excluded.source, changed_at = excluded.changed_at
+WHERE price IS NOT excluded.price;
+
+-- name: DeleteCostPricesOfKey :exec
+DELETE FROM cost_prices WHERE key_kind = ? AND key = ?;

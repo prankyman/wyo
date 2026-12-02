@@ -135,6 +135,18 @@ export async function makeFakeYandexOrder(key: string, order: IFakeYandexOrder):
     await control(key, 'orders', order);
 }
 
+/** What an order was delivered for: the buyer's price of each article and the fees, amounts in roubles as the fake reads them. */
+export interface IFakeYandexDelivery {
+    order_id: number;
+    prices: { offer_id: string; buyer: string; cashback: string; marketplace: string }[];
+    fees: { type: string; actual: string }[];
+}
+
+/** An order is delivered with its prices and fees (`/__control/sales/deliver`): the sales are read from them. */
+export async function deliverFakeYandexOrder(key: string, delivery: IFakeYandexDelivery): Promise<void> {
+    await control(key, 'sales/deliver', delivery);
+}
+
 /** Cancels an order with a reason (Яндекс Маркет's substatus), notified as above. */
 export async function cancelFakeYandexOrder(key: string, orderId: number, substatus: string): Promise<void> {
     await control(key, 'orders/cancel', { order_id: orderId, substatus });

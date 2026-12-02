@@ -212,6 +212,11 @@ var methodFiles = map[string]string{
 	pathShopStocks:           "v2_campaigns_campaignId_offers_stocks.yaml",
 	pathFulfilmentWarehouses: "v2_warehouses.yaml",
 	pathPagedWarehouses:      "v2_businesses_businessId_warehouses.yaml",
+
+	// The three reading methods of Plan 10 (the path of getReturn names an order and a return no test makes: only the levels are read).
+	pathStats:           "v2_campaigns_campaignId_stats_orders.yaml",
+	pathReturns:         "v2_campaigns_campaignId_returns.yaml",
+	pathReturn(1000, 1): "v2_campaigns_campaignId_orders_orderId_returns_returnId.yaml",
 }
 
 func TestTheAccessLevelsOfEveryMethodAreThoseOfYandexMarketsDescriptionFile(t *testing.T) {
@@ -235,7 +240,7 @@ func TestTheAccessLevelsOfEveryMethodAreThoseOfYandexMarketsDescriptionFile(t *t
 			}
 
 			httpMethod := http.MethodPost
-			if path == pathCampaigns || path == pathFulfilmentWarehouses {
+			if path == pathCampaigns || path == pathFulfilmentWarehouses || path == pathReturns || path == pathReturn(1000, 1) {
 				httpMethod = http.MethodGet
 			}
 

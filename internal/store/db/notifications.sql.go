@@ -23,7 +23,7 @@ func (q *Queries) DeleteNotificationsBefore(ctx context.Context, at int64) (int6
 }
 
 const insertNotification = `-- name: InsertNotification :one
-INSERT INTO marketplace_notifications (account_id, at, kind, numbers) VALUES (?, ?, ?, ?)
+INSERT INTO marketplace_notifications (account_id, at, kind, numbers, sales) VALUES (?, ?, ?, ?, ?)
 RETURNING id
 `
 
@@ -32,6 +32,7 @@ type InsertNotificationParams struct {
 	At        int64
 	Kind      string
 	Numbers   string
+	Sales     string
 }
 
 func (q *Queries) InsertNotification(ctx context.Context, arg InsertNotificationParams) (int64, error) {
@@ -40,6 +41,7 @@ func (q *Queries) InsertNotification(ctx context.Context, arg InsertNotification
 		arg.At,
 		arg.Kind,
 		arg.Numbers,
+		arg.Sales,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -106,7 +108,7 @@ func (q *Queries) ListNotifiedNumbersSince(ctx context.Context, arg ListNotified
 }
 
 const listUnreadNotifications = `-- name: ListUnreadNotifications :many
-SELECT id, account_id, at, kind, numbers, read_at FROM marketplace_notifications WHERE account_id = ? AND read_at IS NULL ORDER BY id LIMIT ?
+SELECT id, account_id, at, kind, numbers, read_at, sales FROM marketplace_notifications WHERE account_id = ? AND read_at IS NULL ORDER BY id LIMIT ?
 `
 
 type ListUnreadNotificationsParams struct {
@@ -130,6 +132,7 @@ func (q *Queries) ListUnreadNotifications(ctx context.Context, arg ListUnreadNot
 			&i.Kind,
 			&i.Numbers,
 			&i.ReadAt,
+			&i.Sales,
 		); err != nil {
 			return nil, err
 		}

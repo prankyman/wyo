@@ -26,7 +26,8 @@ const warehouseOfWildberries = "Склад WB"
 // than dateFrom, in Moscow time. The next dateFrom is «полное значение поля lastChangeDate из последней строки ответа»;
 // an empty array means everything was read. An empty mark starts at since. A row's srid «равен rid в ответах методов
 // сборочных заданий», so it joins a row to an assembly order. The buyer's country, district and region of a row are never
-// copied: marketplace.FeedRow has no place for them. The feed is asked from one second before the mark (askFrom), so a row
+// copied: marketplace.FeedRow has no place for them. A row's «Цена с учетом всех скидок» and «Цена со скидкой продавца» are the
+// buyer's price and the seller's price of its one unit, in roubles of the seller. The feed is asked from one second before the mark (askFrom), so a row
 // changed in the mark's own second is read too; such a row comes again with the next reading and is kept once, by its
 // srid, and a page whose last row is the mark's own ends the reading.
 func (a *Adapter) Feed(ctx context.Context, conn marketplace.Conn, mark string, since time.Time) (marketplace.FeedPage, error) {
@@ -51,10 +52,15 @@ func (a *Adapter) Feed(ctx context.Context, conn marketplace.Conn, mark string, 
 		return marketplace.FeedPage{Mark: mark, Done: true}, nil
 	}
 
+	amounts, err := amountsOf(res.Body)
+	if err != nil {
+		return marketplace.FeedPage{}, err
+	}
+
 	page := marketplace.FeedPage{Rows: make([]marketplace.FeedRow, 0, len(rows)), Mark: adapterkit.Value(rows[len(rows)-1].LastChangeDate)}
 	page.Done = page.Mark == mark // only rows of the mark's own second: nothing later is left
-	for _, row := range rows {
-		page.Rows = append(page.Rows, feedRow(row))
+	for i, row := range rows {
+		page.Rows = append(page.Rows, feedRow(row, amounts[i]))
 	}
 
 	return page, nil
@@ -63,7 +69,7 @@ func (a *Adapter) Feed(ctx context.Context, conn marketplace.Conn, mark string, 
 // feedRow turns a row into the connector's words. A row of «Склад WB» is an order of the scheme the high-level plan
 // calls FBO. The feed gives no status words: a row that is not cancelled is in Wildberries' hands on its way to the
 // buyer, «В доставке»; who cancelled a cancelled one is not said.
-func feedRow(row reports.OrdersItem) marketplace.FeedRow {
+func feedRow(row reports.OrdersItem, amounts statisticsAmounts) marketplace.FeedRow {
 	scheme := marketplace.SchemeFBS
 	if string(adapterkit.Value(row.WarehouseType)) == warehouseOfWildberries {
 		scheme = marketplace.SchemeFBO
@@ -74,17 +80,27 @@ func feedRow(row reports.OrdersItem) marketplace.FeedRow {
 		status.State = marketplace.StateCancelled
 	}
 
-	created, _ := time.ParseInLocation(feedLayout, adapterkit.Value(row.Date), moscow) // a row without its date keeps the zero time
-
 	return marketplace.FeedRow{
 		JoinKey: adapterkit.Value(row.Srid), Scheme: scheme, Number: adapterkit.Value(row.Srid), Basket: adapterkit.Value(row.GNumber),
-		Warehouse: adapterkit.Value(row.WarehouseName), CreatedAt: created.UTC(), Status: status,
+		Warehouse: adapterkit.Value(row.WarehouseName), CreatedAt: momentOf(adapterkit.Value(row.Date)), Status: status,
 		// One row of the feed is one unit of goods.
-		Lines: []marketplace.Line{{
+		Lines: []marketplace.Line{withPrices(marketplace.Line{
 			ProductID: adapterkit.Number(row.NmId), Article: adapterkit.Value(row.SupplierArticle), Barcodes: barcodesOf(adapterkit.Value(row.Barcode)),
 			Kind: adapterkit.Value(row.Subject), Brand: adapterkit.Value(row.Brand), Size: adapterkit.Value(row.TechSize), Quantity: 1,
-		}},
+		}, given(amounts.FinishedPrice), given(amounts.PriceWithDisc), sellerCurrency)},
 	}
+}
+
+// momentOf reads a moment of the statistics' lists: with a zone as written, without one in Moscow time («Время передаётся в
+// часовом поясе Москва (UTC+3)»), in UTC; the zero time when it cannot be read (a row without its date has none).
+func momentOf(text string) time.Time {
+	if at, err := time.Parse(time.RFC3339, text); err == nil {
+		return at.UTC()
+	}
+
+	at, _ := time.ParseInLocation(feedLayout, text, moscow)
+
+	return at.UTC()
 }
 
 // barcodesOf is the feed row's one barcode as a list, empty when the row has none.
