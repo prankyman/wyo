@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.0.16](https://github.com/prankyman/wyo/compare/v0.0.15...v0.0.16) (2026-12-02)
+
+### Features
+
+* sales, returns, cost price and the page «Прибыль» with preliminary numbers (Plan 10) ([b544a66](https://github.com/prankyman/wyo/commit/b544a664f21df632f43322d9ea10cb72353814e1))
+
 ## [0.0.15](https://github.com/prankyman/wyo/compare/v0.0.14...v0.0.15) (2026-12-02)
 
 ### Features
