@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.0.17](https://github.com/prankyman/wyo/compare/v0.0.16...v0.0.17) (2026-12-02)
+
+### Features
+
+* money documents of the three marketplaces, final numbers and every charge (Plan 11) ([23f629a](https://github.com/prankyman/wyo/commit/23f629a5b42059fbccfcf23c3cfa75056ee5f274))
+
 ## [0.0.16](https://github.com/prankyman/wyo/compare/v0.0.15...v0.0.16) (2026-12-02)
 
 ### Features
