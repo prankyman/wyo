@@ -247,7 +247,21 @@ past read 12 months back where the marketplace keeps it, «Заказы» stayin
 and what the seller gets («Yes»); one page «Прибыль» with three tabs, on the phone's strip in place of «Площадки», and a card on «Обзор»
 («Agree»); Ozon's advertising through a second key («Second key, optional, with explanation how to get it and what it is for»). The
 research they rely on is in `.agents/research/*-check-2026-12-02.md`; what the documents leave open is checked on the first real
-accounts (register items 46, 47 and 48).
+accounts (register items 46, 47 and 48). Plan 12 was released as 0.0.18 on 2026-12-03, which closed Stage 3.
+
+**Stage 4, written on 2026-12-03:** two plans (the maintainer: «2 plans»), each releasable alone. **Plan 13**,
+`.agents/plans/wyo-purchasing-page-sales-speed-days-of-stock-what-to-buy-and-when-the-purchase-list-file-and-advertising-statistics.md`:
+the page «Закупка» — the speed of sales from the units ordered, cancelled and test orders left out, over 30 days by default (7, 14, 30 or
+60) without the days without stock, which wyo starts recording once a day; how many days the stock lasts, also per warehouse; «Пора
+заказать», what to buy and by which day, from five settings per product; the purchase list as a CSV or Excel file; one physical warehouse
+listed by several marketplaces counted once, on «Остатки» too; the owner's own numbers — units in a warehouse no marketplace knows and
+units ordered from a supplier —, explained on the screen; a notice behind the bell and a card on «Обзор»; also the advertising
+statistics (register item 53) and the leftovers of Plan 12. **Plan 14**,
+`.agents/plans/wyo-goods-on-the-way-to-the-marketplaces-warehouses-read-from-wildberries-ozon-and-yandex-market-for-the-purchase-list.md`:
+the goods on their way to the marketplaces' own warehouses, only read — Wildberries' deliveries, Ozon's counters of its stock analytics,
+Яндекс Маркет's supply requests — and counted on «Закупка». The maintainer's answers of 2026-12-03 are in Plan 13's «The maintainer's
+request and answers»; the research is `.agents/research/marketplaces-supplies-on-the-way-official-documents-check-2026-12-03.md`; the
+checks on real accounts are register items 55 and 56.
 
 ## Not in this plan
 

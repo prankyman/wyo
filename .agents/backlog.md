@@ -12,6 +12,28 @@ This file exists because a request the maintainer makes while testing one plan m
 
 ## Open
 
+### 56. The checks of Plan 14 on the first real accounts (2026-12-03)
+
+Plan 14 (`.agents/plans/wyo-goods-on-the-way-to-the-marketplaces-warehouses-read-from-wildberries-ozon-and-yandex-market-for-the-purchase-list.md`) is
+written, not built; it will be built against the fakes only. Its readings are reading calls, so the checks are safe on a working shop
+(the plan's «After the release»), on a real delivery of each marketplace followed through its states: at which state a delivery's units
+enter «Доступно» (the double count during an acceptance); Wildberries — statuses 3 and 6, a cancelled delivery, how far back the list
+reaches, a read-only token, the limit pool; Ozon — what `transit_stock_count` and `requested_stock_count` count, the role that opens
+`/v1/analytics/stocks`; Яндекс Маркет — the real state at each stage, a multi-supply's counters, whether `serviceId` is the warehouse's
+number, the level's name in the cabinet, the limit per shop or per cabinet
+(`.agents/research/marketplaces-supplies-on-the-way-official-documents-check-2026-12-03.md`, the lists «Not documented»). The checks
+start after Plan 14's release.
+
+### 55. The checks of Plan 13 on the first real accounts (2026-12-03)
+
+Plan 13 (`.agents/plans/wyo-purchasing-page-sales-speed-days-of-stock-what-to-buy-and-when-the-purchase-list-file-and-advertising-statistics.md`) is
+written, not built; it will be built against the fakes only (the plan's «After the release»): whether Wildberries leaves a sold-out size
+out of its stock answer or answers 0 (item 45; it decides whether a day without stock is ever seen for Wildberries); whether the warehouse
+names of Wildberries' FBO orders match those of its stock report (the speed of each place); how much the numbers of one real warehouse
+differ between the marketplaces; Яндекс Маркет's three statistics reports — their columns, a one-day window, the limit, whether
+`finance-and-accounting` opens them; whether Wildberries' `fullstats` orders and Ozon's `orders` agree with the orders wyo read. The checks
+start after Plan 13's release.
+
 ### 54. Wildberries' banner campaigns (WB Медиа) (2026-12-03)
 
 Left out of Plan 12 (`.agents/plans/wyo-advertising-spend-read-from-the-three-marketplaces-with-the-optional-ozon-advertising-key.md`, «Not in this plan»): the banner campaigns of Wildberries are a separate service
@@ -27,6 +49,11 @@ Left out of Plan 12 (`.agents/plans/wyo-advertising-spend-read-from-the-three-ma
 from advertising (Wildberries' `fullstats`, Ozon's `products/sku`), and the share of advertising in revenue could be counted from them;
 nothing of it is kept or shown. The maintainer, 2026-12-03: «Leave them out, keep in register for next plans». Open until a later plan
 shows them.
+
+**2026-12-03 — taken into Plan 13** (`.agents/plans/wyo-purchasing-page-sales-speed-days-of-stock-what-to-buy-and-when-the-purchase-list-file-and-advertising-statistics.md`,
+section I; the maintainer, asked whether it goes into Plan 13: «include»): the shows, clicks, additions to the cart and orders of
+Wildberries' `fullstats` and Ozon's `products/sku` are kept, Яндекс Маркет's three statistics reports are read, and «Прибыль» shows them
+with CTR, ДРР and the share of advertising in revenue. Closes at Plan 13's merge.
 
 ### 50. The marketplaces' other money documents (2026-12-02)
 
@@ -55,11 +82,11 @@ header, what «не раньше предыдущего дня» refuses, VAT in
 `link`, **whether the cabinet's spend is in Ozon's accruals** (if not, a follow-up counts it) and which SKU carries pay-per-order spend;
 Яндекс Маркет — whether `SERVICE_PRICE` of an advertising sheet includes `BONUS_PAID`
 (`.agents/research/ozon-performance-advertising-check-2026-12-02.md`, «Not documented»;
-`.agents/research/wildberries-sales-and-money-check-2026-12-02.md`, section E). Plan 12 is merged (pull request #23, 2026-12-03); the
-checks start after its release.
+`.agents/research/wildberries-sales-and-money-check-2026-12-02.md`, section E). Plan 12 is merged (pull request #23, 2026-12-03) and
+released as 0.0.18 the same day; the checks can start.
 
 **2026-12-03 — what Plan 12 chose where no document says** (each marked in a code comment; `.agents/reports/wyo-advertising-spend-and-the-ozon-advertising-key-plan-12-report.md`,
-«Not sourced»), to be checked on the same accounts. Wildberries: `updSum` read as whole roubles; a charge without `updTime` put on its
+«Choices no document sources»), to be checked on the same accounts. Wildberries: `updSum` read as whole roubles; a charge without `updTime` put on its
 window's last day, and a charge's day is the Moscow day of `updTime`; a zero `updSum` skipped and a negative one refused; any `400` of
 `upd` or `fullstats` taken as the refusal for age, which ends the history; a window of one day asked as two days; every campaign in the
 statuses 7, 9 and 11 asked in `fullstats`. Ozon's advertising cabinet: a new token asked when a tenth of its life is left, and a call
@@ -533,6 +560,19 @@ advertising charges with each campaign's spend per product, Ozon's optional key 
 Яндекс Маркет's advertising sheets regrouped as «Реклама» — with «Рекламные кампании» and the column «Реклама» on «Прибыль»; the
 owner's time zone (item 52); one seller's accounts sharing the seller's budget (item 51). **Stage 3 is complete**; Stage 4 stays open.
 Left out: advertising statistics (item 53) and Wildberries' banner campaigns (item 54); the checks on real accounts are item 48.
+
+**2026-12-03 — Stage 4 written as two plans** (the maintainer: «2 plans»), not started: Plan 13
+`.agents/plans/wyo-purchasing-page-sales-speed-days-of-stock-what-to-buy-and-when-the-purchase-list-file-and-advertising-statistics.md` — the
+speed of sales, the days of stock, what to buy and by which day, the purchase list as a file, the page «Закупка», one real warehouse
+counted once, the owner's own numbers, the advertising statistics (item 53) and the leftovers of Plan 12; Plan 14
+`.agents/plans/wyo-goods-on-the-way-to-the-marketplaces-warehouses-read-from-wildberries-ozon-and-yandex-market-for-the-purchase-list.md` — the goods
+on their way to the marketplaces' own warehouses, read from the three marketplaces. His answers that day, in his words: the speed from
+the units ordered, cancelled ones left out — «yes»; 30 days by default with 7, 14, 30 or 60, the days without stock left out — «yes»; one
+physical warehouse of several marketplaces counted once — «yes»; the goods on the way read, only read — «yes»; the owner's numbers typed
+or loaded — «yes, and don't forget to explain it to the user»; the settings of a product — «You tell me»; «Пора заказать», the bell and
+«Обзор» — «Yes»; the days of every warehouse — «Yes»; the page's name — «Закупка»; «2 plans. Make sure you pick up whatever leftovers
+after the plan 12». Research: `.agents/research/marketplaces-supplies-on-the-way-official-documents-check-2026-12-03.md`. The checks on
+real accounts are items 55 and 56. Stage 4 closes when Plan 14 is merged.
 
 **2026-11-29:** «the fulfilment centre's charges where its API gives them» is dropped with the connection (item 44); Stage 4's planning
 — what to buy and when — is the replenishment the maintainer named that day («helping to see the sales picture, and necessity to
