@@ -6,7 +6,10 @@
     import { formatCount } from '$lib/i18n/format-number';
     import { formatIsoDay } from '$lib/i18n/format-date';
     import { t } from '$lib/i18n/i18n';
+    import { tPlural } from '$lib/i18n/plural';
     import type { TLocale } from '$lib/i18n/types';
+    import { marketplaceName } from '$lib/marketplaces/marketplace-name';
+    import DeliveryList from './DeliveryList.svelte';
     import MyStockForm from './MyStockForm.svelte';
     import PurchasePlaces from './PurchasePlaces.svelte';
     import PurchaseSettingsForm from './PurchaseSettingsForm.svelte';
@@ -28,7 +31,9 @@
      * What a row of «Закупка» opens: the state of the product, every number of its row with the way wyo counted it (the speed of
      * sales with the units and days it came from, what the seller has, what is ordered, how many days it lasts, the day to order by,
      * how many units to buy and what that costs), each marked as counted by wyo or typed by the owner; the day the record of stock
-     * began when it began inside the period; the warehouses with the speed and the days of each (`PurchasePlaces`); and the owner's
+     * began when it began inside the period; the goods on their way to the marketplaces' own warehouses — the units counted, the
+     * planned ones, the deliveries long on their way, the marketplaces whose key hides them with the reason, and every delivery
+     * (`DeliveryList`, Plan 14); the warehouses with the speed and the days of each (`PurchasePlaces`); and the owner's
      * own numbers — the product's settings (`PurchaseSettingsForm`), «На моём складе» (`MyStockForm`) and «Заказано у поставщика»
      * (`SupplierOrderList`). A product with neither a barcode nor an article has no place to keep the owner's numbers, so no form
      * is drawn for it and the details say why. Anything the owner saves or changes is told to the page (`onChanged`), which reads
@@ -106,6 +111,28 @@
                 : buys && row.buy > 0
                   ? t('purchase.noPrice', lang)
                   : NO_NUMBER;
+        const onTheWay = [
+            ...(row.onTheWay > 0 || row.hidden.length === 0
+                ? [
+                      row.onTheWay > 0 || row.planned > 0 || row.long > 0
+                          ? t('purchase.details.onTheWay.value', lang, { units: unitsText(row.onTheWay, lang) })
+                          : t('purchase.details.onTheWay.none', lang)
+                  ]
+                : []),
+            ...(row.planned > 0
+                ? [t('purchase.details.onTheWay.planned', lang, { planned: unitsText(row.planned, lang) })]
+                : []),
+            ...(row.long > 0 ? [tPlural('purchase.details.onTheWay.long', row.long, lang, { count: row.long })] : []),
+            ...(row.hidden.length > 0
+                ? [
+                      t('purchase.details.onTheWay.hidden', lang, {
+                          accounts: row.hidden
+                              .map((h) => `${marketplaceName(h.marketplace, lang)}, ${h.accountName}`)
+                              .join('; ')
+                      })
+                  ]
+                : [])
+        ].join('; ');
         const counted = (value: string) => (value === NO_NUMBER ? value : mark(value, 'counted'));
         const fact = (key: string, value: string, help: string, label = t(`purchase.column.${key}`, lang)) => ({
             key,
@@ -117,7 +144,11 @@
         return [
             fact('speed', counted(speed), column('speed')),
             fact('have', counted(have), column('have')),
-            fact('onTheWay', t('purchase.details.onTheWay.value', lang), column('onTheWay')),
+            fact(
+                'onTheWay',
+                row.onTheWay === 0 && row.hidden.length > 0 ? onTheWay : counted(onTheWay),
+                column('onTheWay')
+            ),
             fact(
                 'ordered',
                 mark(t('purchase.details.ordered.value', lang, { ordered: unitsText(row.ordered, lang) }), 'owner'),
@@ -128,6 +159,7 @@
                 counted(
                     t('purchase.details.total.value', lang, {
                         have: unitsText(row.have, lang),
+                        onTheWay: unitsText(row.onTheWay, lang),
                         ordered: unitsText(row.ordered, lang),
                         total: unitsText(row.total, lang)
                     })
@@ -169,6 +201,21 @@
     {#if sinceNote}
         <p class="text-xs text-ink-600" data-test="{dataTest}-since">{sinceNote}</p>
     {/if}
+    {#each row.hidden as h, n (n)}
+        <NoteBox tone="warning" dataTest="{dataTest}-hidden-{n}">
+            {marketplaceName(h.marketplace, lang)}, {h.accountName}: {t(
+                `marketplace.${h.marketplace}.note.missing.${h.category}`,
+                lang
+            )}
+        </NoteBox>
+    {/each}
+    <HeadingWithHelp
+        text={t('purchase.deliveries.title', lang)}
+        help={t('purchase.deliveries.help', lang)}
+        testId="{dataTest}-deliveries-help"
+        level="h3"
+    />
+    <DeliveryList {lang} deliveries={details.deliveries} dataTest="{dataTest}-deliveries" />
     <HeadingWithHelp
         text={t('purchase.details.places.title', lang)}
         help={t('purchase.details.places.help', lang)}

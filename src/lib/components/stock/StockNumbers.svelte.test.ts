@@ -28,6 +28,26 @@ describe('StockNumbers', () => {
         expect(within(facts).getAllByTestId(/-help-button$/)).toHaveLength(5);
     });
 
+    it('says how many units are on their way to this warehouse and how many are in supply requests, after the stock (Plan 14)', () => {
+        render(StockNumbers, {
+            props: {
+                lang: 'ru',
+                marketplace: MARKETPLACE_CODE,
+                numbers: numbersOf({ available: 20, onTheWay: 50, planned: 9 }),
+                dataTest: 'numbers'
+            }
+        });
+
+        expect(
+            within(screen.getByTestId('numbers'))
+                .getAllByRole('term')
+                .map((term) => term.textContent?.trim())
+        ).toEqual(['Доступно', 'Едет на этот склад', 'В заявках на поставку']);
+        expect(screen.getByTestId('numbers-onTheWay')).toHaveTextContent('50');
+        expect(screen.getByTestId('numbers-planned')).toHaveTextContent('9');
+        expect(screen.getByTestId('numbers-onTheWay-help-button')).toBeInTheDocument();
+    });
+
     it('leaves out a number the marketplace did not give, and never draws it as zero', () => {
         render(StockNumbers, {
             props: {

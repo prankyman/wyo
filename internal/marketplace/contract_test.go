@@ -39,21 +39,22 @@ func TestEveryPartOfTheContractIsNamedAndOnlyThisStagesPartsAreSupported(t *test
 		marketplace.HandoverDocuments: true, marketplace.OrdersChanges: true, marketplace.OrdersNamed: true,
 		marketplace.NotificationsReceive: true, marketplace.OrdersReady: true, marketplace.OrdersCourierCode: true,
 		marketplace.ProductsRead: true, marketplace.StockRead: true, marketplace.SalesRead: true, marketplace.SalesNamed: true,
-		marketplace.MoneyRead: true, marketplace.AdvertisingRead: true,
+		marketplace.MoneyRead: true, marketplace.AdvertisingRead: true, marketplace.SuppliesRead: true,
 	}
 
 	if !reflect.DeepEqual(supported, want) {
 		t.Fatalf("supported parts %v, want %v", supported, want)
 	}
 
-	// wyo never writes stock and Stage 5 was dropped (the maintainer, 2026-11-29): those parts are not even named.
+	// wyo never writes stock and Stage 5 was dropped (the maintainer, 2026-11-29): those parts are not even named. supplies.read
+	// (Plan 14) only reads the deliveries the seller made in the marketplace's cabinet.
 	for _, dropped := range []marketplace.Capability{"stock.push", "supplies.request", "supplies.contents"} {
 		if slices.Contains(all, dropped) {
 			t.Fatalf("%s is named; wyo never writes stock and builds no supplies", dropped)
 		}
 	}
 
-	// Every part named is driven: the last one named, money.read, arrived with Plan 11.
+	// Every part named is driven: the last one named, supplies.read, arrived with Plan 14.
 	if len(supported) != len(all) {
 		t.Fatalf("%d parts named, %d of them supported; want every part named supported", len(all), len(supported))
 	}

@@ -43,12 +43,13 @@ func TestAMarketplaceTokenStaysInTheAuthorizationHeader(t *testing.T) {
 	app := openApp(t, cfg)
 	ctx := t.Context()
 
-	canary := token("CANARY-7c1e5f0a92b4d836", clk.Now())
+	canary := suppliesToken("CANARY-7c1e5f0a92b4d836", clk.Now())
 	payload := strings.Split(canary, ".")[1]
 	control := fakekit.NewControl(fake.URL, canary, fake.Client())
 
 	seedWildberriesStock(t, control)
 	seedWildberriesSales(t, control)
+	seedWildberriesDelivery(t, control, clk.Now().AddDate(0, 0, -2).Format(time.DateOnly)) // the deliveries' reading (Plan 14)
 
 	if err := app.Auth.CreateOwner(ctx, "anna", "a long enough password"); err != nil {
 		t.Fatalf("CreateOwner: %v", err)
@@ -172,7 +173,7 @@ func TestAMarketplaceTokenStaysInTheAuthorizationHeader(t *testing.T) {
 		}
 	}
 
-	theReadingsAreInTheJournal(t, rows)
+	theReadingsAreInTheJournal(t, rows, "/api/v1/supplies")
 
 	if !strings.Contains(logs.String(), `"msg":"a reading failed"`) {
 		t.Fatalf("the log has no failed reading, so the check of the log proves nothing:\n%s", logs.String())

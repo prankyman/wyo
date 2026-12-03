@@ -58,6 +58,9 @@ const (
 
 	// Plan 12: what a marketplace charged for advertising, per campaign and day and per product, only read.
 	AdvertisingRead Capability = "advertising.read"
+
+	// Plan 14: the seller's deliveries to the marketplace's own warehouses and their units on the way, only read.
+	SuppliesRead Capability = "supplies.read"
 )
 
 // supportedNow are the parts the engine can drive today. An adapter that claims another part fails the contract suite.
@@ -65,7 +68,7 @@ var supportedNow = []Capability{
 	KeyCheck, WarehousesRead, OrdersNew, OrdersStates, OrdersFeed,
 	OrdersConfirm, LabelsFetch, CodesReport, CodesVerdict, HandoverGroup, HandoverClose, HandoverDocuments, OrdersPack,
 	OrdersChanges, OrdersNamed, NotificationsReceive, OrdersReady, OrdersCourierCode, ProductsRead, StockRead,
-	SalesRead, SalesNamed, MoneyRead, AdvertisingRead,
+	SalesRead, SalesNamed, MoneyRead, AdvertisingRead, SuppliesRead,
 }
 
 // AllCapabilities lists every part of the contract, the supported ones first.
@@ -173,6 +176,12 @@ type Description struct {
 	// Advertising is how advertising.read is read (Plan 12): its windows, its history, the recent days read again, whether the money
 	// document already holds the billed spend, the money document's kinds of advertising and the second key.
 	Advertising AdvertisingOf
+	// OnTheWayInStock says the marketplace gives the units on their way to its own warehouses as numbers of its stock (Plan 14):
+	// stock.read gives them in Amounts.OnTheWay and Amounts.Planned, and supplies.read reads no deliveries.
+	OnTheWayInStock bool
+	// OnTheWayCategory is the category of the key (KeyFacts.MissingCategories) without which the marketplace shows wyo nothing on
+	// its way to its own warehouses: an account whose key lacks it says «не видно» in place of a number, never 0.
+	OnTheWayCategory string
 }
 
 // MessageKey is the family of the adapter's texts in messages/: <family>.name, <family>.help, <family>.key.<field>.*.

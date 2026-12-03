@@ -32,6 +32,10 @@
 //   - the money documents of Plan 11 (accruals.go): the accruals of each day by `last_id`, the names of the accrual types and the
 //     balance of a period, each driven by the control calls listed in accruals_control.go.
 //
+//   - the units on their way to Ozon's warehouses of Plan 14 (analytics.go): /v1/analytics/stocks gives, for a SKU and a warehouse,
+//     the units in supplies on the way, in requests for supplies and moving between Ozon's warehouses, driven by the control calls
+//     listed in analytics.go.
+//
 // Ozon's documents do not say which HTTP status goes with each of its key errors, nor the numbers of the error codes (OZC
 // section 4, section 10 point 2). The fake chooses them, and says so in a comment at each place: «the fake's choice, not
 // Ozon's». A test that depends on a status or a code depends on the fake, not on Ozon.
@@ -116,6 +120,7 @@ func New(o Options) *Server {
 		"/v1/product/info/warehouse/stocks":        (*call).sellerStockList,
 		"/v1/product/info/stocks-by-warehouse/fbo": (*call).ozonStockList,
 		"/v1/warehouse/ozon/list":                  (*call).ozonWarehouseList,
+		"/v1/analytics/stocks":                     (*call).analyticsStocks,
 
 		"/v6/fbs/posting/product/exemplar/create-or-get": (*call).exemplarGet,
 		pathExemplarSet:        (*call).exemplarSet,

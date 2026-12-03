@@ -18,7 +18,8 @@ export const TOKEN_TYPE = { base: 1, test: 2, personal: 3, service: 4 } as const
 
 /**
  * The bits of the field `s` the connector reads: the categories «Контент», «Аналитика», «Маркетплейс», «Статистика», «Продвижение»
- * (the advertising, Plan 12) and «Финансы» (the weekly realization reports, Plan 11), and «только на чтение»
+ * (the advertising, Plan 12), «Поставки» (the deliveries to Wildberries' own warehouses, Plan 14) and «Финансы» (the weekly
+ * realization reports, Plan 11), and «только на чтение»
  * (`internal/fakes/wildberries/token.go`).
  */
 export const CATEGORY = {
@@ -27,6 +28,7 @@ export const CATEGORY = {
     marketplace: 1 << 4,
     statistics: 1 << 5,
     promotion: 1 << 6,
+    supplies: 1 << 10,
     finance: 1 << 13
 } as const;
 const READ_ONLY_BIT = 1 << 30;
@@ -36,6 +38,7 @@ const ALL_CATEGORIES =
     CATEGORY.marketplace |
     CATEGORY.statistics |
     CATEGORY.promotion |
+    CATEGORY.supplies |
     CATEGORY.finance;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -43,7 +46,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export interface ITokenClaims {
     /** The token's type; a Personal token when left out. */
     type?: (typeof TOKEN_TYPE)[keyof typeof TOKEN_TYPE];
-    /** The categories it opens; all six of `CATEGORY` when left out. */
+    /** The categories it opens; all seven of `CATEGORY` when left out. */
     categories?: number;
     /** When it stops working; 180 days from now when left out. */
     expiresAt?: Date;
@@ -105,9 +108,13 @@ async function control(token: string, path: string, body: unknown): Promise<unkn
     }
 }
 
-/** What `/__control/setup` may change; `token_refused` makes every call of the token answer 401 (`''` lifts it). */
+/**
+ * What `/__control/setup` may change; `token_refused` makes every call of the token answer 401 (`''` lifts it); `seller` is the
+ * seller profile the token's calls answer, whose `sid` a token of that seller names (`makeToken({ seller })`).
+ */
 export interface IFakeSetup {
     token_refused?: 'expired' | 'invalid' | '';
+    seller?: { sid: string; name: string };
 }
 
 export async function setUpFake(token: string, setup: IFakeSetup): Promise<void> {
@@ -228,6 +235,23 @@ export async function addFakeWbProduct(
     product: IFakeWbProduct
 ): Promise<{ chrt_id: number; nm_id: number }> {
     return (await control(token, 'products', product)) as { chrt_id: number; nm_id: number };
+}
+
+/** A delivery to one of Wildberries' own warehouses (`/__control/deliveries`, Plan 14): its goods, its status (1 to 6), its day. */
+export interface IFakeWbDelivery {
+    goods: { chrt_id?: number; barcode?: string; units: number }[];
+    status: number;
+    supply_date: string;
+    warehouse_id: number;
+    warehouse_name: string;
+}
+
+/** Makes a delivery at the fake Wildberries; it answers the delivery's number (none while it is an order, status 1). */
+export async function addFakeWbDelivery(
+    token: string,
+    delivery: IFakeWbDelivery
+): Promise<{ supply_id: number | null; preorder_id: number }> {
+    return (await control(token, 'deliveries', delivery)) as { supply_id: number | null; preorder_id: number };
 }
 
 /** The number the seller set for a size in one of the seller's warehouses (`/__control/stocks`). */

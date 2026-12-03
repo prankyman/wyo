@@ -39,6 +39,9 @@ import (
 // each of the 90 days up to the one of the hour, so each request of a day gives one accrual and no second page. The fake never
 // answers 429 to them beside the postings, the money job asked the accruals of 14 + 6 * 14 = 98 days (the 14 recent days are the
 // first 14 of the history too, read again) and stored 84 days, each with its one charge.
+//
+// Widened by plan 14 (section G): each reading of the stock also reads the goods on their way in Ozon's analytics of stock
+// (/v1/analytics/stocks), 100 SKUs a request — 100 requests for the 10 000 products, still inside the 50 requests a second.
 func TestAnHourOfReadingsOf500OzonPostingsNeverExceedsOzonsLimit(t *testing.T) {
 	t.Parallel()
 
@@ -131,10 +134,11 @@ func TestAnHourOfReadingsOf500OzonPostingsNeverExceedsOzonsLimit(t *testing.T) {
 
 	// The catalogue was read once, whole: 10 pages of 1000 products, the page after them that is empty and ends the pass of the
 	// products «ALL», and the pass of the archived ones with its one page; 10 pages of details (and the one request that names an
-	// order's lines). Each of the two readings of the stock asked 10 pages of the seller's warehouse and 10 of Ozon's.
+	// order's lines). Each of the two readings of the stock asked 10 pages of the seller's warehouse and 10 of Ozon's, and the
+	// analytics of stock for the goods on their way by 100 SKUs (Plan 14).
 	for path, want := range map[string]int{
 		"/v3/product/list": 12, "/v3/product/info/list": 11, "/v1/product/info/warehouse/stocks": 2 * 10,
-		"/v1/product/info/stocks-by-warehouse/fbo": 2 * 10, "/v1/warehouse/ozon/list": 1,
+		"/v1/product/info/stocks-by-warehouse/fbo": 2 * 10, "/v1/warehouse/ozon/list": 1, "/v1/analytics/stocks": 2 * hourProducts / 100,
 	} {
 		if got := callsTo(calls, path); got != want {
 			t.Errorf("%s was asked %d times in the hour, want %d", path, got, want)

@@ -75,12 +75,14 @@ func TestASellersWarehouseIsReadPageByPageToItsEnd(t *testing.T) {
 	}
 }
 
+// The stock method of Ozon's own warehouses gives no free number: «Доступно» comes only from the analytics of stock (Plan 14,
+// ontheway_test.go), so this test reads the stock method alone, through a key whose list of methods leaves the analytics out.
 func TestOzonsOwnStockIsAskedForTheCataloguesSKUsInPartsOfAThousandAndGivesTotalAndReservedNeverAvailable(t *testing.T) {
 	t.Parallel()
 
 	r := newRig(t)
 	key := r.key(t, func(s setup) { s["products"] = products(1001) })
-	conn := r.conn(t, key)
+	conn := r.conn(t, key, "stock_transit")
 
 	r.control(t, key, "/__control/stock/ozon", map[string]any{"warehouse_id": 20001, "name": "Хоругвино", "product_id": numberOf(0), "present": 9, "reserved": 2})
 	r.control(t, key, "/__control/stock/ozon", map[string]any{"warehouse_id": 20002, "name": "Тверь", "product_id": numberOf(1000), "present": 4, "reserved": 0})

@@ -1,6 +1,14 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
-import { myStockOf, purchaseDetailsOf, purchaseRowOf, salesOf, settingsViewOf } from '$test/support/purchase';
+import { MARKETPLACE_CODE, MARKETPLACE_NAME } from '$test/support/marketplaces';
+import {
+    deliveryOf,
+    myStockOf,
+    purchaseDetailsOf,
+    purchaseRowOf,
+    salesOf,
+    settingsViewOf
+} from '$test/support/purchase';
 
 vi.mock('$lib/api/api', async (original) => ({
     ...(await original<typeof import('$lib/api/api')>()),
@@ -31,11 +39,11 @@ describe('PurchaseDetails', () => {
             'За 30 дней заказано единиц товара: 96, из них отменено: 6; дней без остатка: 3. Считается так: (96 − 6) ÷ 27 = 3,3 в день.'
         );
         expect(fact('have')).toHaveTextContent('30 у маркетплейсов + 10 на моём складе = 40');
-        expect(fact('onTheWay')).toHaveTextContent('появится в следующем выпуске wyo');
+        expect(fact('onTheWay')).toHaveTextContent('0 — ни одна поставка этого товара не едет на склады маркетплейсов');
         expect(fact('ordered')).toHaveTextContent(
             '20 — записи «Заказано у поставщика», которые ещё не закрыты кнопкой «Пришло»'
         );
-        expect(fact('total')).toHaveTextContent('40 + 20 = 60');
+        expect(fact('total')).toHaveTextContent('40 + 0 + 20 = 60');
         expect(fact('lasts')).toHaveTextContent('12 дней: «Есть сейчас» (40), поделённое на скорость продаж');
         expect(fact('orderBy')).toHaveTextContent('сегодня: сегодня + (всего с заказанным ÷ продаж в день');
         expect(fact('buy')).toHaveTextContent(
@@ -44,6 +52,35 @@ describe('PurchaseDetails', () => {
         expect(fact('sum').textContent?.replace(/\s/g, ' ')).toContain(
             '43 200,00 ₽: «Купить» (144) × себестоимость одной единицы (300,00 ₽)'
         );
+    });
+
+    it('writes «В пути» with the planned units and the deliveries long on their way, and lists every delivery', () => {
+        draw(
+            purchaseDetailsOf({
+                product: purchaseRowOf({ onTheWay: 30, planned: 40, long: 1, total: 90 }),
+                deliveries: [deliveryOf(), deliveryOf({ number: '2', counts: 'planned', units: 40, planned: 40 })]
+            })
+        );
+
+        expect(fact('onTheWay')).toHaveTextContent(
+            '30 едут на склады маркетплейсов и ещё не приняты; ещё 40 запланировано, но не отправлено, — не считается; 1 поставка давно в пути — не считается'
+        );
+        expect(fact('total')).toHaveTextContent('40 + 30 + 20 = 90');
+        expect(screen.getByTestId('purchase-details-deliveries-item-0')).toHaveTextContent('Поставка № 4560123');
+        expect(screen.getByTestId('purchase-details-deliveries-item-1-counts')).toHaveTextContent('Запланировано');
+    });
+
+    it('says «не видно» with the reason for a marketplace whose key hides the goods on their way, never 0', () => {
+        const hidden = [{ accountName: 'Магазин одежды', marketplace: MARKETPLACE_CODE, category: 'supplies' }];
+        draw(purchaseDetailsOf({ product: purchaseRowOf({ onTheWay: 0, hidden }) }));
+
+        expect(fact('onTheWay')).toHaveTextContent(`не видно: ${MARKETPLACE_NAME}, Магазин одежды`);
+        expect(fact('onTheWay')).not.toHaveTextContent(/^\s*0/);
+        expect(
+            fact('onTheWay'),
+            'nothing was counted, so the mark of a counted number is not there'
+        ).not.toHaveTextContent('посчитано wyo');
+        expect(screen.getByTestId('purchase-details-hidden-0')).toHaveTextContent('Без категории «Поставки»');
     });
 
     it('marks which numbers wyo counted and which the owner typed', () => {

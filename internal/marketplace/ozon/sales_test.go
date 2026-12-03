@@ -810,11 +810,11 @@ func TestTheKeyCheckNotesTheSalesAndTheReturnsTheKeyMayNotRead(t *testing.T) {
 		methods []string
 		want    []string
 	}{
-		{name: "neither", methods: base, want: []string{"posting_fbs_write", "sales_fbs", "returns", "accruals", "balance"}},
-		{name: "the list of FBS postings only", methods: append(slices.Clone(base), pathFBSList), want: []string{"posting_fbs_write", "returns", "accruals", "balance"}},
-		{name: "the list of returns only", methods: append(slices.Clone(base), pathReturns), want: []string{"posting_fbs_write", "sales_fbs", "accruals", "balance"}},
-		{name: "both", methods: append(slices.Clone(base), pathFBSList, pathReturns), want: []string{"posting_fbs_write", "accruals", "balance"}},
-		{name: "the beginnings of both paths", methods: append(slices.Clone(base), "/v4/posting/fbs", "/v1/returns"), want: []string{"posting_fbs_write", "accruals", "balance"}},
+		{name: "neither", methods: base, want: []string{"posting_fbs_write", "sales_fbs", "returns", "accruals", "balance", "stock_transit"}},
+		{name: "the list of FBS postings only", methods: append(slices.Clone(base), pathFBSList), want: []string{"posting_fbs_write", "returns", "accruals", "balance", "stock_transit"}},
+		{name: "the list of returns only", methods: append(slices.Clone(base), pathReturns), want: []string{"posting_fbs_write", "sales_fbs", "accruals", "balance", "stock_transit"}},
+		{name: "both", methods: append(slices.Clone(base), pathFBSList, pathReturns), want: []string{"posting_fbs_write", "accruals", "balance", "stock_transit"}},
+		{name: "the beginnings of both paths", methods: append(slices.Clone(base), "/v4/posting/fbs", "/v1/returns"), want: []string{"posting_fbs_write", "accruals", "balance", "stock_transit"}},
 	}
 
 	for _, tc := range cases {

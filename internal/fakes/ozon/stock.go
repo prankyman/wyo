@@ -75,6 +75,7 @@ func (s *stockRows) dropProduct(productID int64) {
 func (st *state) dropStockOf(productID int64) {
 	st.sellerStock.dropProduct(productID)
 	st.ozonStock.dropProduct(productID)
+	st.dropTransitOf(productID)
 }
 
 // setRow makes or changes the row of the product in the warehouse.
@@ -287,23 +288,34 @@ func (st *state) setOzonStock(in ozonStockRequest) error {
 		return fmt.Errorf("the product %d is not in the catalogue", in.ProductID)
 	}
 
-	if in.WarehouseID <= 0 {
-		return fmt.Errorf("the warehouse number %d is not a positive number", in.WarehouseID)
-	}
-
 	if in.Present < 0 || in.Reserved < 0 || in.Reserved > in.Present {
 		return errors.New("present and reserved are not negative, and reserved is at most present")
 	}
 
-	if !slices.ContainsFunc(st.ozonWarehouses, func(w ozonWarehouse) bool { return w.id == in.WarehouseID }) {
-		if in.Name == "" {
-			return fmt.Errorf("the warehouse %d of Ozon is new and needs a name", in.WarehouseID)
-		}
-
-		st.ozonWarehouses = append(st.ozonWarehouses, ozonWarehouse{id: in.WarehouseID, name: in.Name})
+	if err := st.ozonWarehouseNamed(in.WarehouseID, in.Name); err != nil {
+		return err
 	}
 
 	st.setRow(&st.ozonStock, in.WarehouseID, in.ProductID, in.Present, in.Reserved, 0)
+
+	return nil
+}
+
+// ozonWarehouseNamed makes the warehouse of Ozon, with the name given, when it is new; a warehouse that exists keeps its name.
+func (st *state) ozonWarehouseNamed(id int64, name string) error {
+	if id <= 0 {
+		return fmt.Errorf("the warehouse number %d is not a positive number", id)
+	}
+
+	if slices.ContainsFunc(st.ozonWarehouses, func(w ozonWarehouse) bool { return w.id == id }) {
+		return nil
+	}
+
+	if name == "" {
+		return fmt.Errorf("the warehouse %d of Ozon is new and needs a name", id)
+	}
+
+	st.ozonWarehouses = append(st.ozonWarehouses, ozonWarehouse{id: id, name: name})
 
 	return nil
 }

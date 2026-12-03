@@ -1553,6 +1553,16 @@ export interface components {
             toBuyers?: number;
             /** Format: int64 */
             fromBuyers?: number;
+            /**
+             * Format: int64
+             * @description Plan 14: the units on their way to this warehouse of the marketplace's own and not yet accepted; absent where not given.
+             */
+            onTheWay?: number;
+            /**
+             * Format: int64
+             * @description Plan 14: the units of supply requests to this warehouse not sent yet, where the marketplace gives them in its stock.
+             */
+            planned?: number;
             /** @description Further kinds in the marketplace's own words. */
             other: components["schemas"]["StockWord"][];
         };
@@ -1742,9 +1752,18 @@ export interface components {
             have: number;
             /**
              * Format: int64
-             * @description «В пути» - 0 until a later plan reads it.
+             * @description «В пути» (Plan 14): the units on their way to the marketplaces' own warehouses and not yet accepted.
              */
             onTheWay: number;
+            /**
+             * Format: int64
+             * @description «Запланировано»: the units of deliveries not sent yet - shown, never counted.
+             */
+            planned: number;
+            /** @description The product's deliveries still on their way 30 days after their day. */
+            long: number;
+            /** @description The accounts of the product whose key lacks the category that opens the goods on their way. */
+            hidden: components["schemas"]["PurchaseHidden"][];
             /**
              * Format: int64
              * @description The open entries of «Заказано у поставщика».
@@ -1887,6 +1906,8 @@ export interface components {
         };
         PurchaseDetails: {
             product: components["schemas"]["PurchaseRow"];
+            /** @description Plan 14: what each delivery to the marketplaces' own warehouses carries of the product. */
+            deliveries: components["schemas"]["PurchaseDelivery"][];
             period: components["schemas"]["PurchasePeriod"];
             /**
              * Format: date
@@ -1962,6 +1983,45 @@ export interface components {
         PurchaseFileImport: {
             rows: components["schemas"]["PurchaseFileRow"][];
         };
+        PurchaseHidden: {
+            accountName: string;
+            marketplace: string;
+            /** @description The category the key lacks; its reason is `marketplace.<marketplace>.note.missing.<category>`. */
+            category: string;
+        };
+        /**
+         * @description What a delivery counts: its units on the way, planned (shown, never counted), or long on its way (not counted).
+         * @enum {string}
+         */
+        PurchaseDeliveryCounts: "on_the_way" | "planned" | "long";
+        PurchaseDelivery: {
+            accountName: string;
+            marketplace: string;
+            /** @description The delivery's number as the marketplace's cabinet shows it; empty for inStock. */
+            number: string;
+            /** @description The delivery's state in the marketplace's own words; empty for inStock. */
+            state: string;
+            /** @description The warehouse it goes to */
+            warehouse: string;
+            /**
+             * Format: date
+             * @description The planned day; absent when not given.
+             */
+            day?: string;
+            /**
+             * Format: int64
+             * @description The units not yet accepted.
+             */
+            units: number;
+            /**
+             * Format: int64
+             * @description The units planned.
+             */
+            planned: number;
+            counts: components["schemas"]["PurchaseDeliveryCounts"];
+            /** @description The units are the marketplace's own counters of its stock (Ozon): no delivery, state or day. */
+            inStock: boolean;
+        };
         PurchaseOverview: {
             due: number;
             urgent: number;
@@ -1976,6 +2036,8 @@ export interface components {
             /** @description The products to buy without a cost price. */
             withoutPrice: number;
             late: number;
+            /** @description Plan 14: the deliveries still on their way 30 days after their day. */
+            long: number;
         };
         /**
          * @description A sale, a return after receipt, or a refusal before receipt; the text is `sales.kind.<kind>`.

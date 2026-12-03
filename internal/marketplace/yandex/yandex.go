@@ -2,7 +2,8 @@
 // token, checks it with Яндекс Маркет's list of its access levels, reads the cabinet's shops and warehouses, the FBS, Express
 // and FBY orders of every shop changed since a moment or named by a notification, real and test ones, the cabinet's products
 // (the catalogue, and the barcodes of an order's lines) and the stock of its warehouses (the seller's, in a group of warehouses
-// or not, and Яндекс Маркет's own), only read, and turns Яндекс Маркет's answers and notifications into the connector's own words. It writes to
+// or not, and Яндекс Маркет's own) and its supply requests (the goods on their way to its own warehouses, supplies.go), only read,
+// and turns Яндекс Маркет's answers and notifications into the connector's own words. It writes to
 // Яндекс Маркет only what Plan 8 says (writing.go and its neighbours). It never makes a request itself:
 // every request goes through the marketplace.Conn the engine gives it, and its generated client (yandexapi/) is always built
 // on that Conn (an architecture test).
@@ -52,6 +53,9 @@ const (
 	// categoryOrdersWrite is changing orders, which Plan 8 needs: «Обработка заказов и учёт товаров» or all methods. A key
 	// without it is accepted and marked as one that only reads.
 	categoryOrdersWrite = "orders_write"
+	// categorySupplies is reading the supply requests (the goods on their way to Яндекс Маркет's own warehouses, Plan 14):
+	// «supplies-management:read-only», or all methods. A key without it is accepted: the units on the way are not shown.
+	categorySupplies = "supplies"
 )
 
 // The paths of the routes, as Яндекс Маркет's description writes them (YMC §5).
@@ -90,6 +94,10 @@ const (
 	// state is read until its file is ready.
 	pathReportGenerate = "/v2/reports/united-marketplace-services/generate"
 	pathReportInfo     = "/v2/reports/info/{reportId}"
+
+	// The two methods of Plan 14, both reading (SOW Y2): the supply requests of a shop and the products of one request.
+	pathSupplyRequests = "/v2/campaigns/{campaignId}/supply-requests"
+	pathSupplyItems    = "/v2/campaigns/{campaignId}/supply-requests/items"
 
 	// pathReportFile is the one extra route: the file of a report, a GET of a link on the host of the API with no key (the link is
 	// signed). The link's path has no fixed shape, YSM «Not documented» 1.
@@ -156,6 +164,12 @@ var groups = map[string]marketplace.LimitGroup{
 	"report":     limitOf("report", 2*time.Minute, 1),
 	"reportInfo": limitOf("reportInfo", 667*time.Millisecond, 10),
 	"reportFile": limitOf("reportFile", time.Second, 10),
+
+	// The two methods of Plan 14 (x-resource-limit-config of their description files; SOW Y5): getSupplyRequests and
+	// getSupplyRequestItems 1 000 an hour each (50 + 947 = 997), the same without and with the subscription «Медиум». The files do not
+	// say whether the limit is a shop's or a cabinet's (SOW gap 7): it is counted for the account, the cabinet's, which is the stricter.
+	"supplyRequests": limitOf("supplyRequests", 3800*time.Millisecond, 50),
+	"supplyItems":    limitOf("supplyItems", 3800*time.Millisecond, 50),
 }
 
 // Options builds the adapter.
@@ -210,7 +224,7 @@ func (a *Adapter) Describe() marketplace.Description {
 			marketplace.NotificationsReceive, marketplace.ProductsRead, marketplace.StockRead, marketplace.SalesRead, marketplace.SalesNamed,
 			marketplace.OrdersPack, marketplace.OrdersReady, marketplace.LabelsFetch, marketplace.CodesVerdict, marketplace.OrdersCourierCode,
 			marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments, marketplace.MoneyRead,
-			marketplace.AdvertisingRead,
+			marketplace.AdvertisingRead, marketplace.SuppliesRead,
 		},
 		// The boxes go with their marking codes in one report, and a later report replaces the earlier (YMC §10).
 		CodesInPack: true, CodesReplace: true,
@@ -227,6 +241,9 @@ func (a *Adapter) Describe() marketplace.Description {
 		ProgramHeader: programHeader,
 		// «Обработка заказов и учёт товаров» is the level only the writing half needs: a key without it reads all the same.
 		WriteCategories: []string{categoryOrdersWrite},
+		// The goods on their way to Яндекс Маркет's own warehouses are read from its supply requests, so that a key without the level of
+		// supplies shows none of them (Plan 14, section D).
+		OnTheWayCategory: categorySupplies,
 		// The history of sales is read 12 months back, a month a window (the maintainer, 2026-12-02); Яндекс Маркет writes no limit of
 		// how far back (YSM, «Not documented» 3), so a window it refuses ends the history.
 		SalesHistory: salesHistory,
@@ -241,7 +258,7 @@ func (a *Adapter) Describe() marketplace.Description {
 		// «Without subscription» goes no further, YSM E1), a window of 31 days at a time; no spend is ever read there.
 		Advertising: marketplace.AdvertisingOf{
 			WindowDays: advertisingWindow, History: advertisingHistory, RecentDays: advertisingRecent, DailyAfter: advertisingAfter,
-			InMoneyDocument: true, Kinds: append(advertisingKinds(), string(yandexapi.AUCTIONPROMOTION)),
+			InMoneyDocument: true, Kinds: append(advertisingKinds(), string(yandexapi.OrdersStatsCommissionTypeAUCTIONPROMOTION)),
 			// The three reports open to the financial level alone (YSM E1, E3, E4).
 			Categories: []string{categoryFinance},
 		},
@@ -282,6 +299,9 @@ func (a *Adapter) Routes() []marketplace.Route {
 		{Method: http.MethodPost, Template: pathShowsBoost, Group: "report", Category: categoryFinance},
 		{Method: http.MethodPost, Template: pathBoostSales, Group: "report", Category: categoryFinance},
 		{Method: http.MethodPost, Template: pathShelves, Group: "report", Category: categoryFinance},
+		// The two methods of Plan 14 are two readings of the supply requests, each in a group of its own.
+		{Method: http.MethodPost, Template: pathSupplyRequests, Group: "supplyRequests", Category: categorySupplies},
+		{Method: http.MethodPost, Template: pathSupplyItems, Group: "supplyItems", Category: categorySupplies},
 		// The file of a report goes last, so that no call of the API is ever taken for it: a GET on the host of the API with no key.
 		{Method: http.MethodGet, Template: pathReportFile, Group: "reportFile", NoKey: true},
 	}
@@ -336,13 +356,14 @@ func (a *Adapter) client(conn marketplace.Conn) (*yandexapi.ClientWithResponses,
 
 // levels are the access levels a seller ticks (YMC §2), by the categories each opens.
 var levels = map[yandexapi.ApiKeyScopeType][]string{
-	yandexapi.ALLMETHODS:                          {categoryOrders, categoryProducts, categoryOrdersWrite, categoryFinance},
-	yandexapi.ALLMETHODSREADONLY:                  {categoryOrders, categoryProducts, categoryFinance},
+	yandexapi.ALLMETHODS:                          {categoryOrders, categoryProducts, categoryOrdersWrite, categoryFinance, categorySupplies},
+	yandexapi.ALLMETHODSREADONLY:                  {categoryOrders, categoryProducts, categoryFinance, categorySupplies},
 	yandexapi.FINANCEANDACCOUNTING:                {categoryFinance},
 	yandexapi.INVENTORYANDORDERPROCESSING:         {categoryOrders, categoryOrdersWrite},
 	yandexapi.INVENTORYANDORDERPROCESSINGREADONLY: {categoryOrders},
 	yandexapi.OFFERSANDCARDSMANAGEMENT:            {categoryProducts},
 	yandexapi.OFFERSANDCARDSMANAGEMENTREADONLY:    {categoryProducts},
+	yandexapi.SUPPLIESMANAGEMENTREADONLY:          {categorySupplies},
 }
 
 // levelNames are the names of the level to add, as Яндекс Маркет's cabinet writes them (YMC §2), for each category a key
@@ -352,6 +373,9 @@ var levelNames = map[string]string{
 	categoryProducts:    "Просмотр товаров и карточек",
 	categoryOrdersWrite: "Обработка заказов и учёт товаров",
 	categoryFinance:     "Просмотр финансовой информации и отчётности",
+	// The cabinet's own name of the level is not documented (SOW gap 8): this is the sentence of the level's description, «получение
+	// информации по заявкам на поставку, вывоз и утилизацию».
+	categorySupplies: "Получение информации по заявкам на поставку",
 }
 
 // opens says whether a key's levels open a category.

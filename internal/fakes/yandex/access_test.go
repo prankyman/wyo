@@ -226,6 +226,10 @@ var methodFiles = map[string]string{
 	"/v2/reports/shows-boost/generate":        "v2_reports_shows-boost_generate.yaml",
 	"/v2/reports/boost-consolidated/generate": "v2_reports_boost-consolidated_generate.yaml",
 	"/v2/reports/shelf-statistics/generate":   "v2_reports_shelf-statistics_generate.yaml",
+
+	// The two reading methods of Plan 14, the supply requests and their items (the shop 5001 of the ready rig).
+	pathSuppliesOfFBS: "v2_campaigns_campaignId_supply-requests.yaml",
+	pathItemsOfFBS:    "v2_campaigns_campaignId_supply-requests_items.yaml",
 }
 
 func TestTheAccessLevelsOfEveryMethodAreThoseOfYandexMarketsDescriptionFile(t *testing.T) {

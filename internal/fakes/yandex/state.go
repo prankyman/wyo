@@ -177,6 +177,11 @@ type state struct {
 
 	// stats is what the key keeps of the statistics reports of the advertising (advertising.go).
 	stats statsState
+
+	// supplies are the requests for a supply, a withdrawal or a disposal the control calls of supplies_control.go made, in the order
+	// they were made (Plan 14).
+	supplies   []*supplyRequest
+	nextSupply int
 }
 
 // The numbering of what the fake numbers itself. The first order of a key is 1000000001, and the first shipment 4000001.

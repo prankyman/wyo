@@ -38,6 +38,11 @@ import (
 // Widened by plan 12 (section F): the advertising's groups of the promotion host are used every 20 seconds through the adapter —
 // the statistics of the campaigns allow three requests a minute, 20 seconds apart —, as the engine's advertising job reads a
 // window: the list of what the campaigns were billed, the campaigns, and their statistics. They are groups of their own too.
+//
+// Widened by plan 14 (section G): the deliveries' group of the supplies host (30 requests a minute, 2 seconds apart, 10 at once,
+// for the list, a delivery and its goods together) is used to the full: a reading of the one delivery on its way, read whole —
+// the list, the delivery, its goods —, every 6 seconds. It is a group of its own too; the fake never answers 429 to it, it was
+// asked the 1 800 times the hour allows, and every reading gave the delivery's 10 units on their way.
 func TestAnHourAtFullLoadNeverExceedsWildberriesBudget(t *testing.T) {
 	t.Parallel()
 
@@ -60,6 +65,7 @@ func TestAnHourAtFullLoadNeverExceedsWildberriesBudget(t *testing.T) {
 	adsConn := kit.Caller.Conn(sync.Target{
 		Adapter: adapter, AccountID: 1, Job: "advertising.read", SecretName: "account.1.key", MaxWait: moneyMaxWait,
 	})
+	suppliesConn := kit.Caller.Conn(sync.Target{Adapter: adapter, AccountID: 1, Job: "supplies", SecretName: "account.1.key"})
 	end := synckit.Noon().Add(time.Hour)
 
 	control := fakekit.NewControl(kit.URL, token, kit.HTTP)
@@ -83,11 +89,20 @@ func TestAnHourAtFullLoadNeverExceedsWildberriesBudget(t *testing.T) {
 		t.Fatalf("advertising run: %v", err)
 	}
 
+	// A delivery of 10 units on its way to Wildberries' warehouse Коледино.
+	if err := control.Do(t.Context(), http.MethodPost, "/__control/deliveries", map[string]any{
+		"goods": []map[string]any{{"barcode": "4600001", "units": 10}}, "status": 3, "supply_date": "2026-11-17", "warehouse_id": 507,
+		"warehouse_name": "Коледино",
+	}, nil); err != nil {
+		t.Fatalf("delivery: %v", err)
+	}
+
 	var sent, refused int
 
 	nextSales, saleMark, soldRows := kit.Clock.Now(), "", 0
 	nextMoney, money := kit.Clock.Now(), &hourMoney{}
 	nextAds, adsRead, adsBilled := kit.Clock.Now(), 0, int64(0)
+	nextDeliveries, deliveriesRead := kit.Clock.Now(), 0
 
 	for kit.Clock.Now().Before(end) {
 		if !kit.Clock.Now().Before(nextSales) {
@@ -120,6 +135,16 @@ func TestAnHourAtFullLoadNeverExceedsWildberriesBudget(t *testing.T) {
 
 			adsRead++
 			nextAds = nextAds.Add(20 * time.Second)
+		}
+
+		if !kit.Clock.Now().Before(nextDeliveries) {
+			list, err := adapter.Deliveries(t.Context(), suppliesConn, nil, nil)
+			if err != nil || len(list) != 1 || len(list[0].Units) != 1 || list[0].Units[0].Remaining != 10 {
+				t.Fatalf("Deliveries at %v: %+v, %v; want the one delivery with its 10 units on their way", kit.Clock.Now(), list, err)
+			}
+
+			deliveriesRead++
+			nextDeliveries = nextDeliveries.Add(6 * time.Second)
 		}
 
 		var err error
@@ -169,10 +194,16 @@ func TestAnHourAtFullLoadNeverExceedsWildberriesBudget(t *testing.T) {
 			adsRead, upd, count, stats, adsBilled)
 	}
 
-	// The calls that follow are the orders' alone: the sales list, the finance group and the promotion groups are groups of their
-	// own, counted above.
+	// The deliveries' group: 600 readings, each the list, the delivery and its goods — 1 800 requests, the hour's 30 a minute.
+	if deliveriesAsked := callsUnder(calls, suppliesHost+"/api/v1/supplies"); deliveriesRead != 600 || deliveriesAsked != 1800 {
+		t.Fatalf("%d readings of the deliveries, %d requests; want 600 readings and the 1 800 requests the hour allows", deliveriesRead, deliveriesAsked)
+	}
+
+	// The calls that follow are the orders' alone: the sales list, the finance group, the promotion groups and the deliveries' group
+	// are groups of their own, counted above.
 	calls = slices.DeleteFunc(calls, func(c fakekit.Call) bool {
-		return strings.HasPrefix(c.Path, statisticsHost) || strings.HasPrefix(c.Path, financeHost) || strings.HasPrefix(c.Path, promotionHost)
+		return strings.HasPrefix(c.Path, statisticsHost) || strings.HasPrefix(c.Path, financeHost) || strings.HasPrefix(c.Path, promotionHost) ||
+			strings.HasPrefix(c.Path, suppliesHost)
 	})
 
 	// The hour's whole budget: a burst of 20 and one request every 200 ms, 18 020 in all; a refused request costs 10
@@ -197,6 +228,10 @@ const statisticsHost = "/statistics-api.wildberries.ru"
 // promotionHost is the first part of the path of a call to the host of the category «Продвижение» in the fake Wildberries' call
 // log (Plan 12).
 const promotionHost = "/advert-api.wildberries.ru"
+
+// suppliesHost is the first part of the path of a call to the host of the category «Поставки» in the fake Wildberries' call log
+// (Plan 14).
+const suppliesHost = "/supplies-api.wildberries.ru"
 
 // financeHost is the first part of the path of a call to the host of the category «Финансы» in the fake Wildberries' call log.
 const financeHost = "/finance-api.wildberries.ru"

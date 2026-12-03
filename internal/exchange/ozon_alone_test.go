@@ -19,13 +19,14 @@ import (
 // key's levels, the seller, the warehouses, the unfulfilled postings, one posting, the FBO list, the products) and plan 9's
 // (the catalogue, the stock of the seller's warehouses, the stock of Ozon's own warehouses and their names) and plan 10's
 // (the FBS postings of a period with their money, the returns) and plan 11's (the accruals of a day, the names of the accrual types,
-// the balance of a period).
+// the balance of a period) and plan 14's (the analytics of stock: the units on their way to Ozon's warehouses and their «Доступно»).
 var ozonReadings = []string{
 	"/v1/roles", "/v1/seller/info", "/v2/warehouse/list", "/v4/posting/fbs/unfulfilled/list", "/v3/posting/fbs/get",
 	"/v3/posting/fbo/list", "/v3/product/info/list",
 	"/v3/product/list", "/v1/product/info/warehouse/stocks", "/v1/product/info/stocks-by-warehouse/fbo", "/v1/warehouse/ozon/list",
 	"/v4/posting/fbs/list", "/v1/returns/list",
 	"/v1/finance/accrual/by-day", "/v1/finance/accrual/types", "/v1/finance/balance",
+	"/v1/analytics/stocks",
 }
 
 // ozonCabinetReadings are the methods of Ozon's advertising cabinet (Plan 12) the wyo server calls only to read, each with its HTTP

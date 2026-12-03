@@ -160,10 +160,12 @@ type state struct {
 	sellerStock    stockRows
 	ozonStock      stockRows
 	ozonWarehouses []ozonWarehouse
-	postings       []*posting
-	fbo            []*fboPosting
-	returns        []*clientReturn
-	nextSeq        int
+	// transit is the units on their way to Ozon's warehouses (analytics.go).
+	transit  []*transitRow
+	postings []*posting
+	fbo      []*fboPosting
+	returns  []*clientReturn
+	nextSeq  int
 
 	nextExemplar int64
 

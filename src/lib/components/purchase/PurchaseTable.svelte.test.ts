@@ -21,7 +21,7 @@ describe('PurchaseTable', () => {
         expect(within(rowOf()).getByTestId('products-state-badge')).toHaveTextContent('Пора заказать');
         expect(cellOf('speed')).toHaveTextContent('3,3');
         expect(cellOf('have')).toHaveTextContent('40');
-        expect(cellOf('onTheWay')).toHaveTextContent('—');
+        expect(cellOf('onTheWay')).toHaveTextContent(/^\s*0\s*$/);
         expect(cellOf('ordered')).toHaveTextContent('20');
         expect(cellOf('lasts')).toHaveTextContent('12 дней');
         expect(cellOf('orderBy')).toHaveTextContent('сегодня');
@@ -46,9 +46,11 @@ describe('PurchaseTable', () => {
         });
         render(PurchaseTable, { props: { ...PROPS, products: [noSales] } });
 
-        for (const name of ['speed', 'lasts', 'orderBy', 'buy', 'sum', 'earliest', 'onTheWay']) {
+        for (const name of ['speed', 'lasts', 'orderBy', 'buy', 'sum', 'earliest']) {
             expect(cellOf(name), name).toHaveTextContent(/^\s*—\s*$/);
         }
+        // «В пути» is a number wyo reads (Plan 14), not one it counts from the speed: 0 is written as 0.
+        expect(cellOf('onTheWay')).toHaveTextContent(/^\s*0\s*$/);
         expect(within(rowOf()).getByTestId('products-state-badge')).toHaveTextContent('Нет продаж');
     });
 
@@ -105,7 +107,7 @@ describe('PurchaseTable', () => {
         expect(screen.getByTestId('products-buy-help-tooltip')).toHaveTextContent('продаётся 4 единицы товара в день');
         await fireEvent.click(screen.getByTestId('products-onTheWay-help-button'));
         expect(screen.getByTestId('products-onTheWay-help-tooltip')).toHaveTextContent(
-            'появится в следующем выпуске wyo'
+            'на складе 20 единиц, ещё 50 в пути: wyo считает 70'
         );
     });
 

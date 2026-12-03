@@ -79,11 +79,14 @@ export function unitsText(count: number | undefined, lang: TLocale): string {
 }
 
 /**
- * «В пути»: the units on their way to the marketplaces' warehouses. wyo does not read them yet (a later release does), so the number
- * is 0 and the column says nothing instead of a 0 that would claim that nothing is on the way.
+ * «В пути» (Plan 14): the units on their way to the marketplaces' own warehouses and not yet accepted, as the wyo server counted
+ * them — 0 is a real 0. A marketplace whose key does not open the goods on their way makes it «не видно», alone or after the
+ * units the others give: wyo does not know what goes to that marketplace and never writes a 0 for it.
  */
-export function onTheWayText(onTheWay: number, lang: TLocale): string {
-    return onTheWay > 0 ? formatCount(onTheWay, lang) : NO_NUMBER;
+export function onTheWayText(row: TPurchaseRow, lang: TLocale): string {
+    if (row.hidden.length === 0) return formatCount(row.onTheWay, lang);
+    if (row.onTheWay === 0) return t('purchase.onTheWay.hidden', lang);
+    return t('purchase.onTheWay.partly', lang, { units: formatCount(row.onTheWay, lang) });
 }
 
 /** The day `n` days after (or before, when negative) a day `YYYY-MM-DD`, as `YYYY-MM-DD`; read and written in UTC, so no zone moves it. */

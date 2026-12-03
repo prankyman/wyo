@@ -59,6 +59,9 @@ import (
 //	POST /__control/money/correct       (settle), one more row of its product (correct), what the next reports are (report), the
 //	POST /__control/money/report        cabinet without the subscription «Медиум» (old; answers earliest, the first day it may ask
 //	POST /__control/money/old           for), and GET /__control/report-files, the requests for the reports' files
+//	POST /__control/supplies            the supply requests (supplies_control.go): make a request at a shop of FBY or LaaS (answers
+//	POST /__control/supplies/status     request_id), move it to a status, make the warehouse accept units of it
+//	POST /__control/supplies/accept
 //	POST /__control/money/advertise     a delivered order's advertising (Plan 12): a «boost» row of its product and a «shelf» row of the
 //	                                    campaign named (campaign_id, campaign_name), part of it paid with bonuses
 //
@@ -76,6 +79,7 @@ func (s *Server) controlRoutes(mux *http.ServeMux) {
 	s.salesControlRoutes(mux)
 	s.moneyControlRoutes(mux)
 	s.statisticsControlRoutes(mux)
+	s.suppliesControlRoutes(mux)
 	mux.HandleFunc("/__control/", func(w http.ResponseWriter, _ *http.Request) {
 		fakekit.ControlError(w, http.StatusNotFound, "no such control call")
 	})
@@ -87,6 +91,7 @@ type outcome struct {
 	orderID    int64
 	shipmentID int64
 	returnID   int64
+	requestID  int64
 	earliest   string
 	notices    []notice
 }
@@ -97,6 +102,7 @@ type controlAnswer struct {
 	OrderID       int64   `json:"order_id,omitempty"`
 	ShipmentID    int64   `json:"shipment_id,omitempty"`
 	ReturnID      int64   `json:"return_id,omitempty"`
+	RequestID     int64   `json:"request_id,omitempty"`
 	Earliest      string  `json:"earliest,omitempty"`
 	Notifications *[]sent `json:"notifications,omitempty"`
 }
@@ -131,7 +137,7 @@ func controlCall[In any](s *Server, notifies bool, change func(*state, In) (outc
 			return
 		}
 
-		answer := controlAnswer{Status: "ok", OrderID: out.orderID, ShipmentID: out.shipmentID, ReturnID: out.returnID, Earliest: out.earliest}
+		answer := controlAnswer{Status: "ok", OrderID: out.orderID, ShipmentID: out.shipmentID, ReturnID: out.returnID, RequestID: out.requestID, Earliest: out.earliest}
 
 		if notifies {
 			delivered := s.deliver(r.Context(), out.notices)

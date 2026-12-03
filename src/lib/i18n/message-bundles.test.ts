@@ -209,6 +209,10 @@ describe('message bundles', () => {
             [
                 'purchase.late',
                 'the code of the wyo server’s notice «Срок поставки прошёл» (`src/lib/notifications/notice-lines.ts`); its texts are `notices.purchase.late.<form>`'
+            ],
+            [
+                'purchase.long',
+                'the code of the wyo server’s notice «Давно в пути» (`src/lib/notifications/notice-lines.ts`); its texts are `notices.purchase.long.<form>`'
             ]
         ]);
         const names = new Set([...(russian?.keys ?? [])].map((key) => key.split('.')[0]));

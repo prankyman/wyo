@@ -128,8 +128,20 @@ func snapshotMarketplaceRows(ctx context.Context, q *store.Queries, at time.Time
 		return err
 	}
 
-	stock := int64(3)
+	stock, onTheWay := int64(3), int64(5)
 	if err := q.ReplacePlaceStock(ctx, account.ID, false, "1", []store.StockRow{{Product: "p1", Available: &stock}}, at); err != nil {
+		return err
+	}
+
+	// Plan 14: units on the way in a stock row of the marketplace's own warehouse, and a delivery with its units.
+	if err := q.ReplacePlaceStock(ctx, account.ID, true, "2", []store.StockRow{{Product: "p1", OnTheWay: &onTheWay}}, at); err != nil {
+		return err
+	}
+
+	if _, err := q.ReplaceDeliveries(ctx, account.ID, []store.Delivery{{
+		Number: "1", Cabinet: "1", State: "3", Stage: store.StageOnTheWay, Warehouse: "2", Day: "2026-11-20", Updated: "snapshot",
+		Units: []store.DeliveryUnits{{Product: "p1", Barcode: "4600000000001", Planned: 5, Remaining: 5}},
+	}}, at); err != nil {
 		return err
 	}
 

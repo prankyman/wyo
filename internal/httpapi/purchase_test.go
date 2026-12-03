@@ -339,3 +339,55 @@ func TestThePurchaseRefusesWhatItCannotTakeAndListsAProductNotBought(t *testing.
 		t.Fatalf("the products not bought: %+v", list.Products)
 	}
 }
+
+// TestThePurchaseAnswersTheGoodsOnTheirWayAndEachDelivery: «В пути» counts the units of a delivery on its way not yet accepted, a
+// delivery not sent yet is answered as planned, one 30 days past its day as long on its way; the product's panel lists each
+// delivery, and the card of «Обзор» counts the deliveries long on their way.
+func TestThePurchaseAnswersTheGoodsOnTheirWayAndEachDelivery(t *testing.T) {
+	t.Parallel()
+
+	o := signedIn(t)
+	id := purchaseOf(t, o)
+	ctx := t.Context()
+
+	err := o.f.Store.Do(ctx, func(q *store.Queries) error {
+		_, err := q.ReplaceDeliveries(ctx, id, []store.Delivery{
+			{
+				Number: "77", Cabinet: "WB-77", State: "Идёт приёмка", Stage: store.StageOnTheWay, Warehouse: "507", WarehouseName: "Коледино",
+				Day: "2026-11-20", Units: []store.DeliveryUnits{{Product: "a", Barcode: "4601", Planned: 10, Remaining: 6}},
+			},
+			{Number: "78", State: "Запланировано", Stage: store.StagePlanned, Day: "2026-11-25", Units: []store.DeliveryUnits{{Product: "a", Planned: 5, Remaining: 5}}},
+			{Number: "60", State: "Отгрузка разрешена", Stage: store.StageOnTheWay, Day: "2026-10-01", Units: []store.DeliveryUnits{{Product: "a", Planned: 3, Remaining: 3}}},
+		}, apikit.Noon())
+
+		return err
+	})
+	if err != nil {
+		t.Fatalf("write the deliveries: %v", err)
+	}
+
+	list := decodeAs[gen.PurchaseList](t, o.call(t, http.MethodGet, "/api/v1/purchase", "").Body)
+	shirt := list.Products[0]
+
+	if shirt.Id != "b:4601" || shirt.OnTheWay != 6 || shirt.Planned != 5 || shirt.Long != 1 || shirt.Total != 10 || len(shirt.Hidden) != 0 {
+		t.Fatalf("the shirt: on the way %d, planned %d, long %d, total %d, hidden %+v; want 6, 5, 1, 10 and none",
+			shirt.OnTheWay, shirt.Planned, shirt.Long, shirt.Total, shirt.Hidden)
+	}
+
+	details := decodeAs[gen.PurchaseDetails](t, o.call(t, http.MethodGet, "/api/v1/purchase/products/b:4601", "").Body)
+
+	var got []string
+	for _, d := range details.Deliveries {
+		got = append(got, fmt.Sprintf("%s %s %s %d/%d %s", d.Number, d.State, d.Warehouse, d.Units, d.Planned, d.Counts))
+	}
+
+	want := "60 Отгрузка разрешена  3/3 long|78 Запланировано  5/5 planned|WB-77 Идёт приёмка Коледино 6/10 on_the_way"
+	if strings.Join(got, "|") != want {
+		t.Fatalf("the deliveries:\n%s\nwant\n%s", strings.Join(got, "|"), want)
+	}
+
+	overview := decodeAs[gen.PurchaseOverview](t, o.call(t, http.MethodGet, "/api/v1/overview/purchase", "").Body)
+	if overview.Long != 1 {
+		t.Fatalf("the overview %+v, want one delivery long on its way", overview)
+	}
+}

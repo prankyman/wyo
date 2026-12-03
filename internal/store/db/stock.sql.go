@@ -97,7 +97,7 @@ func (q *Queries) ListAllProducts(ctx context.Context) ([]MarketplaceProduct, er
 }
 
 const listAllStock = `-- name: ListAllStock :many
-SELECT account_id, own, warehouse, product, available, reserved, total, to_buyers, from_buyers, other, read_at FROM marketplace_stock ORDER BY account_id, own, warehouse, product
+SELECT account_id, own, warehouse, product, available, reserved, total, to_buyers, from_buyers, other, read_at, on_the_way, planned FROM marketplace_stock ORDER BY account_id, own, warehouse, product
 `
 
 func (q *Queries) ListAllStock(ctx context.Context) ([]MarketplaceStock, error) {
@@ -121,6 +121,8 @@ func (q *Queries) ListAllStock(ctx context.Context) ([]MarketplaceStock, error) 
 			&i.FromBuyers,
 			&i.Other,
 			&i.ReadAt,
+			&i.OnTheWay,
+			&i.Planned,
 		); err != nil {
 			return nil, err
 		}
@@ -205,7 +207,7 @@ func (q *Queries) ListProducts(ctx context.Context, accountID int64) ([]Marketpl
 }
 
 const listStockOfPlace = `-- name: ListStockOfPlace :many
-SELECT account_id, own, warehouse, product, available, reserved, total, to_buyers, from_buyers, other, read_at FROM marketplace_stock WHERE account_id = ? AND own = ? AND warehouse = ? ORDER BY product
+SELECT account_id, own, warehouse, product, available, reserved, total, to_buyers, from_buyers, other, read_at, on_the_way, planned FROM marketplace_stock WHERE account_id = ? AND own = ? AND warehouse = ? ORDER BY product
 `
 
 type ListStockOfPlaceParams struct {
@@ -235,6 +237,8 @@ func (q *Queries) ListStockOfPlace(ctx context.Context, arg ListStockOfPlacePara
 			&i.FromBuyers,
 			&i.Other,
 			&i.ReadAt,
+			&i.OnTheWay,
+			&i.Planned,
 		); err != nil {
 			return nil, err
 		}
@@ -402,11 +406,14 @@ func (q *Queries) UpsertProduct(ctx context.Context, arg UpsertProductParams) (i
 }
 
 const upsertStock = `-- name: UpsertStock :exec
-INSERT INTO marketplace_stock (account_id, own, warehouse, product, available, reserved, total, to_buyers, from_buyers, other, read_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO marketplace_stock (
+    account_id, own, warehouse, product, available, reserved, total, to_buyers, from_buyers, on_the_way, planned, other, read_at
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (account_id, own, warehouse, product) DO UPDATE SET
     available = excluded.available, reserved = excluded.reserved, total = excluded.total, to_buyers = excluded.to_buyers,
-    from_buyers = excluded.from_buyers, other = excluded.other, read_at = excluded.read_at
+    from_buyers = excluded.from_buyers, on_the_way = excluded.on_the_way, planned = excluded.planned, other = excluded.other,
+    read_at = excluded.read_at
 `
 
 type UpsertStockParams struct {
@@ -419,6 +426,8 @@ type UpsertStockParams struct {
 	Total      sql.NullInt64
 	ToBuyers   sql.NullInt64
 	FromBuyers sql.NullInt64
+	OnTheWay   sql.NullInt64
+	Planned    sql.NullInt64
 	Other      string
 	ReadAt     int64
 }
@@ -434,6 +443,8 @@ func (q *Queries) UpsertStock(ctx context.Context, arg UpsertStockParams) error 
 		arg.Total,
 		arg.ToBuyers,
 		arg.FromBuyers,
+		arg.OnTheWay,
+		arg.Planned,
 		arg.Other,
 		arg.ReadAt,
 	)

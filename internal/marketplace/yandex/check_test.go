@@ -58,16 +58,20 @@ func TestTheCheckReadsTheLevelsTheCabinetAndItsShops(t *testing.T) {
 		{name: "every method", scopes: []string{"ALL_METHODS"}},
 		{name: "every method, reading only", scopes: []string{"ALL_METHODS_READ_ONLY"}, missing: []string{"orders_write"}, readOnly: true},
 		{
-			name: "orders and products, no finance", scopes: []string{"INVENTORY_AND_ORDER_PROCESSING", "OFFERS_AND_CARDS_MANAGEMENT_READ_ONLY"},
-			missing: []string{"finance"},
+			name: "orders and products, no finance, no supplies", scopes: []string{"INVENTORY_AND_ORDER_PROCESSING", "OFFERS_AND_CARDS_MANAGEMENT_READ_ONLY"},
+			missing: []string{"finance", "supplies"},
 		},
 		{
-			name: "orders read only, no products and no finance", scopes: []string{"INVENTORY_AND_ORDER_PROCESSING_READ_ONLY"},
-			missing: []string{"products", "orders_write", "finance"}, readOnly: true,
+			name: "orders read only, no products, no finance, no supplies", scopes: []string{"INVENTORY_AND_ORDER_PROCESSING_READ_ONLY"},
+			missing: []string{"products", "orders_write", "finance", "supplies"}, readOnly: true,
 		},
 		{
 			name: "orders read only with the financial level", scopes: []string{"INVENTORY_AND_ORDER_PROCESSING_READ_ONLY", "FINANCE_AND_ACCOUNTING"},
-			missing: []string{"products", "orders_write"}, readOnly: true,
+			missing: []string{"products", "orders_write", "supplies"}, readOnly: true,
+		},
+		{
+			name: "orders read only with the level of supplies", scopes: []string{"INVENTORY_AND_ORDER_PROCESSING_READ_ONLY", "SUPPLIES_MANAGEMENT_READ_ONLY"},
+			missing: []string{"products", "orders_write", "finance"}, readOnly: true,
 		},
 		{
 			name: "the financial level alone is no level of the orders", scopes: []string{"FINANCE_AND_ACCOUNTING"},

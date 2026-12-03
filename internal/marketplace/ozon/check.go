@@ -25,7 +25,7 @@ var required = []string{categoryPostingFBS, categoryWarehouse}
 // is one of them: a key without its level is accepted, marked as one that only reads, and the card names the level to add.
 var optional = []string{
 	categoryPostingFBO, categoryProduct, categorySellerInfo, categoryPostingFBSWrite, categoryProductList, categoryStockFBS, categoryStockFBO,
-	categorySalesFBS, categoryReturns, categoryAccruals, categoryBalance,
+	categorySalesFBS, categoryReturns, categoryAccruals, categoryBalance, categoryStockTransit,
 }
 
 // methodsOf are the paths each category needs (the routes of that category).

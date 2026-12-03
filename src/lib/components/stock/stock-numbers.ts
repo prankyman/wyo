@@ -13,6 +13,13 @@ import type { TStockColumn, TStockPlace, TStockProduct } from './types';
 export const STOCK_COLUMNS: readonly TStockColumn[] = ['available', 'reserved', 'total', 'toBuyers', 'fromBuyers'];
 
 /**
+ * The units on their way to a warehouse of the marketplace's own (Plan 14): «Едет на этот склад» — on their way and not accepted yet,
+ * from the deliveries or the marketplace's own counter — and «В заявках на поставку» — not sent yet, where the marketplace gives them.
+ * They are not columns of a place's table: a product's numbers in a place list them after the stock.
+ */
+export const ON_THE_WAY = ['onTheWay', 'planned'] as const;
+
+/**
  * The key of the «?» of a column: the marketplace's own text first — `marketplace.<code>.stock.column.<column>.help`, where the
  * marketplace's words are quoted — and the shared one, `stock.column.<column>.help`, when it has none. A marketplace is named
  * only in its own texts, so a new marketplace adds its texts and no screen changes.

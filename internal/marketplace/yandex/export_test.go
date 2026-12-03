@@ -23,3 +23,6 @@ var SheetGroup = sheetGroup
 
 // PollWait is pollWait for the test of the wait between two looks at a report.
 var PollWait = pollWait
+
+// StageOfState is stageOf for the test of the table of the states of a supply request.
+var StageOfState = stageOf

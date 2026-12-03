@@ -42,6 +42,11 @@ import (
 // charges (placement, delivery and the subscription), and those before it nothing. The fake never answers 420, generate was
 // asked once for each report and never twice within 2 minutes, getReportInfo twice for each (once «PROCESSING», once done) and
 // never more than 100 in any minute, and each file was fetched once and without a key.
+//
+// Widened by plan 14 (section G): the shop of FBY holds a supply request of 5 units on its way, and each minute the adapter reads
+// the supply requests 16 times, each reading whole: the list (getSupplyRequests) and the request's products
+// (getSupplyRequestItems). That is 960 requests of each method in the hour, near their 1 000 an hour; the fake never answers 420
+// and every reading gave the request with its 5 units on their way.
 func TestAnHourAtFullLoadOf500YandexMarketOrdersNeverExceedsItsLimits(t *testing.T) {
 	t.Parallel()
 
@@ -58,6 +63,16 @@ func TestAnHourAtFullLoadOf500YandexMarketOrdersNeverExceedsItsLimits(t *testing
 	})
 	yandexCatalogue(t, yandexControl(kit, key), hourProducts)
 
+	suppliesConn := kit.Caller.Conn(sync.Target{
+		Adapter: adapter, AccountID: account.ID, Job: "supplies", SecretName: account.SecretName, Profile: account.SellerProfileID,
+	})
+	if err := yandexControl(kit, key).Do(t.Context(), http.MethodPost, "/__control/supplies", map[string]any{
+		"campaign_id": 5002, "offer_id": "SHIRT", "units": 5, "status": "SHIPPED_TO_SERVICE", "day": "2026-11-17", "warehouse_id": 9001,
+		"warehouse_name": "Яндекс Маркет Тарасовка",
+	}, nil); err != nil {
+		t.Fatalf("supply request: %v", err)
+	}
+
 	ids := yandexOrders(t, kit, key, 500)
 	ctx := t.Context()
 
@@ -73,7 +88,7 @@ func TestAnHourAtFullLoadOf500YandexMarketOrdersNeverExceedsItsLimits(t *testing
 		reports   reportsRead
 	)
 
-	returned := 0
+	returned, suppliesRead, minutes := 0, 0, 0
 
 	for minute := 0; kit.Clock.Now().Before(end); minute++ {
 		if !kit.Clock.Now().Before(nextSales) {
@@ -142,6 +157,17 @@ func TestAnHourAtFullLoadOf500YandexMarketOrdersNeverExceedsItsLimits(t *testing
 			t.Fatalf("RunChangesDue: %v", err)
 		}
 
+		for range 16 {
+			list, err := adapter.Deliveries(ctx, suppliesConn, nil, nil)
+			if err != nil || len(list) != 1 || len(list[0].Units) != 1 || list[0].Units[0].Remaining != 5 {
+				t.Fatalf("Deliveries in minute %d: %+v, %v; want the one supply request with its 5 units on their way", minute, list, err)
+			}
+
+			suppliesRead++
+		}
+
+		minutes++
+
 		// The report is made while the minute passes: what it took of the made-up clock is taken off the minute.
 		var spent time.Duration
 
@@ -168,6 +194,14 @@ func TestAnHourAtFullLoadOf500YandexMarketOrdersNeverExceedsItsLimits(t *testing
 		if c.Path == "/v1/businesses/7001/orders" {
 			orders++
 		}
+	}
+
+	// The supply requests: 16 readings in each minute the hour held (the first minute is longer, as it reads the 500 orders), each
+	// reading the list once and the request's products once, never past 1 000 an hour.
+	lists, items := callsTo(calls, "/v2/campaigns/5002/supply-requests"), callsTo(calls, "/v2/campaigns/5002/supply-requests/items")
+	if suppliesRead != 16*minutes || lists != suppliesRead || items != suppliesRead || lists > 1000 {
+		t.Fatalf("%d readings of the supply requests in %d minutes: %d lists, %d of the products; want 16 a minute, one of each a "+
+			"reading, at most 1 000", suppliesRead, minutes, lists, items)
 	}
 
 	kept, err := kit.Store.Read().CountOrderViews(ctx, store.OrderFilter{AccountID: account.ID})

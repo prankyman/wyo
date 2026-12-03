@@ -92,6 +92,33 @@ func TestTheStockPlacesTheirProductsAndTheMatchedProductsAreAnsweredAsTheStoreHo
 	}
 }
 
+// TestAProductsPlaceSaysHowManyUnitsAreOnTheirWayToIt: the units of a delivery on its way, not yet accepted, are answered in the
+// numbers of its product's place at the warehouse it goes to (Plan 14, «едет на этот склад»); a planned delivery adds nothing.
+func TestAProductsPlaceSaysHowManyUnitsAreOnTheirWayToIt(t *testing.T) {
+	t.Parallel()
+
+	o := signedIn(t)
+	id := stockOf(t, o)
+	ctx := t.Context()
+
+	err := o.f.Store.Do(ctx, func(q *store.Queries) error {
+		_, err := q.ReplaceDeliveries(ctx, id, []store.Delivery{
+			{Number: "77", State: "3", Stage: store.StageOnTheWay, Warehouse: "507", Day: "2026-11-20", Units: []store.DeliveryUnits{{Product: "a", Planned: 10, Remaining: 6}}},
+			{Number: "78", State: "2", Stage: store.StagePlanned, Warehouse: "507", Day: "2026-11-25", Units: []store.DeliveryUnits{{Product: "a", Planned: 5, Remaining: 5}}},
+		}, apikit.Noon())
+
+		return err
+	})
+	if err != nil {
+		t.Fatalf("write the deliveries: %v", err)
+	}
+
+	matched := o.call(t, http.MethodGet, "/api/v1/stock/products?q=рубашка", "")
+	if matched.Status != http.StatusOK || !strings.Contains(matched.Body, `"onTheWay":6,`) || strings.Contains(matched.Body, `"onTheWay":11`) {
+		t.Fatalf("the shirt's place 507 with 6 on their way: %d %s", matched.Status, matched.Body)
+	}
+}
+
 func TestTheStockRefreshIsAnsweredAtMostOnceInFiveMinutesApartFromTheOrders(t *testing.T) {
 	t.Parallel()
 

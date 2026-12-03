@@ -103,6 +103,33 @@ type CostPrice struct {
 	ChangedAt int64
 }
 
+type Delivery struct {
+	ID            int64
+	AccountID     int64
+	Number        string
+	Cabinet       string
+	State         string
+	Counts        string
+	Warehouse     string
+	WarehouseName string
+	PlannedDay    string
+	Updated       string
+	OnTheWayAt    sql.NullInt64
+	ReadAt        int64
+}
+
+type DeliveryUnit struct {
+	DeliveryID int64
+	Line       int64
+	Product    string
+	Card       string
+	Size       string
+	Barcode    string
+	Article    string
+	Planned    int64
+	Remaining  int64
+}
+
 type ExchangeCourierCheck struct {
 	CheckID      string
 	OrderID      int64
@@ -340,6 +367,8 @@ type MarketplaceStock struct {
 	FromBuyers sql.NullInt64
 	Other      string
 	ReadAt     int64
+	OnTheWay   sql.NullInt64
+	Planned    sql.NullInt64
 }
 
 type MarketplaceStockRead struct {

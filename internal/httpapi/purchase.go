@@ -20,7 +20,9 @@ import (
 
 // purchase counts «Закупка» (Plan 13) from the wyo server's database, settings, zone and clock.
 func (a *api) purchase() purchase.Service {
-	return purchase.Service{Store: a.deps.Store, Settings: a.deps.Settings, Zone: a.deps.Zone, Clock: a.deps.Clock}
+	return purchase.Service{
+		Store: a.deps.Store, Settings: a.deps.Settings, Zone: a.deps.Zone, Clock: a.deps.Clock, Registry: a.deps.Marketplaces,
+	}
 }
 
 func salesBody(s purchase.Sales) gen.PurchaseSales {
@@ -53,12 +55,16 @@ func purchaseRow(p purchase.Product, today string) gen.PurchaseRow {
 	row := gen.PurchaseRow{
 		Id: p.ID, Article: p.Article, Name: p.Name, Barcodes: p.Barcodes, State: gen.PurchaseState(p.State), Urgent: p.Urgent,
 		Sales: salesBody(p.Sales), Marketplaces: p.Position.Marketplaces, Have: p.Position.Have(), OnTheWay: p.Position.OnTheWay,
-		Ordered: p.Position.Ordered, Total: p.Position.Total(), Lasts: p.Lasts, OrderBy: optionalDate(p.OrderBy), Buy: p.Buy,
+		Planned: p.OnTheWay.Planned, Long: p.OnTheWay.Long, Hidden: []gen.PurchaseHidden{}, Ordered: p.Position.Ordered, Total: p.Position.Total(), Lasts: p.Lasts, OrderBy: optionalDate(p.OrderBy), Buy: p.Buy,
 		Price: p.Price, Sum: p.Sum, Supplier: p.Supplier, LeadDays: p.Settings.Lead, Late: p.Late(today),
 	}
 
 	if row.Barcodes == nil {
 		row.Barcodes = []string{}
+	}
+
+	for _, h := range p.OnTheWay.Hidden {
+		row.Hidden = append(row.Hidden, gen.PurchaseHidden{AccountName: h.AccountName, Marketplace: h.Marketplace, Category: h.Category})
 	}
 
 	if p.Mine != nil {
@@ -163,6 +169,7 @@ func detailsBody(in purchase.Input, p purchase.Product) gen.PurchaseDetails {
 	body := gen.PurchaseDetails{
 		Product: purchaseRow(p, in.Today), Period: periodBody(p.Period), Since: optionalDate(in.Since), Places: []gen.PurchasePlace{},
 		Unplaced: salesBody(p.Unplaced), RealPlaces: []gen.PurchaseRealPlace{}, Orders: []gen.SupplierOrder{}, HasKeys: len(p.Keys) > 0,
+		Deliveries: deliveriesBody(p.OnTheWay.Deliveries),
 		Settings: gen.PurchaseSettingsView{
 			LeadDays: settingValue(p.Settings.Lead, p.Own.Lead), CoverDays: settingValue(p.Settings.Cover, p.Own.Cover),
 			SafetyDays: settingValue(p.Settings.Safety, p.Own.Safety), Pack: settingValue(p.Settings.Pack, p.Own.Pack),
@@ -205,6 +212,28 @@ func detailsBody(in purchase.Input, p purchase.Product) gen.PurchaseDetails {
 	}
 
 	return body
+}
+
+// deliveriesBody is what each delivery to the marketplaces' own warehouses carries of a product (Plan 14).
+func deliveriesBody(list []purchase.Delivery) []gen.PurchaseDelivery {
+	out := make([]gen.PurchaseDelivery, 0, len(list))
+
+	for _, d := range list {
+		counts := gen.OnTheWay
+		switch {
+		case d.Counted.Long:
+			counts = gen.Long
+		case d.Counted.Planned:
+			counts = gen.Planned
+		}
+
+		out = append(out, gen.PurchaseDelivery{
+			AccountName: d.AccountName, Marketplace: d.Marketplace, Number: d.Number, State: d.State, Warehouse: d.Warehouse,
+			Day: optionalDate(d.Day), Units: d.Units, Planned: d.Planned, Counts: counts, InStock: d.InStock,
+		})
+	}
+
+	return out
 }
 
 func firstText(list ...string) string {
@@ -490,6 +519,7 @@ func (a *api) GetOverviewPurchase(w http.ResponseWriter, r *http.Request) {
 	o := purchase.OverviewOf(list, in.Today)
 	writeJSON(w, http.StatusOK, gen.PurchaseOverview{
 		Due: o.Due, Urgent: o.Urgent, Soon: o.Soon, Nearest: optionalDate(o.Nearest), Sum: o.Sum, WithoutPrice: o.WithoutPrice, Late: o.Late,
+		Long: o.Long,
 	})
 }
 

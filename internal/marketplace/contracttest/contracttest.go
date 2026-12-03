@@ -106,6 +106,8 @@ type Fixture struct {
 	Money MoneyFixture
 	// Advertising holds the control calls of the part of Plan 12 (advertising.read).
 	Advertising AdvertisingFixture
+	// Supplies holds the control calls of the part of Plan 14 (supplies.read).
+	Supplies SuppliesFixture
 }
 
 // maxFeedReadings bounds the readings of a feed in one case: a feed that never ends is a defect.
@@ -158,6 +160,10 @@ func RunAdapterContract(t *testing.T, f Fixture) {
 	}
 
 	for c, run := range advertisingCases() {
+		cases[c] = run
+	}
+
+	for c, run := range suppliesCases() {
 		cases[c] = run
 	}
 

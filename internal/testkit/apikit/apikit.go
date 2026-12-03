@@ -194,7 +194,7 @@ func newOf(t *testing.T, memory *memadapter.Adapter, adapter marketplace.Adapter
 		Notices: []notices.Source{
 			updatestate.Source{Dir: layout.Dir},
 			copies, marketplaceAccounts,
-			purchase.Service{Store: st, Settings: prefs, Zone: zones, Clock: clk},
+			purchase.Service{Store: st, Settings: prefs, Zone: zones, Clock: clk, Registry: registry},
 		},
 		Store:        st,
 		Marketplaces: registry,

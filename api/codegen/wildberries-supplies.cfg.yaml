@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oapi-codegen/oapi-codegen/v2.8.2/configuration-schema.json
+# Wildberries' description file api/wildberries/07-orders-fbw.yaml, limited to the three methods that only read the seller's
+# deliveries to Wildberries' own warehouses (Plan 14, section B): the list, one delivery's details and its goods. The methods that
+# create, change or delete a delivery or a draft are never listed here (TestNoMethodThatCreatesOrChangesADeliveryIsGeneratedInThisRepository).
+package: supplies
+output: internal/marketplace/wildberries/wbapi/supplies/supplies.gen.go
+generate:
+    models: true
+    client: true
+output-options:
+    resolve-type-name-collisions: true
+    include-operation-ids:
+        - postV1Supplies
+        - getV1SuppliesId
+        - getV1SuppliesIdGoods

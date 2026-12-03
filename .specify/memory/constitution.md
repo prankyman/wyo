@@ -1,6 +1,13 @@
 <!--
 Sync Impact Report:
-- Version change: 1.14.0 → 1.15.0 (MINOR) — Plan 13
+- Version change: 1.15.0 → 1.16.0 (MINOR) — Plan 14
+  (`.agents/plans/wyo-goods-on-the-way-to-the-marketplaces-warehouses-read-from-wildberries-ozon-and-yandex-market-for-the-purchase-list.md`).
+  A principle widened, nothing removed: XIII «Stock» gains the goods on their way to the marketplaces' own warehouses — read through
+  the part `supplies.read` (Wildberries' deliveries, Яндекс Маркет's supply requests) or as numbers of the stock (Ozon's analytics),
+  shown, never created, changed or cancelled, no such method generated; a delivery's units count as on the way only between leaving
+  the seller and being accepted, by one rule; a delivery 30 days past its day stops counting and is shown; a key that does not open
+  them shows «не видно», never 0; its tests named.
+- Earlier: 1.14.0 → 1.15.0 (MINOR) — Plan 13
   (`.agents/plans/wyo-purchasing-page-sales-speed-days-of-stock-what-to-buy-and-when-the-purchase-list-file-and-advertising-statistics.md`).
   A principle added, one widened, nothing removed: XV «Закупка» — the purchase numbers are counted by wyo from what it read and from the
   owner's numbers, and are marked so; one speed function and one purchase function, in whole numbers; a day not known counts as a day
@@ -464,9 +471,9 @@ This is rule R3 seen from the Go side.
 ### X. One adapter contract, one contract test suite (NON-NEGOTIABLE)
 
 `internal/marketplace` holds the one list of things every marketplace adapter can be asked to do (`key.check`, `warehouses.read`,
-`orders.new`, `orders.states`, `orders.feed`, `products.read`, `stock.read`, `sales.read`, `sales.named`, `money.read`, and the parts of
-later plans
-and stages, named; the parts that would write stock or make supplies are not in it, principle XIII, nor any that would write prices or
+`orders.new`, `orders.states`, `orders.feed`, `products.read`, `stock.read`, `sales.read`, `sales.named`, `money.read`, `supplies.read`,
+and the parts of later plans and stages, named; the parts that would write stock or make, change or cancel supplies are not in it,
+principle XIII, nor any that would write prices or
 returns, principle XIV). An adapter says which parts it supports;
 the wyo interface draws a marketplace's key form, mark and capability-bound columns from `GET /api/v1/marketplaces`, never from a
 marketplace's name. Each adapter is one package (`internal/marketplace/<code>`), the only place that knows its marketplace: its generated
@@ -649,7 +656,22 @@ a marketplace its stock.
   no barcode joins the one product of its article; products that both have barcodes and share none stay two.
 - **No writing method of stock or products is generated** for any marketplace, and none is called.
 - **An order line without a name** is named from the catalogue by one store function after each reading of it.
+- **The goods on their way to the marketplaces' own warehouses** (Plan 14) are read and shown, never created, changed or cancelled:
+  the part `supplies.read` gives a marketplace's deliveries (Wildberries' deliveries, Яндекс Маркет's supply requests), each with its
+  state in the marketplace's words and the stage the adapter reads from it; a marketplace that gives them as numbers of its stock
+  (`Description.OnTheWayInStock`, Ozon's analytics of stock) puts them in its own warehouse's row. They are read with the stock, every
+  30 minutes and by «Обновить», a delivery's products only when its mark changed. No method that creates, changes or cancels a
+  delivery, a draft, a cargo or a seller's warehouse of a marketplace is generated, and none is called.
+- **One rule of the units on the way** (`internal/stock`, `OnTheWay`): a delivery's units count only between leaving the seller and
+  being accepted — a planned delivery is shown and never counted, an accepted unit no longer counts —; a delivery 30 days past its
+  day (its planned day, else the day it was first seen on its way, in the owner's time zone) stops counting and is shown as long on
+  its way; a state the adapter does not know counts nothing and is journaled. A key that does not open them makes «В пути» say «не
+  видно» with the reason, never 0.
 - **Tests:** `TestNoWritingMethodOfStockOrProductsIsGeneratedInThisRepository`,
+  `TestNoMethodThatCreatesOrChangesADeliveryIsGeneratedInThisRepository` (`internal/archtest`);
+  `TestNoDeliveryIsCreatedOrChangedOnAnyMarketplace` (`internal/server`);
+  `TestADeliverysUnitsCountOnlyBetweenLeavingTheSellerAndBeingAccepted`,
+  `TestADeliveryThirtyDaysPastItsDayStopsCountingAndIsShown` (`internal/stock`); the contract suite's case `supplies.read`;
   `TestTheProductDetailsOfOzonAndYandexMarketAreReadByOneFunctionEach` (`internal/archtest`);
   `TestNoStockOrProductIsWrittenToAnyMarketplace` and `TestAMadeUpDayReachesOnlyTheMarketplacesOfTheAccounts` (`internal/server`);
   `TestTheOneMatchingRuleJoinsProductsByABarcodeThenByTheArticleOfAProductWithoutBarcodes` (`internal/stock`);
@@ -1120,4 +1142,4 @@ file records every amendment with its version change and the request that caused
 pull request's description. The version follows semantic versioning of the rules: a principle added or a rule tightened raises the
 second number, a wording change the third; the first number is raised only by the maintainer.
 
-**Version**: 1.15.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-12-03
+**Version**: 1.16.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-12-03

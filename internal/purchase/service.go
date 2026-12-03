@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/prankyman/wyo/internal/clock"
+	"github.com/prankyman/wyo/internal/marketplace"
 	"github.com/prankyman/wyo/internal/notices"
 	"github.com/prankyman/wyo/internal/settings"
 	"github.com/prankyman/wyo/internal/store"
@@ -17,6 +18,8 @@ type Service struct {
 	Settings *settings.Service
 	Zone     *zone.Holder
 	Clock    clock.Clock
+	// Registry gives the category of the key that opens each marketplace's goods on their way (Plan 14); nil reads none.
+	Registry *marketplace.Registry
 }
 
 // Today is today in the owner's zone.
@@ -33,6 +36,8 @@ func (s Service) List(ctx context.Context) (Input, []Product, error) {
 	if err != nil {
 		return in, nil, err
 	}
+
+	in.OnTheWayCategories = CategoriesOf(s.Registry)
 
 	return in, List(in), nil
 }

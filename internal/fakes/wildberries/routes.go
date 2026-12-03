@@ -148,6 +148,10 @@ func (s *Server) routes(mux *http.ServeMux) {
 	handle("GET /adv/v1/upd", (*call).promotionUpd)
 	handle("GET /api/advert/v4/fullstats", (*call).promotionFullstats)
 
+	handle("POST /api/v1/supplies", (*call).deliveryList)
+	handle("GET /api/v1/supplies/{id}", (*call).deliveryDetails)
+	handle("GET /api/v1/supplies/{id}/goods", (*call).deliveryGoods)
+
 	handle("POST /content/v2/get/cards/list", (*call).cardsList)
 	handle("POST /api/v3/stocks/{warehouseId}", (*call).sellerStock)
 	handle("POST /api/analytics/v1/stocks-report/wb-warehouses", (*call).ownStock)

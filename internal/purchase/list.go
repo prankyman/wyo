@@ -39,6 +39,10 @@ type Input struct {
 	Mine     []store.MyStock
 	Orders   []store.SupplierOrder
 	Prices   []store.CostPrice
+	// Deliveries are every account's deliveries to the marketplaces' own warehouses (Plan 14), and OnTheWayCategories the category
+	// of the key that opens them, by marketplace's code (CategoriesOf).
+	Deliveries         []store.Delivery
+	OnTheWayCategories map[string]string
 }
 
 // ReadAt is the time of the last reading of stock, zero when none was read.
@@ -101,6 +105,8 @@ type Product struct {
 	Reals       []stock.RealNumbers
 	// RealPlaces are the numbers each place of a real warehouse gives, shown when they differ.
 	RealPlaces []stock.PlacedNumbers
+	// OnTheWay is what the product has on its way to the marketplaces' own warehouses beside the units counted (Plan 14).
+	OnTheWay OnTheWay
 }
 
 // Late counts the product's entries ordered from a supplier that are still open after their expected day.
@@ -398,6 +404,7 @@ func List(in Input) []Product {
 	}
 
 	costs := sales.PricesOf(in.Prices, prices)
+	ways := onTheWayOf(in, c)
 
 	var out []Product
 
@@ -449,6 +456,7 @@ func List(in Input) []Product {
 			}
 		}
 
+		countOnTheWay(&p, ways[id], in)
 		p.Result = Count(p.Sales, p.Position, p.Settings, in.Today)
 		p.Price = profit.CostOf(costs[id], in.Today, 1)
 		p.Sum = profit.CostOf(costs[id], in.Today, int(p.Buy))
@@ -557,11 +565,13 @@ type Overview struct {
 	Sum          int64
 	WithoutPrice int
 	Late         int
+	// Long counts the deliveries still on their way 30 days after their day (Plan 14).
+	Long int
 }
 
 // OverviewOf counts the card of «Обзор» of a list.
 func OverviewOf(list []Product, today string) Overview {
-	var o Overview
+	o := Overview{Long: longOf(list)}
 
 	for _, p := range list {
 		o.Late += p.Late(today)
@@ -604,7 +614,7 @@ const (
 
 // NoticesOf gives the bell's notices of «Закупка»: how many products it is time to order — red when one of them runs out before a
 // delivery ordered today arrives, orange otherwise — and how many entries ordered from a supplier are past their day. Each lasts
-// as long as its cause.
+// as long as its cause; and how many deliveries are long on their way to the marketplaces' own warehouses (Plan 14).
 func NoticesOf(o Overview) []notices.Notice {
 	var out []notices.Notice
 
@@ -621,6 +631,10 @@ func NoticesOf(o Overview) []notices.Notice {
 		out = append(out, notices.Notice{
 			ID: NoticeLate, Source: notices.SourcePurchase, Code: NoticeLate, Tone: notices.ToneInfo, Params: map[string]any{"count": o.Late},
 		})
+	}
+
+	if o.Long > 0 {
+		out = append(out, longNotice(o.Long))
 	}
 
 	return out

@@ -34,12 +34,16 @@ type ProductReader interface {
 // Amounts are a product's numbers in one warehouse, each nil when the marketplace does not give it there — never worked
 // out from the others: Available is what buyers may order now («Доступно»), Reserved «В резерве», Total «Всего»,
 // ToBuyers «Едет к покупателям», FromBuyers «Едет обратно». Other holds further kinds in the marketplace's own words.
+// OnTheWay and Planned (Plan 14) are given only by a marketplace whose description says OnTheWayInStock: the units of the
+// seller's deliveries on their way to this warehouse of the marketplace's own, and the units of its deliveries not sent yet.
 type Amounts struct {
 	Available  *int64
 	Reserved   *int64
 	Total      *int64
 	ToBuyers   *int64
 	FromBuyers *int64
+	OnTheWay   *int64
+	Planned    *int64
 	Other      map[string]int64
 }
 
