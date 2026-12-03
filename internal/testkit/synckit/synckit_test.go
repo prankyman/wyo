@@ -80,10 +80,11 @@ func TestAKitOverAGivenDatabaseBuildsTheEngineOfTheGivenAdapters(t *testing.T) {
 	}
 
 	// The orders, the safety read of the accounts read by changes (Plan 7), the warehouses, the catalogue and the stock (Plan 9),
-	// the sales (Plan 10), the money documents (Plan 11), the key check, the journal's prune.
+	// the sales (Plan 10), the money documents (Plan 11), the advertising (Plan 12), the deliveries on their way (Plan 14), the key
+	// check, the journal's prune and the record of stock's prune (Plan 13).
 	want := []string{
-		"orders", "orders.changes", "warehouses", "products", "stock", "sales", "money", "advertising", "key.check", "journal.prune",
-		"stock.days.prune",
+		"orders", "orders.changes", "warehouses", "products", "stock", "supplies", "sales", "money", "advertising", "key.check",
+		"journal.prune", "stock.days.prune",
 	}
 
 	var names []string

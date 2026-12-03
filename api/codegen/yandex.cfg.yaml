@@ -45,3 +45,7 @@ output-options:
         - generateShowsBoostReport
         - generateBoostConsolidatedReport
         - generateShelfsStatisticsReport
+        # Plan 14, only reading: the shop's supply requests to Яндекс Маркет's warehouses and the items of one. The method that makes
+        # a file of a request's barcodes and every method that creates or changes a request are never listed here.
+        - getSupplyRequests
+        - getSupplyRequestItems

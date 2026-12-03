@@ -31,6 +31,7 @@ var generatedOwners = map[string][]string{
 	"internal/marketplace/wildberries/wbapi/analytics":     {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
 	"internal/marketplace/wildberries/wbapi/finances":      {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
 	"internal/marketplace/wildberries/wbapi/promotion":     {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
+	"internal/marketplace/wildberries/wbapi/supplies":      {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
 	"internal/marketplace/ozon/ozonapi":                    {"internal/marketplace/ozon", "internal/fakes/ozon"},
 	"internal/marketplace/ozon/performance/performanceapi": {"internal/marketplace/ozon/performance"},
 	"internal/marketplace/yandex/yandexapi":                {"internal/marketplace/yandex", "internal/fakes/yandex"},
@@ -311,6 +312,8 @@ var ozonMethods = []string{
 	"PostingFbsList", "returnsList",
 	// Plan 11: the accruals of a day, the names of the accrual types and the balance of a period, only read.
 	"GetFinanceAccrualByDay", "GetFinanceAccrualTypes", "GetFinanceBalanceV1",
+	// Plan 14: the stock analytics, whose two counters are the units on their way to Ozon's warehouses and the planned ones.
+	"AnalyticsAPI_AnalyticsStocks",
 }
 
 func TestTheGeneratorsListOfOzonMethodsNamesExactlyTheMethodsThePlansNeed(t *testing.T) {
@@ -341,6 +344,8 @@ var yandexMethods = []string{
 	// Plan 13: the three reports of the advertising statistics — the boost of shows, the boost of sales and the shelves —, generated
 	// and read through the same report machinery, only reading.
 	"generateShowsBoostReport", "generateBoostConsolidatedReport", "generateShelfsStatisticsReport",
+	// Plan 14: the shop's supply requests to Яндекс Маркет's warehouses and the items of one, only read.
+	"getSupplyRequests", "getSupplyRequestItems",
 }
 
 // yandexStatus are the fragments of the names of the generated method that changes an order's status, which can cancel an order

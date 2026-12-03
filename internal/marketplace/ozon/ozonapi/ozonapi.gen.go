@@ -578,6 +578,321 @@ func (e Productv3GetProductListRequestFilterFilterVisibility) Valid() bool {
 	}
 }
 
+// Defines values for V1AnalyticsStocksRequestItemTags.
+const (
+	V1AnalyticsStocksRequestItemTagsDISCOUNT          V1AnalyticsStocksRequestItemTags = "DISCOUNT"
+	V1AnalyticsStocksRequestItemTagsECONOM            V1AnalyticsStocksRequestItemTags = "ECONOM"
+	V1AnalyticsStocksRequestItemTagsFBSRETURN         V1AnalyticsStocksRequestItemTags = "FBS_RETURN"
+	V1AnalyticsStocksRequestItemTagsITEMATTRIBUTENONE V1AnalyticsStocksRequestItemTags = "ITEM_ATTRIBUTE_NONE"
+	V1AnalyticsStocksRequestItemTagsMARKABLE          V1AnalyticsStocksRequestItemTags = "MARKABLE"
+	V1AnalyticsStocksRequestItemTagsNOVEL             V1AnalyticsStocksRequestItemTags = "NOVEL"
+	V1AnalyticsStocksRequestItemTagsSUPER             V1AnalyticsStocksRequestItemTags = "SUPER"
+)
+
+// Valid indicates whether the value is a known member of the V1AnalyticsStocksRequestItemTags enum.
+func (e V1AnalyticsStocksRequestItemTags) Valid() bool {
+	switch e {
+	case V1AnalyticsStocksRequestItemTagsDISCOUNT:
+		return true
+	case V1AnalyticsStocksRequestItemTagsECONOM:
+		return true
+	case V1AnalyticsStocksRequestItemTagsFBSRETURN:
+		return true
+	case V1AnalyticsStocksRequestItemTagsITEMATTRIBUTENONE:
+		return true
+	case V1AnalyticsStocksRequestItemTagsMARKABLE:
+		return true
+	case V1AnalyticsStocksRequestItemTagsNOVEL:
+		return true
+	case V1AnalyticsStocksRequestItemTagsSUPER:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V1AnalyticsStocksRequestPlacementZone.
+const (
+	V1AnalyticsStocksRequestPlacementZoneCLOSEDZONE        V1AnalyticsStocksRequestPlacementZone = "CLOSED_ZONE"
+	V1AnalyticsStocksRequestPlacementZoneDANGEROUSGOOD     V1AnalyticsStocksRequestPlacementZone = "DANGEROUS_GOOD"
+	V1AnalyticsStocksRequestPlacementZoneJEWELRY           V1AnalyticsStocksRequestPlacementZone = "JEWELRY"
+	V1AnalyticsStocksRequestPlacementZoneNONSORTMEZ        V1AnalyticsStocksRequestPlacementZone = "NON_SORT_MEZ"
+	V1AnalyticsStocksRequestPlacementZoneOVERSIZE          V1AnalyticsStocksRequestPlacementZone = "OVERSIZE"
+	V1AnalyticsStocksRequestPlacementZonePLACEMENTZONENONE V1AnalyticsStocksRequestPlacementZone = "PLACEMENT_ZONE_NONE"
+	V1AnalyticsStocksRequestPlacementZonePRODUCTSPLUS17    V1AnalyticsStocksRequestPlacementZone = "PRODUCTS_PLUS_17"
+	V1AnalyticsStocksRequestPlacementZoneSORT              V1AnalyticsStocksRequestPlacementZone = "SORT"
+	V1AnalyticsStocksRequestPlacementZoneUNRESOLVED        V1AnalyticsStocksRequestPlacementZone = "UNRESOLVED"
+)
+
+// Valid indicates whether the value is a known member of the V1AnalyticsStocksRequestPlacementZone enum.
+func (e V1AnalyticsStocksRequestPlacementZone) Valid() bool {
+	switch e {
+	case V1AnalyticsStocksRequestPlacementZoneCLOSEDZONE:
+		return true
+	case V1AnalyticsStocksRequestPlacementZoneDANGEROUSGOOD:
+		return true
+	case V1AnalyticsStocksRequestPlacementZoneJEWELRY:
+		return true
+	case V1AnalyticsStocksRequestPlacementZoneNONSORTMEZ:
+		return true
+	case V1AnalyticsStocksRequestPlacementZoneOVERSIZE:
+		return true
+	case V1AnalyticsStocksRequestPlacementZonePLACEMENTZONENONE:
+		return true
+	case V1AnalyticsStocksRequestPlacementZonePRODUCTSPLUS17:
+		return true
+	case V1AnalyticsStocksRequestPlacementZoneSORT:
+		return true
+	case V1AnalyticsStocksRequestPlacementZoneUNRESOLVED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V1AnalyticsStocksRequestTurnoverGrades.
+const (
+	V1AnalyticsStocksRequestTurnoverGradesACTUAL            V1AnalyticsStocksRequestTurnoverGrades = "ACTUAL"
+	V1AnalyticsStocksRequestTurnoverGradesCOLLECTINGDATA    V1AnalyticsStocksRequestTurnoverGrades = "COLLECTING_DATA"
+	V1AnalyticsStocksRequestTurnoverGradesDEFICIT           V1AnalyticsStocksRequestTurnoverGrades = "DEFICIT"
+	V1AnalyticsStocksRequestTurnoverGradesNOSALES           V1AnalyticsStocksRequestTurnoverGrades = "NO_SALES"
+	V1AnalyticsStocksRequestTurnoverGradesPOPULAR           V1AnalyticsStocksRequestTurnoverGrades = "POPULAR"
+	V1AnalyticsStocksRequestTurnoverGradesRESTRICTEDNOSALES V1AnalyticsStocksRequestTurnoverGrades = "RESTRICTED_NO_SALES"
+	V1AnalyticsStocksRequestTurnoverGradesSURPLUS           V1AnalyticsStocksRequestTurnoverGrades = "SURPLUS"
+	V1AnalyticsStocksRequestTurnoverGradesTURNOVERGRADENONE V1AnalyticsStocksRequestTurnoverGrades = "TURNOVER_GRADE_NONE"
+	V1AnalyticsStocksRequestTurnoverGradesWAITINGFORSUPPLY  V1AnalyticsStocksRequestTurnoverGrades = "WAITING_FOR_SUPPLY"
+	V1AnalyticsStocksRequestTurnoverGradesWASACTUAL         V1AnalyticsStocksRequestTurnoverGrades = "WAS_ACTUAL"
+	V1AnalyticsStocksRequestTurnoverGradesWASDEFICIT        V1AnalyticsStocksRequestTurnoverGrades = "WAS_DEFICIT"
+	V1AnalyticsStocksRequestTurnoverGradesWASNOSALES        V1AnalyticsStocksRequestTurnoverGrades = "WAS_NO_SALES"
+	V1AnalyticsStocksRequestTurnoverGradesWASPOPULAR        V1AnalyticsStocksRequestTurnoverGrades = "WAS_POPULAR"
+	V1AnalyticsStocksRequestTurnoverGradesWASSURPLUS        V1AnalyticsStocksRequestTurnoverGrades = "WAS_SURPLUS"
+)
+
+// Valid indicates whether the value is a known member of the V1AnalyticsStocksRequestTurnoverGrades enum.
+func (e V1AnalyticsStocksRequestTurnoverGrades) Valid() bool {
+	switch e {
+	case V1AnalyticsStocksRequestTurnoverGradesACTUAL:
+		return true
+	case V1AnalyticsStocksRequestTurnoverGradesCOLLECTINGDATA:
+		return true
+	case V1AnalyticsStocksRequestTurnoverGradesDEFICIT:
+		return true
+	case V1AnalyticsStocksRequestTurnoverGradesNOSALES:
+		return true
+	case V1AnalyticsStocksRequestTurnoverGradesPOPULAR:
+		return true
+	case V1AnalyticsStocksRequestTurnoverGradesRESTRICTEDNOSALES:
+		return true
+	case V1AnalyticsStocksRequestTurnoverGradesSURPLUS:
+		return true
+	case V1AnalyticsStocksRequestTurnoverGradesTURNOVERGRADENONE:
+		return true
+	case V1AnalyticsStocksRequestTurnoverGradesWAITINGFORSUPPLY:
+		return true
+	case V1AnalyticsStocksRequestTurnoverGradesWASACTUAL:
+		return true
+	case V1AnalyticsStocksRequestTurnoverGradesWASDEFICIT:
+		return true
+	case V1AnalyticsStocksRequestTurnoverGradesWASNOSALES:
+		return true
+	case V1AnalyticsStocksRequestTurnoverGradesWASPOPULAR:
+		return true
+	case V1AnalyticsStocksRequestTurnoverGradesWASSURPLUS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V1AnalyticsStocksResponseItemItemTags.
+const (
+	V1AnalyticsStocksResponseItemItemTagsDISCOUNT          V1AnalyticsStocksResponseItemItemTags = "DISCOUNT"
+	V1AnalyticsStocksResponseItemItemTagsECONOM            V1AnalyticsStocksResponseItemItemTags = "ECONOM"
+	V1AnalyticsStocksResponseItemItemTagsFBSRETURN         V1AnalyticsStocksResponseItemItemTags = "FBS_RETURN"
+	V1AnalyticsStocksResponseItemItemTagsITEMATTRIBUTENONE V1AnalyticsStocksResponseItemItemTags = "ITEM_ATTRIBUTE_NONE"
+	V1AnalyticsStocksResponseItemItemTagsMARKABLE          V1AnalyticsStocksResponseItemItemTags = "MARKABLE"
+	V1AnalyticsStocksResponseItemItemTagsNOVEL             V1AnalyticsStocksResponseItemItemTags = "NOVEL"
+	V1AnalyticsStocksResponseItemItemTagsSUPER             V1AnalyticsStocksResponseItemItemTags = "SUPER"
+	V1AnalyticsStocksResponseItemItemTagsUNSPECIFIED       V1AnalyticsStocksResponseItemItemTags = "UNSPECIFIED"
+)
+
+// Valid indicates whether the value is a known member of the V1AnalyticsStocksResponseItemItemTags enum.
+func (e V1AnalyticsStocksResponseItemItemTags) Valid() bool {
+	switch e {
+	case V1AnalyticsStocksResponseItemItemTagsDISCOUNT:
+		return true
+	case V1AnalyticsStocksResponseItemItemTagsECONOM:
+		return true
+	case V1AnalyticsStocksResponseItemItemTagsFBSRETURN:
+		return true
+	case V1AnalyticsStocksResponseItemItemTagsITEMATTRIBUTENONE:
+		return true
+	case V1AnalyticsStocksResponseItemItemTagsMARKABLE:
+		return true
+	case V1AnalyticsStocksResponseItemItemTagsNOVEL:
+		return true
+	case V1AnalyticsStocksResponseItemItemTagsSUPER:
+		return true
+	case V1AnalyticsStocksResponseItemItemTagsUNSPECIFIED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V1AnalyticsStocksResponseItemPlacementZone.
+const (
+	V1AnalyticsStocksResponseItemPlacementZoneCLOSEDZONE    V1AnalyticsStocksResponseItemPlacementZone = "CLOSED_ZONE"
+	V1AnalyticsStocksResponseItemPlacementZoneDANGEROUSGOOD V1AnalyticsStocksResponseItemPlacementZone = "DANGEROUS_GOOD"
+	V1AnalyticsStocksResponseItemPlacementZoneJEWELRY       V1AnalyticsStocksResponseItemPlacementZone = "JEWELRY"
+	V1AnalyticsStocksResponseItemPlacementZoneNONSORT       V1AnalyticsStocksResponseItemPlacementZone = "NON_SORT"
+	V1AnalyticsStocksResponseItemPlacementZoneOVERSIZE      V1AnalyticsStocksResponseItemPlacementZone = "OVERSIZE"
+	V1AnalyticsStocksResponseItemPlacementZonePRODUCTS      V1AnalyticsStocksResponseItemPlacementZone = "PRODUCTS"
+	V1AnalyticsStocksResponseItemPlacementZoneSORT          V1AnalyticsStocksResponseItemPlacementZone = "SORT"
+	V1AnalyticsStocksResponseItemPlacementZoneUNRESOLVED    V1AnalyticsStocksResponseItemPlacementZone = "UNRESOLVED"
+	V1AnalyticsStocksResponseItemPlacementZoneUNSPECIFIED   V1AnalyticsStocksResponseItemPlacementZone = "UNSPECIFIED"
+)
+
+// Valid indicates whether the value is a known member of the V1AnalyticsStocksResponseItemPlacementZone enum.
+func (e V1AnalyticsStocksResponseItemPlacementZone) Valid() bool {
+	switch e {
+	case V1AnalyticsStocksResponseItemPlacementZoneCLOSEDZONE:
+		return true
+	case V1AnalyticsStocksResponseItemPlacementZoneDANGEROUSGOOD:
+		return true
+	case V1AnalyticsStocksResponseItemPlacementZoneJEWELRY:
+		return true
+	case V1AnalyticsStocksResponseItemPlacementZoneNONSORT:
+		return true
+	case V1AnalyticsStocksResponseItemPlacementZoneOVERSIZE:
+		return true
+	case V1AnalyticsStocksResponseItemPlacementZonePRODUCTS:
+		return true
+	case V1AnalyticsStocksResponseItemPlacementZoneSORT:
+		return true
+	case V1AnalyticsStocksResponseItemPlacementZoneUNRESOLVED:
+		return true
+	case V1AnalyticsStocksResponseItemPlacementZoneUNSPECIFIED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V1AnalyticsStocksResponseItemTurnoverGrade.
+const (
+	V1AnalyticsStocksResponseItemTurnoverGradeACTUAL            V1AnalyticsStocksResponseItemTurnoverGrade = "ACTUAL"
+	V1AnalyticsStocksResponseItemTurnoverGradeCOLLECTINGDATA    V1AnalyticsStocksResponseItemTurnoverGrade = "COLLECTING_DATA"
+	V1AnalyticsStocksResponseItemTurnoverGradeDEFICIT           V1AnalyticsStocksResponseItemTurnoverGrade = "DEFICIT"
+	V1AnalyticsStocksResponseItemTurnoverGradeNOSALES           V1AnalyticsStocksResponseItemTurnoverGrade = "NO_SALES"
+	V1AnalyticsStocksResponseItemTurnoverGradePOPULAR           V1AnalyticsStocksResponseItemTurnoverGrade = "POPULAR"
+	V1AnalyticsStocksResponseItemTurnoverGradeRESTRICTEDNOSALES V1AnalyticsStocksResponseItemTurnoverGrade = "RESTRICTED_NO_SALES"
+	V1AnalyticsStocksResponseItemTurnoverGradeSURPLUS           V1AnalyticsStocksResponseItemTurnoverGrade = "SURPLUS"
+	V1AnalyticsStocksResponseItemTurnoverGradeTURNOVERGRADENONE V1AnalyticsStocksResponseItemTurnoverGrade = "TURNOVER_GRADE_NONE"
+	V1AnalyticsStocksResponseItemTurnoverGradeUNSPECIFIED       V1AnalyticsStocksResponseItemTurnoverGrade = "UNSPECIFIED"
+	V1AnalyticsStocksResponseItemTurnoverGradeWAITINGFORSUPPLY  V1AnalyticsStocksResponseItemTurnoverGrade = "WAITING_FOR_SUPPLY"
+	V1AnalyticsStocksResponseItemTurnoverGradeWASACTUAL         V1AnalyticsStocksResponseItemTurnoverGrade = "WAS_ACTUAL"
+	V1AnalyticsStocksResponseItemTurnoverGradeWASDEFICIT        V1AnalyticsStocksResponseItemTurnoverGrade = "WAS_DEFICIT"
+	V1AnalyticsStocksResponseItemTurnoverGradeWASNOSALES        V1AnalyticsStocksResponseItemTurnoverGrade = "WAS_NO_SALES"
+	V1AnalyticsStocksResponseItemTurnoverGradeWASPOPULAR        V1AnalyticsStocksResponseItemTurnoverGrade = "WAS_POPULAR"
+	V1AnalyticsStocksResponseItemTurnoverGradeWASSURPLUS        V1AnalyticsStocksResponseItemTurnoverGrade = "WAS_SURPLUS"
+)
+
+// Valid indicates whether the value is a known member of the V1AnalyticsStocksResponseItemTurnoverGrade enum.
+func (e V1AnalyticsStocksResponseItemTurnoverGrade) Valid() bool {
+	switch e {
+	case V1AnalyticsStocksResponseItemTurnoverGradeACTUAL:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeCOLLECTINGDATA:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeDEFICIT:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeNOSALES:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradePOPULAR:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeRESTRICTEDNOSALES:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeSURPLUS:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeTURNOVERGRADENONE:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeUNSPECIFIED:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeWAITINGFORSUPPLY:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeWASACTUAL:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeWASDEFICIT:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeWASNOSALES:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeWASPOPULAR:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeWASSURPLUS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V1AnalyticsStocksResponseItemTurnoverGradeCluster.
+const (
+	V1AnalyticsStocksResponseItemTurnoverGradeClusterACTUAL            V1AnalyticsStocksResponseItemTurnoverGradeCluster = "ACTUAL"
+	V1AnalyticsStocksResponseItemTurnoverGradeClusterCOLLECTINGDATA    V1AnalyticsStocksResponseItemTurnoverGradeCluster = "COLLECTING_DATA"
+	V1AnalyticsStocksResponseItemTurnoverGradeClusterDEFICIT           V1AnalyticsStocksResponseItemTurnoverGradeCluster = "DEFICIT"
+	V1AnalyticsStocksResponseItemTurnoverGradeClusterNOSALES           V1AnalyticsStocksResponseItemTurnoverGradeCluster = "NO_SALES"
+	V1AnalyticsStocksResponseItemTurnoverGradeClusterPOPULAR           V1AnalyticsStocksResponseItemTurnoverGradeCluster = "POPULAR"
+	V1AnalyticsStocksResponseItemTurnoverGradeClusterRESTRICTEDNOSALES V1AnalyticsStocksResponseItemTurnoverGradeCluster = "RESTRICTED_NO_SALES"
+	V1AnalyticsStocksResponseItemTurnoverGradeClusterSURPLUS           V1AnalyticsStocksResponseItemTurnoverGradeCluster = "SURPLUS"
+	V1AnalyticsStocksResponseItemTurnoverGradeClusterTURNOVERGRADENONE V1AnalyticsStocksResponseItemTurnoverGradeCluster = "TURNOVER_GRADE_NONE"
+	V1AnalyticsStocksResponseItemTurnoverGradeClusterUNSPECIFIED       V1AnalyticsStocksResponseItemTurnoverGradeCluster = "UNSPECIFIED"
+	V1AnalyticsStocksResponseItemTurnoverGradeClusterWAITINGFORSUPPLY  V1AnalyticsStocksResponseItemTurnoverGradeCluster = "WAITING_FOR_SUPPLY"
+	V1AnalyticsStocksResponseItemTurnoverGradeClusterWASACTUAL         V1AnalyticsStocksResponseItemTurnoverGradeCluster = "WAS_ACTUAL"
+	V1AnalyticsStocksResponseItemTurnoverGradeClusterWASDEFICIT        V1AnalyticsStocksResponseItemTurnoverGradeCluster = "WAS_DEFICIT"
+	V1AnalyticsStocksResponseItemTurnoverGradeClusterWASNOSALES        V1AnalyticsStocksResponseItemTurnoverGradeCluster = "WAS_NO_SALES"
+	V1AnalyticsStocksResponseItemTurnoverGradeClusterWASPOPULAR        V1AnalyticsStocksResponseItemTurnoverGradeCluster = "WAS_POPULAR"
+	V1AnalyticsStocksResponseItemTurnoverGradeClusterWASSURPLUS        V1AnalyticsStocksResponseItemTurnoverGradeCluster = "WAS_SURPLUS"
+)
+
+// Valid indicates whether the value is a known member of the V1AnalyticsStocksResponseItemTurnoverGradeCluster enum.
+func (e V1AnalyticsStocksResponseItemTurnoverGradeCluster) Valid() bool {
+	switch e {
+	case V1AnalyticsStocksResponseItemTurnoverGradeClusterACTUAL:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeClusterCOLLECTINGDATA:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeClusterDEFICIT:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeClusterNOSALES:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeClusterPOPULAR:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeClusterRESTRICTEDNOSALES:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeClusterSURPLUS:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeClusterTURNOVERGRADENONE:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeClusterUNSPECIFIED:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeClusterWAITINGFORSUPPLY:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeClusterWASACTUAL:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeClusterWASDEFICIT:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeClusterWASNOSALES:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeClusterWASPOPULAR:
+		return true
+	case V1AnalyticsStocksResponseItemTurnoverGradeClusterWASSURPLUS:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for V1WarehouseOZONListRequestWarehouseTypeEnum.
 const (
 	V1WarehouseOZONListRequestWarehouseTypeEnumB2B                  V1WarehouseOZONListRequestWarehouseTypeEnum = "B2B"
@@ -5010,6 +5325,281 @@ type SellerReturnsv1MoneyWithoutCommission struct {
 	Price *float64 `json:"price,omitempty"`
 }
 
+// V1AnalyticsStocksRequest defines model for v1AnalyticsStocksRequest.
+type V1AnalyticsStocksRequest struct {
+	// ClusterIds Фильтр по идентификаторам кластеров. Получить идентификаторы можно через метод [/v1/cluster/list](#operation/SupplyDraftAPI_DraftClusterList).
+	ClusterIds *[]string `json:"cluster_ids,omitempty"`
+
+	// ItemTags Фильтр по тегам товара:
+	// - `ITEM_ATTRIBUTE_NONE` — без тега;
+	// - `ECONOM` — эконом-товар;
+	// - `NOVEL` — новинка;
+	// - `DISCOUNT` — уценённый товар;
+	// - `FBS_RETURN` — товар из возврата FBS;
+	// - `SUPER` — Super-товар;
+	// - `MARKABLE` — товар, подлежащий маркировке.
+	ItemTags *[]V1AnalyticsStocksRequestItemTags `json:"item_tags,omitempty"`
+
+	// MacrolocalClusterIds Фильтр по идентификаторам макролокальных кластеров. Получить идентификаторы можно в параметре `macrolocal_cluster_ids` метода [/v1/cluster/list](#operation/SupplyDraftAPI_DraftClusterList) или через метод [/v2/cluster/list](#operation/DraftClusterList).
+	MacrolocalClusterIds *[]string `json:"macrolocal_cluster_ids,omitempty"`
+
+	// PlacementZone Зона размещения товара:
+	// - `PLACEMENT_ZONE_NONE` — не указана;
+	// - `CLOSED_ZONE` — закрытая;
+	// - `DANGEROUS_GOOD` — опасные товары;
+	// - `PRODUCTS_PLUS_17` — продукты;
+	// - `SORT` — сортируемый товар;
+	// - `NON_SORT_MEZ` — несортируемый товар;
+	// - `OVERSIZE` — крупногабаритный товар;
+	// - `JEWELRY` — ювелирные изделия;
+	// - `UNRESOLVED` — ещё не определена.
+	PlacementZone *[]V1AnalyticsStocksRequestPlacementZone `json:"placement_zone,omitempty"`
+
+	// Skus Фильтр по идентификаторам товаров в системе Ozon — SKU.
+	Skus []string `json:"skus"`
+
+	// TurnoverGrades Фильтр по статусу ликвидности товаров:
+	// - `TURNOVER_GRADE_NONE` — нет статуса ликвидности.
+	// - `DEFICIT` — дефицитный. Остатков товара хватит до 28 дней.
+	// - `POPULAR` — очень популярный. Остатков товара хватит на 28–56 дней.
+	// - `ACTUAL` — популярный. Остатков товара хватит на 56–120 дней.
+	// - `SURPLUS` — избыточный. Товар продаётся медленно, остатков хватит более чем на 120 дней.
+	// - `NO_SALES` — без продаж. У товара нет продаж последние 28 дней.
+	// - `WAS_NO_SALES` — был без продаж. У товара не было продаж и остатков последние 28 дней.
+	// - `RESTRICTED_NO_SALES` — без продаж, ограничен. У товара не было продаж более 120 дней. Такой товар [нельзя добавить в поставку](https://seller-edu.ozon.ru/fbo/rabota-so-stokom/nehodovye-tovary).
+	// - `COLLECTING_DATA` — сбор данных. Для расчёта ликвидности нового товара собираем данные в течение 60 дней после поставки.
+	// - `WAITING_FOR_SUPPLY` — ожидаем поставки. На складе нет остатков, доступных к продаже. Сделайте поставку для начала сбора данных.
+	// - `WAS_DEFICIT` — был дефицитным. Товар был дефицитным последние 56 дней. Сейчас у него нет остатков.
+	// - `WAS_POPULAR` — был очень популярным. Товар был очень популярным последние 56 дней. Сейчас у него нет остатков.
+	// - `WAS_ACTUAL` — был популярным. Товар был популярным последние 56 дней. Сейчас у него нет остатков.
+	// - `WAS_SURPLUS` — был избыточным. Товар был избыточным последние 56 дней. Сейчас у него нет остатков.
+	TurnoverGrades *[]V1AnalyticsStocksRequestTurnoverGrades `json:"turnover_grades,omitempty"`
+
+	// UnmarkedStocksOnly `true`, чтобы получить только товары, которые нужно промаркировать.
+	UnmarkedStocksOnly *bool `json:"unmarked_stocks_only,omitempty"`
+
+	// WarehouseIds Фильтр по идентификаторам складов. Получить идентификаторы можно через метод [/v1/warehouse/list](#operation/WarehouseAPI_WarehouseList).
+	WarehouseIds *[]string `json:"warehouse_ids,omitempty"`
+}
+
+// V1AnalyticsStocksRequestItemTags defines model for V1AnalyticsStocksRequest.ItemTags.
+type V1AnalyticsStocksRequestItemTags string
+
+// V1AnalyticsStocksRequestPlacementZone defines model for V1AnalyticsStocksRequest.PlacementZone.
+type V1AnalyticsStocksRequestPlacementZone string
+
+// V1AnalyticsStocksRequestTurnoverGrades defines model for V1AnalyticsStocksRequest.TurnoverGrades.
+type V1AnalyticsStocksRequestTurnoverGrades string
+
+// V1AnalyticsStocksResponse defines model for v1AnalyticsStocksResponse.
+type V1AnalyticsStocksResponse struct {
+	// Items Информация о товарах.
+	Items *[]V1AnalyticsStocksResponseItem `json:"items,omitempty"`
+}
+
+// V1AnalyticsStocksResponseItem defines model for v1AnalyticsStocksResponseItem.
+type V1AnalyticsStocksResponseItem struct {
+	// Ads Среднесуточное количество проданных единиц товара за последние 28 дней по всем кластерам.
+	Ads *float64 `json:"ads,omitempty"`
+
+	// AdsCluster Среднесуточное количество проданных единиц товара за последние 28 дней в кластере.
+	AdsCluster *float64 `json:"ads_cluster,omitempty"`
+
+	// AvailableStockCount Количество товаров, которые доступны к продаже. Соответствует столбцу «Доступно к продаже».
+	AvailableStockCount *int32 `json:"available_stock_count,omitempty"`
+
+	// ClusterId Идентификатор кластера. Получить подробную информацию о кластере можно через метод [/v1/cluster/list](#operation/SupplyDraftAPI_DraftClusterList).
+	ClusterId *int64 `json:"cluster_id,omitempty"`
+
+	// ClusterName Название кластера.
+	ClusterName *string `json:"cluster_name,omitempty"`
+
+	// DaysWithoutSales Количество дней без продаж по всем кластерам.
+	DaysWithoutSales *int32 `json:"days_without_sales,omitempty"`
+
+	// DaysWithoutSalesCluster Количество дней без продаж в кластере.
+	DaysWithoutSalesCluster *int32 `json:"days_without_sales_cluster,omitempty"`
+
+	// ExcessStockCount Количество излишков с поставки, которые доступны к вывозу.
+	ExcessStockCount *int32 `json:"excess_stock_count,omitempty"`
+
+	// ExpiringStockCount Количество единиц товара с истекающим сроком годности.
+	ExpiringStockCount *int32 `json:"expiring_stock_count,omitempty"`
+
+	// Idc Количество дней, на которое хватит остатка товара с учётом среднесуточных продаж за 28 дней по всем кластерам.
+	Idc *float64 `json:"idc,omitempty"`
+
+	// IdcCluster Количество дней, на которое хватит остатка товара с учётом среднесуточных продаж за 28 дней в кластере.
+	IdcCluster *float64 `json:"idc_cluster,omitempty"`
+
+	// InboundReplenishment Количество товаров в перемещении.
+	InboundReplenishment *int32 `json:"inbound_replenishment,omitempty"`
+
+	// ItemTags Теги товара:
+	// - `UNSPECIFIED` — не определено;
+	// - `ITEM_ATTRIBUTE_NONE` — без тега;
+	// - `ECONOM` — эконом-товар;
+	// - `NOVEL` — новинка;
+	// - `DISCOUNT` — уценённый товар;
+	// - `FBS_RETURN` — товар из возврата FBS;
+	// - `SUPER` — Super-товар;
+	// - `MARKABLE` — товар, подлежащий маркировке.
+	ItemTags *[]V1AnalyticsStocksResponseItemItemTags `json:"item_tags,omitempty"`
+
+	// MacrolocalClusterId Идентификатор макролокального кластера. Получите информацию о кластере методом [/v1/cluster/list](#operation/SupplyDraftAPI_DraftClusterList) или [/v2/cluster/list](#operation/DraftClusterList).
+	MacrolocalClusterId *int64 `json:"macrolocal_cluster_id,omitempty"`
+
+	// Name Название товара.
+	Name *string `json:"name,omitempty"`
+
+	// OfferId Идентификатор товара в системе продавца — артикул.
+	OfferId *string `json:"offer_id,omitempty"`
+
+	// OtherStockCount Количество единиц товара, проходящих проверку.
+	OtherStockCount *int32 `json:"other_stock_count,omitempty"`
+
+	// OutboundPendingDelivery Количество товаров, которые доставляются покупателям.
+	OutboundPendingDelivery *int32 `json:"outbound_pending_delivery,omitempty"`
+
+	// OutboundReturnsPicking Количество товаров, которые готовятся к вывозу.
+	OutboundReturnsPicking *int32 `json:"outbound_returns_picking,omitempty"`
+
+	// OutboundReturnsReadyToShip Количество товаров, которые готовы к вывозу.
+	OutboundReturnsReadyToShip *int32 `json:"outbound_returns_ready_to_ship,omitempty"`
+
+	// OutboundReturnsReturnToSeller Количество товаров, которые возвращаются продавцу.
+	OutboundReturnsReturnToSeller *int32 `json:"outbound_returns_return_to_seller,omitempty"`
+
+	// PlacementZone Зона размещения товара:
+	// - `UNSPECIFIED` — не указана;
+	// - `CLOSED_ZONE` — закрытая;
+	// - `DANGEROUS_GOOD` — опасные товары;
+	// - `PRODUCTS` — продукты;
+	// - `SORT` — сортируемый товар;
+	// - `NON_SORT` — несортируемый товар;
+	// - `OVERSIZE` — крупногабаритный товар;
+	// - `JEWELRY` — ювелирные изделия;
+	// - `UNRESOLVED` — ещё не определена.
+	PlacementZone *[]V1AnalyticsStocksResponseItemPlacementZone `json:"placement_zone,omitempty"`
+
+	// RequestedStockCount Количество единиц товара в заявках на поставку.
+	RequestedStockCount *int32 `json:"requested_stock_count,omitempty"`
+
+	// ReturnFromCustomerStockCount Количество единиц товара в процессе возврата от покупателей.
+	ReturnFromCustomerStockCount *int32 `json:"return_from_customer_stock_count,omitempty"`
+
+	// ReturnToSellerStockCount Количество единиц товара, готовящихся к вывозу по вашей заявке.
+	ReturnToSellerStockCount *int32 `json:"return_to_seller_stock_count,omitempty"`
+
+	// Sku Идентификатор товара в системе Ozon — SKU.
+	Sku *int64 `json:"sku,omitempty"`
+
+	// StockDefectStockCount Количество брака, доступное к вывозу со стока.
+	StockDefectStockCount *int32 `json:"stock_defect_stock_count,omitempty"`
+
+	// StockNotBeingSold Количество товаров, которые сняты с продажи.
+	StockNotBeingSold *int32 `json:"stock_not_being_sold,omitempty"`
+
+	// TransitDefectStockCount Количество брака, доступное к вывозу с поставки.
+	TransitDefectStockCount *int32 `json:"transit_defect_stock_count,omitempty"`
+
+	// TransitStockCount Количество единиц товара в поставках в пути.
+	TransitStockCount *int32 `json:"transit_stock_count,omitempty"`
+
+	// TurnoverGrade Статус ликвидности товара по всем кластерам:
+	// - `UNSPECIFIED` — значение не определено.
+	// - `TURNOVER_GRADE_NONE` — нет статуса ликвидности.
+	// - `DEFICIT` — дефицитный. Остатков товара хватит до 28 дней.
+	// - `POPULAR` — очень популярный. Остатков товара хватит на 28–56 дней.
+	// - `ACTUAL` — популярный. Остатков товара хватит на 56–120 дней.
+	// - `SURPLUS` — избыточный. Товар продаётся медленно, остатков хватит более чем на 120 дней.
+	// - `NO_SALES` — без продаж. У товара нет продаж последние 28 дней.
+	// - `WAS_NO_SALES` — был без продаж. У товара не было продаж и остатков последние 28 дней.
+	// - `RESTRICTED_NO_SALES` — без продаж, ограничен. У товара не было продаж более 120 дней. Такой товар [нельзя добавить в поставку](https://seller-edu.ozon.ru/fbo/rabota-so-stokom/nehodovye-tovary).
+	// - `COLLECTING_DATA` — сбор данных. Для расчёта ликвидности нового товара собираем данные в течение 60 дней после поставки.
+	// - `WAITING_FOR_SUPPLY` — ожидаем поставки. На складе нет остатков, доступных к продаже. Сделайте поставку для начала сбора данных.
+	// - `WAS_DEFICIT` — был дефицитным. Товар был дефицитным последние 56 дней. Сейчас у него нет остатков.
+	// - `WAS_POPULAR` — был очень популярным. Товар был очень популярным последние 56 дней. Сейчас у него нет остатков.
+	// - `WAS_ACTUAL` — был популярным. Товар был популярным последние 56 дней. Сейчас у него нет остатков.
+	// - `WAS_SURPLUS` — был избыточным. Товар был избыточным последние 56 дней. Сейчас у него нет остатков.
+	TurnoverGrade *V1AnalyticsStocksResponseItemTurnoverGrade `json:"turnover_grade,omitempty"`
+
+	// TurnoverGradeCluster Статус ликвидности товара в кластере:
+	// - `UNSPECIFIED` — значение не определено.
+	// - `TURNOVER_GRADE_NONE` — нет статуса ликвидности.
+	// - `DEFICIT` — дефицитный. Остатков товара хватит до 28 дней.
+	// - `POPULAR` — очень популярный. Остатков товара хватит на 28–56 дней.
+	// - `ACTUAL` — популярный. Остатков товара хватит на 56–120 дней.
+	// - `SURPLUS` — избыточный. Товар продаётся медленно, остатков хватит более чем на 120 дней.
+	// - `NO_SALES` — без продаж. У товара нет продаж последние 28 дней.
+	// - `WAS_NO_SALES` — был без продаж. У товара не было продаж и остатков последние 28 дней.
+	// - `RESTRICTED_NO_SALES` — без продаж, ограничен. У товара не было продаж более 120 дней. Такой товар [нельзя добавить в поставку](https://seller-edu.ozon.ru/fbo/rabota-so-stokom/nehodovye-tovary).
+	// - `COLLECTING_DATA` — сбор данных. Для расчёта ликвидности нового товара собираем данные в течение 60 дней после поставки.
+	// - `WAITING_FOR_SUPPLY` — ожидаем поставки. На складе нет остатков, доступных к продаже. Сделайте поставку для начала сбора данных.
+	// - `WAS_DEFICIT` — был дефицитным. Товар был дефицитным последние 56 дней. Сейчас у него нет остатков.
+	// - `WAS_POPULAR` — был очень популярным. Товар был очень популярным последние 56 дней. Сейчас у него нет остатков.
+	// - `WAS_ACTUAL` — был популярным. Товар был популярным последние 56 дней. Сейчас у него нет остатков.
+	// - `WAS_SURPLUS` — был избыточным. Товар был избыточным последние 56 дней. Сейчас у него нет остатков.
+	TurnoverGradeCluster *V1AnalyticsStocksResponseItemTurnoverGradeCluster `json:"turnover_grade_cluster,omitempty"`
+
+	// ValidStockCount Количество товаров, которые готовятся к продаже. Соответствует столбцу «Готовим к продаже».
+	ValidStockCount *int32 `json:"valid_stock_count,omitempty"`
+
+	// WaitingDocsStockCount Количество маркируемых товаров, которые ожидают ваших действий.
+	WaitingDocsStockCount *int32 `json:"waiting_docs_stock_count,omitempty"`
+
+	// WaitingDocsToExportStockCount Количество маркируемых товаров, которые ожидают вывоз.
+	WaitingDocsToExportStockCount *int32 `json:"waiting_docs_to_export_stock_count,omitempty"`
+
+	// WarehouseId Идентификатор склада.
+	WarehouseId *int64 `json:"warehouse_id,omitempty"`
+
+	// WarehouseName Название склада.
+	WarehouseName *string `json:"warehouse_name,omitempty"`
+}
+
+// V1AnalyticsStocksResponseItemItemTags defines model for V1AnalyticsStocksResponseItem.ItemTags.
+type V1AnalyticsStocksResponseItemItemTags string
+
+// V1AnalyticsStocksResponseItemPlacementZone defines model for V1AnalyticsStocksResponseItem.PlacementZone.
+type V1AnalyticsStocksResponseItemPlacementZone string
+
+// V1AnalyticsStocksResponseItemTurnoverGrade Статус ликвидности товара по всем кластерам:
+// - `UNSPECIFIED` — значение не определено.
+// - `TURNOVER_GRADE_NONE` — нет статуса ликвидности.
+// - `DEFICIT` — дефицитный. Остатков товара хватит до 28 дней.
+// - `POPULAR` — очень популярный. Остатков товара хватит на 28–56 дней.
+// - `ACTUAL` — популярный. Остатков товара хватит на 56–120 дней.
+// - `SURPLUS` — избыточный. Товар продаётся медленно, остатков хватит более чем на 120 дней.
+// - `NO_SALES` — без продаж. У товара нет продаж последние 28 дней.
+// - `WAS_NO_SALES` — был без продаж. У товара не было продаж и остатков последние 28 дней.
+// - `RESTRICTED_NO_SALES` — без продаж, ограничен. У товара не было продаж более 120 дней. Такой товар [нельзя добавить в поставку](https://seller-edu.ozon.ru/fbo/rabota-so-stokom/nehodovye-tovary).
+// - `COLLECTING_DATA` — сбор данных. Для расчёта ликвидности нового товара собираем данные в течение 60 дней после поставки.
+// - `WAITING_FOR_SUPPLY` — ожидаем поставки. На складе нет остатков, доступных к продаже. Сделайте поставку для начала сбора данных.
+// - `WAS_DEFICIT` — был дефицитным. Товар был дефицитным последние 56 дней. Сейчас у него нет остатков.
+// - `WAS_POPULAR` — был очень популярным. Товар был очень популярным последние 56 дней. Сейчас у него нет остатков.
+// - `WAS_ACTUAL` — был популярным. Товар был популярным последние 56 дней. Сейчас у него нет остатков.
+// - `WAS_SURPLUS` — был избыточным. Товар был избыточным последние 56 дней. Сейчас у него нет остатков.
+type V1AnalyticsStocksResponseItemTurnoverGrade string
+
+// V1AnalyticsStocksResponseItemTurnoverGradeCluster Статус ликвидности товара в кластере:
+// - `UNSPECIFIED` — значение не определено.
+// - `TURNOVER_GRADE_NONE` — нет статуса ликвидности.
+// - `DEFICIT` — дефицитный. Остатков товара хватит до 28 дней.
+// - `POPULAR` — очень популярный. Остатков товара хватит на 28–56 дней.
+// - `ACTUAL` — популярный. Остатков товара хватит на 56–120 дней.
+// - `SURPLUS` — избыточный. Товар продаётся медленно, остатков хватит более чем на 120 дней.
+// - `NO_SALES` — без продаж. У товара нет продаж последние 28 дней.
+// - `WAS_NO_SALES` — был без продаж. У товара не было продаж и остатков последние 28 дней.
+// - `RESTRICTED_NO_SALES` — без продаж, ограничен. У товара не было продаж более 120 дней. Такой товар [нельзя добавить в поставку](https://seller-edu.ozon.ru/fbo/rabota-so-stokom/nehodovye-tovary).
+// - `COLLECTING_DATA` — сбор данных. Для расчёта ликвидности нового товара собираем данные в течение 60 дней после поставки.
+// - `WAITING_FOR_SUPPLY` — ожидаем поставки. На складе нет остатков, доступных к продаже. Сделайте поставку для начала сбора данных.
+// - `WAS_DEFICIT` — был дефицитным. Товар был дефицитным последние 56 дней. Сейчас у него нет остатков.
+// - `WAS_POPULAR` — был очень популярным. Товар был очень популярным последние 56 дней. Сейчас у него нет остатков.
+// - `WAS_ACTUAL` — был популярным. Товар был популярным последние 56 дней. Сейчас у него нет остатков.
+// - `WAS_SURPLUS` — был избыточным. Товар был избыточным последние 56 дней. Сейчас у него нет остатков.
+type V1AnalyticsStocksResponseItemTurnoverGradeCluster string
+
 // V1CarriageApproveRequest defines model for v1CarriageApproveRequest.
 type V1CarriageApproveRequest struct {
 	// CarriageId Идентификатор отгрузки.
@@ -6508,6 +7098,15 @@ type ApiKey = string
 // ClientId defines model for Client-Id.
 type ClientId = string
 
+// AnalyticsAPIAnalyticsStocksParams defines parameters for AnalyticsAPIAnalyticsStocks.
+type AnalyticsAPIAnalyticsStocksParams struct {
+	// ClientId Идентификатор клиента.
+	ClientId ClientId `json:"Client-Id"`
+
+	// ApiKey API-ключ.
+	ApiKey ApiKey `json:"Api-Key"`
+}
+
 // CarriageAPICarriageApproveParams defines parameters for CarriageAPICarriageApprove.
 type CarriageAPICarriageApproveParams struct {
 	// ClientId Идентификатор клиента.
@@ -6760,6 +7359,9 @@ type PostingAPIFbsPostingProductExemplarSetV6Params struct {
 	ApiKey ApiKey `json:"Api-Key"`
 }
 
+// AnalyticsAPIAnalyticsStocksJSONRequestBody defines body for AnalyticsAPIAnalyticsStocks for application/json ContentType.
+type AnalyticsAPIAnalyticsStocksJSONRequestBody = V1AnalyticsStocksRequest
+
 // CarriageAPICarriageApproveJSONRequestBody defines body for CarriageAPICarriageApprove for application/json ContentType.
 type CarriageAPICarriageApproveJSONRequestBody = V1CarriageApproveRequest
 
@@ -6923,6 +7525,28 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 
 // The interface specification for the client above.
 type ClientInterface interface {
+
+	// AnalyticsAPIAnalyticsStocksWithBody Получить аналитику по остаткам
+	//
+	// Используйте метод, чтобы получить аналитику по остаткам товаров на складах в реальном времени. Метод соответствует разделу [**FBO → Управление остатками**](https://seller.ozon.ru/app/fbo-stocks/stocks-management/) в личном кабинете.
+	//
+	// В запросе используйте только одно из полей: `cluster_ids` или `macrolocal_cluster_ids`, иначе вернётся ошибка.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/analytics/stocks (the `AnalyticsAPIAnalyticsStocks` operationId).
+	AnalyticsAPIAnalyticsStocksWithBody(ctx context.Context, params *AnalyticsAPIAnalyticsStocksParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AnalyticsAPIAnalyticsStocks Получить аналитику по остаткам
+	//
+	// Используйте метод, чтобы получить аналитику по остаткам товаров на складах в реальном времени. Метод соответствует разделу [**FBO → Управление остатками**](https://seller.ozon.ru/app/fbo-stocks/stocks-management/) в личном кабинете.
+	//
+	// В запросе используйте только одно из полей: `cluster_ids` или `macrolocal_cluster_ids`, иначе вернётся ошибка.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/analytics/stocks (the `AnalyticsAPIAnalyticsStocks` operationId).
+	AnalyticsAPIAnalyticsStocks(ctx context.Context, params *AnalyticsAPIAnalyticsStocksParams, body AnalyticsAPIAnalyticsStocksJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CarriageAPICarriageApproveWithBody Подтверждение отгрузки
 	//
@@ -7794,6 +8418,48 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /v6/fbs/posting/product/exemplar/set (the `PostingAPIFbsPostingProductExemplarSetV6` operationId).
 	PostingAPIFbsPostingProductExemplarSetV6(ctx context.Context, params *PostingAPIFbsPostingProductExemplarSetV6Params, body PostingAPIFbsPostingProductExemplarSetV6JSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+}
+
+// AnalyticsAPIAnalyticsStocksWithBody Получить аналитику по остаткам
+//
+// Используйте метод, чтобы получить аналитику по остаткам товаров на складах в реальном времени. Метод соответствует разделу [**FBO → Управление остатками**](https://seller.ozon.ru/app/fbo-stocks/stocks-management/) в личном кабинете.
+//
+// В запросе используйте только одно из полей: `cluster_ids` или `macrolocal_cluster_ids`, иначе вернётся ошибка.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/analytics/stocks (the `AnalyticsAPIAnalyticsStocks` operationId).
+func (c *Client) AnalyticsAPIAnalyticsStocksWithBody(ctx context.Context, params *AnalyticsAPIAnalyticsStocksParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAnalyticsAPIAnalyticsStocksRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// AnalyticsAPIAnalyticsStocks Получить аналитику по остаткам
+//
+// Используйте метод, чтобы получить аналитику по остаткам товаров на складах в реальном времени. Метод соответствует разделу [**FBO → Управление остатками**](https://seller.ozon.ru/app/fbo-stocks/stocks-management/) в личном кабинете.
+//
+// В запросе используйте только одно из полей: `cluster_ids` или `macrolocal_cluster_ids`, иначе вернётся ошибка.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/analytics/stocks (the `AnalyticsAPIAnalyticsStocks` operationId).
+func (c *Client) AnalyticsAPIAnalyticsStocks(ctx context.Context, params *AnalyticsAPIAnalyticsStocksParams, body AnalyticsAPIAnalyticsStocksJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAnalyticsAPIAnalyticsStocksRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
 }
 
 // CarriageAPICarriageApproveWithBody Подтверждение отгрузки
@@ -9305,6 +9971,68 @@ func (c *Client) PostingAPIFbsPostingProductExemplarSetV6(ctx context.Context, p
 		return nil, err
 	}
 	return c.Client.Do(req)
+}
+
+// NewAnalyticsAPIAnalyticsStocksRequest calls the generic AnalyticsAPIAnalyticsStocks builder with application/json body
+func NewAnalyticsAPIAnalyticsStocksRequest(server string, params *AnalyticsAPIAnalyticsStocksParams, body AnalyticsAPIAnalyticsStocksJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewAnalyticsAPIAnalyticsStocksRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewAnalyticsAPIAnalyticsStocksRequestWithBody constructs an http.Request for the AnalyticsAPIAnalyticsStocks method, with any body, and a specified content type
+func NewAnalyticsAPIAnalyticsStocksRequestWithBody(server string, params *AnalyticsAPIAnalyticsStocksParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/analytics/stocks")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Client-Id", params.ClientId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Client-Id", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Api-Key", params.ApiKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Api-Key", headerParam1)
+
+	}
+
+	return req, nil
 }
 
 // NewCarriageAPICarriageApproveRequest calls the generic CarriageAPICarriageApprove builder with application/json body
@@ -11248,6 +11976,28 @@ func WithBaseURL(baseURL string) ClientOption {
 // ClientWithResponsesInterface is the interface specification for the client with responses above.
 type ClientWithResponsesInterface interface {
 
+	// AnalyticsAPIAnalyticsStocksWithBodyWithResponse Получить аналитику по остаткам
+	//
+	// Используйте метод, чтобы получить аналитику по остаткам товаров на складах в реальном времени. Метод соответствует разделу [**FBO → Управление остатками**](https://seller.ozon.ru/app/fbo-stocks/stocks-management/) в личном кабинете.
+	//
+	// В запросе используйте только одно из полей: `cluster_ids` или `macrolocal_cluster_ids`, иначе вернётся ошибка.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/analytics/stocks (the `AnalyticsAPIAnalyticsStocks` operationId).
+	AnalyticsAPIAnalyticsStocksWithBodyWithResponse(ctx context.Context, params *AnalyticsAPIAnalyticsStocksParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AnalyticsAPIAnalyticsStocksResponse, error)
+
+	// AnalyticsAPIAnalyticsStocksWithResponse Получить аналитику по остаткам
+	//
+	// Используйте метод, чтобы получить аналитику по остаткам товаров на складах в реальном времени. Метод соответствует разделу [**FBO → Управление остатками**](https://seller.ozon.ru/app/fbo-stocks/stocks-management/) в личном кабинете.
+	//
+	// В запросе используйте только одно из полей: `cluster_ids` или `macrolocal_cluster_ids`, иначе вернётся ошибка.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/analytics/stocks (the `AnalyticsAPIAnalyticsStocks` operationId).
+	AnalyticsAPIAnalyticsStocksWithResponse(ctx context.Context, params *AnalyticsAPIAnalyticsStocksParams, body AnalyticsAPIAnalyticsStocksJSONRequestBody, reqEditors ...RequestEditorFn) (*AnalyticsAPIAnalyticsStocksResponse, error)
+
 	// CarriageAPICarriageApproveWithBodyWithResponse Подтверждение отгрузки
 	//
 	//
@@ -12124,6 +12874,82 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /v6/fbs/posting/product/exemplar/set (the `PostingAPIFbsPostingProductExemplarSetV6` operationId).
 	PostingAPIFbsPostingProductExemplarSetV6WithResponse(ctx context.Context, params *PostingAPIFbsPostingProductExemplarSetV6Params, body PostingAPIFbsPostingProductExemplarSetV6JSONRequestBody, reqEditors ...RequestEditorFn) (*PostingAPIFbsPostingProductExemplarSetV6Response, error)
+}
+
+type AnalyticsAPIAnalyticsStocksResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *V1AnalyticsStocksResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *RpcStatus
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *RpcStatus
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *RpcStatus
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *RpcStatus
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *RpcStatus
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r AnalyticsAPIAnalyticsStocksResponse) GetJSON200() *V1AnalyticsStocksResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r AnalyticsAPIAnalyticsStocksResponse) GetJSON400() *RpcStatus {
+	return r.JSON400
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r AnalyticsAPIAnalyticsStocksResponse) GetJSON403() *RpcStatus {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r AnalyticsAPIAnalyticsStocksResponse) GetJSON404() *RpcStatus {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r AnalyticsAPIAnalyticsStocksResponse) GetJSON409() *RpcStatus {
+	return r.JSON409
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r AnalyticsAPIAnalyticsStocksResponse) GetJSON500() *RpcStatus {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r AnalyticsAPIAnalyticsStocksResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r AnalyticsAPIAnalyticsStocksResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AnalyticsAPIAnalyticsStocksResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r AnalyticsAPIAnalyticsStocksResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
 }
 
 type CarriageAPICarriageApproveResponse struct {
@@ -14193,6 +15019,40 @@ func (r PostingAPIFbsPostingProductExemplarSetV6Response) ContentType() string {
 	return ""
 }
 
+// AnalyticsAPIAnalyticsStocksWithBodyWithResponse Получить аналитику по остаткам
+//
+// Используйте метод, чтобы получить аналитику по остаткам товаров на складах в реальном времени. Метод соответствует разделу [**FBO → Управление остатками**](https://seller.ozon.ru/app/fbo-stocks/stocks-management/) в личном кабинете.
+//
+// В запросе используйте только одно из полей: `cluster_ids` или `macrolocal_cluster_ids`, иначе вернётся ошибка.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/analytics/stocks (the `AnalyticsAPIAnalyticsStocks` operationId).
+func (c *ClientWithResponses) AnalyticsAPIAnalyticsStocksWithBodyWithResponse(ctx context.Context, params *AnalyticsAPIAnalyticsStocksParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AnalyticsAPIAnalyticsStocksResponse, error) {
+	rsp, err := c.AnalyticsAPIAnalyticsStocksWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAnalyticsAPIAnalyticsStocksResponse(rsp)
+}
+
+// AnalyticsAPIAnalyticsStocksWithResponse Получить аналитику по остаткам
+//
+// Используйте метод, чтобы получить аналитику по остаткам товаров на складах в реальном времени. Метод соответствует разделу [**FBO → Управление остатками**](https://seller.ozon.ru/app/fbo-stocks/stocks-management/) в личном кабинете.
+//
+// В запросе используйте только одно из полей: `cluster_ids` или `macrolocal_cluster_ids`, иначе вернётся ошибка.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/analytics/stocks (the `AnalyticsAPIAnalyticsStocks` operationId).
+func (c *ClientWithResponses) AnalyticsAPIAnalyticsStocksWithResponse(ctx context.Context, params *AnalyticsAPIAnalyticsStocksParams, body AnalyticsAPIAnalyticsStocksJSONRequestBody, reqEditors ...RequestEditorFn) (*AnalyticsAPIAnalyticsStocksResponse, error) {
+	rsp, err := c.AnalyticsAPIAnalyticsStocks(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAnalyticsAPIAnalyticsStocksResponse(rsp)
+}
+
 // CarriageAPICarriageApproveWithBodyWithResponse Подтверждение отгрузки
 //
 // Используйте метод, чтобы подтвердить отгрузку после её создания.
@@ -15456,6 +16316,67 @@ func (c *ClientWithResponses) PostingAPIFbsPostingProductExemplarSetV6WithRespon
 		return nil, err
 	}
 	return ParsePostingAPIFbsPostingProductExemplarSetV6Response(rsp)
+}
+
+// ParseAnalyticsAPIAnalyticsStocksResponse parses an HTTP response from a AnalyticsAPIAnalyticsStocksWithResponse call
+func ParseAnalyticsAPIAnalyticsStocksResponse(rsp *http.Response) (*AnalyticsAPIAnalyticsStocksResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AnalyticsAPIAnalyticsStocksResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest V1AnalyticsStocksResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest RpcStatus
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest RpcStatus
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest RpcStatus
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest RpcStatus
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest RpcStatus
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
 }
 
 // ParseCarriageAPICarriageApproveResponse parses an HTTP response from a CarriageAPICarriageApproveWithResponse call

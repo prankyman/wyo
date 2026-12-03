@@ -2,7 +2,9 @@
 
 This file describes how the wyo server counts the page «Закупка» (Plan 13,
 `.agents/plans/wyo-purchasing-page-sales-speed-days-of-stock-what-to-buy-and-when-the-purchase-list-file-and-advertising-statistics.md`):
-the tables it keeps, the two counting functions, the list, the owner's numbers and their file, and the API. The rules that bind it are
+the tables it keeps, the two counting functions, the list, the owner's numbers and their file, and the API — and «В пути», the goods on
+their way to the marketplaces' own warehouses (Plan 14,
+`.agents/plans/wyo-goods-on-the-way-to-the-marketplaces-warehouses-read-from-wildberries-ozon-and-yandex-market-for-the-purchase-list.md`). The rules that bind it are
 the constitution's principle XV (`.specify/memory/constitution.md`). What the owner reads is in `README.md`, section «Закупка».
 
 wyo orders nothing from a supplier and writes nothing to a marketplace: every number here is counted by the wyo server from what it
@@ -10,21 +12,25 @@ read (the orders, the stock) and from the owner's numbers, and is never sent any
 
 ## Where the code is
 
-| Place                                               | What it does                                                                                                 |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `internal/purchase/count.go`                        | the period, the one speed function `Speed`, the one purchase function `Count`, the states                    |
-| `internal/purchase/list.go`                         | the list of matched products with their numbers, places, filters, the card of «Обзор» and the bell's notices |
-| `internal/purchase/read.go`                         | reads everything the list needs from the database in one go                                                  |
-| `internal/purchase/days.go`                         | the daily record of stock: written by the stock job, pruned at night to 61 days                              |
-| `internal/purchase/owner.go`                        | the owner's numbers: settings, «На моём складе», «Заказано у поставщика», «Пришло»                           |
-| `internal/purchase/file.go`                         | the file of purchase values                                                                                  |
-| `internal/purchase/service.go`                      | the service the API and the bell use                                                                         |
-| `internal/stock/views.go` (`Available`)             | a product's units at the marketplaces, a real warehouse and a group of warehouses counted once               |
-| `internal/httpapi/purchase.go`                      | the API of «Закупка» and of the real warehouses                                                              |
-| `internal/store/migrations/0013_purchase.sql`       | the tables below                                                                                             |
-| `src/routes/(app)/purchase/`                        | the page                                                                                                     |
-| `src/lib/components/purchase/`                      | its components                                                                                               |
-| `src/lib/components/files/ProductValuesFile.svelte` | one component for a file of per-product values: the cost prices and the purchase values                      |
+| Place                                               | What it does                                                                                                  |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `internal/purchase/count.go`                        | the period, the one speed function `Speed`, the one purchase function `Count`, the states                     |
+| `internal/purchase/list.go`                         | the list of matched products with their numbers, places, filters, the card of «Обзор» and the bell's notices  |
+| `internal/purchase/read.go`                         | reads everything the list needs from the database in one go                                                   |
+| `internal/purchase/ontheway.go`                     | «В пути» of each product: its deliveries, the units counted, planned, long on their way, the hidden accounts  |
+| `internal/stock/ontheway.go`                        | the one rule of a delivery's units on the way (`OnTheWay`), and the units added to a place (`WithDeliveries`) |
+| `internal/sync/supplies.go`                         | the job `supplies`: reads every account's deliveries and keeps them                                           |
+| `internal/store/deliveries.go`                      | the deliveries kept, a reading merged into them                                                               |
+| `internal/purchase/days.go`                         | the daily record of stock: written by the stock job, pruned at night to 61 days                               |
+| `internal/purchase/owner.go`                        | the owner's numbers: settings, «На моём складе», «Заказано у поставщика», «Пришло»                            |
+| `internal/purchase/file.go`                         | the file of purchase values                                                                                   |
+| `internal/purchase/service.go`                      | the service the API and the bell use                                                                          |
+| `internal/stock/views.go` (`Available`)             | a product's units at the marketplaces, a real warehouse and a group of warehouses counted once                |
+| `internal/httpapi/purchase.go`                      | the API of «Закупка» and of the real warehouses                                                               |
+| `internal/store/migrations/0013_purchase.sql`       | the tables below                                                                                              |
+| `src/routes/(app)/purchase/`                        | the page                                                                                                      |
+| `src/lib/components/purchase/`                      | its components                                                                                                |
+| `src/lib/components/files/ProductValuesFile.svelte` | one component for a file of per-product values: the cost prices and the purchase values                       |
 
 ## The tables (migration 0013)
 
@@ -62,8 +68,8 @@ Every number is a whole number; a division rounds as written below; there is no 
 - **The speed** (`Speed`): the units of the product's order lines by the day the order was made, less the lines of cancelled orders,
   on the days with stock. Test orders never reach it. «Продаж в день» = units ÷ days with stock; the two are kept apart and the
   interface shows the division. No day with stock, or no unit: the speed is empty and `why` says `noStock` or `noSales`.
-- **Есть сейчас** = «Доступно» at the marketplaces + «На моём складе». **Всего с заказанным** = Есть сейчас + В пути (0 until
-  Plan 14) + Заказано (the open entries).
+- **Есть сейчас** = «Доступно» at the marketplaces + «На моём складе». **Всего с заказанным** = Есть сейчас + В пути + Заказано (the
+  open entries).
 - **Хватит на** = ⌊Есть сейчас × days ÷ units⌋, never below 0.
 - **Заказать до** = today + ⌊(Всего с заказанным × days − (Срок поставки + Страховой запас) × units) ÷ units⌋ days, never before
   today, at most 100 years ahead.
@@ -92,7 +98,52 @@ such. A real warehouse's places count as one place with the id `r:<id>` and the 
 then by «Заказать до», the article and the id. `Select` filters by state, supplier and a text; without a state it shows every state but
 `notBought`. `OverviewOf` counts the card of «Обзор»: the products `due` (and how many are urgent) and `soon`, the nearest «Заказать
 до», the sum of «Купить» at today's cost prices and the number of products without one, and the entries past their expected day.
-`NoticesOf` gives the bell's two notices: `purchase.due` (orange, red when one is urgent) and `purchase.late` (information).
+`NoticesOf` gives the bell's three notices: `purchase.due` (orange, red when one is urgent), `purchase.late` (information) and
+`purchase.long` (information: the deliveries long on their way, each counted once however many products it carries).
+
+## «В пути» (Plan 14)
+
+**What is read.** Each marketplace's adapter gives its goods on the way one of two ways (`internal/marketplace/contract.go`,
+`Description.OnTheWayInStock`):
+
+- **Wildberries** and **Яндекс Маркет** give **deliveries** (`supplies.read`, `marketplace.SuppliesReader`): each with its number, its
+  number as the cabinet shows it, its state in the marketplace's words, the stage the adapter read from it, the warehouse, the planned
+  day, a mark that changes with it, and its units per product (planned, not yet accepted). A reading is told the marks it knows, so a
+  delivery whose mark did not move is given `Unchanged` and its units are not read again.
+- **Ozon** gives the units **in its stock**: `transit_stock_count` and `requested_stock_count` of `/v1/analytics/stocks` land in the own
+  warehouse's stock row as `on_the_way` and `planned` (migration 0014); Ozon has no delivery to list. The same answer's
+  `available_stock_count` («Доступно к продаже») is the row's «Доступно»: the stock method of Ozon's own warehouses gives none, and
+  without it «Есть сейчас» would count none of the units lying there (found by Plan 14's smoke test).
+
+**The job.** `supplies` runs every 30 minutes with the stock (`internal/sync/engine.go`, `stockPeriod`), and «Обновить» on «Остатки»
+runs it after the stock. A state the adapter does not know is kept in its words, counts nothing, and writes a journal row with the
+error code `unknown_state` under the job `supplies.read`. A key that lacks the category (`Description.OnTheWayCategory`: Wildberries
+«supplies», Ozon «stock_transit», Яндекс Маркет «supplies») reads nothing, and the card's note names it.
+
+**The stages** (`deliveries.counts`): `on_the_way` — the goods left the seller and are not all accepted; `planned` — not sent yet;
+`nothing` — accepted, cancelled, a parent of a multi-supply, or a state not known. A reading may say `kept`: a delivery whose state
+says nothing new (a cancellation asked for) keeps the stage it had.
+
+**The one rule** (`internal/stock/ontheway.go`, `OnTheWay`): a delivery `on_the_way` counts its units not yet accepted until 30 days
+(`LongDays`) past its day — its planned day, else the day a reading first found it on its way, in the owner's time zone; after that it
+counts nothing and is **long on its way**. A `planned` delivery counts nothing and its units are shown as planned. Ozon's in-stock
+units on the way count; its planned ones are shown.
+
+**The purchase list** (`internal/purchase/ontheway.go`): `Position.OnTheWay` is the sum of the units counted; `OnTheWay.Planned` the
+units planned; `OnTheWay.Long` the deliveries long on their way; `OnTheWay.Deliveries` every delivery listed in the panel, matched to
+the product as an order line is (`sales.Catalogue.Find`); `OnTheWay.Hidden` the accounts of the product whose key lacks the category:
+the interface writes «не видно» there, never 0.
+
+**«Остатки».** `stock.WithDeliveries` adds the units of the deliveries on their way to the own warehouse's row of the product
+(`StockNumbers.onTheWay`), so a place shows «Едет на этот склад».
+
+**The tables (migration 0014).**
+
+| Table / column                             | One row is                                                                                      |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `deliveries`                               | one delivery of an account: number, cabinet's number, state, stage, warehouse, day, mark, times |
+| `delivery_units`                           | one product's units of a delivery: the product's numbers, planned, not yet accepted             |
+| `marketplace_stock.on_the_way`, `.planned` | Ozon's in-stock units on the way and in supply requests of a place; `NULL` where not given      |
 
 ## The file of purchase values (`internal/purchase/file.go`)
 
@@ -117,7 +168,7 @@ a code: `costPrice.row.notFound`, `costPrice.row.twoProducts`, `purchase.row.not
 | Method and path                                    | What it does                                                                                     |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `GET /api/v1/purchase`                             | the list: `state`, `supplier`, `q`, `page`; without `page` every row (the file «Список закупки») |
-| `GET /api/v1/purchase/products/{id}`               | a product's panel: its numbers, places, settings, «На моём складе», entries                      |
+| `GET /api/v1/purchase/products/{id}`               | a product's panel: its numbers, places, settings, «На моём складе», entries, its deliveries      |
 | `PUT /api/v1/purchase/products/{id}/settings`      | a product's settings; a `null` value is «по умолчанию»                                           |
 | `PUT /api/v1/purchase/products/{id}/my-stock`      | «На моём складе»; `null` removes it                                                              |
 | `POST /api/v1/purchase/products/{id}/orders`       | «Заказал»: one entry                                                                             |

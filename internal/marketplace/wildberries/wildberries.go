@@ -38,6 +38,8 @@ const (
 	hostFinance = "finance-api.wildberries.ru"
 	// hostPromotion is the host of the advertising methods (08-promotion.yaml), which has no sandbox.
 	hostPromotion = "advert-api.wildberries.ru"
+	// hostSupplies is the host of the deliveries to Wildberries' own warehouses (07-orders-fbw.yaml), which has no sandbox.
+	hostSupplies = "supplies-api.wildberries.ru"
 )
 
 // The token categories the adapter needs (WBT §2.2), by their codes in the connector's data.
@@ -50,6 +52,8 @@ const (
 	categoryFinance = "finance"
 	// categoryPromotion is «Продвижение» (bit 6): «Для доступа к методам используйте токен для категории Продвижение» (08-promotion.yaml).
 	categoryPromotion = "promotion"
+	// categorySupplies is «Поставки» (bit 10): «токен для категории Поставки» (07-orders-fbw.yaml).
+	categorySupplies = "supplies"
 )
 
 // The limit groups (WBC §2). A group is counted per host by the engine.
@@ -70,6 +74,9 @@ const (
 	groupPromotionCount     = "promotion_count"
 	groupPromotionUpd       = "promotion_upd"
 	groupPromotionFullstats = "promotion_fullstats"
+	// groupDeliveries is the list of deliveries, one delivery and its goods, counted as one budget (07-orders-fbw.yaml gives each the same
+	// limit; whether they share a pool is not documented, so the cautious reading: SOW W§3).
+	groupDeliveries = "supplies"
 )
 
 // The paths of the routes, as the description files write them.
@@ -91,6 +98,10 @@ const (
 	pathPromotionCount = "/adv/v1/promotion/count"
 	pathPromotionUpd   = "/adv/v1/upd"
 	pathFullstats      = "/api/advert/v4/fullstats"
+	// The deliveries to Wildberries' own warehouses: the list, one delivery, and its goods.
+	pathDeliveries    = "/api/v1/supplies"
+	pathDelivery      = "/api/v1/supplies/{ID}"
+	pathDeliveryGoods = "/api/v1/supplies/{ID}/goods"
 )
 
 // Options builds the adapter.
@@ -107,6 +118,11 @@ type Options struct {
 	// ReportRowsPage is how many rows one request of a report's details asks for. Empty means the most Wildberries gives
 	// (100 000); a test sets less to read a report in pages.
 	ReportRowsPage int
+	// DeliveriesPage is how many deliveries one request of the list asks for. Empty means the most Wildberries gives (1 000); a test
+	// sets less to read a second page without making a thousand deliveries.
+	DeliveriesPage int
+	// DeliveryGoodsPage is how many goods one request of a delivery's goods asks for. Empty means the most Wildberries gives (1 000).
+	DeliveryGoodsPage int
 }
 
 // Adapter is the Wildberries adapter.
@@ -115,6 +131,8 @@ type Adapter struct {
 	ownStockPage   int
 	reportListPage int
 	reportRowsPage int
+	deliveriesPage int
+	goodsPage      int
 }
 
 // New returns the adapter.
@@ -122,6 +140,7 @@ func New(o Options) *Adapter {
 	return &Adapter{
 		testBase: o.TestBase, ownStockPage: cmp.Or(o.OwnStockPage, maxOwnStockRows),
 		reportListPage: cmp.Or(o.ReportListPage, maxReports), reportRowsPage: cmp.Or(o.ReportRowsPage, maxReportRows),
+		deliveriesPage: cmp.Or(o.DeliveriesPage, maxDeliveries), goodsPage: cmp.Or(o.DeliveryGoodsPage, maxDeliveryGoods),
 	}
 }
 
@@ -134,7 +153,7 @@ func (a *Adapter) Describe() marketplace.Description {
 			marketplace.KeyCheck, marketplace.WarehousesRead, marketplace.OrdersNew, marketplace.OrdersStates, marketplace.OrdersFeed,
 			marketplace.OrdersConfirm, marketplace.LabelsFetch, marketplace.CodesReport, marketplace.CodesVerdict,
 			marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments, marketplace.ProductsRead, marketplace.StockRead, marketplace.SalesRead,
-			marketplace.MoneyRead, marketplace.AdvertisingRead,
+			marketplace.MoneyRead, marketplace.AdvertisingRead, marketplace.SuppliesRead,
 		},
 		HandoverSettings: handoverSettings(),
 		// A supply takes the orders put into it, is given its boxes and its shipping, is closed and then has its documents:
@@ -155,6 +174,8 @@ func (a *Adapter) Describe() marketplace.Description {
 		Advertising: marketplace.AdvertisingOf{
 			WindowDays: advertWindowDays, History: moneyHistory, RecentDays: advertRecentDays, Categories: []string{categoryPromotion},
 		},
+		// The deliveries to Wildberries' own warehouses are read one by one; the key's category «Поставки» opens them.
+		OnTheWayCategory: categorySupplies,
 	}
 }
 
@@ -182,6 +203,11 @@ func (a *Adapter) Routes() []marketplace.Route {
 		{Method: http.MethodGet, Template: pathPromotionCount, Group: groupPromotionCount, Category: categoryPromotion},
 		{Method: http.MethodGet, Template: pathPromotionUpd, Group: groupPromotionUpd, Category: categoryPromotion},
 		{Method: http.MethodGet, Template: pathFullstats, Group: groupPromotionFullstats, Category: categoryPromotion},
+		// The deliveries are only read (x-readonly-method: true in 07-orders-fbw.yaml; the list is a POST because its filter is the body),
+		// on a host of their own.
+		{Method: http.MethodPost, Template: pathDeliveries, Group: groupDeliveries, Category: categorySupplies},
+		{Method: http.MethodGet, Template: pathDelivery, Group: groupDeliveries, Category: categorySupplies},
+		{Method: http.MethodGet, Template: pathDeliveryGoods, Group: groupDeliveries, Category: categorySupplies},
 	}, writingRoutes()...)
 }
 
@@ -210,6 +236,9 @@ var limits = map[string]marketplace.LimitGroup{
 	groupPromotionCount:     withHeaders(marketplace.LimitGroup{Name: groupPromotionCount, Interval: 200 * time.Millisecond, Burst: 5, ErrorCost: 1}),
 	groupPromotionUpd:       withHeaders(marketplace.LimitGroup{Name: groupPromotionUpd, Interval: time.Second, Burst: 5, ErrorCost: 1}),
 	groupPromotionFullstats: withHeaders(marketplace.LimitGroup{Name: groupPromotionFullstats, Interval: 20 * time.Second, Burst: 1, ErrorCost: 1}),
+	// The deliveries, a Personal token (07-orders-fbw.yaml): «1 мин | 30 запросов | 2 сек | 10 запросов» for each of the three methods; the
+	// file says nothing of a 4xx counting more, so one is counted.
+	groupDeliveries: withHeaders(marketplace.LimitGroup{Name: groupDeliveries, Interval: 2 * time.Second, Burst: 10, ErrorCost: 1}),
 }
 
 // The headers by which Wildberries tells its budget (WBC §5): X-Ratelimit-Remaining on every answer but 429;
@@ -251,12 +280,12 @@ func (a *Adapter) Limit(group string, test bool) (marketplace.LimitGroup, bool) 
 // sandboxLacks are the parts a test token cannot do. The sandbox has no orders feed, no shipping-point method and no
 // shipping-method method (WBC §2, column S is "–" for them), and the sales list has none («Тестовый токен работает только с
 // песочницей», 01-general.yaml; WSM H), nor have the realization reports (13-finances.yaml has no sandbox host), nor has the advertising (08-promotion.yaml names no sandbox host;
-// WSM E, «No sandbox»). A supply is not closed without its shipping («Specify
+// WSM E, «No sandbox»), nor have the deliveries (07-orders-fbw.yaml: no sandbox host serves supplies; SOW W§1). A supply is not closed without its shipping («Specify
 // shipping point, type and date to close the supply»), so a test token cannot close one, and its code and its boxes'
 // stickers exist only for a closed supply: handover.group, handover.close and handover.documents are out with them.
 var sandboxLacks = []marketplace.Capability{
 	marketplace.OrdersFeed, marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments, marketplace.SalesRead,
-	marketplace.MoneyRead, marketplace.AdvertisingRead,
+	marketplace.MoneyRead, marketplace.AdvertisingRead, marketplace.SuppliesRead,
 }
 
 // Capable implements marketplace.Adapter: a test token talks only to the sandbox, which lacks the parts of sandboxLacks.
@@ -276,7 +305,7 @@ func (a *Adapter) Authorize(h http.Header, key marketplace.Key) {
 // Hosts implements marketplace.Adapter: every host the adapter calls; the outbound gate lists them.
 func (a *Adapter) Hosts() []string {
 	return []string{
-		hostMarketplace, hostMarketplaceSandbox, hostCommon, hostStatistics, hostContent, hostContentSandbox, hostAnalytics, hostFinance, hostPromotion,
+		hostMarketplace, hostMarketplaceSandbox, hostCommon, hostStatistics, hostContent, hostContentSandbox, hostAnalytics, hostFinance, hostPromotion, hostSupplies,
 	}
 }
 

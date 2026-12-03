@@ -178,3 +178,39 @@ func TestALineWrittenAfterTheCatalogueWasReadIsNamedAtOnce(t *testing.T) {
 		t.Fatalf("the line of a card the catalogue holds is named when it is written: %+v, %v", orders["300"].Lines, err)
 	}
 }
+
+// TestTheUnitsOnTheWayOfAPlaceAreKeptWithItsStockAndAChangeOfThemAloneIsWritten: a marketplace that gives the units on their way
+// to its own warehouse as numbers of its stock (Plan 14) has them kept in the place's row, NULL where it does not give them, and a
+// reading in which only they changed writes the row.
+func TestTheUnitsOnTheWayOfAPlaceAreKeptWithItsStockAndAChangeOfThemAloneIsWritten(t *testing.T) {
+	t.Parallel()
+
+	s := storekit.Open(t)
+	ctx := t.Context()
+	account := insertAccount(t, s, anAccount("stock.4.key")).ID
+	first := []store.StockRow{{Product: "11", Total: ptr(4), OnTheWay: ptr(50), Planned: ptr(20)}, {Product: "12", Total: ptr(1)}}
+	second := []store.StockRow{{Product: "11", Total: ptr(4), OnTheWay: ptr(30), Planned: ptr(20)}, {Product: "12", Total: ptr(1)}}
+
+	err := s.Do(ctx, func(q *store.Queries) error {
+		if err := q.ReplacePlaceStock(ctx, account, true, "15431806189000", first, noon()); err != nil {
+			return err
+		}
+
+		return q.ReplacePlaceStock(ctx, account, true, "15431806189000", second, noon().Add(30*time.Minute))
+	})
+	if err != nil {
+		t.Fatalf("ReplacePlaceStock: %v", err)
+	}
+
+	rows, err := s.Read().PlaceStock(ctx, account, true, "15431806189000")
+	want := []store.StockRow{
+		{
+			AccountID: account, Own: true, Warehouse: "15431806189000", Product: "11", Total: ptr(4), OnTheWay: ptr(30), Planned: ptr(20),
+			ReadAt: noon().Add(30 * time.Minute).UTC(),
+		},
+		{AccountID: account, Own: true, Warehouse: "15431806189000", Product: "12", Total: ptr(1), ReadAt: noon().UTC()},
+	}
+	if err != nil || !reflect.DeepEqual(rows, want) {
+		t.Fatalf("rows %+v, want 30 on the way written at the second reading and the other row as first read (%+v): %v", rows, want, err)
+	}
+}

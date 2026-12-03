@@ -46,6 +46,8 @@ type StockRow struct {
 	Total      *int64
 	ToBuyers   *int64
 	FromBuyers *int64
+	OnTheWay   *int64
+	Planned    *int64
 	Other      map[string]int64
 	ReadAt     time.Time
 }
@@ -190,7 +192,8 @@ func samePointer(a, b *int64) bool {
 // sameNumbers says two rows of one product hold the same numbers.
 func sameNumbers(a, b StockRow) bool {
 	return samePointer(a.Available, b.Available) && samePointer(a.Reserved, b.Reserved) && samePointer(a.Total, b.Total) &&
-		samePointer(a.ToBuyers, b.ToBuyers) && samePointer(a.FromBuyers, b.FromBuyers) && maps.Equal(a.Other, b.Other)
+		samePointer(a.ToBuyers, b.ToBuyers) && samePointer(a.FromBuyers, b.FromBuyers) && samePointer(a.OnTheWay, b.OnTheWay) &&
+		samePointer(a.Planned, b.Planned) && maps.Equal(a.Other, b.Other)
 }
 
 func stockRowOf(row db.MarketplaceStock) StockRow {
@@ -202,7 +205,8 @@ func stockRowOf(row db.MarketplaceStock) StockRow {
 	return StockRow{
 		AccountID: row.AccountID, Own: row.Own == 1, Warehouse: row.Warehouse, Product: row.Product,
 		Available: pointer(row.Available), Reserved: pointer(row.Reserved), Total: pointer(row.Total),
-		ToBuyers: pointer(row.ToBuyers), FromBuyers: pointer(row.FromBuyers), Other: other, ReadAt: moment(row.ReadAt),
+		ToBuyers: pointer(row.ToBuyers), FromBuyers: pointer(row.FromBuyers), OnTheWay: pointer(row.OnTheWay), Planned: pointer(row.Planned),
+		Other: other, ReadAt: moment(row.ReadAt),
 	}
 }
 
@@ -241,7 +245,8 @@ func (q *Queries) ReplacePlaceStock(ctx context.Context, accountID int64, own bo
 		if err := q.q.UpsertStock(ctx, db.UpsertStockParams{
 			AccountID: accountID, Own: boolInt(own), Warehouse: warehouse, Product: row.Product,
 			Available: nullNumber(row.Available), Reserved: nullNumber(row.Reserved), Total: nullNumber(row.Total),
-			ToBuyers: nullNumber(row.ToBuyers), FromBuyers: nullNumber(row.FromBuyers), Other: otherText(row.Other), ReadAt: seconds(at),
+			ToBuyers: nullNumber(row.ToBuyers), FromBuyers: nullNumber(row.FromBuyers), OnTheWay: nullNumber(row.OnTheWay),
+			Planned: nullNumber(row.Planned), Other: otherText(row.Other), ReadAt: seconds(at),
 		}); err != nil {
 			return kind(err)
 		}

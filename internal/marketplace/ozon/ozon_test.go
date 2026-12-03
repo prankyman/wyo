@@ -115,6 +115,22 @@ func TestTheAdapterKeepsTheContractAgainstTheFake(t *testing.T) {
 			// Ozon's own warehouses give «present» and «reserved», never a free number.
 			OwnGivesTotal: true,
 		},
+		// Ozon gives the units on their way to its warehouses as numbers of its stock, by its analytics of stock; a key that lacks that
+		// method has one role that lists every other method.
+		Supplies: contracttest.SuppliesFixture{
+			SetOnTheWay: func(t *testing.T, key map[string]string, product string, onTheWay, planned int64) {
+				id, _ := strconv.ParseInt(product, 10, 64)
+				r.control(t, key, "/__control/stock/ozon-transit", map[string]any{
+					"warehouse_id": 20001, "name": "Хоругвино", "product_id": id, "transit": onTheWay, "requested": planned,
+				})
+			},
+			Lacking: func(t *testing.T) map[string]string {
+				key := r.key(t, withWriting, withSmallPages)
+				r.control(t, key, "/__control/roles/all-but", map[string]any{"methods": []string{pathAnalyticsStocks}})
+
+				return key
+			},
+		},
 		NewFeedOrder: func(t *testing.T, key map[string]string) string {
 			r.control(t, key, "/__control/fbo-postings", map[string]any{
 				"posting_number": "22222222-0001-1", "order_number": "22222222", "status": "delivering",

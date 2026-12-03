@@ -92,7 +92,7 @@ func (a *Adapter) SellerStock(ctx context.Context, conn marketplace.Conn, wareho
 // SKUs of the catalogue, at most 1000 in a request, each answer by cursor (STK O§5.2). «present» is Total and «reserved» Reserved;
 // Available stays empty, because Ozon gives no free number there and does not say that it is present minus reserved. The answer
 // names its warehouse by number only; OwnWarehouses names them. A product without a SKU is not asked for: Ozon refuses a request
-// that names no SKU.
+// that names no SKU. The units on their way to those warehouses are added from /v1/analytics/stocks (ontheway.go).
 func (a *Adapter) OwnStock(ctx context.Context, conn marketplace.Conn, products []marketplace.Product) ([]marketplace.StockRow, error) {
 	if conn.Lacks(categoryStockFBO) {
 		return nil, nil
@@ -157,7 +157,26 @@ func (a *Adapter) OwnStock(ctx context.Context, conn marketplace.Conn, products 
 		return nil, err
 	}
 
-	return rows, nil
+	return a.withOnTheWay(ctx, conn, rows, skus, numberOf)
+}
+
+// withOnTheWay adds the units on the way to Ozon's own warehouses (ontheway.go) to the rows read: a key that lacks the analytics of
+// stock, by its list of methods or by Ozon's own refusal, reads the stock without them and no error.
+func (a *Adapter) withOnTheWay(ctx context.Context, conn marketplace.Conn, rows []marketplace.StockRow, skus []string, numberOf map[string]string) ([]marketplace.StockRow, error) {
+	if conn.Lacks(categoryStockTransit) || len(skus) == 0 {
+		return rows, nil
+	}
+
+	onTheWay, err := a.onTheWayRows(ctx, conn, skus, numberOf)
+	if err != nil {
+		if levelMissing(err) {
+			return rows, nil
+		}
+
+		return nil, err
+	}
+
+	return withOnTheWay(rows, onTheWay), nil
 }
 
 // OwnWarehouses implements marketplace.StockReader: the names of Ozon's own warehouses, /v1/warehouse/ozon/list (STK O§3.3). The

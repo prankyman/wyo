@@ -28,11 +28,14 @@ WHERE name IS NOT excluded.name;
 SELECT * FROM marketplace_own_warehouses ORDER BY account_id, name, number;
 
 -- name: UpsertStock :exec
-INSERT INTO marketplace_stock (account_id, own, warehouse, product, available, reserved, total, to_buyers, from_buyers, other, read_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO marketplace_stock (
+    account_id, own, warehouse, product, available, reserved, total, to_buyers, from_buyers, on_the_way, planned, other, read_at
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (account_id, own, warehouse, product) DO UPDATE SET
     available = excluded.available, reserved = excluded.reserved, total = excluded.total, to_buyers = excluded.to_buyers,
-    from_buyers = excluded.from_buyers, other = excluded.other, read_at = excluded.read_at;
+    from_buyers = excluded.from_buyers, on_the_way = excluded.on_the_way, planned = excluded.planned, other = excluded.other,
+    read_at = excluded.read_at;
 
 -- name: DeleteStockRow :exec
 DELETE FROM marketplace_stock WHERE account_id = ? AND own = ? AND warehouse = ? AND product = ?;

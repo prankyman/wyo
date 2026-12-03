@@ -27,6 +27,9 @@ func TestTheAdapterKeepsTheContractAgainstTheFake(t *testing.T) {
 	// The returns a case made, by their orders: the notification of a return names the return by its number.
 	var returns stdsync.Map
 
+	// The keys the suite asked for that lack the level of supplies: the engine gives such a key's connection the category it lacks.
+	var lacking stdsync.Map
+
 	shipmentOf := func(orders []string) int64 {
 		id, _ := shipments.Load(orders[0])
 
@@ -40,8 +43,14 @@ func TestTheAdapterKeepsTheContractAgainstTheFake(t *testing.T) {
 		Now:              synckit.Noon(),
 		ProfileFromCheck: true,
 		Key:              func(t *testing.T) map[string]string { return r.key(t) },
-		Conn:             func(t *testing.T, key map[string]string) marketplace.Conn { return r.conn(t, key) },
-		NewOrder:         func(t *testing.T, key map[string]string) string { return r.order(t, key, map[string]any{}) },
+		Conn: func(t *testing.T, key map[string]string) marketplace.Conn {
+			if _, lacks := lacking.Load(key["api_key"]); lacks {
+				return r.conn(t, key, "supplies")
+			}
+
+			return r.conn(t, key)
+		},
+		NewOrder: func(t *testing.T, key map[string]string) string { return r.order(t, key, map[string]any{}) },
 		CancelOrder: func(t *testing.T, key map[string]string, number string) {
 			var id int64
 			_, _ = fmt.Sscan(number, &id)
@@ -192,6 +201,37 @@ func TestTheAdapterKeepsTheContractAgainstTheFake(t *testing.T) {
 			},
 		},
 
+		// The part of Plan 14: a delivery is a supply request of the shop of FBY, made to Яндекс Маркет's own warehouse. A key without the
+		// level of supplies is the account's own check, which gives the engine's Conn the category it lacks: the suite's Conn is told
+		// here which keys lack it.
+		Supplies: contracttest.SuppliesFixture{
+			NewDelivery: func(t *testing.T, key map[string]string, d contracttest.DeliverySpec) string {
+				status := "ARRIVED_TO_SERVICE"
+				if d.Stage == marketplace.StagePlanned {
+					status = "CREATED"
+				}
+
+				return r.supply(t, key, map[string]any{
+					"offer_id": d.Product, "units": d.Units, "status": status, "day": d.Day,
+					"warehouse_id": 9001, "warehouse_name": "Склад Маркета 9001",
+				})
+			},
+			Accept: func(t *testing.T, key map[string]string, number string, units int64) {
+				id, err := strconv.ParseInt(number, 10, 64)
+				if err != nil {
+					t.Fatalf("the delivery number %q is not a number", number)
+				}
+
+				r.control(t, key, "/__control/supplies/accept", map[string]any{"request_id": id, "units": units})
+			},
+			Lacking: func(t *testing.T) map[string]string {
+				key := r.key(t, scopes("INVENTORY_AND_ORDER_PROCESSING_READ_ONLY", "OFFERS_AND_CARDS_MANAGEMENT_READ_ONLY"))
+				lacking.Store(key["api_key"], true)
+
+				return key
+			},
+		},
+
 		ShipmentKinds: []string{"WITHDRAW", "IMPORT"},
 		MakeShipment: func(t *testing.T, key map[string]string, spec contracttest.ShipmentSpec) {
 			warehouse, _ := strconv.ParseInt(spec.Warehouse, 10, 64)
@@ -239,6 +279,7 @@ func TestTheAdapterDescribesItsLimitsHostsAndProgramHeader(t *testing.T) {
 		marketplace.ProductsRead, marketplace.StockRead, marketplace.SalesRead, marketplace.SalesNamed,
 		marketplace.OrdersPack, marketplace.OrdersReady, marketplace.LabelsFetch, marketplace.CodesVerdict, marketplace.OrdersCourierCode,
 		marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments, marketplace.MoneyRead, marketplace.AdvertisingRead,
+		marketplace.SuppliesRead,
 	} {
 		if !d.Supports(c) {
 			t.Errorf("the adapter does not claim %s", c)
@@ -249,6 +290,15 @@ func TestTheAdapterDescribesItsLimitsHostsAndProgramHeader(t *testing.T) {
 		!slices.Equal(d.HandoverSteps, []string{marketplace.StepBatch, marketplace.StepMove, marketplace.StepClose, marketplace.StepDocuments}) ||
 		!slices.Equal(d.WaitStatuses, []string{"UNPAID", "PENDING"}) {
 		t.Errorf("the description of the writing half: %+v", d)
+	}
+
+	// The units on their way are read from the supply requests: a key without the level of supplies shows none of them.
+	if d.OnTheWayInStock || d.OnTheWayCategory != "supplies" {
+		t.Errorf("the units on the way: in the stock %v, the key's category %q; want read from the requests, the category supplies", d.OnTheWayInStock, d.OnTheWayCategory)
+	}
+
+	if _, ok := any(a).(marketplace.SuppliesReader); !ok {
+		t.Error("the adapter reads the deliveries")
 	}
 
 	if d.SalesHistory != 365*24*time.Hour || d.OwnOrdersWindow != 0 {
@@ -290,6 +340,9 @@ func TestTheAdapterDescribesItsLimitsHostsAndProgramHeader(t *testing.T) {
 		"/v2/campaigns/{campaignId}/first-mile/shipments/{shipmentId}":                                    200,
 		"/v2/campaigns/{campaignId}/first-mile/shipments/{shipmentId}/confirm":                            200,
 		"/v2/campaigns/{campaignId}/first-mile/shipments/{shipmentId}/act":                                200,
+		// The two methods of Plan 14, with the limit of each description file (x-resource-limit-config).
+		"/v2/campaigns/{campaignId}/supply-requests":       1000,
+		"/v2/campaigns/{campaignId}/supply-requests/items": 1000,
 	}
 
 	// The requests that change something at Яндекс Маркет, and so are never repeated blindly: the boxes, the status, the
@@ -305,8 +358,8 @@ func TestTheAdapterDescribesItsLimitsHostsAndProgramHeader(t *testing.T) {
 		"/v2/businesses/{businessId}/offer-mappings": 100, "/v3/businesses/{businessId}/offers/stocks": 500, "/v2/campaigns/{campaignId}/offers/stocks": 1000,
 	}
 
-	if len(a.Routes()) != 27 {
-		t.Errorf("%d routes, want the twenty-one methods of the five readings, the four of Plan 9, the three of Plan 10 and the nine of Plan 8, the two of Plan 11, the three statistics reports of Plan 13 and the file of a report", len(a.Routes()))
+	if len(a.Routes()) != 29 {
+		t.Errorf("%d routes, want the twenty-one methods of the five readings, the four of Plan 9, the three of Plan 10 and the nine of Plan 8, the two of Plan 11, the three statistics reports of Plan 13, the two of Plan 14 and the file of a report", len(a.Routes()))
 	}
 
 	// The two methods of Plan 11. A report is one in two minutes (one request in a window of two minutes, so a burst of one that fills

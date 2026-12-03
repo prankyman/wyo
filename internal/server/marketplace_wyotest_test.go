@@ -33,7 +33,8 @@ import (
 var wildberriesHosts = []string{
 	"marketplace-api.wildberries.ru", "marketplace-api-sandbox.wildberries.ru", "common-api.wildberries.ru", "statistics-api.wildberries.ru",
 	"content-api.wildberries.ru", "content-api-sandbox.wildberries.ru", "seller-analytics-api.wildberries.ru", "finance-api.wildberries.ru",
-	"advert-api.wildberries.ru", // the advertising (Plan 12)
+	"advert-api.wildberries.ru",   // the advertising (Plan 12)
+	"supplies-api.wildberries.ru", // the deliveries to its own warehouses (Plan 14)
 }
 
 // ozonHost is the host the Ozon adapter calls.
@@ -203,6 +204,15 @@ func tokenOf(id, seller string, now time.Time) string {
 	})
 }
 
+// suppliesToken is token with «Поставки» too, which opens the deliveries to Wildberries' own warehouses (Plan 14).
+func suppliesToken(id string, now time.Time) string {
+	return fakewb.MakeToken(fakewb.TokenClaims{
+		ID: id, Seller: fakeSeller, Type: fakewb.TokenPersonal, Expires: now.Add(180 * 24 * time.Hour),
+		Categories: fakewb.CategoryMarketplace | fakewb.CategoryStatistics | fakewb.CategoryContent | fakewb.CategoryAnalytics |
+			fakewb.CategoryFinance | fakewb.CategorySupplies,
+	})
+}
+
 // addAccount saves an account the way the accounts service does, without asking the marketplace: its token in the secret
 // store, its row as checked now.
 func addAccount(t *testing.T, app *server.App, name, tokenText string, now time.Time) int64 {
@@ -368,16 +378,30 @@ func walkTheStockAPI(t *testing.T, call func(method, path, body string) apikit.R
 }
 
 // theReadingsAreInTheJournal fails unless the journal holds a finished request of the job that reads the catalogue, one of the
-// job that reads the stock and one of the job that reads the money documents (Plan 11): the canaries' look into the journal then
-// covers those readings too.
-func theReadingsAreInTheJournal(t *testing.T, rows []store.JournalEntry) {
+// job that reads the stock and one of the job that reads the money documents (Plan 11), and a finished request of each path given
+// (the readings of the goods on their way, Plan 14): the canaries' look into the journal then covers those readings too.
+func theReadingsAreInTheJournal(t *testing.T, rows []store.JournalEntry, paths ...string) {
 	t.Helper()
 
 	finished := map[string]bool{}
 
 	for _, row := range rows {
-		if row.Outcome == "done" {
-			finished[row.Job] = true
+		if row.Outcome != "done" {
+			continue
+		}
+
+		finished[row.Job] = true
+
+		for _, path := range paths {
+			if strings.Contains(row.Path, path) {
+				finished[path] = true
+			}
+		}
+	}
+
+	for _, path := range paths {
+		if !finished[path] {
+			t.Fatalf("the journal holds no finished request of %s, so the canary proves less than it says", path)
 		}
 	}
 

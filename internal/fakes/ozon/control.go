@@ -52,6 +52,7 @@ import (
 func (s *Server) controlRoutes(mux *http.ServeMux) {
 	s.writingControlRoutes(mux)
 	s.stockControlRoutes(mux)
+	s.analyticsControlRoutes(mux)
 	s.salesControlRoutes(mux)
 	s.accrualControlRoutes(mux)
 
@@ -179,7 +180,7 @@ func (st *state) setUp(in setupRequest) error {
 		}
 
 		// The numbers are given again, so the stock of the old products would belong to others.
-		st.sellerStock, st.ozonStock, st.ozonWarehouses = stockRows{}, stockRows{}, nil
+		st.sellerStock, st.ozonStock, st.ozonWarehouses, st.transit = stockRows{}, stockRows{}, nil, nil
 	}
 
 	if in.ProductPage != nil {

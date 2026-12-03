@@ -17,7 +17,20 @@ import (
 
 // stockData reads what the page «Остатки» is made of.
 func (a *api) stockData(ctx context.Context) (stock.Data, error) {
-	return stock.Load(ctx, a.deps.Store.Read())
+	q := a.deps.Store.Read()
+
+	d, err := stock.Load(ctx, q)
+	if err != nil {
+		return d, err
+	}
+
+	// Plan 14: the units of the deliveries on their way, added to their warehouses' rows («едет на этот склад»).
+	deliveries, err := q.Deliveries(ctx)
+	if err != nil {
+		return d, err
+	}
+
+	return stock.WithDeliveries(d, deliveries, a.deps.Zone.Today(a.deps.Clock.Now()), a.deps.Zone.Location()), nil
 }
 
 func placeBody(p stock.Place) gen.StockPlace {
@@ -56,7 +69,7 @@ func numbersBody(row store.StockRow) gen.StockNumbers {
 
 	return gen.StockNumbers{
 		Available: row.Available, Reserved: row.Reserved, Total: row.Total, ToBuyers: row.ToBuyers, FromBuyers: row.FromBuyers,
-		Other: other,
+		OnTheWay: row.OnTheWay, Planned: row.Planned, Other: other,
 	}
 }
 

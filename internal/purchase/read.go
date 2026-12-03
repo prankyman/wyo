@@ -15,7 +15,7 @@ const ArrivedDays = 30
 
 // Read reads what «Закупка» is counted from on the day today of the owner's zone: the stock, the order lines and the record of
 // stock since the period's first day, the owner's numbers, the entries ordered from a supplier — open, or arrived in the last
-// ArrivedDays days — and the cost prices.
+// ArrivedDays days —, the cost prices and the deliveries to the marketplaces' own warehouses (Plan 14).
 func Read(ctx context.Context, q *store.Queries, today string, zone *time.Location, d settings.PurchaseDefaults) (Input, error) {
 	in := Input{Today: today, Zone: zone, Defaults: d}
 	period := PeriodOf(today, d.Window)
@@ -37,6 +37,7 @@ func Read(ctx context.Context, q *store.Queries, today string, zone *time.Locati
 			return err
 		},
 		func() (err error) { in.Prices, err = q.CostPrices(ctx); return err },
+		func() (err error) { in.Deliveries, err = q.Deliveries(ctx); return err },
 	}
 
 	for _, step := range steps {

@@ -245,6 +245,9 @@ test a key of its own.
   and `fbo-postings`. For the sales (Plan 10) a posting may carry `finance` (each product's `price`, `old_price`, `customer_price`,
   `commission`, `payout`, `currency`), which the lists give when asked for `financial_data`; `postings/status` takes `finance` and the
   moment of the change `changed_at`; `fbo-postings/status` moves an FBO posting; `returns` makes a return of a posting's product.
+  The goods on their way (Plan 14): `stock/ozon-transit` (`warehouse_id`, `name`, `product_id`, `transit`, `requested`, `moving`)
+  sets a product's units on their way, in supply requests and moving between Ozon's warehouses, as `/v1/analytics/stocks` gives them;
+  `roles/all-but` (`methods`) gives the key every method but those named, so a test can take `/v1/analytics/stocks` away.
   The package `internal/fakes/ozon` lists them in the comment above `controlRoutes`; `e2e/support/fake-ozon.ts` is the browser tests' side.
 - the fake Яндекс Маркет's control calls, all `POST` under `/__control/` with a JSON body; a field the fake does not know, and a value
   Яндекс Маркет's schema does not allow, is refused with `400` and the reason, and a setup that is refused changes nothing. Each answers
@@ -289,6 +292,13 @@ test a key of its own.
       days the stats and the returns answer), `returns/make` (a return or a refusal before receipt; notifies `ORDER_RETURN_CREATED` and
       answers `return_id`), `returns/status` (moves its status; notifies `ORDER_RETURN_STATUS_UPDATED`). Amounts are decimal text with at
       most two places («1500.50»).
+    - the supply requests (Plan 14, `supplies_control.go`): `supplies` — a new request, answers `request_id`: `campaign_id` (a shop of
+      `FBY` or `LAAS`; the first such shop when left out), the products as `offer_id` with `units` or `items` `[{offer_id, plan_count,
+fact_count}]`, `status` (`CREATED` when left out), `type` (`SUPPLY`), `subtype` (`DEFAULT`, or
+      `VIRTUAL_DISTRIBUTION_CENTER_CHILD` with `parent`), `day` (`YYYY-MM-DD`), `warehouse_id` and `warehouse_name`, `location_type`
+      (`FULFILLMENT`, `PICKUP_POINT` or `XDOC`), `parent` (an earlier request of the shop: the new one becomes its child);
+      `supplies/status` — `request_id`, `status`; `supplies/accept` — `request_id`, `units`, `offer_id` (optional): the warehouse accepts
+      units, and a request accepted whole becomes `FINISHED`. Every change moves `updatedAt` on.
       The package `internal/fakes/yandex` lists them in the comment above `controlRoutes` (`control.go`);
       `e2e/support/fake-yandex.ts` is the browser tests' side.
 - `/__control/setup`, `/__control/products` (fake fulfilment centre), `/__control/verdicts`, `/__control/feed` (fake Wildberries) —
@@ -297,7 +307,11 @@ test a key of its own.
   may carry the buyer's `region_name`, which the wyo server must drop. Its sales list (Plan 10) is made by `/__control/sales` (one unit
   sold; amounts in kopecks, an amount named 0 kept 0 as Wildberries writes it for up to 24 hours), `/__control/sales/{saleId}/amounts`
   (the amounts filled in later) and `/__control/sales/{saleId}/return` (the unit returned: a row «R…» of the same order and product).
-  The packages `internal/fakes/fulfilment` and
+  Its deliveries to Wildberries' own warehouses (Plan 14): `/__control/deliveries` makes one (`goods` `[{chrt_id | barcode, nm_id,
+tech_size, vendor_code, units}]`, `status` 1 to 6 — 2 when left out —, `supply_date`, `warehouse_id`, `warehouse_name`,
+  `box_type_id` — 0 is a virtual one) and answers `supply_id` (none in status 1) and `preorder_id`;
+  `/__control/deliveries/{id}/status` moves it (`status`, `is_preorder`, `supply_date`); `/__control/deliveries/{supplyId}/accept`
+  accepts `units` (status 4, then 5 when every unit is accepted); `setup` with `denied: ["supplies"]` makes the three methods answer 403. The packages `internal/fakes/fulfilment` and
   `internal/fakes/wildberries` list every control call in the comment above the function that registers it.
 
 **One address for the fake marketplaces.** The fake Wildberries, the fake Ozon and the fake Яндекс Маркет are served on one address,

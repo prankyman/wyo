@@ -12,6 +12,15 @@ This file exists because a request the maintainer makes while testing one plan m
 
 ## Open
 
+### 59. Ozon's supply orders and Wildberries' differences found at acceptance (2026-12-03)
+
+Left out of Plan 14 (`.agents/plans/wyo-goods-on-the-way-to-the-marketplaces-warehouses-read-from-wildberries-ozon-and-yandex-market-for-the-purchase-list.md`,
+«Not in this plan»): «В пути» needs neither. Ozon's supply orders (`/v3/supply-order/list`, `/get`, `/v1/supply-order/bundle`) give no
+accepted quantity — only the acts of a beta method do — and a virtual order and its real supplies may be counted twice, so Ozon's own
+counters in its analytics of stock are read instead; Wildberries' differences found at acceptance
+(`/api/supplies/v1/discrepancies/{supplyId}`, one request a minute) describe a delivery already accepted. Creating, changing or
+cancelling a delivery stays dropped with Stage 5 (item 3). Not asked; open until a plan shows them or the maintainer drops it.
+
 ### 58. The marketplaces' own days of stock beside wyo's (2026-12-03)
 
 Left out of Plan 13 (`.agents/plans/wyo-purchasing-page-sales-speed-days-of-stock-what-to-buy-and-when-the-purchase-list-file-and-advertising-statistics.md`,
@@ -36,6 +45,14 @@ reaches, a read-only token, the limit pool; Ozon — what `transit_stock_count` 
 number, the level's name in the cabinet, the limit per shop or per cabinet
 (`.agents/research/marketplaces-supplies-on-the-way-official-documents-check-2026-12-03.md`, the lists «Not documented»). The checks
 start after Plan 14's release.
+
+**2026-12-03 — Plan 14 built against the fakes and merged** (pull request #25). Found while building it, to check on the same real
+accounts: Wildberries — a delivery's `nmID` and `techSize` are not compared with the catalogue's (the plan names no remedy for a
+mismatch), and a delivery that answers 404 between the list and its details is left out of that reading; Ozon — the rows of the
+analytics and of the stock are matched by `warehouse_id` (not stated by the documents), and a key that does not open the stock of
+Ozon's warehouses (`stock_fbo`) reads no goods on the way either; Яндекс Маркет — a state the list is not asked for never reaches wyo,
+so an unknown state shows only if Яндекс Маркет ignores the filter, a request to an `XDOC` target and a `SUPPLY` of another subtype
+are counted, and a request seen under two shops of one cabinet would be given twice. Open until the checks are made.
 
 ### 55. The checks of Plan 13 on the first real accounts (2026-12-03)
 
@@ -536,6 +553,8 @@ for the FBS steps (`docs/marketplaces/` holds its API descriptions). Авито 
 exists, and Лемана ПРО issues keys only after an application; the advice given to the maintainer is to leave both out of the first
 stages. A plan of its own, written when Stage 5 is released.
 
+## Closed
+
 ### 2. Stages 3 and 4 — sales and money; planning (2026-11-17)
 
 **2026-12-02 — Stage 3 written as three plans** (the maintainer: «3»): Plan 10
@@ -592,7 +611,12 @@ last at the present speed of sales, what to buy and when, a purchase list as a f
 before it is released. Left out on purpose (other products do them, each adds a risky write to a marketplace): automatic price changes,
 advertising bid management, automatic answers to reviews, competitor tracking.
 
-## Closed
+**Closed 2026-12-03 by Plan 14** (pull request #25): the goods on their way to the marketplaces' own warehouses — Wildberries'
+deliveries, Ozon's analytics of stock, Яндекс Маркет's supply requests — read every 30 minutes with the stock and by «Обновить», only
+read; «В пути» on «Закупка» counts the units not yet accepted by one rule, shows the planned ones and the deliveries long on their way
+(30 days past their day; the bell says how many), lists every delivery in a product's details, and says «не видно» with the reason where
+a key does not open them; «Остатки» shows «Едет на этот склад». **Stage 4 is complete.** The checks on real accounts are items 55 and
+56; left out: a forecast with seasons (item 57), the marketplaces' own days of stock (item 58).
 
 ### 53. Advertising statistics: shows, clicks, orders from advertising (2026-12-03)
 

@@ -22,3 +22,7 @@ export type TMyStock = components['schemas']['MyStock'];
 export type TSupplierOrder = components['schemas']['SupplierOrder'];
 /** The warehouse that runs out first and in how many days. */
 export type TPurchaseEarliest = components['schemas']['PurchaseEarliest'];
+/** What one delivery to a marketplace's own warehouse carries of a product, and what it counts in «В пути» (Plan 14). */
+export type TPurchaseDelivery = components['schemas']['PurchaseDelivery'];
+/** An account of a product whose key lacks the category that opens the goods on their way. */
+export type TPurchaseHidden = components['schemas']['PurchaseHidden'];

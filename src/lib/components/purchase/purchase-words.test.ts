@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MARKETPLACE_CODE } from '$test/support/marketplaces';
 import { purchaseRowOf, salesOf } from '$test/support/purchase';
 import {
     addDays,
@@ -91,8 +92,14 @@ describe('numbers and tones', () => {
     it('writes units with the digits grouped, and nothing where there is no number', () => {
         expect(unitsText(1234, 'ru').replace(/\s/g, ' ')).toBe('1 234');
         expect(unitsText(undefined, 'ru')).toBe('—');
-        expect(onTheWayText(0, 'ru')).toBe('—');
-        expect(onTheWayText(40, 'ru')).toBe('40');
+    });
+
+    it('writes «В пути» as the units counted, 0 included, and «не видно» where a key hides the goods on their way, never a 0', () => {
+        expect(onTheWayText(purchaseRowOf({ onTheWay: 0 }), 'ru')).toBe('0');
+        expect(onTheWayText(purchaseRowOf({ onTheWay: 1234 }), 'ru').replace(/\s/g, ' ')).toBe('1 234');
+        const hidden = [{ accountName: 'Магазин одежды', marketplace: MARKETPLACE_CODE, category: 'supplies' }];
+        expect(onTheWayText(purchaseRowOf({ onTheWay: 0, hidden }), 'ru')).toBe('не видно');
+        expect(onTheWayText(purchaseRowOf({ onTheWay: 5, hidden }), 'ru')).toBe('5 + не видно');
     });
 
     it('gives «Пора заказать» the red tone when the stock runs out before an order made today arrives and the orange one otherwise', () => {

@@ -56,6 +56,10 @@ const (
 	categoryProductList = "product_list"
 	categoryStockFBS    = "stock_fbs"
 	categoryStockFBO    = "stock_fbo"
+	// The units on their way to Ozon's own warehouses (Plan 14) are read by the analytics of stock, which has a category of its own:
+	// a key that lacks it loses those numbers only. Which role opens it is not documented (SOW O§8 point 8), so it is decided by
+	// the key's own list of methods and names no level to add.
+	categoryStockTransit = "stock_transit"
 	// The readings of Plan 10 each have a category of their own as well: the list of FBS postings that gives the sales and the list
 	// of returns. Which role opens either is not documented (OSM gap 7), so each is decided by the key's own list of methods, and
 	// none names a level to add. The sales of the FBO postings need the category of the FBO postings, posting_fbo.
@@ -111,6 +115,9 @@ const (
 	pathSellerStock       = "/v1/product/info/warehouse/stocks"
 	pathOzonStock         = "/v1/product/info/stocks-by-warehouse/fbo"
 	pathOzonWarehouseList = "/v1/warehouse/ozon/list"
+
+	// The method that reads the units on their way to Ozon's own warehouses (Plan 14, SOW O§3.1). It does not write.
+	pathAnalyticsStocks = "/v1/analytics/stocks"
 
 	pathExemplarGet    = "/v6/fbs/posting/product/exemplar/create-or-get"
 	pathExemplarSet    = "/v6/fbs/posting/product/exemplar/set"
@@ -203,6 +210,7 @@ func (a *Adapter) Describe() marketplace.Description {
 			marketplace.OrdersPack, marketplace.LabelsFetch, marketplace.CodesReport, marketplace.CodesVerdict,
 			marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments,
 			marketplace.ProductsRead, marketplace.StockRead, marketplace.SalesRead, marketplace.MoneyRead, marketplace.AdvertisingRead,
+			marketplace.SuppliesRead,
 		},
 		GivesDeadline: true,
 		CodesReplace:  true,
@@ -221,6 +229,9 @@ func (a *Adapter) Describe() marketplace.Description {
 		MoneyPerReading: recentDays,
 		// The advertising cabinet is read through the account's optional second key (Plan 12).
 		Advertising: performance.Advertising(),
+		// The units on their way to Ozon's own warehouses are numbers of its stock, given by the analytics of stock (Plan 14).
+		OnTheWayInStock:  true,
+		OnTheWayCategory: categoryStockTransit,
 	}
 }
 
@@ -246,6 +257,7 @@ func (a *Adapter) Routes() []marketplace.Route {
 		route(pathSellerStock, categoryStockFBS, false),
 		route(pathOzonStock, categoryStockFBO, false),
 		route(pathOzonWarehouseList, categoryStockFBO, false),
+		route(pathAnalyticsStocks, categoryStockTransit, false),
 		route(pathFBSList, categorySalesFBS, false),
 		route(pathReturns, categoryReturns, false),
 		route(pathAccrualsByDay, categoryAccruals, false),

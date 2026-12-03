@@ -689,28 +689,28 @@ func (e EacVerificationStatusType) Valid() bool {
 
 // Defines values for LogisticPointType.
 const (
-	PICKUPMIXED      LogisticPointType = "PICKUP_MIXED"
-	PICKUPPOINT      LogisticPointType = "PICKUP_POINT"
-	PICKUPPOSTOFFICE LogisticPointType = "PICKUP_POST_OFFICE"
-	PICKUPRETAIL     LogisticPointType = "PICKUP_RETAIL"
-	PICKUPTERMINAL   LogisticPointType = "PICKUP_TERMINAL"
-	WAREHOUSE        LogisticPointType = "WAREHOUSE"
+	LogisticPointTypePICKUPMIXED      LogisticPointType = "PICKUP_MIXED"
+	LogisticPointTypePICKUPPOINT      LogisticPointType = "PICKUP_POINT"
+	LogisticPointTypePICKUPPOSTOFFICE LogisticPointType = "PICKUP_POST_OFFICE"
+	LogisticPointTypePICKUPRETAIL     LogisticPointType = "PICKUP_RETAIL"
+	LogisticPointTypePICKUPTERMINAL   LogisticPointType = "PICKUP_TERMINAL"
+	LogisticPointTypeWAREHOUSE        LogisticPointType = "WAREHOUSE"
 )
 
 // Valid indicates whether the value is a known member of the LogisticPointType enum.
 func (e LogisticPointType) Valid() bool {
 	switch e {
-	case PICKUPMIXED:
+	case LogisticPointTypePICKUPMIXED:
 		return true
-	case PICKUPPOINT:
+	case LogisticPointTypePICKUPPOINT:
 		return true
-	case PICKUPPOSTOFFICE:
+	case LogisticPointTypePICKUPPOSTOFFICE:
 		return true
-	case PICKUPRETAIL:
+	case LogisticPointTypePICKUPRETAIL:
 		return true
-	case PICKUPTERMINAL:
+	case LogisticPointTypePICKUPTERMINAL:
 		return true
-	case WAREHOUSE:
+	case LogisticPointTypeWAREHOUSE:
 		return true
 	default:
 		return false
@@ -740,40 +740,40 @@ func (e MediaFileUploadStateType) Valid() bool {
 
 // Defines values for OfferCampaignStatusType.
 const (
-	ARCHIVED              OfferCampaignStatusType = "ARCHIVED"
-	CHECKING              OfferCampaignStatusType = "CHECKING"
-	CREATINGCARD          OfferCampaignStatusType = "CREATING_CARD"
-	DISABLEDAUTOMATICALLY OfferCampaignStatusType = "DISABLED_AUTOMATICALLY"
-	DISABLEDBYPARTNER     OfferCampaignStatusType = "DISABLED_BY_PARTNER"
-	NOCARD                OfferCampaignStatusType = "NO_CARD"
-	NOSTOCKS              OfferCampaignStatusType = "NO_STOCKS"
-	PUBLISHED             OfferCampaignStatusType = "PUBLISHED"
-	READYFORPUBLICATION   OfferCampaignStatusType = "READY_FOR_PUBLICATION"
-	REJECTEDBYMARKET      OfferCampaignStatusType = "REJECTED_BY_MARKET"
+	OfferCampaignStatusTypeARCHIVED              OfferCampaignStatusType = "ARCHIVED"
+	OfferCampaignStatusTypeCHECKING              OfferCampaignStatusType = "CHECKING"
+	OfferCampaignStatusTypeCREATINGCARD          OfferCampaignStatusType = "CREATING_CARD"
+	OfferCampaignStatusTypeDISABLEDAUTOMATICALLY OfferCampaignStatusType = "DISABLED_AUTOMATICALLY"
+	OfferCampaignStatusTypeDISABLEDBYPARTNER     OfferCampaignStatusType = "DISABLED_BY_PARTNER"
+	OfferCampaignStatusTypeNOCARD                OfferCampaignStatusType = "NO_CARD"
+	OfferCampaignStatusTypeNOSTOCKS              OfferCampaignStatusType = "NO_STOCKS"
+	OfferCampaignStatusTypePUBLISHED             OfferCampaignStatusType = "PUBLISHED"
+	OfferCampaignStatusTypeREADYFORPUBLICATION   OfferCampaignStatusType = "READY_FOR_PUBLICATION"
+	OfferCampaignStatusTypeREJECTEDBYMARKET      OfferCampaignStatusType = "REJECTED_BY_MARKET"
 )
 
 // Valid indicates whether the value is a known member of the OfferCampaignStatusType enum.
 func (e OfferCampaignStatusType) Valid() bool {
 	switch e {
-	case ARCHIVED:
+	case OfferCampaignStatusTypeARCHIVED:
 		return true
-	case CHECKING:
+	case OfferCampaignStatusTypeCHECKING:
 		return true
-	case CREATINGCARD:
+	case OfferCampaignStatusTypeCREATINGCARD:
 		return true
-	case DISABLEDAUTOMATICALLY:
+	case OfferCampaignStatusTypeDISABLEDAUTOMATICALLY:
 		return true
-	case DISABLEDBYPARTNER:
+	case OfferCampaignStatusTypeDISABLEDBYPARTNER:
 		return true
-	case NOCARD:
+	case OfferCampaignStatusTypeNOCARD:
 		return true
-	case NOSTOCKS:
+	case OfferCampaignStatusTypeNOSTOCKS:
 		return true
-	case PUBLISHED:
+	case OfferCampaignStatusTypePUBLISHED:
 		return true
-	case READYFORPUBLICATION:
+	case OfferCampaignStatusTypeREADYFORPUBLICATION:
 		return true
-	case REJECTEDBYMARKET:
+	case OfferCampaignStatusTypeREJECTEDBYMARKET:
 		return true
 	default:
 		return false
@@ -893,31 +893,31 @@ func (e OfferSellingProgramStatusType) Valid() bool {
 
 // Defines values for OfferType.
 const (
-	ALCOHOL     OfferType = "ALCOHOL"
-	ARTISTTITLE OfferType = "ARTIST_TITLE"
-	AUDIOBOOK   OfferType = "AUDIOBOOK"
-	BOOK        OfferType = "BOOK"
-	DEFAULT     OfferType = "DEFAULT"
-	MEDICINE    OfferType = "MEDICINE"
-	ONDEMAND    OfferType = "ON_DEMAND"
+	OfferTypeALCOHOL     OfferType = "ALCOHOL"
+	OfferTypeARTISTTITLE OfferType = "ARTIST_TITLE"
+	OfferTypeAUDIOBOOK   OfferType = "AUDIOBOOK"
+	OfferTypeBOOK        OfferType = "BOOK"
+	OfferTypeDEFAULT     OfferType = "DEFAULT"
+	OfferTypeMEDICINE    OfferType = "MEDICINE"
+	OfferTypeONDEMAND    OfferType = "ON_DEMAND"
 )
 
 // Valid indicates whether the value is a known member of the OfferType enum.
 func (e OfferType) Valid() bool {
 	switch e {
-	case ALCOHOL:
+	case OfferTypeALCOHOL:
 		return true
-	case ARTISTTITLE:
+	case OfferTypeARTISTTITLE:
 		return true
-	case AUDIOBOOK:
+	case OfferTypeAUDIOBOOK:
 		return true
-	case BOOK:
+	case OfferTypeBOOK:
 		return true
-	case DEFAULT:
+	case OfferTypeDEFAULT:
 		return true
-	case MEDICINE:
+	case OfferTypeMEDICINE:
 		return true
-	case ONDEMAND:
+	case OfferTypeONDEMAND:
 		return true
 	default:
 		return false
@@ -2003,67 +2003,67 @@ func (e OrderVatType) Valid() bool {
 
 // Defines values for OrdersStatsCommissionType.
 const (
-	AGENCY                    OrdersStatsCommissionType = "AGENCY"
-	AGENCYCOMMISSION3PL       OrdersStatsCommissionType = "AGENCY_COMMISSION_3PL"
-	AUCTIONPROMOTION          OrdersStatsCommissionType = "AUCTION_PROMOTION"
-	CROSSREGIONALDELIVERY     OrdersStatsCommissionType = "CROSSREGIONAL_DELIVERY"
-	DELIVERYTOCUSTOMER        OrdersStatsCommissionType = "DELIVERY_TO_CUSTOMER"
-	EXPRESSDELIVERYTOCUSTOMER OrdersStatsCommissionType = "EXPRESS_DELIVERY_TO_CUSTOMER"
-	FEE                       OrdersStatsCommissionType = "FEE"
-	FULFILLMENT               OrdersStatsCommissionType = "FULFILLMENT"
-	FULFILLMENTWITHDRAW       OrdersStatsCommissionType = "FULFILLMENT_WITHDRAW"
-	ILLIQUIDGOODSSALE         OrdersStatsCommissionType = "ILLIQUID_GOODS_SALE"
-	INSTALLMENT               OrdersStatsCommissionType = "INSTALLMENT"
-	INTAKESORTING             OrdersStatsCommissionType = "INTAKE_SORTING"
-	ITEMBOOKING               OrdersStatsCommissionType = "ITEM_BOOKING"
-	LOYALTYPARTICIPATIONFEE   OrdersStatsCommissionType = "LOYALTY_PARTICIPATION_FEE"
-	PAYMENTTRANSFER           OrdersStatsCommissionType = "PAYMENT_TRANSFER"
-	RETURNEDORDERSSTORAGE     OrdersStatsCommissionType = "RETURNED_ORDERS_STORAGE"
-	RETURNPROCESSING          OrdersStatsCommissionType = "RETURN_PROCESSING"
-	SHOPSERVICEPLACEMENT      OrdersStatsCommissionType = "SHOP_SERVICE_PLACEMENT"
-	SORTING                   OrdersStatsCommissionType = "SORTING"
+	OrdersStatsCommissionTypeAGENCY                    OrdersStatsCommissionType = "AGENCY"
+	OrdersStatsCommissionTypeAGENCYCOMMISSION3PL       OrdersStatsCommissionType = "AGENCY_COMMISSION_3PL"
+	OrdersStatsCommissionTypeAUCTIONPROMOTION          OrdersStatsCommissionType = "AUCTION_PROMOTION"
+	OrdersStatsCommissionTypeCROSSREGIONALDELIVERY     OrdersStatsCommissionType = "CROSSREGIONAL_DELIVERY"
+	OrdersStatsCommissionTypeDELIVERYTOCUSTOMER        OrdersStatsCommissionType = "DELIVERY_TO_CUSTOMER"
+	OrdersStatsCommissionTypeEXPRESSDELIVERYTOCUSTOMER OrdersStatsCommissionType = "EXPRESS_DELIVERY_TO_CUSTOMER"
+	OrdersStatsCommissionTypeFEE                       OrdersStatsCommissionType = "FEE"
+	OrdersStatsCommissionTypeFULFILLMENT               OrdersStatsCommissionType = "FULFILLMENT"
+	OrdersStatsCommissionTypeFULFILLMENTWITHDRAW       OrdersStatsCommissionType = "FULFILLMENT_WITHDRAW"
+	OrdersStatsCommissionTypeILLIQUIDGOODSSALE         OrdersStatsCommissionType = "ILLIQUID_GOODS_SALE"
+	OrdersStatsCommissionTypeINSTALLMENT               OrdersStatsCommissionType = "INSTALLMENT"
+	OrdersStatsCommissionTypeINTAKESORTING             OrdersStatsCommissionType = "INTAKE_SORTING"
+	OrdersStatsCommissionTypeITEMBOOKING               OrdersStatsCommissionType = "ITEM_BOOKING"
+	OrdersStatsCommissionTypeLOYALTYPARTICIPATIONFEE   OrdersStatsCommissionType = "LOYALTY_PARTICIPATION_FEE"
+	OrdersStatsCommissionTypePAYMENTTRANSFER           OrdersStatsCommissionType = "PAYMENT_TRANSFER"
+	OrdersStatsCommissionTypeRETURNEDORDERSSTORAGE     OrdersStatsCommissionType = "RETURNED_ORDERS_STORAGE"
+	OrdersStatsCommissionTypeRETURNPROCESSING          OrdersStatsCommissionType = "RETURN_PROCESSING"
+	OrdersStatsCommissionTypeSHOPSERVICEPLACEMENT      OrdersStatsCommissionType = "SHOP_SERVICE_PLACEMENT"
+	OrdersStatsCommissionTypeSORTING                   OrdersStatsCommissionType = "SORTING"
 )
 
 // Valid indicates whether the value is a known member of the OrdersStatsCommissionType enum.
 func (e OrdersStatsCommissionType) Valid() bool {
 	switch e {
-	case AGENCY:
+	case OrdersStatsCommissionTypeAGENCY:
 		return true
-	case AGENCYCOMMISSION3PL:
+	case OrdersStatsCommissionTypeAGENCYCOMMISSION3PL:
 		return true
-	case AUCTIONPROMOTION:
+	case OrdersStatsCommissionTypeAUCTIONPROMOTION:
 		return true
-	case CROSSREGIONALDELIVERY:
+	case OrdersStatsCommissionTypeCROSSREGIONALDELIVERY:
 		return true
-	case DELIVERYTOCUSTOMER:
+	case OrdersStatsCommissionTypeDELIVERYTOCUSTOMER:
 		return true
-	case EXPRESSDELIVERYTOCUSTOMER:
+	case OrdersStatsCommissionTypeEXPRESSDELIVERYTOCUSTOMER:
 		return true
-	case FEE:
+	case OrdersStatsCommissionTypeFEE:
 		return true
-	case FULFILLMENT:
+	case OrdersStatsCommissionTypeFULFILLMENT:
 		return true
-	case FULFILLMENTWITHDRAW:
+	case OrdersStatsCommissionTypeFULFILLMENTWITHDRAW:
 		return true
-	case ILLIQUIDGOODSSALE:
+	case OrdersStatsCommissionTypeILLIQUIDGOODSSALE:
 		return true
-	case INSTALLMENT:
+	case OrdersStatsCommissionTypeINSTALLMENT:
 		return true
-	case INTAKESORTING:
+	case OrdersStatsCommissionTypeINTAKESORTING:
 		return true
-	case ITEMBOOKING:
+	case OrdersStatsCommissionTypeITEMBOOKING:
 		return true
-	case LOYALTYPARTICIPATIONFEE:
+	case OrdersStatsCommissionTypeLOYALTYPARTICIPATIONFEE:
 		return true
-	case PAYMENTTRANSFER:
+	case OrdersStatsCommissionTypePAYMENTTRANSFER:
 		return true
-	case RETURNEDORDERSSTORAGE:
+	case OrdersStatsCommissionTypeRETURNEDORDERSSTORAGE:
 		return true
-	case RETURNPROCESSING:
+	case OrdersStatsCommissionTypeRETURNPROCESSING:
 		return true
-	case SHOPSERVICEPLACEMENT:
+	case OrdersStatsCommissionTypeSHOPSERVICEPLACEMENT:
 		return true
-	case SORTING:
+	case OrdersStatsCommissionTypeSORTING:
 		return true
 	default:
 		return false
@@ -2963,16 +2963,16 @@ func (e ShipmentStatusType) Valid() bool {
 
 // Defines values for ShipmentType.
 const (
-	IMPORT   ShipmentType = "IMPORT"
-	WITHDRAW ShipmentType = "WITHDRAW"
+	ShipmentTypeIMPORT   ShipmentType = "IMPORT"
+	ShipmentTypeWITHDRAW ShipmentType = "WITHDRAW"
 )
 
 // Valid indicates whether the value is a known member of the ShipmentType enum.
 func (e ShipmentType) Valid() bool {
 	switch e {
-	case IMPORT:
+	case ShipmentTypeIMPORT:
 		return true
-	case WITHDRAW:
+	case ShipmentTypeWITHDRAW:
 		return true
 	default:
 		return false
@@ -2991,6 +2991,24 @@ func (e ShowcaseType) Valid() bool {
 	case B2B:
 		return true
 	case B2C:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SortOrderType.
+const (
+	ASC  SortOrderType = "ASC"
+	DESC SortOrderType = "DESC"
+)
+
+// Valid indicates whether the value is a known member of the SortOrderType enum.
+func (e SortOrderType) Valid() bool {
+	switch e {
+	case ASC:
+		return true
+	case DESC:
 		return true
 	default:
 		return false
@@ -3027,6 +3045,240 @@ func (e StatisticsAttributionType) Valid() bool {
 	case CLICKS:
 		return true
 	case SHOWS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupplyRequestLocationType.
+const (
+	SupplyRequestLocationTypeFULFILLMENT SupplyRequestLocationType = "FULFILLMENT"
+	SupplyRequestLocationTypePICKUPPOINT SupplyRequestLocationType = "PICKUP_POINT"
+	SupplyRequestLocationTypeXDOC        SupplyRequestLocationType = "XDOC"
+)
+
+// Valid indicates whether the value is a known member of the SupplyRequestLocationType enum.
+func (e SupplyRequestLocationType) Valid() bool {
+	switch e {
+	case SupplyRequestLocationTypeFULFILLMENT:
+		return true
+	case SupplyRequestLocationTypePICKUPPOINT:
+		return true
+	case SupplyRequestLocationTypeXDOC:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupplyRequestReferenceType.
+const (
+	SupplyRequestReferenceTypeADDITIONALSUPPLY    SupplyRequestReferenceType = "ADDITIONAL_SUPPLY"
+	SupplyRequestReferenceTypeUTILIZATION         SupplyRequestReferenceType = "UTILIZATION"
+	SupplyRequestReferenceTypeVIRTUALDISTRIBUTION SupplyRequestReferenceType = "VIRTUAL_DISTRIBUTION"
+	SupplyRequestReferenceTypeWITHDRAW            SupplyRequestReferenceType = "WITHDRAW"
+)
+
+// Valid indicates whether the value is a known member of the SupplyRequestReferenceType enum.
+func (e SupplyRequestReferenceType) Valid() bool {
+	switch e {
+	case SupplyRequestReferenceTypeADDITIONALSUPPLY:
+		return true
+	case SupplyRequestReferenceTypeUTILIZATION:
+		return true
+	case SupplyRequestReferenceTypeVIRTUALDISTRIBUTION:
+		return true
+	case SupplyRequestReferenceTypeWITHDRAW:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupplyRequestSortAttributeType.
+const (
+	SupplyRequestSortAttributeTypeID            SupplyRequestSortAttributeType = "ID"
+	SupplyRequestSortAttributeTypeREQUESTEDDATE SupplyRequestSortAttributeType = "REQUESTED_DATE"
+	SupplyRequestSortAttributeTypeSTATUS        SupplyRequestSortAttributeType = "STATUS"
+	SupplyRequestSortAttributeTypeUPDATEDAT     SupplyRequestSortAttributeType = "UPDATED_AT"
+)
+
+// Valid indicates whether the value is a known member of the SupplyRequestSortAttributeType enum.
+func (e SupplyRequestSortAttributeType) Valid() bool {
+	switch e {
+	case SupplyRequestSortAttributeTypeID:
+		return true
+	case SupplyRequestSortAttributeTypeREQUESTEDDATE:
+		return true
+	case SupplyRequestSortAttributeTypeSTATUS:
+		return true
+	case SupplyRequestSortAttributeTypeUPDATEDAT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupplyRequestStatusType.
+const (
+	SupplyRequestStatusTypeACCEPTEDBYWAREHOUSESYSTEM   SupplyRequestStatusType = "ACCEPTED_BY_WAREHOUSE_SYSTEM"
+	SupplyRequestStatusTypeARRIVEDTOSERVICE            SupplyRequestStatusType = "ARRIVED_TO_SERVICE"
+	SupplyRequestStatusTypeARRIVEDTOXDOCSERVICE        SupplyRequestStatusType = "ARRIVED_TO_XDOC_SERVICE"
+	SupplyRequestStatusTypeCANCELLATIONREJECTED        SupplyRequestStatusType = "CANCELLATION_REJECTED"
+	SupplyRequestStatusTypeCANCELLATIONREQUESTED       SupplyRequestStatusType = "CANCELLATION_REQUESTED"
+	SupplyRequestStatusTypeCANCELLED                   SupplyRequestStatusType = "CANCELLED"
+	SupplyRequestStatusTypeCREATED                     SupplyRequestStatusType = "CREATED"
+	SupplyRequestStatusTypeFINISHED                    SupplyRequestStatusType = "FINISHED"
+	SupplyRequestStatusTypeINVALID                     SupplyRequestStatusType = "INVALID"
+	SupplyRequestStatusTypeNEEDPREPARATION             SupplyRequestStatusType = "NEED_PREPARATION"
+	SupplyRequestStatusTypePUBLISHED                   SupplyRequestStatusType = "PUBLISHED"
+	SupplyRequestStatusTypeREADYFORUTILIZATION         SupplyRequestStatusType = "READY_FOR_UTILIZATION"
+	SupplyRequestStatusTypeREADYTOWITHDRAW             SupplyRequestStatusType = "READY_TO_WITHDRAW"
+	SupplyRequestStatusTypeREGISTEREDINELECTRONICQUEUE SupplyRequestStatusType = "REGISTERED_IN_ELECTRONIC_QUEUE"
+	SupplyRequestStatusTypeSHIPPEDTOSERVICE            SupplyRequestStatusType = "SHIPPED_TO_SERVICE"
+	SupplyRequestStatusTypeTRANSITMOVING               SupplyRequestStatusType = "TRANSIT_MOVING"
+	SupplyRequestStatusTypeVALIDATED                   SupplyRequestStatusType = "VALIDATED"
+	SupplyRequestStatusTypeWAREHOUSEHANDLING           SupplyRequestStatusType = "WAREHOUSE_HANDLING"
+	SupplyRequestStatusTypeWAREHOUSESIGNEDACT          SupplyRequestStatusType = "WAREHOUSE_SIGNED_ACT"
+)
+
+// Valid indicates whether the value is a known member of the SupplyRequestStatusType enum.
+func (e SupplyRequestStatusType) Valid() bool {
+	switch e {
+	case SupplyRequestStatusTypeACCEPTEDBYWAREHOUSESYSTEM:
+		return true
+	case SupplyRequestStatusTypeARRIVEDTOSERVICE:
+		return true
+	case SupplyRequestStatusTypeARRIVEDTOXDOCSERVICE:
+		return true
+	case SupplyRequestStatusTypeCANCELLATIONREJECTED:
+		return true
+	case SupplyRequestStatusTypeCANCELLATIONREQUESTED:
+		return true
+	case SupplyRequestStatusTypeCANCELLED:
+		return true
+	case SupplyRequestStatusTypeCREATED:
+		return true
+	case SupplyRequestStatusTypeFINISHED:
+		return true
+	case SupplyRequestStatusTypeINVALID:
+		return true
+	case SupplyRequestStatusTypeNEEDPREPARATION:
+		return true
+	case SupplyRequestStatusTypePUBLISHED:
+		return true
+	case SupplyRequestStatusTypeREADYFORUTILIZATION:
+		return true
+	case SupplyRequestStatusTypeREADYTOWITHDRAW:
+		return true
+	case SupplyRequestStatusTypeREGISTEREDINELECTRONICQUEUE:
+		return true
+	case SupplyRequestStatusTypeSHIPPEDTOSERVICE:
+		return true
+	case SupplyRequestStatusTypeTRANSITMOVING:
+		return true
+	case SupplyRequestStatusTypeVALIDATED:
+		return true
+	case SupplyRequestStatusTypeWAREHOUSEHANDLING:
+		return true
+	case SupplyRequestStatusTypeWAREHOUSESIGNEDACT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupplyRequestSubType.
+const (
+	SupplyRequestSubTypeADDITIONALSUPPLY                            SupplyRequestSubType = "ADDITIONAL_SUPPLY"
+	SupplyRequestSubTypeANOMALYWITHDRAW                             SupplyRequestSubType = "ANOMALY_WITHDRAW"
+	SupplyRequestSubTypeDEFAULT                                     SupplyRequestSubType = "DEFAULT"
+	SupplyRequestSubTypeEXTERNALWITHDRAWINTOZON                     SupplyRequestSubType = "EXTERNAL_WITHDRAW_INT_OZON"
+	SupplyRequestSubTypeEXTERNALWITHDRAWINTWB                       SupplyRequestSubType = "EXTERNAL_WITHDRAW_INT_WB"
+	SupplyRequestSubTypeFIXLOSTINVENTORYING                         SupplyRequestSubType = "FIX_LOST_INVENTORYING"
+	SupplyRequestSubTypeFORCEPLAN                                   SupplyRequestSubType = "FORCE_PLAN"
+	SupplyRequestSubTypeFORCEPLANANOMALYPERSUPPLY                   SupplyRequestSubType = "FORCE_PLAN_ANOMALY_PER_SUPPLY"
+	SupplyRequestSubTypeINVENTORYINGSUPPLY                          SupplyRequestSubType = "INVENTORYING_SUPPLY"
+	SupplyRequestSubTypeINVENTORYINGSUPPLYWAREHOUSEBASEDPERSUPPLIER SupplyRequestSubType = "INVENTORYING_SUPPLY_WAREHOUSE_BASED_PER_SUPPLIER"
+	SupplyRequestSubTypeMANUTIL                                     SupplyRequestSubType = "MAN_UTIL"
+	SupplyRequestSubTypeMISGRADINGSUPPLY                            SupplyRequestSubType = "MISGRADING_SUPPLY"
+	SupplyRequestSubTypeMISGRADINGWITHDRAW                          SupplyRequestSubType = "MISGRADING_WITHDRAW"
+	SupplyRequestSubTypeMOVEMENTSUPPLY                              SupplyRequestSubType = "MOVEMENT_SUPPLY"
+	SupplyRequestSubTypeMOVEMENTWITHDRAW                            SupplyRequestSubType = "MOVEMENT_WITHDRAW"
+	SupplyRequestSubTypeOPERLOSTINVENTORYING                        SupplyRequestSubType = "OPER_LOST_INVENTORYING"
+	SupplyRequestSubTypePLANBYSUPPLIER                              SupplyRequestSubType = "PLAN_BY_SUPPLIER"
+	SupplyRequestSubTypeVIRTUALDISTRIBUTIONCENTER                   SupplyRequestSubType = "VIRTUAL_DISTRIBUTION_CENTER"
+	SupplyRequestSubTypeVIRTUALDISTRIBUTIONCENTERCHILD              SupplyRequestSubType = "VIRTUAL_DISTRIBUTION_CENTER_CHILD"
+	SupplyRequestSubTypeWITHDRAWAUTOUTILIZATION                     SupplyRequestSubType = "WITHDRAW_AUTO_UTILIZATION"
+	SupplyRequestSubTypeXDOC                                        SupplyRequestSubType = "XDOC"
+)
+
+// Valid indicates whether the value is a known member of the SupplyRequestSubType enum.
+func (e SupplyRequestSubType) Valid() bool {
+	switch e {
+	case SupplyRequestSubTypeADDITIONALSUPPLY:
+		return true
+	case SupplyRequestSubTypeANOMALYWITHDRAW:
+		return true
+	case SupplyRequestSubTypeDEFAULT:
+		return true
+	case SupplyRequestSubTypeEXTERNALWITHDRAWINTOZON:
+		return true
+	case SupplyRequestSubTypeEXTERNALWITHDRAWINTWB:
+		return true
+	case SupplyRequestSubTypeFIXLOSTINVENTORYING:
+		return true
+	case SupplyRequestSubTypeFORCEPLAN:
+		return true
+	case SupplyRequestSubTypeFORCEPLANANOMALYPERSUPPLY:
+		return true
+	case SupplyRequestSubTypeINVENTORYINGSUPPLY:
+		return true
+	case SupplyRequestSubTypeINVENTORYINGSUPPLYWAREHOUSEBASEDPERSUPPLIER:
+		return true
+	case SupplyRequestSubTypeMANUTIL:
+		return true
+	case SupplyRequestSubTypeMISGRADINGSUPPLY:
+		return true
+	case SupplyRequestSubTypeMISGRADINGWITHDRAW:
+		return true
+	case SupplyRequestSubTypeMOVEMENTSUPPLY:
+		return true
+	case SupplyRequestSubTypeMOVEMENTWITHDRAW:
+		return true
+	case SupplyRequestSubTypeOPERLOSTINVENTORYING:
+		return true
+	case SupplyRequestSubTypePLANBYSUPPLIER:
+		return true
+	case SupplyRequestSubTypeVIRTUALDISTRIBUTIONCENTER:
+		return true
+	case SupplyRequestSubTypeVIRTUALDISTRIBUTIONCENTERCHILD:
+		return true
+	case SupplyRequestSubTypeWITHDRAWAUTOUTILIZATION:
+		return true
+	case SupplyRequestSubTypeXDOC:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupplyRequestType.
+const (
+	SupplyRequestTypeSUPPLY      SupplyRequestType = "SUPPLY"
+	SupplyRequestTypeUTILIZATION SupplyRequestType = "UTILIZATION"
+	SupplyRequestTypeWITHDRAW    SupplyRequestType = "WITHDRAW"
+)
+
+// Valid indicates whether the value is a known member of the SupplyRequestType enum.
+func (e SupplyRequestType) Valid() bool {
+	switch e {
+	case SupplyRequestTypeSUPPLY:
+		return true
+	case SupplyRequestTypeUTILIZATION:
+		return true
+	case SupplyRequestTypeWITHDRAW:
 		return true
 	default:
 		return false
@@ -4836,6 +5088,19 @@ type EnrichedOrderBoxLayoutDTO struct {
 	Items []OrderBoxLayoutItemDTO `json:"items"`
 }
 
+// EtrnIdentifierDTO Идентификатор поставки для создания электронной транспортной накладной.
+type EtrnIdentifierDTO struct {
+	// Identifier Наименование идентификатора.
+	//
+	// Example: YLOG_ID
+	Identifier string `json:"identifier"`
+
+	// Value Значение идентификатора.
+	//
+	// Example: SCM_123456
+	Value string `json:"value"`
+}
+
 // ExtensionShipmentDTO Информация об отгрузке.
 type ExtensionShipmentDTO struct {
 	// AvailableActions Доступные действия над отгрузкой.
@@ -5820,6 +6085,85 @@ type GetStocksOnPartnerWarehousesRequest struct {
 type GetStocksOnPartnerWarehousesResponse struct {
 	// Result Информация об остатках товаров на складе.
 	Result *GetStocksOnPartnerWarehousesDTO `json:"result,omitempty"`
+
+	// Status Тип ответа.
+	// Возможные значения:
+	// * `OK` — ошибок нет.
+	// * `ERROR` — при обработке запроса произошла ошибка.
+	Status ApiResponseStatusType `json:"status"`
+}
+
+// GetSupplyRequestItemsDTO Информация о товарах в заявке.
+type GetSupplyRequestItemsDTO struct {
+	// Items Список товаров.
+	Items []SupplyRequestItemDTO `json:"items"`
+
+	// Paging Идентификатор следующей страницы.
+	Paging *PackagingForwardScrollingPagerDTO `json:"paging,omitempty"`
+}
+
+// GetSupplyRequestItemsRequest defines model for GetSupplyRequestItemsRequest.
+type GetSupplyRequestItemsRequest struct {
+	// RequestId Идентификатор заявки.
+	//
+	// {% note warning "Используется только в API" %}
+	//
+	// По нему не получится найти заявки в кабинете продавца на Маркете. Для этого используйте `marketplaceRequestId` или `warehouseRequestId`.
+	//
+	// {% endnote %}
+	RequestId SupplyRequestId `json:"requestId"`
+}
+
+// GetSupplyRequestItemsResponse defines model for GetSupplyRequestItemsResponse.
+type GetSupplyRequestItemsResponse struct {
+	// Result Информация о товарах в заявке.
+	Result *GetSupplyRequestItemsDTO `json:"result,omitempty"`
+
+	// Status Тип ответа.
+	// Возможные значения:
+	// * `OK` — ошибок нет.
+	// * `ERROR` — при обработке запроса произошла ошибка.
+	Status ApiResponseStatusType `json:"status"`
+}
+
+// GetSupplyRequestsDTO Список заявок и информация по ним.
+type GetSupplyRequestsDTO struct {
+	// Paging Идентификатор следующей страницы.
+	Paging *PackagingForwardScrollingPagerDTO `json:"paging,omitempty"`
+
+	// Requests Список заявок.
+	Requests []SupplyRequestDTO `json:"requests"`
+}
+
+// GetSupplyRequestsRequest Модель для фильтрации и сортировки заявок на поставку.
+// Фильтры по `requestDateFrom` и `requestDateTo` отбирают заявки по targetLocation->requestedDate и transitLocation->requestedDate.
+type GetSupplyRequestsRequest struct {
+	// RequestDateFrom Дата начала периода для фильтрации заявок.
+	RequestDateFrom *time.Time `json:"requestDateFrom,omitempty"`
+
+	// RequestDateTo Дата окончания периода для фильтрации заявок.
+	RequestDateTo *time.Time `json:"requestDateTo,omitempty"`
+
+	// RequestIds Идентификаторы заявок.
+	RequestIds *[]SupplyRequestId `json:"requestIds,omitempty"`
+
+	// RequestStatuses Статусы заявок для фильтрации.
+	RequestStatuses *[]SupplyRequestStatusType `json:"requestStatuses,omitempty"`
+
+	// RequestSubtypes Подтипы заявок для фильтрации.
+	RequestSubtypes *[]SupplyRequestSubType `json:"requestSubtypes,omitempty"`
+
+	// RequestTypes Типы заявок для фильтрации.
+	RequestTypes *[]SupplyRequestType `json:"requestTypes,omitempty"`
+
+	// Sorting Параметры сортировки.
+	Sorting *SupplyRequestSortingDTO `json:"sorting,omitempty"`
+}
+
+// GetSupplyRequestsResponse defines model for GetSupplyRequestsResponse.
+type GetSupplyRequestsResponse struct {
+	// Result Список заявок и информация по ним.
+	Result *GetSupplyRequestsDTO `json:"result,omitempty"`
 
 	// Status Тип ответа.
 	// Возможные значения:
@@ -9805,6 +10149,12 @@ type SignatureDTO struct {
 	Signed bool `json:"signed"`
 }
 
+// SortOrderType Направление сортировки:
+//
+// - `ASC` — сортировка по возрастанию.
+// - `DESC` — сортировка по убыванию.
+type SortOrderType string
+
 // SourceType Тип кабинета:
 //
 // * `SELLER` — продавец.
@@ -9821,6 +10171,388 @@ type SourceType string
 // О том, какие данные в отчете зависят и не зависят от типа атрибуции, читайте [в Справке Маркета для продавцов](https://yandex.ru/support2/marketplace/ru/marketing/shelf#stats).
 // {% endif %}
 type StatisticsAttributionType string
+
+// SupplyRequestCountersDTO Количество товаров, коробок и палет в заявке.
+type SupplyRequestCountersDTO struct {
+	// AcceptableCount Количество товаров, которые можно привезти дополнительно.
+	AcceptableCount *int32 `json:"acceptableCount,omitempty"`
+
+	// ActualBoxCount Количество коробок, которые приняты на складе.
+	ActualBoxCount *int32 `json:"actualBoxCount,omitempty"`
+
+	// ActualPalletsCount Количество палет, которые приняты на складе.
+	ActualPalletsCount *int32 `json:"actualPalletsCount,omitempty"`
+
+	// DefectCount Количество товаров с браком.
+	DefectCount *int32 `json:"defectCount,omitempty"`
+
+	// FactCount Количество товаров, которые приняты на складе.
+	FactCount *int32 `json:"factCount,omitempty"`
+
+	// PlanCount Количество товаров в заявке на поставку.
+	PlanCount *int32 `json:"planCount,omitempty"`
+
+	// ShortageCount Количество товаров с недостатками.
+	ShortageCount *int32 `json:"shortageCount,omitempty"`
+
+	// SurplusCount Количество лишних товаров.
+	SurplusCount *int32 `json:"surplusCount,omitempty"`
+
+	// UnacceptableCount Количество товаров, которые нельзя привезти дополнительно.
+	UnacceptableCount *int32 `json:"unacceptableCount,omitempty"`
+
+	// UndefinedCount Количество непринятых товаров.
+	UndefinedCount *int32 `json:"undefinedCount,omitempty"`
+}
+
+// SupplyRequestDTO Информация о заявке на поставку, вывоз или утилизацию.
+type SupplyRequestDTO struct {
+	// ChildrenLinks Ссылки на дочерние заявки.
+	ChildrenLinks *[]SupplyRequestReferenceDTO `json:"childrenLinks,omitempty"`
+
+	// Counters Количество товаров, коробок и палет в заявке.
+	Counters SupplyRequestCountersDTO `json:"counters"`
+
+	// EtrnIdentifier Идентификатор поставки для создания электронной транспортной накладной.
+	EtrnIdentifier *EtrnIdentifierDTO `json:"etrnIdentifier,omitempty"`
+
+	// Id Идентификатор и номера заявки.
+	Id SupplyRequestIdDTO `json:"id"`
+
+	// ParentLink Информация о связанных заявках.
+	ParentLink *SupplyRequestReferenceDTO `json:"parentLink,omitempty"`
+
+	// Status Статус заявки на поставку:
+	//
+	// * `CREATED` — заявка создана.
+	// * `FINISHED` — заявка завершена, товары:
+	//   * приняты на складе;
+	//   * переданы на другой склад при перемещении;
+	//   * переданы продавцу при вывозе;
+	//   * утилизированы.
+	// * `CANCELLED` — заявка отменена.
+	// * `INVALID` — ошибка обработки.
+	// * `VALIDATED` — заявка в обработке.
+	// * `PUBLISHED` — заявка отправлена на утверждение.
+	// * `ARRIVED_TO_SERVICE` — поставка отгружена.
+	// * `ARRIVED_TO_XDOC_SERVICE` — поставка ждет отправки на конечный склад.
+	// * `SHIPPED_TO_SERVICE` — поставка отправлена с транзитного склада на склад хранения.
+	// * `CANCELLATION_REQUESTED` — запрошена отмена заявки.
+	// * `CANCELLATION_REJECTED` — заявка не будет отменена.
+	// * `REGISTERED_IN_ELECTRONIC_QUEUE` — поставка зарегистрирована в электронной очереди.
+	// * `READY_FOR_UTILIZATION` — товары готовы к утилизации.
+	// * `TRANSIT_MOVING` — перемещение товаров на склад вывоза.
+	// * `WAREHOUSE_HANDLING` — вторичная приемка товаров или их сборка для вывоза или утилизации (потоварная приемка).
+	// * `ACCEPTED_BY_WAREHOUSE_SYSTEM` — заявка утверждена.
+	// * `READY_TO_WITHDRAW` — товары готовы к выдаче.
+	// * `NEED_PREPARATION` — ожидается информация от продавца.
+	// * `WAREHOUSE_SIGNED_ACT` — ЭАПП подписан складом.
+	Status SupplyRequestStatusType `json:"status"`
+
+	// Subtype Подтип заявки:
+	//
+	// * `DEFAULT` — поставка товаров на склад хранения или вывоз с него.
+	// * `XDOC` — поставка товаров через транзитный склад или вывоз с него.
+	// * `INVENTORYING_SUPPLY` — инвентаризация на складе по запросу магазина.
+	// * `INVENTORYING_SUPPLY_WAREHOUSE_BASED_PER_SUPPLIER` — инвентаризация на складе по запросу склада.
+	// * `MOVEMENT_SUPPLY` — входящее перемещение между складами.
+	//
+	//     При перемещении между складами создаются 2 заявки — `MOVEMENT_SUPPLY` и `MOVEMENT_WITHDRAW`.
+	// * `ADDITIONAL_SUPPLY` — дополнительная поставка непринятых товаров.
+	// * `VIRTUAL_DISTRIBUTION_CENTER` — родительская заявка при поставке товаров на склад хранения или [мультипоставке](*multisupply).
+	// * `VIRTUAL_DISTRIBUTION_CENTER_CHILD` — дочерняя заявка при поставке товаров на склад хранения или [мультипоставке](*multisupply).
+	//
+	//     Для нее не возвращается `transitLocation`.
+	// * `FORCE_PLAN` — автоматическая утилизация по запросу склада.
+	// * `FORCE_PLAN_ANOMALY_PER_SUPPLY` — утилизация непринятых товаров.
+	// * `PLAN_BY_SUPPLIER` — утилизация по запросу магазина.
+	// * `ANOMALY_WITHDRAW` — вывоз непринятых товаров.
+	// * `FIX_LOST_INVENTORYING` — товары, которые не нашли после второй инвентаризации.
+	// * `OPER_LOST_INVENTORYING` — товары, которые не нашли после первой инвентаризации.
+	// * `MOVEMENT_WITHDRAW` — исходящее перемещение между складами.
+	//
+	//     При перемещении между складами создаются 2 заявки — `MOVEMENT_SUPPLY` и `MOVEMENT_WITHDRAW`.
+	// * `MISGRADING_SUPPLY` — пересортица в большую сторону.
+	// * `MISGRADING_WITHDRAW` — пересортица в меньшую сторону.
+	// * `MAN_UTIL` — ручная утилизация по запросу склада.
+	// * `WITHDRAW_AUTO_UTILIZATION` — автоматическая утилизация товаров в заявке на вывоз, когда истек срок их хранения.
+	// * `EXTERNAL_WITHDRAW_INT_OZON` — вывоз товаров на маркетплейс Ozon. Заявка на поставку оформлена в Личном кабинете Ozon.
+	// * `EXTERNAL_WITHDRAW_INT_WB` — вывоз товаров на маркетплейс Wildberries. Заявка на поставку оформлена в Личном кабинете Wildberries.
+	Subtype SupplyRequestSubType `json:"subtype"`
+
+	// TargetLocation Информации о складе или ПВЗ в заявке.
+	TargetLocation SupplyRequestLocationDTO `json:"targetLocation"`
+
+	// TransitLocation Информации о складе или ПВЗ в заявке.
+	TransitLocation *SupplyRequestLocationDTO `json:"transitLocation,omitempty"`
+
+	// Type Тип заявки:
+	//
+	// * `SUPPLY` — поставка товаров.
+	// * `WITHDRAW` — вывоз товаров.
+	// * `UTILIZATION` — утилизация товаров.
+	Type SupplyRequestType `json:"type"`
+
+	// UpdatedAt Дата и время последнего обновления заявки.
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+// SupplyRequestId Идентификатор заявки.
+//
+// {% note warning "Используется только в API" %}
+//
+// По нему не получится найти заявки в кабинете продавца на Маркете. Для этого используйте `marketplaceRequestId` или `warehouseRequestId`.
+//
+// {% endnote %}
+type SupplyRequestId = int64
+
+// SupplyRequestIdDTO Идентификатор и номера заявки.
+type SupplyRequestIdDTO struct {
+	// Id Идентификатор заявки.
+	//
+	// {% note warning "Используется только в API" %}
+	//
+	// По нему не получится найти заявки в кабинете продавца на Маркете. Для этого используйте `marketplaceRequestId` или `warehouseRequestId`.
+	//
+	// {% endnote %}
+	Id SupplyRequestId `json:"id"`
+
+	// MarketplaceRequestId Номер заявки на маркетплейсе.
+	//
+	// Также указывается в кабинете продавца на Маркете.
+	MarketplaceRequestId *string `json:"marketplaceRequestId,omitempty"`
+
+	// WarehouseRequestId Номер заявки на складе.
+	//
+	// Также указывается в кабинете продавца на Маркете.
+	WarehouseRequestId *string `json:"warehouseRequestId,omitempty"`
+}
+
+// SupplyRequestItemCountersDTO Количество товаров в заявке.
+type SupplyRequestItemCountersDTO struct {
+	// DefectCount Количество товаров с браком.
+	DefectCount *int32 `json:"defectCount,omitempty"`
+
+	// FactCount Количество товаров, которые приняты на складе.
+	FactCount *int32 `json:"factCount,omitempty"`
+
+	// PlanCount Количество товаров в заявке на поставку.
+	PlanCount *int32 `json:"planCount,omitempty"`
+
+	// ShortageCount Количество товаров с недостатками.
+	ShortageCount *int32 `json:"shortageCount,omitempty"`
+
+	// SurplusCount Количество лишних товаров.
+	SurplusCount *int32 `json:"surplusCount,omitempty"`
+}
+
+// SupplyRequestItemDTO Информация о товаре в заявке.
+type SupplyRequestItemDTO struct {
+	// Counters Количество товаров в заявке.
+	Counters SupplyRequestItemCountersDTO `json:"counters"`
+
+	// Name Название товара.
+	Name string `json:"name"`
+
+	// OfferId Ваш SKU — идентификатор товара в вашей системе.
+	//
+	// Правила использования SKU:
+	//
+	// * У каждого товара SKU должен быть свой.
+	//
+	// * Уже заданный SKU нельзя освободить и использовать заново для другого товара. Каждый товар должен получать новый идентификатор, до того никогда не использовавшийся в вашем каталоге.
+	//
+	// SKU товара можно изменить в кабинете продавца на Маркете. О том, как это сделать, читайте [в Справке Маркета для продавцов](https://yandex.ru/support2/marketplace/ru/assortment/operations/edit-sku).
+	//
+	// {% note warning %}
+	//
+	// Пробельные символы в начале и конце значения автоматически удаляются. Например, `"  SKU123  "` и `"SKU123"` будут обработаны как одинаковые значения.
+	//
+	// {% endnote %}
+	//
+	// [Что такое SKU и как его назначать](https://yandex.ru/support/marketplace/assortment/add/index.html#fields)
+	OfferId ShopSku `json:"offerId"`
+
+	// Price Валюта и ее значение.
+	Price *CurrencyValueDTO `json:"price,omitempty"`
+}
+
+// SupplyRequestLocationAddressDTO Адрес склада или ПВЗ.
+type SupplyRequestLocationAddressDTO struct {
+	// FullAddress Полный адрес склада или ПВЗ.
+	FullAddress string `json:"fullAddress"`
+
+	// Gps GPS-координаты широты и долготы.
+	Gps GpsDTO `json:"gps"`
+}
+
+// SupplyRequestLocationDTO Информации о складе или ПВЗ в заявке.
+type SupplyRequestLocationDTO struct {
+	// Address Адрес склада или ПВЗ.
+	Address SupplyRequestLocationAddressDTO `json:"address"`
+
+	// Name Название склада или ПВЗ.
+	Name string `json:"name"`
+
+	// RequestedDate Дата и время поставки на склад или в ПВЗ.
+	RequestedDate *time.Time `json:"requestedDate,omitempty"`
+
+	// ServiceId Идентификатор склада или логистического партнера ПВЗ.
+	ServiceId int64 `json:"serviceId"`
+
+	// Type Тип склада или ПВЗ:
+	//
+	// * `FULFILLMENT` — склад хранения.
+	// * `XDOC` — транзитный склад.
+	// * `PICKUP_POINT` — ПВЗ.
+	Type SupplyRequestLocationType `json:"type"`
+}
+
+// SupplyRequestLocationType Тип склада или ПВЗ:
+//
+// * `FULFILLMENT` — склад хранения.
+// * `XDOC` — транзитный склад.
+// * `PICKUP_POINT` — ПВЗ.
+type SupplyRequestLocationType string
+
+// SupplyRequestReferenceDTO Информация о связанных заявках.
+type SupplyRequestReferenceDTO struct {
+	// Id Идентификатор и номера заявки.
+	Id SupplyRequestIdDTO `json:"id"`
+
+	// Type Тип связи между двумя заявками:
+	//
+	// * `VIRTUAL_DISTRIBUTION` — [мультипоставка](*multisupply).
+	//
+	// * `WITHDRAW` — вывоз непринятых товаров.
+	//
+	//     Подтипы заявки: `DEFAULT`, `XDOC`, `VIRTUAL_DISTRIBUTION_CENTER_CHILD` и `ANOMALY_WITHDRAW`.
+	//
+	// * `UTILIZATION` — утилизация непринятых товаров.
+	//
+	//     Подтипы заявки: `DEFAULT`, `XDOC`, `VIRTUAL_DISTRIBUTION_CENTER_CHILD` и `FORCE_PLAN_ANOMALY_PER_SUPPLY`.
+	//
+	// * `ADDITIONAL_SUPPLY` — дополнительная поставка.
+	//
+	//     Подтипы заявки: `DEFAULT`, `XDOC`, `VIRTUAL_DISTRIBUTION_CENTER_CHILD` и `ADDITIONAL_SUPPLY`.
+	Type SupplyRequestReferenceType `json:"type"`
+}
+
+// SupplyRequestReferenceType Тип связи между двумя заявками:
+//
+// * `VIRTUAL_DISTRIBUTION` — [мультипоставка](*multisupply).
+//
+// * `WITHDRAW` — вывоз непринятых товаров.
+//
+//	Подтипы заявки: `DEFAULT`, `XDOC`, `VIRTUAL_DISTRIBUTION_CENTER_CHILD` и `ANOMALY_WITHDRAW`.
+//
+// * `UTILIZATION` — утилизация непринятых товаров.
+//
+//	Подтипы заявки: `DEFAULT`, `XDOC`, `VIRTUAL_DISTRIBUTION_CENTER_CHILD` и `FORCE_PLAN_ANOMALY_PER_SUPPLY`.
+//
+// * `ADDITIONAL_SUPPLY` — дополнительная поставка.
+//
+//	Подтипы заявки: `DEFAULT`, `XDOC`, `VIRTUAL_DISTRIBUTION_CENTER_CHILD` и `ADDITIONAL_SUPPLY`.
+type SupplyRequestReferenceType string
+
+// SupplyRequestSortAttributeType По какому параметру сортировать заявки:
+//
+// * `ID` — идентификатор заявки.
+// * `REQUESTED_DATE` — дата поставки на склад хранения.
+//
+//	Если товары проходили через транзитный склад, сортирует по датам поставки на оба склада.
+//
+// * `UPDATED_AT` — время обновления заявки.
+// * `STATUS` — статус заявки.
+type SupplyRequestSortAttributeType string
+
+// SupplyRequestSortingDTO Параметры сортировки.
+type SupplyRequestSortingDTO struct {
+	// Attribute По какому параметру сортировать заявки:
+	//
+	// * `ID` — идентификатор заявки.
+	// * `REQUESTED_DATE` — дата поставки на склад хранения.
+	//
+	//     Если товары проходили через транзитный склад, сортирует по датам поставки на оба склада.
+	// * `UPDATED_AT` — время обновления заявки.
+	// * `STATUS` — статус заявки.
+	Attribute SupplyRequestSortAttributeType `json:"attribute"`
+
+	// Direction Направление сортировки:
+	//
+	// - `ASC` — сортировка по возрастанию.
+	// - `DESC` — сортировка по убыванию.
+	Direction SortOrderType `json:"direction"`
+}
+
+// SupplyRequestStatusType Статус заявки на поставку:
+//
+// * `CREATED` — заявка создана.
+// * `FINISHED` — заявка завершена, товары:
+//   - приняты на складе;
+//   - переданы на другой склад при перемещении;
+//   - переданы продавцу при вывозе;
+//   - утилизированы.
+//
+// * `CANCELLED` — заявка отменена.
+// * `INVALID` — ошибка обработки.
+// * `VALIDATED` — заявка в обработке.
+// * `PUBLISHED` — заявка отправлена на утверждение.
+// * `ARRIVED_TO_SERVICE` — поставка отгружена.
+// * `ARRIVED_TO_XDOC_SERVICE` — поставка ждет отправки на конечный склад.
+// * `SHIPPED_TO_SERVICE` — поставка отправлена с транзитного склада на склад хранения.
+// * `CANCELLATION_REQUESTED` — запрошена отмена заявки.
+// * `CANCELLATION_REJECTED` — заявка не будет отменена.
+// * `REGISTERED_IN_ELECTRONIC_QUEUE` — поставка зарегистрирована в электронной очереди.
+// * `READY_FOR_UTILIZATION` — товары готовы к утилизации.
+// * `TRANSIT_MOVING` — перемещение товаров на склад вывоза.
+// * `WAREHOUSE_HANDLING` — вторичная приемка товаров или их сборка для вывоза или утилизации (потоварная приемка).
+// * `ACCEPTED_BY_WAREHOUSE_SYSTEM` — заявка утверждена.
+// * `READY_TO_WITHDRAW` — товары готовы к выдаче.
+// * `NEED_PREPARATION` — ожидается информация от продавца.
+// * `WAREHOUSE_SIGNED_ACT` — ЭАПП подписан складом.
+type SupplyRequestStatusType string
+
+// SupplyRequestSubType Подтип заявки:
+//
+// * `DEFAULT` — поставка товаров на склад хранения или вывоз с него.
+// * `XDOC` — поставка товаров через транзитный склад или вывоз с него.
+// * `INVENTORYING_SUPPLY` — инвентаризация на складе по запросу магазина.
+// * `INVENTORYING_SUPPLY_WAREHOUSE_BASED_PER_SUPPLIER` — инвентаризация на складе по запросу склада.
+// * `MOVEMENT_SUPPLY` — входящее перемещение между складами.
+//
+//	При перемещении между складами создаются 2 заявки — `MOVEMENT_SUPPLY` и `MOVEMENT_WITHDRAW`.
+//
+// * `ADDITIONAL_SUPPLY` — дополнительная поставка непринятых товаров.
+// * `VIRTUAL_DISTRIBUTION_CENTER` — родительская заявка при поставке товаров на склад хранения или [мультипоставке](*multisupply).
+// * `VIRTUAL_DISTRIBUTION_CENTER_CHILD` — дочерняя заявка при поставке товаров на склад хранения или [мультипоставке](*multisupply).
+//
+//	Для нее не возвращается `transitLocation`.
+//
+// * `FORCE_PLAN` — автоматическая утилизация по запросу склада.
+// * `FORCE_PLAN_ANOMALY_PER_SUPPLY` — утилизация непринятых товаров.
+// * `PLAN_BY_SUPPLIER` — утилизация по запросу магазина.
+// * `ANOMALY_WITHDRAW` — вывоз непринятых товаров.
+// * `FIX_LOST_INVENTORYING` — товары, которые не нашли после второй инвентаризации.
+// * `OPER_LOST_INVENTORYING` — товары, которые не нашли после первой инвентаризации.
+// * `MOVEMENT_WITHDRAW` — исходящее перемещение между складами.
+//
+//	При перемещении между складами создаются 2 заявки — `MOVEMENT_SUPPLY` и `MOVEMENT_WITHDRAW`.
+//
+// * `MISGRADING_SUPPLY` — пересортица в большую сторону.
+// * `MISGRADING_WITHDRAW` — пересортица в меньшую сторону.
+// * `MAN_UTIL` — ручная утилизация по запросу склада.
+// * `WITHDRAW_AUTO_UTILIZATION` — автоматическая утилизация товаров в заявке на вывоз, когда истек срок их хранения.
+// * `EXTERNAL_WITHDRAW_INT_OZON` — вывоз товаров на маркетплейс Ozon. Заявка на поставку оформлена в Личном кабинете Ozon.
+// * `EXTERNAL_WITHDRAW_INT_WB` — вывоз товаров на маркетплейс Wildberries. Заявка на поставку оформлена в Личном кабинете Wildberries.
+type SupplyRequestSubType string
+
+// SupplyRequestType Тип заявки:
+//
+// * `SUPPLY` — поставка товаров.
+// * `WITHDRAW` — вывоз товаров.
+// * `UTILIZATION` — утилизация товаров.
+type SupplyRequestType string
 
 // TimePeriodDTO Временной отрезок с комментарием. Требования к содержанию комментария зависят от контекста использования параметра и указаны в описании поля, которое его содержит.
 type TimePeriodDTO struct {
@@ -10268,6 +11000,9 @@ type OrderId = int64
 // * `A4` — на листе A4 располагается ярлык того формата, который выбран в кабинете продавца на Маркете — перейдите на страницу **Заказы** → **Заказы и отгрузки** → на вкладке нужной модели работы нажмите кнопку **Формат ярлыков**.
 type PageFormat = PageFormatType
 
+// PageLimit100 defines model for PageLimit100.
+type PageLimit100 = int32
+
 // PageLimit100Truncate defines model for PageLimit100Truncate.
 type PageLimit100Truncate = int32
 
@@ -10279,6 +11014,9 @@ type PageLimit200 = int32
 
 // PageLimit30 defines model for PageLimit30.
 type PageLimit30 = int32
+
+// PageLimit500 defines model for PageLimit500.
+type PageLimit500 = int32
 
 // PageLimit50Truncate defines model for PageLimit50Truncate.
 type PageLimit50Truncate = int32
@@ -10535,6 +11273,32 @@ type GetOrdersStatsParams struct {
 	Limit *PageLimit200 `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// GetSupplyRequestsParams defines parameters for GetSupplyRequests.
+type GetSupplyRequestsParams struct {
+	// PageToken Идентификатор страницы c результатами.
+	//
+	// Если параметр не указан, возвращается первая страница.
+	//
+	// Передавайте значение выходного параметра `nextPageToken`, полученное при последнем запросе.
+	PageToken *AliasedPageToken `form:"pageToken,omitempty" json:"pageToken,omitempty"`
+
+	// Limit {{ limit-param-description }}
+	Limit *PageLimit100 `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// GetSupplyRequestItemsParams defines parameters for GetSupplyRequestItems.
+type GetSupplyRequestItemsParams struct {
+	// PageToken Идентификатор страницы c результатами.
+	//
+	// Если параметр не указан, возвращается первая страница.
+	//
+	// Передавайте значение выходного параметра `nextPageToken`, полученное при последнем запросе.
+	PageToken *AliasedPageToken `form:"pageToken,omitempty" json:"pageToken,omitempty"`
+
+	// Limit {{ limit-param-description }}
+	Limit *PageLimit500 `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // GenerateBoostConsolidatedReportParams defines parameters for GenerateBoostConsolidatedReport.
 type GenerateBoostConsolidatedReportParams struct {
 	// Format Формат отчета или документа.
@@ -10708,6 +11472,12 @@ type VerifyOrderEacJSONRequestBody = VerifyOrderEacRequest
 
 // GetOrdersStatsJSONRequestBody defines body for GetOrdersStats for application/json ContentType.
 type GetOrdersStatsJSONRequestBody = GetOrdersStatsRequest
+
+// GetSupplyRequestsJSONRequestBody defines body for GetSupplyRequests for application/json ContentType.
+type GetSupplyRequestsJSONRequestBody = GetSupplyRequestsRequest
+
+// GetSupplyRequestItemsJSONRequestBody defines body for GetSupplyRequestItems for application/json ContentType.
+type GetSupplyRequestItemsJSONRequestBody = GetSupplyRequestItemsRequest
 
 // GenerateBoostConsolidatedReportJSONRequestBody defines body for GenerateBoostConsolidatedReport for application/json ContentType.
 type GenerateBoostConsolidatedReportJSONRequestBody = GenerateBoostConsolidatedRequest
@@ -12125,6 +12895,74 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /v2/campaigns/{campaignId}/stats/orders (the `GetOrdersStats` operationId).
 	GetOrdersStats(ctx context.Context, campaignId CampaignIdParameter, params *GetOrdersStatsParams, body GetOrdersStatsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetSupplyRequestsWithBody Получение информации о заявках на поставку, вывоз и утилизацию
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getSupplyRequests.md) %}
+	//
+	// По указанным фильтрам возвращает заявки на поставку, вывоз и утилизацию, а также информацию по ним.
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Заявки на поставку товаров на склад, вывоз или утилизацию](../../step-by-step/supplies.md)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getSupplyRequests.md) %}
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v2/campaigns/{campaignId}/supply-requests (the `GetSupplyRequests` operationId).
+	GetSupplyRequestsWithBody(ctx context.Context, campaignId CampaignIdParameter, params *GetSupplyRequestsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetSupplyRequests Получение информации о заявках на поставку, вывоз и утилизацию
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getSupplyRequests.md) %}
+	//
+	// По указанным фильтрам возвращает заявки на поставку, вывоз и утилизацию, а также информацию по ним.
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Заявки на поставку товаров на склад, вывоз или утилизацию](../../step-by-step/supplies.md)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getSupplyRequests.md) %}
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v2/campaigns/{campaignId}/supply-requests (the `GetSupplyRequests` operationId).
+	GetSupplyRequests(ctx context.Context, campaignId CampaignIdParameter, params *GetSupplyRequestsParams, body GetSupplyRequestsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetSupplyRequestItemsWithBody Получение товаров в заявке на поставку, вывоз или утилизацию
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getSupplyRequestItems.md) %}
+	//
+	// Возвращает список товаров в заявке и информацию по ним.
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Заявки на поставку товаров на склад, вывоз или утилизацию](../../step-by-step/supplies.md)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getSupplyRequestItems.md) %}
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v2/campaigns/{campaignId}/supply-requests/items (the `GetSupplyRequestItems` operationId).
+	GetSupplyRequestItemsWithBody(ctx context.Context, campaignId CampaignIdParameter, params *GetSupplyRequestItemsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetSupplyRequestItems Получение товаров в заявке на поставку, вывоз или утилизацию
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getSupplyRequestItems.md) %}
+	//
+	// Возвращает список товаров в заявке и информацию по ним.
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Заявки на поставку товаров на склад, вывоз или утилизацию](../../step-by-step/supplies.md)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getSupplyRequestItems.md) %}
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v2/campaigns/{campaignId}/supply-requests/items (the `GetSupplyRequestItems` operationId).
+	GetSupplyRequestItems(ctx context.Context, campaignId CampaignIdParameter, params *GetSupplyRequestItemsParams, body GetSupplyRequestItemsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GenerateBoostConsolidatedReportWithBody Отчет по бусту продаж
 	//
@@ -14088,6 +14926,114 @@ func (c *Client) GetOrdersStats(ctx context.Context, campaignId CampaignIdParame
 	return c.Client.Do(req)
 }
 
+// GetSupplyRequestsWithBody Получение информации о заявках на поставку, вывоз и утилизацию
+//
+// {% include notitle [access](../../_auto/method_scopes/getSupplyRequests.md) %}
+//
+// По указанным фильтрам возвращает заявки на поставку, вывоз и утилизацию, а также информацию по ним.
+//
+// **Пошаговые инструкции**
+//
+// * [Заявки на поставку товаров на склад, вывоз или утилизацию](../../step-by-step/supplies.md)
+//
+// {% include notitle [limit](../../_auto/method_limits/getSupplyRequests.md) %}
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v2/campaigns/{campaignId}/supply-requests (the `GetSupplyRequests` operationId).
+func (c *Client) GetSupplyRequestsWithBody(ctx context.Context, campaignId CampaignIdParameter, params *GetSupplyRequestsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSupplyRequestsRequestWithBody(c.Server, campaignId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetSupplyRequests Получение информации о заявках на поставку, вывоз и утилизацию
+//
+// {% include notitle [access](../../_auto/method_scopes/getSupplyRequests.md) %}
+//
+// По указанным фильтрам возвращает заявки на поставку, вывоз и утилизацию, а также информацию по ним.
+//
+// **Пошаговые инструкции**
+//
+// * [Заявки на поставку товаров на склад, вывоз или утилизацию](../../step-by-step/supplies.md)
+//
+// {% include notitle [limit](../../_auto/method_limits/getSupplyRequests.md) %}
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v2/campaigns/{campaignId}/supply-requests (the `GetSupplyRequests` operationId).
+func (c *Client) GetSupplyRequests(ctx context.Context, campaignId CampaignIdParameter, params *GetSupplyRequestsParams, body GetSupplyRequestsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSupplyRequestsRequest(c.Server, campaignId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetSupplyRequestItemsWithBody Получение товаров в заявке на поставку, вывоз или утилизацию
+//
+// {% include notitle [access](../../_auto/method_scopes/getSupplyRequestItems.md) %}
+//
+// Возвращает список товаров в заявке и информацию по ним.
+//
+// **Пошаговые инструкции**
+//
+// * [Заявки на поставку товаров на склад, вывоз или утилизацию](../../step-by-step/supplies.md)
+//
+// {% include notitle [limit](../../_auto/method_limits/getSupplyRequestItems.md) %}
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v2/campaigns/{campaignId}/supply-requests/items (the `GetSupplyRequestItems` operationId).
+func (c *Client) GetSupplyRequestItemsWithBody(ctx context.Context, campaignId CampaignIdParameter, params *GetSupplyRequestItemsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSupplyRequestItemsRequestWithBody(c.Server, campaignId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetSupplyRequestItems Получение товаров в заявке на поставку, вывоз или утилизацию
+//
+// {% include notitle [access](../../_auto/method_scopes/getSupplyRequestItems.md) %}
+//
+// Возвращает список товаров в заявке и информацию по ним.
+//
+// **Пошаговые инструкции**
+//
+// * [Заявки на поставку товаров на склад, вывоз или утилизацию](../../step-by-step/supplies.md)
+//
+// {% include notitle [limit](../../_auto/method_limits/getSupplyRequestItems.md) %}
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v2/campaigns/{campaignId}/supply-requests/items (the `GetSupplyRequestItems` operationId).
+func (c *Client) GetSupplyRequestItems(ctx context.Context, campaignId CampaignIdParameter, params *GetSupplyRequestItemsParams, body GetSupplyRequestItemsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSupplyRequestItemsRequest(c.Server, campaignId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GenerateBoostConsolidatedReportWithBody Отчет по бусту продаж
 //
 // {% include notitle [access](../../_auto/method_scopes/generateBoostConsolidatedReport.md) %}
@@ -15806,6 +16752,178 @@ func NewGetOrdersStatsRequestWithBody(server string, campaignId CampaignIdParame
 	}
 
 	operationPath := fmt.Sprintf("/v2/campaigns/%s/stats/orders", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.PageToken != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageToken", *params.PageToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetSupplyRequestsRequest calls the generic GetSupplyRequests builder with application/json body
+func NewGetSupplyRequestsRequest(server string, campaignId CampaignIdParameter, params *GetSupplyRequestsParams, body GetSupplyRequestsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewGetSupplyRequestsRequestWithBody(server, campaignId, params, "application/json", bodyReader)
+}
+
+// NewGetSupplyRequestsRequestWithBody constructs an http.Request for the GetSupplyRequests method, with any body, and a specified content type
+func NewGetSupplyRequestsRequestWithBody(server string, campaignId CampaignIdParameter, params *GetSupplyRequestsParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "campaignId", campaignId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v2/campaigns/%s/supply-requests", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.PageToken != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageToken", *params.PageToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetSupplyRequestItemsRequest calls the generic GetSupplyRequestItems builder with application/json body
+func NewGetSupplyRequestItemsRequest(server string, campaignId CampaignIdParameter, params *GetSupplyRequestItemsParams, body GetSupplyRequestItemsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewGetSupplyRequestItemsRequestWithBody(server, campaignId, params, "application/json", bodyReader)
+}
+
+// NewGetSupplyRequestItemsRequestWithBody constructs an http.Request for the GetSupplyRequestItems method, with any body, and a specified content type
+func NewGetSupplyRequestItemsRequestWithBody(server string, campaignId CampaignIdParameter, params *GetSupplyRequestItemsParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "campaignId", campaignId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v2/campaigns/%s/supply-requests/items", pathParam0)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -17852,6 +18970,74 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /v2/campaigns/{campaignId}/stats/orders (the `GetOrdersStats` operationId).
 	GetOrdersStatsWithResponse(ctx context.Context, campaignId CampaignIdParameter, params *GetOrdersStatsParams, body GetOrdersStatsJSONRequestBody, reqEditors ...RequestEditorFn) (*GetOrdersStatsResponse2, error)
 
+	// GetSupplyRequestsWithBodyWithResponse Получение информации о заявках на поставку, вывоз и утилизацию
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getSupplyRequests.md) %}
+	//
+	// По указанным фильтрам возвращает заявки на поставку, вывоз и утилизацию, а также информацию по ним.
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Заявки на поставку товаров на склад, вывоз или утилизацию](../../step-by-step/supplies.md)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getSupplyRequests.md) %}
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v2/campaigns/{campaignId}/supply-requests (the `GetSupplyRequests` operationId).
+	GetSupplyRequestsWithBodyWithResponse(ctx context.Context, campaignId CampaignIdParameter, params *GetSupplyRequestsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetSupplyRequestsResponse2, error)
+
+	// GetSupplyRequestsWithResponse Получение информации о заявках на поставку, вывоз и утилизацию
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getSupplyRequests.md) %}
+	//
+	// По указанным фильтрам возвращает заявки на поставку, вывоз и утилизацию, а также информацию по ним.
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Заявки на поставку товаров на склад, вывоз или утилизацию](../../step-by-step/supplies.md)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getSupplyRequests.md) %}
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v2/campaigns/{campaignId}/supply-requests (the `GetSupplyRequests` operationId).
+	GetSupplyRequestsWithResponse(ctx context.Context, campaignId CampaignIdParameter, params *GetSupplyRequestsParams, body GetSupplyRequestsJSONRequestBody, reqEditors ...RequestEditorFn) (*GetSupplyRequestsResponse2, error)
+
+	// GetSupplyRequestItemsWithBodyWithResponse Получение товаров в заявке на поставку, вывоз или утилизацию
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getSupplyRequestItems.md) %}
+	//
+	// Возвращает список товаров в заявке и информацию по ним.
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Заявки на поставку товаров на склад, вывоз или утилизацию](../../step-by-step/supplies.md)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getSupplyRequestItems.md) %}
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v2/campaigns/{campaignId}/supply-requests/items (the `GetSupplyRequestItems` operationId).
+	GetSupplyRequestItemsWithBodyWithResponse(ctx context.Context, campaignId CampaignIdParameter, params *GetSupplyRequestItemsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetSupplyRequestItemsResponse2, error)
+
+	// GetSupplyRequestItemsWithResponse Получение товаров в заявке на поставку, вывоз или утилизацию
+	//
+	// {% include notitle [access](../../_auto/method_scopes/getSupplyRequestItems.md) %}
+	//
+	// Возвращает список товаров в заявке и информацию по ним.
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Заявки на поставку товаров на склад, вывоз или утилизацию](../../step-by-step/supplies.md)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/getSupplyRequestItems.md) %}
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v2/campaigns/{campaignId}/supply-requests/items (the `GetSupplyRequestItems` operationId).
+	GetSupplyRequestItemsWithResponse(ctx context.Context, campaignId CampaignIdParameter, params *GetSupplyRequestItemsParams, body GetSupplyRequestItemsJSONRequestBody, reqEditors ...RequestEditorFn) (*GetSupplyRequestItemsResponse2, error)
+
 	// GenerateBoostConsolidatedReportWithBodyWithResponse Отчет по бусту продаж
 	//
 	// {% include notitle [access](../../_auto/method_scopes/generateBoostConsolidatedReport.md) %}
@@ -19660,6 +20846,165 @@ func (r GetOrdersStatsResponse2) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetOrdersStatsResponse2) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetSupplyRequestsResponse2 struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *GetSupplyRequestsResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *N400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *N401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *N403
+	// JSON420 the response for an HTTP 420 `application/json` response
+	JSON420 *N420
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *N500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetSupplyRequestsResponse2) GetJSON200() *GetSupplyRequestsResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetSupplyRequestsResponse2) GetJSON400() *N400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetSupplyRequestsResponse2) GetJSON401() *N401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetSupplyRequestsResponse2) GetJSON403() *N403 {
+	return r.JSON403
+}
+
+// GetJSON420 returns the response for an HTTP 420 `application/json` response
+func (r GetSupplyRequestsResponse2) GetJSON420() *N420 {
+	return r.JSON420
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GetSupplyRequestsResponse2) GetJSON500() *N500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r GetSupplyRequestsResponse2) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetSupplyRequestsResponse2) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetSupplyRequestsResponse2) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetSupplyRequestsResponse2) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetSupplyRequestItemsResponse2 struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *GetSupplyRequestItemsResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *N400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *N401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *N403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *N404
+	// JSON420 the response for an HTTP 420 `application/json` response
+	JSON420 *N420
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *N500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetSupplyRequestItemsResponse2) GetJSON200() *GetSupplyRequestItemsResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetSupplyRequestItemsResponse2) GetJSON400() *N400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetSupplyRequestItemsResponse2) GetJSON401() *N401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetSupplyRequestItemsResponse2) GetJSON403() *N403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetSupplyRequestItemsResponse2) GetJSON404() *N404 {
+	return r.JSON404
+}
+
+// GetJSON420 returns the response for an HTTP 420 `application/json` response
+func (r GetSupplyRequestItemsResponse2) GetJSON420() *N420 {
+	return r.JSON420
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GetSupplyRequestItemsResponse2) GetJSON500() *N500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r GetSupplyRequestItemsResponse2) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetSupplyRequestItemsResponse2) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetSupplyRequestItemsResponse2) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetSupplyRequestItemsResponse2) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -21817,6 +23162,98 @@ func (c *ClientWithResponses) GetOrdersStatsWithResponse(ctx context.Context, ca
 	return ParseGetOrdersStatsResponse2(rsp)
 }
 
+// GetSupplyRequestsWithBodyWithResponse Получение информации о заявках на поставку, вывоз и утилизацию
+//
+// {% include notitle [access](../../_auto/method_scopes/getSupplyRequests.md) %}
+//
+// По указанным фильтрам возвращает заявки на поставку, вывоз и утилизацию, а также информацию по ним.
+//
+// **Пошаговые инструкции**
+//
+// * [Заявки на поставку товаров на склад, вывоз или утилизацию](../../step-by-step/supplies.md)
+//
+// {% include notitle [limit](../../_auto/method_limits/getSupplyRequests.md) %}
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v2/campaigns/{campaignId}/supply-requests (the `GetSupplyRequests` operationId).
+func (c *ClientWithResponses) GetSupplyRequestsWithBodyWithResponse(ctx context.Context, campaignId CampaignIdParameter, params *GetSupplyRequestsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetSupplyRequestsResponse2, error) {
+	rsp, err := c.GetSupplyRequestsWithBody(ctx, campaignId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSupplyRequestsResponse2(rsp)
+}
+
+// GetSupplyRequestsWithResponse Получение информации о заявках на поставку, вывоз и утилизацию
+//
+// {% include notitle [access](../../_auto/method_scopes/getSupplyRequests.md) %}
+//
+// По указанным фильтрам возвращает заявки на поставку, вывоз и утилизацию, а также информацию по ним.
+//
+// **Пошаговые инструкции**
+//
+// * [Заявки на поставку товаров на склад, вывоз или утилизацию](../../step-by-step/supplies.md)
+//
+// {% include notitle [limit](../../_auto/method_limits/getSupplyRequests.md) %}
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v2/campaigns/{campaignId}/supply-requests (the `GetSupplyRequests` operationId).
+func (c *ClientWithResponses) GetSupplyRequestsWithResponse(ctx context.Context, campaignId CampaignIdParameter, params *GetSupplyRequestsParams, body GetSupplyRequestsJSONRequestBody, reqEditors ...RequestEditorFn) (*GetSupplyRequestsResponse2, error) {
+	rsp, err := c.GetSupplyRequests(ctx, campaignId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSupplyRequestsResponse2(rsp)
+}
+
+// GetSupplyRequestItemsWithBodyWithResponse Получение товаров в заявке на поставку, вывоз или утилизацию
+//
+// {% include notitle [access](../../_auto/method_scopes/getSupplyRequestItems.md) %}
+//
+// Возвращает список товаров в заявке и информацию по ним.
+//
+// **Пошаговые инструкции**
+//
+// * [Заявки на поставку товаров на склад, вывоз или утилизацию](../../step-by-step/supplies.md)
+//
+// {% include notitle [limit](../../_auto/method_limits/getSupplyRequestItems.md) %}
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v2/campaigns/{campaignId}/supply-requests/items (the `GetSupplyRequestItems` operationId).
+func (c *ClientWithResponses) GetSupplyRequestItemsWithBodyWithResponse(ctx context.Context, campaignId CampaignIdParameter, params *GetSupplyRequestItemsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetSupplyRequestItemsResponse2, error) {
+	rsp, err := c.GetSupplyRequestItemsWithBody(ctx, campaignId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSupplyRequestItemsResponse2(rsp)
+}
+
+// GetSupplyRequestItemsWithResponse Получение товаров в заявке на поставку, вывоз или утилизацию
+//
+// {% include notitle [access](../../_auto/method_scopes/getSupplyRequestItems.md) %}
+//
+// Возвращает список товаров в заявке и информацию по ним.
+//
+// **Пошаговые инструкции**
+//
+// * [Заявки на поставку товаров на склад, вывоз или утилизацию](../../step-by-step/supplies.md)
+//
+// {% include notitle [limit](../../_auto/method_limits/getSupplyRequestItems.md) %}
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v2/campaigns/{campaignId}/supply-requests/items (the `GetSupplyRequestItems` operationId).
+func (c *ClientWithResponses) GetSupplyRequestItemsWithResponse(ctx context.Context, campaignId CampaignIdParameter, params *GetSupplyRequestItemsParams, body GetSupplyRequestItemsJSONRequestBody, reqEditors ...RequestEditorFn) (*GetSupplyRequestItemsResponse2, error) {
+	rsp, err := c.GetSupplyRequestItems(ctx, campaignId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSupplyRequestItemsResponse2(rsp)
+}
+
 // GenerateBoostConsolidatedReportWithBodyWithResponse Отчет по бусту продаж
 //
 // {% include notitle [access](../../_auto/method_scopes/generateBoostConsolidatedReport.md) %}
@@ -23399,6 +24836,135 @@ func ParseGetOrdersStatsResponse2(rsp *http.Response) (*GetOrdersStatsResponse2,
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest ApiClientDataErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest N401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest N403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest N404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 420:
+		var dest N420
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON420 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest N500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetSupplyRequestsResponse2 parses an HTTP response from a GetSupplyRequestsWithResponse call
+func ParseGetSupplyRequestsResponse2(rsp *http.Response) (*GetSupplyRequestsResponse2, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetSupplyRequestsResponse2{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GetSupplyRequestsResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest N400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest N401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest N403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 420:
+		var dest N420
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON420 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest N500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetSupplyRequestItemsResponse2 parses an HTTP response from a GetSupplyRequestItemsWithResponse call
+func ParseGetSupplyRequestItemsResponse2(rsp *http.Response) (*GetSupplyRequestItemsResponse2, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetSupplyRequestItemsResponse2{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GetSupplyRequestItemsResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest N400
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

@@ -14,6 +14,7 @@ import (
 	"github.com/prankyman/wyo/internal/marketplace/wildberries/wbapi/orders"
 	"github.com/prankyman/wyo/internal/marketplace/wildberries/wbapi/promotion"
 	"github.com/prankyman/wyo/internal/marketplace/wildberries/wbapi/reports"
+	"github.com/prankyman/wyo/internal/marketplace/wildberries/wbapi/supplies"
 )
 
 // The generated clients, always built on the engine's Conn: the adapter never makes a request any other way.
@@ -40,6 +41,10 @@ func financesClient(conn marketplace.Conn, origin string) (*finances.ClientWithR
 
 func promotionClient(conn marketplace.Conn, origin string) (*promotion.ClientWithResponses, error) {
 	return promotion.NewClientWithResponses(origin, promotion.WithHTTPClient(conn.Doer))
+}
+
+func suppliesClient(conn marketplace.Conn, origin string) (*supplies.ClientWithResponses, error) {
+	return supplies.NewClientWithResponses(origin, supplies.WithHTTPClient(conn.Doer))
 }
 
 func reportsClient(conn marketplace.Conn, origin string) (*reports.ClientWithResponses, error) {

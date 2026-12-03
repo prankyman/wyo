@@ -9,10 +9,13 @@ import { placeRead, readStockThroughApi } from '../helpers/stock.js';
 import { sweepScreen } from '../helpers/sweep.js';
 import {
     addFakeFboOrder,
+    addFakeWbDelivery,
     addFakeWbProduct,
+    CATEGORY,
     makeToken,
     setFakeWbOwnStock,
-    setFakeWbSellerStock
+    setFakeWbSellerStock,
+    setUpFake
 } from '../support/fake-wildberries.js';
 import { screenOf } from '../support/screens.js';
 import { ruText } from '../support/texts.js';
@@ -29,6 +32,8 @@ test.use({ serverKind: 'own' });
 const BARCODE_RED = '4600000092001';
 const BARCODE_BLUE = '4600000092002';
 const BARCODE_GREEN = '4600000092003';
+const BARCODE_SKIRT = '4600000092004';
+const SKIRT_SELLER = { sid: '00000000-0000-0000-0000-000000000092', name: 'Магазин юбок' } as const;
 const SELLER_WAREHOUSE = 1001;
 const OWN_WAREHOUSE = { id: 507, name: 'Коледино' } as const;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -184,6 +189,195 @@ test('a row opens its numbers beside the list, and the panel fits the phone and 
     expect(new URL(page.url()).searchParams.get('row')).toBeNull();
     // Rule R3: the page asked only the wyo server.
     expect(requests.outside([baseURL!])).toEqual([]);
+});
+
+/** The day `days` from today (before it when negative), as `YYYY-MM-DD`. */
+const dayFrom = (days: number): string => new Date(Date.now() + days * DAY_MS).toISOString().slice(0, 10);
+
+test('«В пути» counts the units of a delivery on its way to Wildberries’ warehouse, not a planned one, and the panel lists both and fits the phone', async ({
+    ownerPage: page,
+    server
+}) => {
+    const token = await sellerWithThreeProducts();
+    // On its way: 10 units of the red dress to Коледино since yesterday. Planned: 40 more, not sent yet.
+    const going = await addFakeWbDelivery(token, {
+        goods: [{ barcode: BARCODE_RED, units: 10 }],
+        status: 3,
+        supply_date: dayFrom(-1),
+        warehouse_id: OWN_WAREHOUSE.id,
+        warehouse_name: OWN_WAREHOUSE.name
+    });
+    await addFakeWbDelivery(token, {
+        goods: [{ barcode: BARCODE_RED, units: 40 }],
+        status: 2,
+        supply_date: dayFrom(7),
+        warehouse_id: OWN_WAREHOUSE.id,
+        warehouse_name: OWN_WAREHOUSE.name
+    });
+    await addAccountThroughApi(page.context(), server, 'Магазин платьев', token);
+    await sellerOrders(token);
+    await readStockThroughApi(page.context(), server, (places) => placeRead(places, OWN_WAREHOUSE.name));
+    await readOrdersThroughApi(page.context(), server, 33);
+    // The deliveries are read after the stock by the same «Обновить»: wait until the list counts them.
+    await expect
+        .poll(
+            async () => {
+                const list = await page.context().request.get(`${server.origin}/api/v1/purchase`);
+                const body = (await list.json()) as { products: { article: string; onTheWay: number }[] };
+                return body.products.find((row) => row.article === 'DRESS-RED')?.onTheWay;
+            },
+            { message: 'the wyo server never counted the delivery on its way', timeout: 30_000 }
+        )
+        .toBe(10);
+
+    await openScreen(page, '/purchase');
+
+    // 15 units at hand and 10 on their way: 51 needed less 25, so 26 to buy where it was 36 without the delivery.
+    const red = rowOf(page, 'DRESS-RED');
+    await expect(red.getByTestId('purchase-products-onTheWay')).toHaveText('10');
+    await expect(red.getByTestId('purchase-products-buy')).toHaveText('26');
+    await expect(rowOf(page, 'DRESS-BLUE').getByTestId('purchase-products-onTheWay')).toHaveText('0');
+
+    await red.getByTestId('purchase-products-link').click();
+    const panel = page.getByTestId('purchase-panel-panel');
+    await expect(panel.getByTestId('purchase-details-facts-onTheWay')).toContainText(
+        ruText('purchase.details.onTheWay.planned', { planned: '40' })
+    );
+    await expect(panel.getByTestId('purchase-details-facts-total')).toHaveText(
+        `15 + 10 + 0 = 25 (${ruText('purchase.mark.counted')})`
+    );
+    const deliveries = panel.getByTestId('purchase-details-deliveries').getByRole('listitem');
+    await expect(deliveries).toHaveCount(2);
+    await expect(deliveries.filter({ hasText: String(going.supply_id) })).toContainText(
+        ruText('purchase.delivery.counts.on_the_way')
+    );
+    await expect(deliveries.filter({ hasText: ruText('purchase.delivery.counts.planned') })).toContainText(
+        OWN_WAREHOUSE.name
+    );
+
+    await sweepScreen(page, screenOf('/purchase'), {
+        before: async (opened) => {
+            await opened.getByTestId('purchase-products-card-link').filter({ hasText: 'DRESS-RED' }).click();
+            await expect(opened.getByTestId('purchase-details-deliveries')).toBeVisible();
+        }
+    });
+});
+
+test('a delivery 30 days past its day is long on its way and the bell says so, a token without «Поставки» says «не видно», and «Остатки» shows what goes to the warehouse', async ({
+    ownerPage: page,
+    server
+}) => {
+    const token = await sellerWithThreeProducts();
+    // Since yesterday 10 units of the red dress go to Коледино; 5 more left 40 days ago and were never accepted.
+    for (const [units, days] of [
+        [10, -1],
+        [5, -40]
+    ]) {
+        await addFakeWbDelivery(token, {
+            goods: [{ barcode: BARCODE_RED, units }],
+            status: 3,
+            supply_date: dayFrom(days),
+            warehouse_id: OWN_WAREHOUSE.id,
+            warehouse_name: OWN_WAREHOUSE.name
+        });
+    }
+    await addAccountThroughApi(page.context(), server, 'Магазин платьев', token);
+    // A second shop, of a seller of its own so that it does not wait for the first one's limits, whose token has every category
+    // but «Поставки»: its skirt lies at Коледино.
+    const blind = makeToken({
+        seller: SKIRT_SELLER.sid,
+        categories:
+            CATEGORY.content |
+            CATEGORY.analytics |
+            CATEGORY.marketplace |
+            CATEGORY.statistics |
+            CATEGORY.promotion |
+            CATEGORY.finance
+    });
+    await setUpFake(blind, { seller: SKIRT_SELLER });
+    const skirt = await addFakeWbProduct(blind, {
+        article: 'SKIRT-GREY',
+        title: 'Юбка серая',
+        tech_size: '44',
+        skus: [BARCODE_SKIRT]
+    });
+    await setFakeWbOwnStock(blind, {
+        chrt_id: skirt.chrt_id,
+        warehouse_id: OWN_WAREHOUSE.id,
+        warehouse_name: OWN_WAREHOUSE.name,
+        region_name: 'Центральный',
+        quantity: 8,
+        in_way_to_client: 0,
+        in_way_from_client: 0
+    });
+    await addAccountThroughApi(page.context(), server, 'Магазин юбок', blind);
+    await readStockThroughApi(
+        page.context(),
+        server,
+        (places) => places.filter((place) => placeRead([place], OWN_WAREHOUSE.name)).length === 2
+    );
+    await expect
+        .poll(
+            async () => {
+                const list = await page.context().request.get(`${server.origin}/api/v1/purchase`);
+                const body = (await list.json()) as { products: { article: string; onTheWay: number; long: number }[] };
+                const red = body.products.find((row) => row.article === 'DRESS-RED');
+                return [red?.onTheWay, red?.long];
+            },
+            { message: 'the wyo server never counted the deliveries of the red dress', timeout: 30_000 }
+        )
+        .toEqual([10, 1]);
+
+    await openScreen(page, '/purchase');
+    await expect(rowOf(page, 'DRESS-RED').getByTestId('purchase-products-onTheWay')).toHaveText('10');
+    await expect(rowOf(page, 'SKIRT-GREY').getByTestId('purchase-products-onTheWay')).toHaveText(
+        ruText('purchase.onTheWay.hidden')
+    );
+
+    await rowOf(page, 'DRESS-RED').getByTestId('purchase-products-link').click();
+    const panel = page.getByTestId('purchase-panel-panel');
+    await expect(panel.getByTestId('purchase-details-facts-onTheWay')).toContainText(
+        ruText('purchase.details.onTheWay.long.one', { count: 1 })
+    );
+    await expect(
+        panel
+            .getByTestId('purchase-details-deliveries')
+            .getByRole('listitem')
+            .filter({ hasText: ruText('purchase.delivery.counts.long') })
+    ).toHaveCount(1);
+    await page.keyboard.press('Escape');
+
+    await rowOf(page, 'SKIRT-GREY').getByTestId('purchase-products-link').click();
+    await expect(panel.getByTestId('purchase-details-hidden-0')).toContainText('Магазин юбок');
+    await expect(panel.getByTestId('purchase-details-facts-onTheWay')).not.toContainText(
+        ruText('purchase.mark.counted')
+    );
+    await page.keyboard.press('Escape');
+
+    await page.getByTestId('notification-bell').click();
+    await expect(
+        page.getByTestId('notification-line').filter({ hasText: ruText('notices.purchase.long.one', { count: 1 }) })
+    ).toHaveCount(1);
+    await page.keyboard.press('Escape');
+
+    await openScreen(page, '/stock');
+    await page.getByTestId('stock-view-tab-products').click();
+    const place = page
+        .getByTestId('stock-products-row')
+        .filter({ hasText: BARCODE_RED })
+        .getByTestId('stock-products-place')
+        .filter({ hasText: OWN_WAREHOUSE.name });
+    await expect(place.getByTestId('stock-products-numbers-onTheWay')).toHaveText('10');
+
+    await sweepScreen(page, screenOf('/stock'), {
+        before: async (opened) => {
+            await opened.getByTestId('stock-view-tab-products').click();
+            // The list keeps its table hidden beside the phone's cards: the number looked for is the one shown.
+            await expect(
+                opened.getByTestId('stock-products-numbers-onTheWay').filter({ visible: true }).first()
+            ).toBeVisible();
+        }
+    });
 });
 
 test('a lead time typed for the product and «На моём складе» change what is to buy, and «Не закупаю» takes the product out of the count', async ({

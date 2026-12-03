@@ -11,7 +11,7 @@ import (
 func TestEveryControlCallRefusesAFieldItDoesNotKnow(t *testing.T) {
 	t.Parallel()
 
-	for _, path := range []string{"setup", "orders", "orders/status", "orders/cancel", "orders/shipment", "notifications", "campaigns/api-off"} {
+	for _, path := range []string{"setup", "orders", "orders/status", "orders/cancel", "orders/shipment", "notifications", "campaigns/api-off", "supplies", "supplies/status", "supplies/accept"} {
 		t.Run(path, func(t *testing.T) {
 			t.Parallel()
 

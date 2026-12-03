@@ -64,7 +64,8 @@ const COUNTED: Record<string, string> = {
     fc_change_waits: 'count',
     fc_warehouse_unknown: 'count',
     'purchase.due': 'count',
-    'purchase.late': 'count'
+    'purchase.late': 'count',
+    'purchase.long': 'count'
 };
 
 /**

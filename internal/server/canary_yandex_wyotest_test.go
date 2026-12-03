@@ -73,6 +73,7 @@ func TestAYandexMarketKeyStaysInTheApiKeyHeaderItsNotificationsBringOrdersAndThe
 	})
 
 	seedYandexStock(t, control)
+	seedYandexSupply(t, control, clk.Now().AddDate(0, 0, -2).Format(time.DateOnly)) // the supply requests' reading (Plan 14)
 
 	// The statistics of the advertising (Plan 13, section I) are read from three reports, so the canary covers them too: a row in
 	// each report's sheet, on yesterday, so that the window of the recent days asks for the campaigns' and the products' sheets.
@@ -250,7 +251,7 @@ func TestAYandexMarketKeyStaysInTheApiKeyHeaderItsNotificationsBringOrdersAndThe
 		}
 	}
 
-	theReadingsAreInTheJournal(t, rows)
+	theReadingsAreInTheJournal(t, rows, "/supply-requests")
 
 	places := map[string]string{
 		"a log line": logs.String(), "a journal row": journalText.String(), "an answer": answers.String(), "an error text": errorTexts.String(),

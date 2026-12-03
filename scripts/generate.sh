@@ -45,6 +45,7 @@ GENERATED=(
     internal/marketplace/wildberries/wbapi/analytics/analytics.gen.go
     internal/marketplace/wildberries/wbapi/finances/finances.gen.go
     internal/marketplace/wildberries/wbapi/promotion/promotion.gen.go
+    internal/marketplace/wildberries/wbapi/supplies/supplies.gen.go
     internal/marketplace/ozon/ozonapi/ozonapi.gen.go
     internal/marketplace/ozon/performance/performanceapi/performanceapi.gen.go
     internal/marketplace/yandex/yandexapi/yandexapi.gen.go
@@ -99,6 +100,7 @@ generate_into() {
         oapi-codegen -config "$root/api/codegen/wildberries-analytics.cfg.yaml" "$root/api/wildberries/11-analytics.yaml"
         oapi-codegen -config "$root/api/codegen/wildberries-finances.cfg.yaml" "$root/api/wildberries/13-finances.yaml"
         oapi-codegen -config "$root/api/codegen/wildberries-promotion.cfg.yaml" "$root/api/wildberries/08-promotion.yaml"
+        oapi-codegen -config "$root/api/codegen/wildberries-supplies.cfg.yaml" "$root/api/wildberries/07-orders-fbw.yaml"
         oapi-codegen -config "$root/api/codegen/ozon.cfg.yaml" "$copies/seller-api.json"
         oapi-codegen -config "$root/api/codegen/ozon-performance.cfg.yaml" "$copies/performance-api.json"
         oapi-codegen -config "$root/api/codegen/yandex.cfg.yaml" "$copies/yandex.yaml"

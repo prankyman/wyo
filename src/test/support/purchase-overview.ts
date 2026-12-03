@@ -15,6 +15,7 @@ export function purchaseOverviewOf(overrides: Partial<TPurchaseOverview> = {}): 
         sum: 4_320_000,
         withoutPrice: 2,
         late: 1,
+        long: 0,
         ...overrides
     };
 }

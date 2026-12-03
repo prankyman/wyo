@@ -216,6 +216,26 @@ func (a *Adapter) groupMates(ctx context.Context, conn marketplace.Conn, warehou
 	return mates, nil
 }
 
+// fbyShops are the numbers of the shops of FBY whose API is on: the shops that have Яндекс Маркет's own warehouses, whose stock and
+// whose supply requests are read. A shop of another scheme (a shop of LaaS among them) or one whose API is off is left out.
+func (a *Adapter) fbyShops(ctx context.Context, conn marketplace.Conn) ([]int64, error) {
+	campaigns, err := a.campaigns(ctx, conn)
+	if err != nil {
+		return nil, err
+	}
+
+	var shops []int64
+
+	for _, shop := range campaigns {
+		if adapterkit.Value(shop.PlacementType) == yandexapi.PlacementTypeFBY && shop.Id != nil &&
+			adapterkit.Value(shop.ApiAvailability) == yandexapi.ApiAvailabilityStatusTypeAVAILABLE {
+			shops = append(shops, *shop.Id)
+		}
+	}
+
+	return shops, nil
+}
+
 // OwnStock implements marketplace.StockReader: the stock in Яндекс Маркет's own warehouses (FBY), read by getStocks of each shop of
 // FBY, every page, each row naming the warehouse it lies in by that warehouse's number. A shop whose API is off is left out; the
 // others are read. A key without the level of the products reads nothing.
@@ -224,7 +244,7 @@ func (a *Adapter) OwnStock(ctx context.Context, conn marketplace.Conn, _ []marke
 		return nil, nil
 	}
 
-	shops, err := a.campaigns(ctx, conn)
+	shops, err := a.fbyShops(ctx, conn)
 	if err != nil {
 		return nil, err
 	}
@@ -232,12 +252,7 @@ func (a *Adapter) OwnStock(ctx context.Context, conn marketplace.Conn, _ []marke
 	var rows []marketplace.StockRow
 
 	for _, shop := range shops {
-		if adapterkit.Value(shop.PlacementType) != yandexapi.PlacementTypeFBY || shop.Id == nil ||
-			adapterkit.Value(shop.ApiAvailability) != yandexapi.ApiAvailabilityStatusTypeAVAILABLE {
-			continue
-		}
-
-		answered, err := a.shopStock(ctx, conn, *shop.Id)
+		answered, err := a.shopStock(ctx, conn, shop)
 		if err != nil {
 			return nil, err
 		}

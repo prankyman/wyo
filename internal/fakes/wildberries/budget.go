@@ -46,6 +46,9 @@ var limits = map[string]limit{
 	"promotion_count":     {interval: 200 * time.Millisecond, burst: 5, errorCost: 1},
 	"promotion_upd":       {interval: time.Second, burst: 5, errorCost: 1},
 	"promotion_fullstats": {interval: 20 * time.Second, burst: 1, errorCost: 1},
+	// «1 мин | 30 запросов | 2 сек | 10 запросов» (a Personal token, 07-orders-fbw.yaml): the list of deliveries, one delivery and its
+	// goods, counted as one budget — whether the files' limit is shared by the three is not documented, so the cautious reading.
+	"supplies": {interval: 2 * time.Second, burst: 10, errorCost: 1},
 }
 
 var (
@@ -70,6 +73,8 @@ func categoryOf(r *http.Request, area string) string {
 		return "analytics_stock"
 	case strings.HasPrefix(r.URL.Path, "/api/finance/v1/sales-reports/"):
 		return "finance"
+	case r.URL.Path == "/api/v1/supplies", strings.HasPrefix(r.URL.Path, "/api/v1/supplies/"):
+		return "supplies"
 	case r.URL.Path == "/adv/v1/promotion/count":
 		return "promotion_count"
 	case r.URL.Path == "/adv/v1/upd":

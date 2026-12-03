@@ -145,9 +145,10 @@ func (e *Engine) lockIn(locks map[int64]stdsync.Locker, accountID int64) stdsync
 
 // Jobs are the engine's scheduled jobs: the orders every 30 minutes, the safety read of the accounts read by changes at
 // their own periods (it wakes every minute), the warehouses and the key check once a day, the catalogue every hour, the
-// stock and the sales every 30 minutes, the money documents every 10 minutes (Plan 11: the recent ones once a day, the history a
-// few at a time), the advertising every 10 minutes (Plan 12: the recent days once a day, the history a window at a time), each
-// shifted by up to Spread, the journal's nightly prune and the nightly prune of the record of stock (Plan 13).
+// stock, the deliveries on their way to the marketplaces' own warehouses (Plan 14) and the sales every 30 minutes, the money
+// documents every 10 minutes (Plan 11: the recent ones once a day, the history a few at a time), the advertising every 10
+// minutes (Plan 12: the recent days once a day, the history a window at a time), each shifted by up to Spread, the journal's
+// nightly prune and the nightly prune of the record of stock (Plan 13).
 func (e *Engine) Jobs() []schedule.Job {
 	every := func(name string, period time.Duration, run func(context.Context) error) schedule.Job {
 		return schedule.Job{Name: name, Plan: schedule.Every{Period: period, Spread: Spread}, Run: run}
@@ -159,6 +160,7 @@ func (e *Engine) Jobs() []schedule.Job {
 		every("warehouses", warehousesPeriod, e.RunWarehouses),
 		every("products", productsPeriod, e.RunProducts),
 		every("stock", stockPeriod, e.RunStock),
+		every("supplies", stockPeriod, e.RunSupplies),
 		every("sales", salesPeriod, e.RunSales),
 		every("money", moneyPeriod, e.RunMoney),
 		every("advertising", advertisingPeriod, e.RunAdvertising),
@@ -203,16 +205,20 @@ func (e *Engine) Refresh(ctx context.Context) (RefreshState, error) {
 // RefreshState says when «Обновить» of the orders was last answered and, while it may not be pressed, when it may.
 func (e *Engine) RefreshState() RefreshState { return e.orders.state(e.opts.Clock.Now()) }
 
-// RefreshStock is «Обновить» on «Остатки»: it reads the catalogue and then the stock of every place of every running
-// account at once, in the background, at most once in RefreshEvery, apart from the orders' «Обновить»; earlier it answers
-// ErrTooSoon.
+// RefreshStock is «Обновить» on «Остатки»: it reads the catalogue, then the stock of every place of every running account and
+// then the deliveries on their way to the marketplaces' own warehouses (Plan 14), at once, in the background, at most once in
+// RefreshEvery, apart from the orders' «Обновить»; earlier it answers ErrTooSoon.
 func (e *Engine) RefreshStock(ctx context.Context) (RefreshState, error) {
 	return e.startRefresh(ctx, &e.stock, func(ctx context.Context) error {
 		if err := e.RunProducts(ctx); err != nil {
 			return err
 		}
 
-		return e.RunStock(ctx)
+		if err := e.RunStock(ctx); err != nil {
+			return err
+		}
+
+		return e.RunSupplies(ctx)
 	}, "the refresh of the stock failed")
 }
 

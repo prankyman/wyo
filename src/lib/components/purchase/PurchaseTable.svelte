@@ -86,7 +86,7 @@
             cells: {
                 speed: speedText(row.sales, lang),
                 have: unitsText(row.have, lang),
-                onTheWay: onTheWayText(row.onTheWay, lang),
+                onTheWay: onTheWayText(row, lang),
                 lasts: lastsText(row.lasts, lang),
                 orderBy: orderByText(row.orderBy, today, lang),
                 buy: hasBuy(row) ? formatCount(row.buy, lang) : NO_NUMBER,

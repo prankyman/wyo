@@ -159,7 +159,7 @@ func storeStock(list []marketplace.StockRow) []store.StockRow {
 	for _, r := range list {
 		out = append(out, store.StockRow{
 			Product: r.Product, Available: r.Available, Reserved: r.Reserved, Total: r.Total, ToBuyers: r.ToBuyers,
-			FromBuyers: r.FromBuyers, Other: r.Other,
+			FromBuyers: r.FromBuyers, OnTheWay: r.OnTheWay, Planned: r.Planned, Other: r.Other,
 		})
 	}
 

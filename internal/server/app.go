@@ -180,7 +180,7 @@ func (a *App) assemble(ctx context.Context, opts Options) error {
 	sources := []notices.Source{
 		updatestate.Source{Dir: a.Layout.Dir},
 		a.Backups, a.Accounts,
-		purchase.Service{Store: a.Store, Settings: a.Settings, Zone: a.Zones, Clock: a.clock},
+		purchase.Service{Store: a.Store, Settings: a.Settings, Zone: a.Zones, Clock: a.clock, Registry: registry},
 	}
 	if a.fulfilmentCentre {
 		sources = append(sources, a.Exchange)

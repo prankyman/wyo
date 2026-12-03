@@ -1,5 +1,6 @@
 import type {
     TMyStock,
+    TPurchaseDelivery,
     TPurchaseDetails,
     TPurchaseList,
     TPurchasePlace,
@@ -36,6 +37,9 @@ export function purchaseRowOf(overrides: Partial<TPurchaseRow> = {}): TPurchaseR
         mine: 10,
         have: 40,
         onTheWay: 0,
+        planned: 0,
+        long: 0,
+        hidden: [],
         ordered: 20,
         total: 60,
         lasts: 12,
@@ -98,6 +102,23 @@ export function supplierOrderOf(overrides: Partial<TSupplierOrder> = {}): TSuppl
     };
 }
 
+/** A delivery of the dress on its way to the marketplace's warehouse Коледино: 30 of 50 units not accepted yet, planned for 1 December. */
+export function deliveryOf(overrides: Partial<TPurchaseDelivery> = {}): TPurchaseDelivery {
+    return {
+        accountName: 'Магазин одежды',
+        marketplace: MARKETPLACE_CODE,
+        number: '4560123',
+        state: 'Идёт приёмка',
+        warehouse: 'Коледино',
+        day: '2026-12-01',
+        units: 30,
+        planned: 50,
+        counts: 'on_the_way',
+        inStock: false,
+        ...overrides
+    };
+}
+
 /** The product with its panel: one own place, its settings, «На моём складе» and one open entry. */
 export function purchaseDetailsOf(overrides: Partial<TPurchaseDetails> = {}): TPurchaseDetails {
     return {
@@ -111,6 +132,7 @@ export function purchaseDetailsOf(overrides: Partial<TPurchaseDetails> = {}): TP
         mine: myStockOf(),
         orders: [supplierOrderOf()],
         hasKeys: true,
+        deliveries: [],
         ...overrides
     };
 }

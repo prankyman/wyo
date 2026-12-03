@@ -96,16 +96,17 @@ type paging struct {
 	NextPageToken string `json:"nextPageToken"`
 }
 
-// answerOf reads an answer of one of the three methods (its caller closes the body): the body of a success into out, and a failure into the account's state
-// and a refusal (refusalOf). An answer that is not JSON is the adapter's own refusal, with the method's name.
-func answerOf(res *http.Response, method string, out any) error {
+// answerOf reads an answer of one of the methods that are read into a type of the adapter's own (its caller closes the body): the
+// body of a success into out, and a failure into the account's state and a refusal (refusalOf), the level of category named when
+// the key lacks it. An answer that is not JSON is the adapter's own refusal, with the method's name.
+func answerOf(res *http.Response, method, category string, out any) error {
 	raw, err := io.ReadAll(res.Body)
 	if err != nil {
 		return err
 	}
 
 	if res.StatusCode != http.StatusOK {
-		return refusalOf(res.StatusCode, raw, categoryOrders)
+		return refusalOf(res.StatusCode, raw, category)
 	}
 
 	if json.Unmarshal(raw, out) != nil {
@@ -141,7 +142,7 @@ func (a *Adapter) shopOrders(ctx context.Context, conn marketplace.Conn, shop in
 			} `json:"result"`
 		}
 
-		if err := answerOf(res, "getOrdersStats", &page); err != nil {
+		if err := answerOf(res, "getOrdersStats", categoryOrders, &page); err != nil {
 			return nil, nil, err
 		}
 
@@ -172,7 +173,7 @@ func (a *Adapter) shopReturns(ctx context.Context, conn marketplace.Conn, shop i
 			} `json:"result"`
 		}
 
-		if err := answerOf(res, "getReturns", &page); err != nil {
+		if err := answerOf(res, "getReturns", categoryOrders, &page); err != nil {
 			return nil, nil, err
 		}
 
@@ -203,7 +204,7 @@ func (a *Adapter) oneReturn(ctx context.Context, conn marketplace.Conn, shop, or
 		Result *returnRecord `json:"result"`
 	}
 
-	if err := answerOf(res, "getReturn", &one); err != nil || one.Result == nil {
+	if err := answerOf(res, "getReturn", categoryOrders, &one); err != nil || one.Result == nil {
 		if err == nil {
 			err = ownRefusal(codeAnswerUnreadable, map[string]any{"method": "getReturn"})
 		}

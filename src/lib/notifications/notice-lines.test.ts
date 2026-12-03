@@ -187,6 +187,13 @@ describe('noticeLines', () => {
             'info',
             '/purchase',
             'Срок поставки прошёл у 2 заказов поставщику, а товар по ним не отмечен как пришедший. Если товар пришёл, нажмите «Пришло» в разделе «Закупка»; если нет, измените срок там же.'
+        ],
+        [
+            'one delivery is long on its way to a marketplace’s warehouse',
+            notice({ source: 'purchase', code: 'purchase.long', tone: 'info', params: { count: 1 } }),
+            'info',
+            '/purchase',
+            '1 поставка давно в пути: прошло больше 30 дней после её даты, а маркетплейс её ещё не принял, поэтому wyo больше не считает её товар в «В пути». Откройте раздел «Закупка»: в панели товара такая поставка отмечена «Давно в пути». Проверьте её в кабинете маркетплейса.'
         ]
     ] as const)(
         'words %s from its code and parameters, with the colour of its tone and a link to where it is dealt with',

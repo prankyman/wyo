@@ -1813,6 +1813,18 @@ components:
                 total: { type: integer, format: int64 }
                 toBuyers: { type: integer, format: int64 }
                 fromBuyers: { type: integer, format: int64 }
+                onTheWay:
+                    {
+                        type: integer,
+                        format: int64,
+                        description: "Plan 14: the units on their way to this warehouse of the marketplace's own and not yet accepted; absent where not given."
+                    }
+                planned:
+                    {
+                        type: integer,
+                        format: int64,
+                        description: 'Plan 14: the units of supply requests to this warehouse not sent yet, where the marketplace gives them in its stock.'
+                    }
                 other:
                     type: array
                     description: Further kinds in the marketplace's own words.
@@ -2056,6 +2068,9 @@ components:
                     sales,
                     have,
                     onTheWay,
+                    planned,
+                    long,
+                    hidden,
                     ordered,
                     total,
                     buy,
@@ -2086,7 +2101,24 @@ components:
                 mine:
                     { type: integer, format: int64, description: '«На моём складе»; absent when the owner typed none.' }
                 have: { type: integer, format: int64, description: «Есть сейчас». }
-                onTheWay: { type: integer, format: int64, description: «В пути» - 0 until a later plan reads it. }
+                onTheWay:
+                    {
+                        type: integer,
+                        format: int64,
+                        description: "«В пути» (Plan 14): the units on their way to the marketplaces' own warehouses and not yet accepted."
+                    }
+                planned:
+                    {
+                        type: integer,
+                        format: int64,
+                        description: '«Запланировано»: the units of deliveries not sent yet - shown, never counted.'
+                    }
+                long:
+                    { type: integer, description: The product's deliveries still on their way 30 days after their day. }
+                hidden:
+                    type: array
+                    items: { $ref: '#/components/schemas/PurchaseHidden' }
+                    description: The accounts of the product whose key lacks the category that opens the goods on their way.
                 ordered: { type: integer, format: int64, description: The open entries of «Заказано у поставщика». }
                 total: { type: integer, format: int64, description: «Всего с заказанным». }
                 lasts: { type: integer, format: int64, description: '«Хватит на», whole days; absent without a speed.' }
@@ -2216,9 +2248,13 @@ components:
         PurchaseDetails:
             type: object
             additionalProperties: false
-            required: [product, period, places, unplaced, realPlaces, settings, orders, hasKeys]
+            required: [product, period, places, unplaced, realPlaces, settings, orders, hasKeys, deliveries]
             properties:
                 product: { $ref: '#/components/schemas/PurchaseRow' }
+                deliveries:
+                    type: array
+                    items: { $ref: '#/components/schemas/PurchaseDelivery' }
+                    description: "Plan 14: what each delivery to the marketplaces' own warehouses carries of the product."
                 period: { $ref: '#/components/schemas/PurchasePeriod' }
                 since:
                     {
@@ -2323,10 +2359,53 @@ components:
                     type: array
                     maxItems: 10000
                     items: { $ref: '#/components/schemas/PurchaseFileRow' }
+        PurchaseHidden:
+            type: object
+            additionalProperties: false
+            required: [accountName, marketplace, category]
+            properties:
+                accountName: { type: string }
+                marketplace: { type: string }
+                category:
+                    {
+                        type: string,
+                        description: 'The category the key lacks; its reason is `marketplace.<marketplace>.note.missing.<category>`.'
+                    }
+        PurchaseDeliveryCounts:
+            type: string
+            enum: [on_the_way, planned, long]
+            description: 'What a delivery counts: its units on the way, planned (shown, never counted), or long on its way (not counted).'
+        PurchaseDelivery:
+            type: object
+            additionalProperties: false
+            required: [accountName, marketplace, number, state, warehouse, units, planned, counts, inStock]
+            properties:
+                accountName: { type: string }
+                marketplace: { type: string }
+                number:
+                    {
+                        type: string,
+                        description: "The delivery's number as the marketplace's cabinet shows it; empty for inStock."
+                    }
+                state:
+                    {
+                        type: string,
+                        description: "The delivery's state in the marketplace's own words; empty for inStock."
+                    }
+                warehouse: { type: string, description: The warehouse it goes to, by name or else number. }
+                day: { type: string, format: date, description: 'The planned day; absent when not given.' }
+                units: { type: integer, format: int64, description: The units not yet accepted. }
+                planned: { type: integer, format: int64, description: The units planned. }
+                counts: { $ref: '#/components/schemas/PurchaseDeliveryCounts' }
+                inStock:
+                    {
+                        type: boolean,
+                        description: "The units are the marketplace's own counters of its stock (Ozon): no delivery, state or day."
+                    }
         PurchaseOverview:
             type: object
             additionalProperties: false
-            required: [due, urgent, soon, sum, withoutPrice, late]
+            required: [due, urgent, soon, sum, withoutPrice, late, long]
             properties:
                 due: { type: integer }
                 urgent: { type: integer }
@@ -2335,6 +2414,11 @@ components:
                 sum: { type: integer, format: int64, description: 'The sum of «Купить» at the cost prices, kopecks.' }
                 withoutPrice: { type: integer, description: The products to buy without a cost price. }
                 late: { type: integer }
+                long:
+                    {
+                        type: integer,
+                        description: 'Plan 14: the deliveries still on their way 30 days after their day.'
+                    }
         SaleKind:
             type: string
             enum: [sale, return, refusal]

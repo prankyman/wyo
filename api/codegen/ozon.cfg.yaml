@@ -23,6 +23,10 @@ output-options:
         - ProductInfoWarehouseStocks
         - GetProductInfoStocksByWarehouseFbo
         - WarehouseOZONList
+        # Plan 14, only reading: Ozon's stock analytics, whose transit_stock_count and requested_stock_count are the units on their
+        # way to Ozon's own warehouses and the units of supply requests. No method of supply orders, drafts, cargo or FBP is ever
+        # listed here (TestNoMethodThatCreatesOrChangesADeliveryIsGeneratedInThisRepository).
+        - AnalyticsAPI_AnalyticsStocks
         # Plan 10, only reading: the FBS postings of a period with their money (financial_data) and the returns. No return
         # action and no price is ever written: those methods are never listed here.
         - PostingFbsList

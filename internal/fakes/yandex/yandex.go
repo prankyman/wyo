@@ -33,6 +33,10 @@
 // part of the path off, so a call may carry it or not, and so may a control call. The call log therefore records the path
 // without it.
 //
+// The two reading methods of Plan 14 (supplies.go; control calls in supplies_control.go): getSupplyRequests (POST
+// /v2/campaigns/{campaignId}/supply-requests) and getSupplyRequestItems (POST .../supply-requests/items), the goods on their way to
+// Яндекс Маркет's own warehouses. The fake has no method that creates, changes or cancels a request.
+//
 // The state is per Api-Key: give every test a key of its own, and set it up with /__control/setup (control.go) before the key
 // can call anything.
 package yandex
@@ -206,6 +210,10 @@ func (s *Server) routes(mux *http.ServeMux) {
 	}
 
 	for pattern, rt := range statisticsTable() {
+		table[pattern] = rt
+	}
+
+	for pattern, rt := range suppliesTable() {
 		table[pattern] = rt
 	}
 
