@@ -168,6 +168,30 @@ func TestTheAdapterKeepsTheContractAgainstTheFake(t *testing.T) {
 			},
 		},
 
+		// The statistics of the advertising (Plan 13, section I): a campaign of the boost of shows that has its numbers on the day. The
+		// reading gives no spend (the money is the services report's). A key without the financial level is the account's own check:
+		// the Conn of the suite does not mark it, so it is tried in the adapter's own test.
+		Advertising: contracttest.AdvertisingFixture{
+			StatsOnly: true,
+			Advertise: func(t *testing.T, key map[string]string, day string) string {
+				r.control(t, key, "/__control/advertising/stats", map[string]any{
+					"report": "shows_boost", "day": day, "campaign": "88001", "name": "Буст показов", "shows": 1200, "clicks": 45, "orders": 3, "order_sum": 450000,
+				})
+
+				return "88001"
+			},
+			RefuseOld: func(t *testing.T, key map[string]string) time.Time {
+				out := r.control(t, key, "/__control/money/old", map[string]any{})
+
+				earliest, err := time.Parse("2006-01-02", fmt.Sprint(out["earliest"]))
+				if err != nil {
+					t.Fatalf("the first day the cabinet may ask for: %v", out)
+				}
+
+				return earliest
+			},
+		},
+
 		ShipmentKinds: []string{"WITHDRAW", "IMPORT"},
 		MakeShipment: func(t *testing.T, key map[string]string, spec contracttest.ShipmentSpec) {
 			warehouse, _ := strconv.ParseInt(spec.Warehouse, 10, 64)
@@ -214,7 +238,7 @@ func TestTheAdapterDescribesItsLimitsHostsAndProgramHeader(t *testing.T) {
 	for _, c := range []marketplace.Capability{
 		marketplace.ProductsRead, marketplace.StockRead, marketplace.SalesRead, marketplace.SalesNamed,
 		marketplace.OrdersPack, marketplace.OrdersReady, marketplace.LabelsFetch, marketplace.CodesVerdict, marketplace.OrdersCourierCode,
-		marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments, marketplace.MoneyRead,
+		marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments, marketplace.MoneyRead, marketplace.AdvertisingRead,
 	} {
 		if !d.Supports(c) {
 			t.Errorf("the adapter does not claim %s", c)
@@ -281,8 +305,8 @@ func TestTheAdapterDescribesItsLimitsHostsAndProgramHeader(t *testing.T) {
 		"/v2/businesses/{businessId}/offer-mappings": 100, "/v3/businesses/{businessId}/offers/stocks": 500, "/v2/campaigns/{campaignId}/offers/stocks": 1000,
 	}
 
-	if len(a.Routes()) != 24 {
-		t.Errorf("%d routes, want the twenty-one methods of the five readings, the four of Plan 9, the three of Plan 10 and the nine of Plan 8, the two of Plan 11 and the file of a report", len(a.Routes()))
+	if len(a.Routes()) != 27 {
+		t.Errorf("%d routes, want the twenty-one methods of the five readings, the four of Plan 9, the three of Plan 10 and the nine of Plan 8, the two of Plan 11, the three statistics reports of Plan 13 and the file of a report", len(a.Routes()))
 	}
 
 	// The two methods of Plan 11. A report is one in two minutes (one request in a window of two minutes, so a burst of one that fills
@@ -292,6 +316,9 @@ func TestTheAdapterDescribesItsLimitsHostsAndProgramHeader(t *testing.T) {
 		info     = "/v2/reports/info/{reportId}"
 		file     = "/{file...}"
 	)
+
+	// The three statistics reports of Plan 13 are reports as well: the same limit, the same group, one budget.
+	generates := []string{generate, "/v2/reports/shows-boost/generate", "/v2/reports/boost-consolidated/generate", "/v2/reports/shelf-statistics/generate"}
 
 	minutely[info] = 100
 
@@ -310,8 +337,8 @@ func TestTheAdapterDescribesItsLimitsHostsAndProgramHeader(t *testing.T) {
 			t.Errorf("the limit group of %s: %+v, %v", route.Template, l, ok)
 		}
 
-		if route.Template == generate {
-			if l.Burst != 1 || l.Interval != 2*time.Minute {
+		if slices.Contains(generates, route.Template) {
+			if route.Group != "report" || l.Burst != 1 || l.Interval != 2*time.Minute {
 				t.Errorf("the limit of a report is %+v, want one request that fills again every two minutes", l)
 			}
 

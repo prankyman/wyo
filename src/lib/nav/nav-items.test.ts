@@ -25,11 +25,12 @@ const GROUPED: INavItem[] = [
 ];
 
 describe('NAV_ITEMS, the one list the menu is drawn from', () => {
-    it('holds «Обзор», «Заказы», «Остатки», «Прибыль», «Передачи», «Маркетплейсы», «Внешний API», «Журнал запросов» and «Настройки» in this order, each with an address, a label key, a test id and an icon', () => {
+    it('holds «Обзор», «Заказы», «Остатки», «Закупка», «Прибыль», «Передачи», «Маркетплейсы», «Внешний API», «Журнал запросов» and «Настройки» in this order, each with an address, a label key, a test id and an icon', () => {
         expect(NAV_ITEMS.map((entry) => [entry.testId, entry.href, entry.labelKey])).toEqual([
             ['nav-overview', '/', 'nav.overview'],
             ['nav-orders', '/orders', 'nav.orders'],
             ['nav-stock', '/stock', 'nav.stock'],
+            ['nav-purchase', '/purchase', 'nav.purchase'],
             ['nav-profit', '/profit', 'nav.profit'],
             ['nav-handovers', '/handovers', 'nav.handovers'],
             ['nav-marketplaces', '/marketplaces', 'nav.marketplaces'],
@@ -42,7 +43,7 @@ describe('NAV_ITEMS, the one list the menu is drawn from', () => {
         );
     });
 
-    it('gives every entry a distinct address, test id and label key, and offers «Прибыль» to the phone strip in place of «Маркетплейсы», which waits in the «Ещё» sheet with «Передачи», «Внешний API» and «Журнал запросов»', () => {
+    it('gives every entry a distinct address, test id and label key, and offers «Закупка» to the phone strip as its fifth tab in place of «Настройки», which waits in the «Ещё» sheet with «Передачи», «Маркетплейсы», «Внешний API» and «Журнал запросов»', () => {
         for (const field of ['href', 'testId', 'labelKey'] as const) {
             expect(new Set(NAV_ITEM_DATA.map((entry) => entry[field])).size).toBe(NAV_ITEM_DATA.length);
         }
@@ -50,12 +51,13 @@ describe('NAV_ITEMS, the one list the menu is drawn from', () => {
             1,
             2,
             4,
+            5,
             3,
             undefined,
             undefined,
             undefined,
             undefined,
-            5
+            undefined
         ]);
         const { strip, secondary } = phoneStrip(NAV_ITEMS);
         expect(strip.map((entry) => entry.testId)).toEqual([
@@ -63,13 +65,14 @@ describe('NAV_ITEMS, the one list the menu is drawn from', () => {
             'nav-orders',
             'nav-profit',
             'nav-stock',
-            'nav-settings'
+            'nav-purchase'
         ]);
         expect(secondary.map((entry) => entry.testId)).toEqual([
             'nav-handovers',
             'nav-marketplaces',
             'nav-external-api',
-            'nav-journal'
+            'nav-journal',
+            'nav-settings'
         ]);
     });
 });
@@ -105,7 +108,16 @@ describe('shownNavItems', () => {
     it.each([
         [
             false,
-            ['nav-overview', 'nav-orders', 'nav-stock', 'nav-profit', 'nav-marketplaces', 'nav-journal', 'nav-settings']
+            [
+                'nav-overview',
+                'nav-orders',
+                'nav-stock',
+                'nav-purchase',
+                'nav-profit',
+                'nav-marketplaces',
+                'nav-journal',
+                'nav-settings'
+            ]
         ],
         [
             true,
@@ -113,6 +125,7 @@ describe('shownNavItems', () => {
                 'nav-overview',
                 'nav-orders',
                 'nav-stock',
+                'nav-purchase',
                 'nav-profit',
                 'nav-handovers',
                 'nav-marketplaces',

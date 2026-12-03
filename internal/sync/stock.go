@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/prankyman/wyo/internal/marketplace"
+	"github.com/prankyman/wyo/internal/purchase"
 	"github.com/prankyman/wyo/internal/store"
 )
 
@@ -268,7 +269,23 @@ func (e *Engine) takeOwnStock(ctx context.Context, a account, reader marketplace
 			own = append(own, store.OwnWarehouse{Number: number, Name: name})
 		}
 
-		return q.PutOwnWarehouses(ctx, a.row.ID, own, now)
+		if err := q.PutOwnWarehouses(ctx, a.row.ID, own, now); err != nil {
+			return err
+		}
+
+		// The record of the day (Plan 13, section A), in the same transaction as the reading.
+		_, err := purchase.RecordDay(ctx, q, a.row.ID, e.opts.Zone.Today(now))
+
+		return err
+	})
+}
+
+// PruneStockDays is the night's prune of the record of stock: today in the owner's zone and the 60 days before it are kept.
+func (e *Engine) PruneStockDays(ctx context.Context) error {
+	return e.opts.Store.Do(ctx, func(q *store.Queries) error {
+		_, err := purchase.Prune(ctx, q, e.opts.Zone.Today(e.opts.Clock.Now()))
+
+		return err
 	})
 }
 

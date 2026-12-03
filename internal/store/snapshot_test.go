@@ -169,6 +169,10 @@ func snapshotMarketplaceRows(ctx context.Context, q *store.Queries, at time.Time
 		return err
 	}
 
+	if err := snapshotPurchase(ctx, q, account.ID, at); err != nil {
+		return err
+	}
+
 	return q.InsertJournalEntry(ctx, store.JournalEntry{
 		At: at, AccountID: account.ID, Marketplace: "snapshot", Method: "GET", Path: "/", Outcome: "done", Job: "snapshot",
 	})
@@ -209,6 +213,45 @@ func snapshotMoneyAndAdvertising(ctx context.Context, q *store.Queries, accountI
 		AccountID: accountID, SecretName: "snapshot.second", Shown: "1@advertising.performance.ozon.ru", Last4: "abcd",
 		State: store.SecondKeyChecked, LastCheckAt: at, SavedAt: at,
 	})
+}
+
+// snapshotPurchase writes a day of the stock record, a real warehouse of the account's warehouse, a product's purchase settings,
+// «На моём складе», an entry ordered from a supplier and a row of advertising statistics (Plan 13), so that a later migration's
+// change of their rows is upgraded from a database that holds some.
+func snapshotPurchase(ctx context.Context, q *store.Queries, accountID int64, at time.Time) error {
+	if _, err := q.PutStockDays(ctx, accountID, "2026-11-17", []store.StockDay{{Product: "p1", Available: 3, Named: true}}); err != nil {
+		return err
+	}
+
+	if _, err := q.PutRealWarehouse(ctx, store.RealWarehouse{
+		Name: "Снимок", Places: []store.RealPlace{{AccountID: accountID, Warehouse: "1"}},
+	}, at); err != nil {
+		return err
+	}
+
+	lead, supplier := int64(21), "Снимок"
+	if err := q.PutPurchaseSetting(ctx, store.PurchaseSetting{
+		KeyKind: "barcode", Key: "4600000000001", LeadDays: &lead, Supplier: &supplier, Source: "typed",
+	}, at); err != nil {
+		return err
+	}
+
+	if err := q.PutMyStock(ctx, store.MyStock{KeyKind: "barcode", Key: "4600000000001", Units: 10, SetOn: "2026-11-17", Source: "typed"}, at); err != nil {
+		return err
+	}
+
+	if _, err := q.AddSupplierOrder(ctx, store.SupplierOrder{
+		KeyKind: "barcode", Key: "4600000000001", Units: 12, ExpectedOn: "2026-12-01", Note: "снимок",
+	}, at); err != nil {
+		return err
+	}
+
+	shows := int64(1000)
+
+	return q.PutAdvertising(ctx, accountID, store.AdvertisingRows{
+		Stats:     []store.AdvertisingStat{{Source: store.SpendOfAccount, Campaign: "501", Day: "2026-11-12", Product: "p1", Shows: &shows}},
+		StatSpans: []store.StatSpan{{From: "2026-11-12", To: "2026-11-12"}},
+	}, at)
 }
 
 // assertSnapshotMarketplaceRows checks the rows snapshotMarketplaceRows wrote; a snapshot made before the second
@@ -284,8 +327,9 @@ func TestTheSnapshotMakerWritesADatabaseThatKeepsItsRows(t *testing.T) {
 	assertSnapshotMarketplaceRows(t, made)
 }
 
-// TestTheSnapshotMakerWritesRowsOfTheMoneyAndTheAdvertising: a snapshot holds rows in the tables of the money documents (Plan 11)
-// and of the advertising (Plan 12), so that a later migration's change of them is upgraded from a database that holds some.
+// TestTheSnapshotMakerWritesRowsOfTheMoneyAndTheAdvertising: a snapshot holds rows in the tables of the money documents (Plan 11),
+// of the advertising (Plan 12) and of «Закупка» with the advertising statistics (Plan 13), so that a later migration's change of
+// them is upgraded from a database that holds some.
 func TestTheSnapshotMakerWritesRowsOfTheMoneyAndTheAdvertising(t *testing.T) {
 	t.Parallel()
 
@@ -307,6 +351,8 @@ func TestTheSnapshotMakerWritesRowsOfTheMoneyAndTheAdvertising(t *testing.T) {
 		"sales", "sale_charges", "cost_prices", // Plan 10
 		"money_documents", "charges", "money_controls", "marketplace_names", // Plan 11
 		"advertising_campaigns", "advertising_spend", "account_second_keys", // Plan 12
+		"stock_days", "real_warehouses", "real_warehouse_places", "purchase_settings", "my_stock", "supplier_orders", // Plan 13
+		"advertising_stats", // Plan 13
 	} {
 		var n int
 		if err := db.QueryRowContext(t.Context(), "SELECT count(*) FROM "+table).Scan(&n); err != nil {

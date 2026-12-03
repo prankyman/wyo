@@ -57,6 +57,9 @@ as each says.
 - Section K (one seller's accounts sharing limits) is only checked as far as a second account of the same seller is accepted and reads; the sharing of the budget is proved by its Go test.
 - A Яндекс Маркет report link on a foreign host; the first real accounts («After the release» of the plan).
 
+Added on 2026-12-03, while Plan 13 was implemented (the record of the run above is unchanged): «11 zones offered» was counted in
+a run made before the maintainer's answer on the list of zones; the zones offered are now 418.
+
 ## Runs
 
 - Run 1 had a script fault (no base address), run 2 had two script faults: the raw-key check flagged the fake campaign names `express.shop.test`, `fbs.shop.test`, `fby.shop.test` and the file name `secret.key` written in the help text of «Настройки» (both legitimate on-screen text; the check now lets exactly these through), and the script looked for the table of «По товарам» and the journal rows at 390 where the page draws cards. No page or test was changed. Run 3 is the one reported above.
@@ -64,6 +67,9 @@ as each says.
 ## Screenshots
 
 Kept outside the repository, as for Plan 11: `/tmp/claude-1000/-home-igor-projects-wyo/11d1e736-a075-4b9e-8cee-9106ec604eb9/scratchpad/smoke-plan12-shots/wyo-advertising-spend-read-from-the-three-marketplaces-with-the-optional-ozon-advertising-key-<390x844|1280x800>-<screen>.png`: sign-in, overview, settings, account, bell-open, showcase, unknown-page, marketplaces-before-second-key, second-key-refused, second-key-saved, second-key-remove-window, second-key-removed, marketplaces-after-readings, marketplaces-wb-without-promotion, profit-before-second-key, profit-marketplaces, profit-products, profit-product-details, profit-product-details-ozon, zone-line-not-chosen, settings-time-zone-not-chosen, settings-time-zone-chosen, journal-moscow, journal-vladivostok, profit-week-vladivostok, journal, orders. (A full-page screenshot draws the fixed top bar and side menu once in the middle of a long page; that is the screenshot, not the page.)
+
+Added on 2026-12-03, while Plan 13 was implemented: these screenshots were not kept — the clean-up at the end of Plan 12 deleted
+the scratchpad folder that held them.
 
 ## Rules
 

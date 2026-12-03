@@ -40,3 +40,8 @@ output-options:
         # Plan 11, only reading: the report «Отчет по стоимости услуг» is generated and its state read until its file is ready.
         - generateUnitedMarketplaceServicesReport
         - getReportInfo
+        # Plan 13, only reading: the three reports of the advertising statistics — «Отчет по бусту показов», «Отчет по бусту
+        # продаж» and the shelves' statistics —, generated and read through the same report machinery.
+        - generateShowsBoostReport
+        - generateBoostConsolidatedReport
+        - generateShelfsStatisticsReport

@@ -52,7 +52,7 @@ func runAMadeUpDay(t *testing.T, tc dayCase) *madeUpDay {
 	var day *daykit.Day
 
 	app := openApp(t, server.Options{
-		Clock: clk, Gate: gate, Random: synckit.Middle{}, Location: synckit.Noon().Location(), NewLock: locksOf(&day),
+		Clock: clk, Gate: gate, Random: synckit.Middle{}, Location: synckit.Noon().Location(), NewLock: locksOf(&day), Fork: forksOf(&day),
 		Wait: func(ctx context.Context, d time.Duration) error {
 			if day == nil { // before the day: the reading of the new accounts' warehouses, which moves the clock itself
 				clk.Advance(d)

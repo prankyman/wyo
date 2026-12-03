@@ -100,12 +100,14 @@ describe('AppNav, the strip along the bottom of a phone', () => {
         expect(screen.getByTestId('nav-more-tab')).toBeInTheDocument();
     });
 
-    it('keeps «Передачи» and «Внешний API» of the real menu in the «Ещё» sheet, and the five older pages on the strip', async () => {
-        render(AppNav, { props: { ...PROPS, variant: 'tabstrip' } });
+    it('keeps «Передачи», «Внешний API» and «Настройки» of the real menu in the «Ещё» sheet, and the five working pages on the strip', async () => {
+        render(AppNav, { props: { ...PROPS, currentPath: '/purchase', variant: 'tabstrip' } });
 
-        expect(screen.getByTestId('nav-settings-tab')).toHaveAttribute('aria-current', 'page');
+        expect(screen.getByTestId('nav-purchase-tab')).toHaveAttribute('aria-current', 'page');
         expect(screen.queryByTestId('nav-handovers-tab')).toBeNull();
+        expect(screen.queryByTestId('nav-settings-tab')).toBeNull();
         await fireEvent.click(screen.getByTestId('nav-more-tab'));
+        expect(screen.getByTestId('nav-settings-more')).toHaveAttribute('href', '/settings');
         expect(screen.getByTestId('nav-handovers-more')).toHaveAttribute('href', '/handovers');
         expect(screen.getByTestId('nav-external-api-more')).toHaveAttribute('href', '/external-api');
     });

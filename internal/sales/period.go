@@ -19,9 +19,11 @@ type Data struct {
 	Sales       []store.Sale
 	Charges     []store.Charge
 	Advertising []store.AdvertisingSpend
-	Prices      []store.CostPrice
-	Tax         profit.Tax
-	Rules       map[string]AdvertisingRule
+	// Stats are the advertising statistics of the period's days (Plan 13): shown, never counted as money.
+	Stats  []store.AdvertisingStat
+	Prices []store.CostPrice
+	Tax    profit.Tax
+	Rules  map[string]AdvertisingRule
 }
 
 // AdvertisingRule is how a marketplace's advertising is counted (Plan 12, from its adapter's description): whether its money
@@ -59,6 +61,10 @@ func Read(ctx context.Context, q *store.Queries, from, to string, tax profit.Tax
 	}
 
 	if d.Advertising, err = q.AdvertisingSpendOfDays(ctx, from, to); err != nil {
+		return d, err
+	}
+
+	if d.Stats, err = q.AdvertisingStatsOfDays(ctx, from, to); err != nil {
 		return d, err
 	}
 

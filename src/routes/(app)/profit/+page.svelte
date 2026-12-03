@@ -4,7 +4,8 @@
     import { api } from '$lib/api/api';
     import { refusalKey } from '$lib/api/refusal-key';
     import RefreshButton from '$lib/components/orders/RefreshButton.svelte';
-    import CostPriceFile from '$lib/components/profit/CostPriceFile.svelte';
+    import ProductValuesFile from '$lib/components/files/ProductValuesFile.svelte';
+    import { COST_PRICE_VALUES_FILE } from '$lib/components/profit/cost-price-file';
     import PeriodPicker from '$lib/components/profit/PeriodPicker.svelte';
     import AdvertisingCampaignList from '$lib/components/profit/AdvertisingCampaignList.svelte';
     import MoneyDocumentList from '$lib/components/profit/MoneyDocumentList.svelte';
@@ -60,7 +61,7 @@
      * the address) and «Обновить продажи» (`RefreshButton`, at most once in 5 minutes), then three tabs, each in the address:
      * «По маркетплейсам» (a card for the whole business and one for each marketplace, `ProfitTotals`), «По товарам» (one row for a
      * product however many marketplaces sell it, `ProfitProductTable`; a row opens the numbers at each marketplace and the form of
-     * its cost price beside the list, `RowDetailsPanel`; above it «Себестоимость из файла», `CostPriceFile`) and «Продажи и
+     * its cost price beside the list, `RowDetailsPanel`; above it «Себестоимость из файла», `ProductValuesFile` with the cost-price columns) and «Продажи и
      * возвраты» (every record as the marketplace made it, `SalesTable`; a row opens every amount and the link to the order).
      * What the account readings say — a history still being read, a reading a marketplace stopped, an account that reads no
      * sales, a key that lacks a category of sales or of money documents (in the words of the account's card, in place of «not
@@ -110,11 +111,16 @@
         const account = data.accounts.find((candidate) => candidate.id === id);
         return account && moneyOf(id)?.reads ? moneyCategoriesLacked(account) : [];
     };
-    /** The categories the key of the account `id` lacks for the advertising; none when wyo does not read it (Plan 12). */
+    /**
+     * The categories the key of the account `id` lacks for the advertising, of those its reading of the advertising names; none
+     * when wyo does not read it (Plan 12, Plan 13).
+     */
     const advertisingLackedOf = (id: number): string[] => {
         const account = data.accounts.find((candidate) => candidate.id === id);
-        const reads = profit?.advertisingReadings.some((reading) => reading.accountId === id && reading.reads);
-        return account && reads ? advertisingCategoriesLacked(account) : [];
+        const advertising = profit?.advertisingReadings.find((reading) => reading.accountId === id && reading.reads);
+        return account && advertising
+            ? advertisingCategoriesLacked({ missingCategories: account.missingCategories, advertising })
+            : [];
     };
     const nothingRead = $derived(
         readings.some((reading) => reading.reads) && readings.every((reading) => !reading.read)
@@ -360,10 +366,13 @@
             {#each readings as reading (reading.accountId)}
                 {@const lacked = reading.reads ? lackedOf(reading.accountId) : []}
                 {@const money = moneyOf(reading.accountId)}
+                <!-- A category both the money documents and the advertising need is named once. -->
                 {@const missing = [
-                    ...lacked,
-                    ...moneyLackedOf(reading.accountId),
-                    ...advertisingLackedOf(reading.accountId)
+                    ...new Set([
+                        ...lacked,
+                        ...moneyLackedOf(reading.accountId),
+                        ...advertisingLackedOf(reading.accountId)
+                    ])
                 ]}
                 {#if missing.length > 0}
                     <NoteBox tone="warning" dataTest="profit-note-missing-{reading.accountId}">
@@ -488,7 +497,12 @@
                 <AdvertisingCampaignList {lang} list={data.campaigns} />
                 <MoneyDocumentList {lang} list={data.documents} />
             {:else if data.tab === 'products'}
-                <CostPriceFile {lang} {today} onImported={() => void invalidateAll()} />
+                <ProductValuesFile
+                    {lang}
+                    {today}
+                    config={COST_PRICE_VALUES_FILE}
+                    onImported={() => void invalidateAll()}
+                />
                 {@render searchBox()}
                 {#if rowCount === 0 && chips.length > 0}
                     <EmptyState

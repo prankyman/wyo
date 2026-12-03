@@ -50,6 +50,28 @@ type AdvertisingSpend struct {
 	ReadAt      int64
 }
 
+type AdvertisingStat struct {
+	ID        int64
+	AccountID int64
+	Part      string
+	Source    string
+	Campaign  string
+	Day       string
+	DayTo     string
+	Product   string
+	Card      string
+	Size      string
+	Barcode   string
+	Article   string
+	Shows     sql.NullInt64
+	Clicks    sql.NullInt64
+	ToCart    sql.NullInt64
+	Orders    sql.NullInt64
+	OrderSum  sql.NullInt64
+	Currency  string
+	ReadAt    int64
+}
+
 type Charge struct {
 	ID           int64
 	DocumentID   int64
@@ -374,6 +396,15 @@ type MoneyDocument struct {
 	ReadAt    int64
 }
 
+type MyStock struct {
+	KeyKind   string
+	Key       string
+	Units     int64
+	SetOn     string
+	Source    string
+	ChangedAt int64
+}
+
 type Order struct {
 	ID                int64
 	AccountID         int64
@@ -444,6 +475,31 @@ type Person struct {
 	PasswordHash       string
 	MustChangePassword int64
 	CreatedAt          int64
+}
+
+type PurchaseSetting struct {
+	KeyKind    string
+	Key        string
+	LeadDays   sql.NullInt64
+	CoverDays  sql.NullInt64
+	SafetyDays sql.NullInt64
+	Pack       sql.NullInt64
+	Supplier   sql.NullString
+	NotBought  sql.NullInt64
+	Source     string
+	ChangedAt  int64
+}
+
+type RealWarehouse struct {
+	ID        int64
+	Name      string
+	CreatedAt int64
+}
+
+type RealWarehousePlace struct {
+	RealID    int64
+	AccountID int64
+	Warehouse string
 }
 
 type RequestJournal struct {
@@ -525,6 +581,26 @@ type Setting struct {
 	Key       string
 	Value     string
 	ChangedAt int64
+}
+
+type StockDay struct {
+	AccountID int64
+	Product   string
+	Day       string
+	Available int64
+	Named     int64
+}
+
+type SupplierOrder struct {
+	ID         int64
+	KeyKind    string
+	Key        string
+	Units      int64
+	ExpectedOn string
+	Note       string
+	State      string
+	CreatedAt  int64
+	ClosedAt   sql.NullInt64
 }
 
 type SyncMark struct {

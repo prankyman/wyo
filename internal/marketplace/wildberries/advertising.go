@@ -85,12 +85,23 @@ type spendKey struct {
 	campaign, day, card, currency string
 }
 
+// statKey tells the rows of the statistics that are one product's numbers of one campaign on one day.
+type statKey struct {
+	campaign, day, card, currency string
+}
+
+// statNumbers are a product's numbers of a campaign and day, the direct rows of every placement added up.
+type statNumbers struct {
+	shows, clicks, toCart, orders, orderSum int64
+}
+
 // advertReading is the window being made of the answers of the three methods.
 type advertReading struct {
 	days       advertDays
 	campaigns  map[string]*marketplace.Campaign
 	billed     []marketplace.Spend
 	attributed map[spendKey]int64
+	stats      map[statKey]*statNumbers
 }
 
 // campaign is the campaign of a number the window names; one with no number is none (a charge that names no campaign).
@@ -135,6 +146,36 @@ func (r *advertReading) window() marketplace.AdvertisingWindow {
 
 	span := marketplace.DaySpan{From: r.days.from, To: r.days.to}
 	out.Spans = []marketplace.SpendSpan{{DaySpan: span, Role: marketplace.SpendBilled}, {DaySpan: span, Role: marketplace.SpendAttributed}}
+	out.Stats, out.StatSpans = r.statistics(), []marketplace.StatSpan{{DaySpan: span}}
+
+	return out
+}
+
+// statistics are the rows of the statistics of the window, by campaign, day and product: each number as Wildberries gave it, added
+// over the placements, never worked out. A row of nothing at all is not one.
+func (r *advertReading) statistics() []marketplace.Stat {
+	keys := make([]statKey, 0, len(r.stats))
+	for key := range r.stats {
+		keys = append(keys, key)
+	}
+
+	slices.SortFunc(keys, func(x, y statKey) int {
+		return cmp.Or(compareNumbers(x.campaign, y.campaign), strings.Compare(x.day, y.day), compareNumbers(x.card, y.card), strings.Compare(x.currency, y.currency))
+	})
+
+	var out []marketplace.Stat
+
+	for _, key := range keys {
+		n := *r.stats[key]
+		if n == (statNumbers{}) {
+			continue
+		}
+
+		out = append(out, marketplace.Stat{
+			Campaign: key.campaign, Day: key.day, Card: key.card, Shows: &n.shows, Clicks: &n.clicks, ToCart: &n.toCart, Orders: &n.orders,
+			OrderSum: &n.orderSum, Currency: key.currency,
+		})
+	}
 
 	return out
 }
@@ -162,7 +203,9 @@ func (a *Adapter) Advertising(ctx context.Context, conn marketplace.Conn, from, 
 		return marketplace.AdvertisingWindow{}, err
 	}
 
-	reading := &advertReading{days: days, campaigns: map[string]*marketplace.Campaign{}, attributed: map[spendKey]int64{}}
+	reading := &advertReading{
+		days: days, campaigns: map[string]*marketplace.Campaign{}, attributed: map[spendKey]int64{}, stats: map[statKey]*statNumbers{},
+	}
 
 	if err := reading.readCharges(ctx, client); err != nil {
 		return marketplace.AdvertisingWindow{}, err
@@ -297,11 +340,13 @@ func statisticsCampaigns(ctx context.Context, client *promotion.ClientWithRespon
 	return slices.Compact(ids), nil
 }
 
-// statisticsSums are the `sum` fields of the rows of an answer of the statistics, read as the text Wildberries wrote them: the
-// generated type declares them floating-point numbers, and an amount of money is never read through one.
+// statisticsSums are the `sum` (spend) and `sumPrice` (the sum of the orders) fields of the rows of an answer of the statistics, read
+// as the text Wildberries wrote them: the generated type declares them floating-point numbers, and an amount of money is never read
+// through one.
 type statisticsSums struct {
 	Rows []struct {
-		Sum *json.Number `json:"sum"`
+		Sum      *json.Number `json:"sum"`
+		SumPrice *json.Number `json:"sumPrice"`
 	} `json:"rows"`
 }
 
@@ -334,7 +379,15 @@ func (r *advertReading) readStatistics(ctx context.Context, client *promotion.Cl
 
 		campaign := r.campaign(strconv.FormatInt(row.AdvertId, 10))
 
-		if row.ConversionType != promotion.Direct || sums.Rows[i].Sum == nil {
+		if row.ConversionType != promotion.Direct {
+			continue
+		}
+
+		if err := r.addNumbers(campaign.Number, day, row, sums.Rows[i].SumPrice); err != nil {
+			return err
+		}
+
+		if sums.Rows[i].Sum == nil {
 			continue
 		}
 
@@ -347,6 +400,41 @@ func (r *advertReading) readStatistics(ctx context.Context, client *promotion.Cl
 			r.attributed[spendKey{campaign: campaign.Number, day: day, card: strconv.FormatInt(row.NmId, 10), currency: currencyNamed(row.Currency)}] += kopecks
 		}
 	}
+
+	return nil
+}
+
+// addNumbers adds the statistics of a direct row — the shows, clicks, additions to the cart and orders as Wildberries counts them and
+// the sum of the orders, `sumPrice` — to the product's numbers of its campaign and day (Plan 13, section I). The orders are `orders`,
+// «Количество заказов»; `shks`, the ordered pieces, is not read. A number below nothing and a sum that is no amount are errors and not
+// guesses; a row that gives no sum adds no sum.
+func (r *advertReading) addNumbers(campaign, day string, row promotion.V4FullStatsRow, sumPrice *json.Number) error {
+	var orderSum int64
+
+	if sumPrice != nil {
+		kopecks, err := adapterkit.Kopecks(sumPrice.String())
+		if err != nil || kopecks < 0 {
+			return fmt.Errorf("the sum of the orders of the card %d of the campaign %s on %s is not an amount of money: %s", row.NmId, campaign, day, sumPrice)
+		}
+
+		orderSum = kopecks
+	}
+
+	if row.Views < 0 || row.Clicks < 0 || row.Atbs < 0 || row.Orders < 0 {
+		return fmt.Errorf("the statistics of the card %d of the campaign %s on %s hold a number below nothing", row.NmId, campaign, day)
+	}
+
+	key := statKey{campaign: campaign, day: day, card: strconv.FormatInt(row.NmId, 10), currency: currencyNamed(row.Currency)}
+	if r.stats[key] == nil {
+		r.stats[key] = &statNumbers{}
+	}
+
+	n := r.stats[key]
+	n.shows += row.Views
+	n.clicks += row.Clicks
+	n.toCart += int64(row.Atbs)
+	n.orders += int64(row.Orders)
+	n.orderSum += orderSum
 
 	return nil
 }

@@ -1,7 +1,12 @@
 import { api } from '$lib/api/api';
 import type { TAccountList, TMarketplaceList } from '$lib/components/marketplaces/types';
 import type { TRefreshState } from '$lib/components/orders/types';
-import type { TStockPlaceList, TStockPlaceProducts, TStockProductList } from '$lib/components/stock/types';
+import type {
+    TRealWarehouseList,
+    TStockPlaceList,
+    TStockPlaceProducts,
+    TStockProductList
+} from '$lib/components/stock/types';
 import { apiListPath, pageNumber } from '$lib/lists/list-address';
 import { readListFilter, STOCK_FILTER_ID, stockFilterSchema } from '$lib/validation/list-filters';
 import type { PageLoad } from './$types';
@@ -12,7 +17,9 @@ import type { PageLoad } from './$types';
  * products of the place `?place=<id>` with the search and the page (`GET /api/v1/stock/places/{place}/products`) and opens the
  * row `?row=<product number>` from that page; without a place it shows only the list of places. «По товарам» (`?view=products`)
  * reads the page of products matched across places (`GET /api/v1/stock/products`). A place the wyo server does not know is
- * `placeMissing`; any other refusal leaves its code for the page to word.
+ * `placeMissing`; any other refusal leaves its code for the page to word. The list of places (`?place=` left out) also reads the real
+ * warehouses the owner joined (`GET /api/v1/stock/real-warehouses`), which the section under it draws; a refusal there is not the
+ * page's: the section is simply left out.
  */
 export const load: PageLoad = async ({ url }) => {
     const filter = await readListFilter(url, stockFilterSchema, STOCK_FILTER_ID);
@@ -20,7 +27,7 @@ export const load: PageLoad = async ({ url }) => {
     const placeId = view === 'places' ? (url.searchParams.get('place') ?? '') : '';
     const row = url.searchParams.get('row') ?? '';
     const query = { q: filter.q, page: pageNumber(url) };
-    const [places, accounts, marketplaces, products, placeProducts] = await Promise.all([
+    const [places, accounts, marketplaces, products, placeProducts, realWarehouses] = await Promise.all([
         api.get<TStockPlaceList>('/api/v1/stock/places'),
         api.get<TAccountList>('/api/v1/accounts'),
         api.get<TMarketplaceList>('/api/v1/marketplaces'),
@@ -29,7 +36,8 @@ export const load: PageLoad = async ({ url }) => {
             ? api.get<TStockPlaceProducts>(
                   apiListPath(`/api/v1/stock/places/${encodeURIComponent(placeId)}/products`, query)
               )
-            : null
+            : null,
+        view === 'places' && placeId === '' ? api.get<TRealWarehouseList>('/api/v1/stock/real-warehouses') : null
     ]);
     const placeMissing = placeProducts !== null && !placeProducts.ok && placeProducts.refusal.code === 'not_found';
     const refused = [places, products, placeMissing ? null : placeProducts].find((answer) => answer && !answer.ok);
@@ -43,6 +51,7 @@ export const load: PageLoad = async ({ url }) => {
         refresh,
         accounts: accounts.ok ? accounts.data.accounts : [],
         marketplaces: marketplaces.ok ? marketplaces.data.marketplaces : [],
+        realWarehouses: realWarehouses?.ok ? realWarehouses.data.warehouses : [],
         placeProducts: placeProducts?.ok ? placeProducts.data : null,
         placeMissing,
         products: products?.ok ? products.data : null,

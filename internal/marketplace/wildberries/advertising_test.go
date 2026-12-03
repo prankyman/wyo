@@ -80,9 +80,11 @@ func TestTheAdapterClaimsAdvertisingReadForAMonthAWeekAgainAndAYearBackWithoutAS
 	a := wildberries.New(wildberries.Options{})
 	desc := a.Describe()
 
-	want := marketplace.AdvertisingOf{WindowDays: 31, History: 365 * 24 * time.Hour, RecentDays: 7}
+	// The advertising needs the category «Продвижение» of the token (Plan 13: the interface says so when the token lacks it).
+	want := marketplace.AdvertisingOf{WindowDays: 31, History: 365 * 24 * time.Hour, RecentDays: 7, Categories: []string{"promotion"}}
 	if !desc.Supports(marketplace.AdvertisingRead) || !reflect.DeepEqual(desc.Advertising, want) {
-		t.Fatalf("the description %+v; want advertising.read with %+v: no billed spend in the weekly report, no second key", desc.Advertising, want)
+		t.Fatalf("the description %+v; want advertising.read with %+v: no billed spend in the weekly report, no second key, the category of the promotion",
+			desc.Advertising, want)
 	}
 
 	if a.Capable(marketplace.AdvertisingRead, true) || !a.Capable(marketplace.AdvertisingRead, false) {
@@ -575,5 +577,80 @@ func TestAChargeThatNamesNoCampaignIsKeptAndNamesNone(t *testing.T) {
 	want := []marketplace.Spend{{Role: "billed", Day: "2026-11-10", Kopecks: 900, Currency: "RUB"}}
 	if err != nil || !reflect.DeepEqual(window.Spend, want) || len(window.Campaigns) != 0 {
 		t.Fatalf("Advertising = %+v, %v; want the charge of 9 roubles and no campaign", window, err)
+	}
+}
+
+// TestTheDirectRowsOfTheStatisticsGiveTheShowsClicksCartsOrdersAndTheirSumOfAProductAndDayAddedOverThePlacements: Plan 13, section I.
+// The statistics are the rows of the kind direct — the advertised product itself —, added over the placements as the spend is; the
+// orders are Wildberries' `orders` («Количество заказов»), the sum its `sumPrice` («Сумма заказов») to the kopeck; the rows of
+// the other kinds are orders of other products and give no statistics; a row of nothing gives no row; the window gives its days whole.
+func TestTheDirectRowsOfTheStatisticsGiveTheShowsClicksCartsOrdersAndTheirSumOfAProductAndDayAddedOverThePlacements(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t)
+	token := r.token(t)
+	conn := r.connEveryMinute(t, token)
+	id := r.campaign(t, token, map[string]any{"name": "лук"})
+
+	r.statistics(t, token, map[string]any{"advert_id": id, "nm_id": 555, "day": "2026-11-10", "views": 100, "clicks": 10, "to_cart": 4, "orders": 2, "order_sum": 250050})
+	r.statistics(t, token, map[string]any{
+		"advert_id": id, "nm_id": 555, "day": "2026-11-10", "placement": "recommendation", "views": 50, "clicks": 5, "to_cart": 1, "orders": 1, "order_sum": 50000,
+	})
+	r.statistics(t, token, map[string]any{"advert_id": id, "nm_id": 556, "day": "2026-11-10", "conversion_type": "multicard", "orders": 1, "order_sum": 99900})
+	r.statistics(t, token, map[string]any{"advert_id": id, "nm_id": 555, "day": "2026-11-11", "views": 7})
+	r.statistics(t, token, map[string]any{"advert_id": id, "nm_id": 557, "day": "2026-11-11"})
+
+	window, err := advertisingOf(t, r, conn, "2026-11-10", "2026-11-12")
+	if err != nil {
+		t.Fatalf("Advertising: %v", err)
+	}
+
+	campaign := strconv.Itoa(id)
+	n := func(v int64) *int64 { return &v }
+
+	want := []marketplace.Stat{
+		{
+			Campaign: campaign, Day: "2026-11-10", Card: "555", Shows: n(150), Clicks: n(15), ToCart: n(5), Orders: n(3), OrderSum: n(300050), Currency: "RUB",
+		},
+		{
+			Campaign: campaign, Day: "2026-11-11", Card: "555", Shows: n(7), Clicks: n(0), ToCart: n(0), Orders: n(0), OrderSum: n(0), Currency: "RUB",
+		},
+	}
+
+	if !reflect.DeepEqual(window.Stats, want) {
+		t.Fatalf("the statistics:\n got  %+v\n want %+v", window.Stats, want)
+	}
+
+	wantSpans := []marketplace.StatSpan{{DaySpan: marketplace.DaySpan{From: "2026-11-10", To: "2026-11-12"}}}
+	if !reflect.DeepEqual(window.StatSpans, wantSpans) {
+		t.Fatalf("the statistics' spans %+v, want %+v", window.StatSpans, wantSpans)
+	}
+}
+
+// TestTheSumOfTheOrdersIsReadToTheKopeckFromTheTextWildberriesWroteAndAnUnreadableOneIsAnErrorAndNotAGuess: the sum of the orders is
+// money-shaped, so it is read digit by digit as the spend is, never through a floating-point number.
+func TestTheSumOfTheOrdersIsReadToTheKopeckFromTheTextWildberriesWroteAndAnUnreadableOneIsAnErrorAndNotAGuess(t *testing.T) {
+	t.Parallel()
+
+	rows := `200 {"rows":[
+		{"advertId":7,"nmId":5,"date":"2026-11-10","conversionType":"direct","placement":"search","currency":"KZT","views":9,"orders":1,"sumPrice":16777217.01}
+	]}`
+
+	stub := newStubRig(t, advertStub{count: oneCampaign, upd: `200 []`, fullstats: rows})
+
+	window, err := advertisingOf(t, stub, stub.connEveryMinute(t, "a-token"), "2026-11-10", "2026-11-11")
+	if err != nil || len(window.Stats) != 1 || window.Stats[0].OrderSum == nil || *window.Stats[0].OrderSum != 1677721701 ||
+		window.Stats[0].Currency != "KZT" {
+		t.Fatalf("Advertising = %+v, %v; want the sum 16777217.01 kept exactly, in the row's currency", window.Stats, err)
+	}
+
+	bad := `200 {"rows":[
+		{"advertId":7,"nmId":5,"date":"2026-11-10","conversionType":"direct","placement":"search","currency":"RUB","views":9,"sumPrice":1.005}
+	]}`
+
+	stub = newStubRig(t, advertStub{count: oneCampaign, upd: `200 []`, fullstats: bad})
+
+	if window, err = advertisingOf(t, stub, stub.connEveryMinute(t, "a-token"), "2026-11-10", "2026-11-11"); err == nil {
+		t.Fatalf("Advertising = %+v; want an error for a sum of orders that is no amount of money", window)
 	}
 }

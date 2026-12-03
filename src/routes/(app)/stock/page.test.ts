@@ -17,12 +17,16 @@ const PLACE_PRODUCTS = placeProductsOf({
     page: 2
 });
 const MATCHED = { products: [matchedOf()], total: 1, page: 1, pageSize: 50 };
+const REAL_WAREHOUSES = {
+    warehouses: [{ id: 3, name: 'Склад на Ленина', places: [{ accountId: 7, warehouse: '501' }] }]
+};
 
 /** The wyo server's answer to each call of the page's load; a call listed in `refused` is refused with its code. */
 function answers(refused: Record<string, { status: number; code: string }> = {}): void {
     get.mockImplementation(async (path: string) => {
         const refusal = Object.entries(refused).find(([start]) => path.startsWith(start));
         if (refusal) return { ok: false, status: refusal[1].status, refusal: { code: refusal[1].code } } as never;
+        if (path === '/api/v1/stock/real-warehouses') return { ok: true, data: REAL_WAREHOUSES } as never;
         if (path.startsWith('/api/v1/stock/places/')) return { ok: true, data: PLACE_PRODUCTS } as never;
         if (path.startsWith('/api/v1/stock/places')) return { ok: true, data: PLACES } as never;
         if (path.startsWith('/api/v1/stock/products')) return { ok: true, data: MATCHED } as never;
@@ -39,13 +43,14 @@ const loadAt = (address: string) =>
 afterEach(() => get.mockReset());
 
 describe('the load of «Остатки»', () => {
-    it('reads the places, the accounts and the adapters for the view «По складам», and nothing of any one place', async () => {
+    it('reads the places, the accounts, the adapters and the real warehouses for the view «По складам», and nothing of any one place', async () => {
         answers();
 
         const data = await loadAt('/stock');
 
-        expect(get).toHaveBeenCalledTimes(3);
+        expect(get).toHaveBeenCalledTimes(4);
         expect(get).toHaveBeenCalledWith('/api/v1/stock/places');
+        expect(get).toHaveBeenCalledWith('/api/v1/stock/real-warehouses');
         expect(data).toEqual({
             view: 'places',
             filter: { q: '' },
@@ -54,6 +59,7 @@ describe('the load of «Остатки»', () => {
             refresh: PLACES.refresh,
             accounts: [accountOf()],
             marketplaces: [MARKETPLACE],
+            realWarehouses: REAL_WAREHOUSES.warehouses,
             placeProducts: null,
             placeMissing: false,
             products: null,
@@ -91,6 +97,22 @@ describe('the load of «Остатки»', () => {
         expect(get).toHaveBeenCalledWith('/api/v1/stock/products?q=4601234567890&page=3');
         expect(get).not.toHaveBeenCalledWith(expect.stringContaining('/api/v1/stock/places/'));
         expect(data).toMatchObject({ view: 'products', products: MATCHED, placeProducts: null });
+    });
+
+    it('reads the real warehouses only for the list of places: not for a place’s products and not for the view «По товарам»', async () => {
+        answers();
+        await loadAt('/stock?place=wh-7-501');
+        await loadAt('/stock?view=products');
+
+        expect(get).not.toHaveBeenCalledWith('/api/v1/stock/real-warehouses');
+    });
+
+    it('keeps no refusal when the real warehouses cannot be read: the section is left out and the list of places stands', async () => {
+        answers({ '/api/v1/stock/real-warehouses': { status: 500, code: 'internal' } });
+
+        const data = await loadAt('/stock');
+
+        expect(data).toMatchObject({ realWarehouses: [], places: PLACES.places, refusal: null });
     });
 
     it('says the place is missing, and keeps no refusal, when the wyo server does not know the place', async () => {

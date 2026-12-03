@@ -1,4 +1,4 @@
-import { expect, type BrowserContext } from '@playwright/test';
+import { expect, test, type BrowserContext } from '@playwright/test';
 import type { IWyoServer } from '../support/wyo-server.js';
 
 /**
@@ -72,11 +72,19 @@ export async function readOrdersNow(context: BrowserContext, server: IWyoServer)
 }
 
 /**
+ * How long a reading of every account's money documents may take: the smoke test of Plan 12 measured 130–175 seconds with three
+ * accounts, longer than Playwright's own 30 seconds for a request and for a test.
+ */
+export const MONEY_RUN_TIMEOUT_MS = 240_000;
+
+/**
  * Reads the money documents of every account at once (`POST /__test/money/run`, which only a test build answers, without the day the
- * job waits between two readings): a spec reads again what it changed in a fake marketplace's reports.
+ * job waits between two readings): a spec reads again what it changed in a fake marketplace's reports. The request waits up to
+ * `MONEY_RUN_TIMEOUT_MS`, and the running test's own time grows by as much, so no spec ends before the run does.
  */
 export async function readMoneyNow(context: BrowserContext, server: IWyoServer): Promise<void> {
-    const response = await context.request.post(`${server.origin}/__test/money/run`);
+    test.info().setTimeout(test.info().timeout + MONEY_RUN_TIMEOUT_MS);
+    const response = await context.request.post(`${server.origin}/__test/money/run`, { timeout: MONEY_RUN_TIMEOUT_MS });
     expect(response.status(), 'the test build read the money documents').toBe(204);
 }
 

@@ -32,7 +32,10 @@
         chargeNames?: readonly TChargeName[];
         /** Today's day, `YYYY-MM-DD`: the day a new price starts on. */
         today: string;
-        /** The campaigns that spent on the product in the period (Plan 12); without them no such section is drawn. */
+        /**
+         * The campaigns that spent on the product in the period (Plan 12), with the statistics the marketplace gave for it (Plan 13)
+         * and the share of the product's advertising in its revenue; without them no such section is drawn.
+         */
         campaigns?: TAdvertisingCampaignList | null;
         /** Told the product with its prices as the wyo server stored them, after a save. */
         onSaved: (product: TCostPriceProduct) => void;
@@ -82,7 +85,13 @@
         </section>
     {/each}
     {#if campaigns !== undefined}
-        <AdvertisingCampaignList {lang} list={campaigns} variant="product" dataTest="{dataTest}-campaigns" />
+        <AdvertisingCampaignList
+            {lang}
+            list={campaigns}
+            variant="product"
+            share={{ spend: item.totals.advertising.spent, revenue: item.totals.revenue }}
+            dataTest="{dataTest}-campaigns"
+        />
     {/if}
     <CostPriceForm {lang} product={item.product} {today} id="{dataTest}-cost" {onSaved} />
     <CostPriceHistory {lang} product={item.product} dataTest="{dataTest}-history" />

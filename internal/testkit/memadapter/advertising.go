@@ -40,7 +40,7 @@ var secondFields = []marketplace.KeyField{{Name: "client_id"}, {Name: "client_se
 func (a *Advertiser) Describe() marketplace.Description {
 	d := a.Adapter.Describe()
 	d.Capabilities = append(d.Capabilities, marketplace.AdvertisingRead)
-	d.Advertising = marketplace.AdvertisingOf{WindowDays: 31, History: advertisingHistory, RecentDays: 7}
+	d.Advertising = marketplace.AdvertisingOf{WindowDays: 31, History: advertisingHistory, RecentDays: 7, Categories: []string{"promotion"}}
 
 	if a.second {
 		d.Advertising.Second = marketplace.SecondKey{Fields: secondFields}

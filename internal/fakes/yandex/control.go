@@ -75,6 +75,7 @@ func (s *Server) controlRoutes(mux *http.ServeMux) {
 	s.stockControlRoutes(mux)
 	s.salesControlRoutes(mux)
 	s.moneyControlRoutes(mux)
+	s.statisticsControlRoutes(mux)
 	mux.HandleFunc("/__control/", func(w http.ResponseWriter, _ *http.Request) {
 		fakekit.ControlError(w, http.StatusNotFound, "no such control call")
 	})

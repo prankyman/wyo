@@ -26,13 +26,18 @@ func TestTheSettingsAreListedByGroupWithTheirLimits(t *testing.T) {
 		`{"id":"tax","settings":[{"defaultValue":0,"key":"tax.rate","kind":"integer","max":10000,"min":0,"value":0},` +
 		`{"choices":["revenue","profit"],"defaultValue":"revenue","key":"tax.base","kind":"choice","value":"revenue"}]},` +
 		`{"id":"time","settings":[{"choices":` + zones(t) + `,"defaultValue":"Europe/Moscow","key":"time.zone","kind":"choice",` +
-		`"value":"Europe/Moscow"}]}]}`
+		`"value":"Europe/Moscow"}]},` +
+		`{"id":"purchase","settings":[{"choices":["7","14","30","60"],"defaultValue":"30","key":"purchase.window","kind":"choice","value":"30"},` +
+		`{"defaultValue":14,"key":"purchase.leadDays","kind":"integer","max":365,"min":0,"value":14},` +
+		`{"defaultValue":30,"key":"purchase.coverDays","kind":"integer","max":365,"min":1,"value":30},` +
+		`{"defaultValue":7,"key":"purchase.safetyDays","kind":"integer","max":365,"min":0,"value":7},` +
+		`{"defaultValue":1,"key":"purchase.pack","kind":"integer","max":100000,"min":1,"value":1}]}]}`
 	if got.Body != want {
 		t.Fatalf("got  %s\nwant %s", got.Body, want)
 	}
 
 	var list gen.SettingsList
-	if err := json.Unmarshal([]byte(got.Body), &list); err != nil || len(list.Groups) != 4 {
+	if err := json.Unmarshal([]byte(got.Body), &list); err != nil || len(list.Groups) != 5 {
 		t.Fatalf("not a SettingsList of api/wyo.yaml: %v", err)
 	}
 }

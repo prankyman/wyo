@@ -32,15 +32,30 @@ const (
 // rows and an amount that is not exact kopecks are a refusal naming the sheet and never the value: an amount that cannot be read
 // exactly is never guessed at, and a document that is wrong in one row is not taken for the days it covers.
 func documentOf(file []byte, ref marketplace.MoneyDocumentRef) (marketplace.MoneyDocument, error) {
+	b := &reportBuilder{ref: ref, at: map[string]int{}}
+
+	err := eachSheet(file, func(sheet string, f *zip.File) error {
+		group := sheetGroup(sheet)
+
+		return eachRowOf(sheet, f, func(r row) error { return b.row(sheet, group, r) })
+	})
+	if err != nil {
+		return marketplace.MoneyDocument{}, err
+	}
+
+	return marketplace.MoneyDocument{MoneyDocumentRef: ref, Sales: b.sales, Charges: b.charges}, nil
+}
+
+// eachSheet unpacks the ZIP of a report and calls fn for each of its sheets, by their names: the file's name without its extension,
+// in lower case. The one place the file's size is held to its limits, whatever report it is.
+func eachSheet(file []byte, fn func(sheet string, f *zip.File) error) error {
 	archive, err := zip.NewReader(bytes.NewReader(file), int64(len(file)))
 	if err != nil || len(archive.File) > maxSheets {
-		return marketplace.MoneyDocument{}, unreadable("")
+		return unreadable("")
 	}
 
 	files := slices.Clone(archive.File)
 	sort.Slice(files, func(i, j int) bool { return files[i].Name < files[j].Name })
-
-	b := &reportBuilder{ref: ref, at: map[string]int{}}
 
 	var unpacked uint64
 
@@ -53,15 +68,15 @@ func documentOf(file []byte, ref marketplace.MoneyDocumentRef) (marketplace.Mone
 		}
 
 		if unpacked += f.UncompressedSize64; f.UncompressedSize64 > maxSheetBytes || unpacked > maxReportUnpacked {
-			return marketplace.MoneyDocument{}, unreadable(sheet)
+			return unreadable(sheet)
 		}
 
-		if err := b.sheet(sheet, f); err != nil {
-			return marketplace.MoneyDocument{}, err
+		if err := fn(sheet, f); err != nil {
+			return err
 		}
 	}
 
-	return marketplace.MoneyDocument{MoneyDocumentRef: ref, Sales: b.sales, Charges: b.charges}, nil
+	return nil
 }
 
 // unreadable is the refusal of a report that cannot be read; the sheet is named when it is one sheet's fault.
@@ -77,8 +92,8 @@ type reportBuilder struct {
 	charges []marketplace.MoneyCharge
 }
 
-// sheet reads the rows of one sheet.
-func (b *reportBuilder) sheet(name string, f *zip.File) error {
+// eachRowOf reads the rows of one sheet's file and calls fn for each; a sheet that cannot be read is the refusal that names it.
+func eachRowOf(name string, f *zip.File, fn func(row) error) error {
 	rc, err := f.Open()
 	if err != nil {
 		return unreadable(name)
@@ -86,9 +101,7 @@ func (b *reportBuilder) sheet(name string, f *zip.File) error {
 
 	defer func() { _ = rc.Close() }()
 
-	group := sheetGroup(name)
-
-	err = eachRow(io.LimitReader(rc, maxSheetBytes+1), func(r row) error { return b.row(name, group, r) })
+	err = eachRow(io.LimitReader(rc, maxSheetBytes+1), fn)
 	if err != nil {
 		var refusal *marketplace.Refusal
 		if errors.As(err, &refusal) {

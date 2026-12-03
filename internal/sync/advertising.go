@@ -4,10 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"strconv"
 	stdsync "sync"
 	"time"
 
+	"github.com/prankyman/wyo/internal/journal"
 	"github.com/prankyman/wyo/internal/marketplace"
 	"github.com/prankyman/wyo/internal/store"
 	"github.com/prankyman/wyo/internal/zone"
@@ -23,6 +25,9 @@ const (
 	advertisingDailyMark   = "advertising.daily"
 	advertisingHistoryMark = "advertising.history"
 )
+
+// gapCode is the error code of the journal's row of a column a report lacked.
+const gapCode = "column_missing"
 
 const (
 	// advertisingPeriod is how often the job wakes: each time it reads one window of the history, within the budget, until the
@@ -248,10 +253,29 @@ func (e *Engine) advertisingWindow(ctx context.Context, a account, r advertising
 	rows := storedAdvertising(window, r.source)
 	now := e.opts.Clock.Now()
 
+	e.noteGaps(ctx, a, window.Gaps)
+
 	return e.apply(ctx, []change{
 		func(ctx context.Context, q *store.Queries) error { return q.PutAdvertising(ctx, a.row.ID, rows, now) },
 		func(ctx context.Context, q *store.Queries) error { return q.PutMark(ctx, a.row.ID, mark, value, now) },
 	})
+}
+
+// noteGaps writes the journal's row of each column a report lacked (marketplace.Gap): the number stayed empty, and a person who
+// looks at the journal sees that the marketplace changed the report. It names the sheet and the column and never a value.
+func (e *Engine) noteGaps(ctx context.Context, a account, gaps []marketplace.Gap) {
+	if e.opts.Journal == nil {
+		return
+	}
+
+	for _, g := range gaps {
+		e.opts.Journal.Record(ctx, journal.Entry{
+			AccountID: a.row.ID, Marketplace: a.adapter.Describe().Code, Method: http.MethodPost, Path: g.Path, Status: http.StatusOK,
+			Outcome: journal.Done, ErrorCode: gapCode,
+			ErrorText: "the sheet " + g.Sheet + " of the report has no column " + g.Column + ": that number is left empty",
+			Job:       string(marketplace.AdvertisingRead),
+		})
+	}
 }
 
 // storedAdvertising turns a window read into the rows the store keeps.
@@ -271,6 +295,19 @@ func storedAdvertising(w marketplace.AdvertisingWindow, source string) store.Adv
 
 	for _, s := range w.Spans {
 		rows.Spans = append(rows.Spans, store.SpendSpan{Role: s.Role, Part: s.Part, From: s.From, To: s.To})
+	}
+
+	// The statistics (Plan 13, section I) come with the key that read them, as the spend does, and are never counted as money.
+	for _, s := range w.Stats {
+		rows.Stats = append(rows.Stats, store.AdvertisingStat{
+			Part: s.Part, Source: source, Campaign: s.Campaign, Day: s.Day, DayTo: s.DayTo, Product: s.Product, Card: s.Card, Size: s.Size,
+			Barcode: s.Barcode, Article: s.Article, Shows: s.Shows, Clicks: s.Clicks, ToCart: s.ToCart, Orders: s.Orders, OrderSum: s.OrderSum,
+			Currency: s.Currency,
+		})
+	}
+
+	for _, s := range w.StatSpans {
+		rows.StatSpans = append(rows.StatSpans, store.StatSpan{Part: s.Part, From: s.From, To: s.To})
 	}
 
 	return rows

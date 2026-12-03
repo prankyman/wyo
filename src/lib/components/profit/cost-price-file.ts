@@ -1,15 +1,24 @@
+import { api } from '$lib/api/api';
+import { refusalKey } from '$lib/api/refusal-key';
+import {
+    barcodesOfCell,
+    cellText,
+    columnIndex,
+    type IProductValuesFileConfig,
+    type IProductValuesTable,
+    type TProductValuesRead
+} from '$lib/components/files/product-values-file';
 import type { ISheetNumber, TSheetCell } from '$lib/files/spreadsheet';
-import type { IParsedRow, TRawCell } from '$lib/files/spreadsheet-read';
-import { decimalText } from '$lib/i18n/format-number';
+import type { IParsedRow } from '$lib/files/spreadsheet-read';
 import { t } from '$lib/i18n/i18n';
 import type { TLocale } from '$lib/i18n/types';
 import { marketplaceName } from '$lib/marketplaces/marketplace-name';
 import { kopecksToText } from '$lib/money/kopecks';
 import { costPriceBoxText } from '$lib/validation/cost-price';
-import type { TCostPriceProduct, TCostPriceRow } from './types';
+import type { TCostPriceImportAnswer, TCostPriceList, TCostPriceProduct, TCostPriceRow } from './types';
 
 /**
- * The cost-price file. The table the owner downloads lists every product that can keep a price — its article, name, barcodes, the
+ * The cost-price file, as `ProductValuesFile` is given it (`COST_PRICE_VALUES_FILE`). The table the owner downloads lists every product that can keep a price — its article, name, barcodes, the
  * marketplaces that sell it and the price that counts today — with two empty columns, «Себестоимость, ₽» and «Действует с», to fill in; the same table, read back,
  * becomes the rows `POST /api/v1/cost-prices/import` takes. The columns are found by their names, in any order and however the
  * capitals and spaces were typed. A line whose price is empty is left out: the owner fills only the products they know. The price
@@ -38,7 +47,7 @@ export function costPriceTable(
     products: readonly TCostPriceProduct[],
     lang: TLocale,
     today: string
-): { header: string[]; rows: TSheetCell[][] } {
+): IProductValuesTable {
     return {
         header: COLUMNS.map((column) => columnLabel(column, lang)),
         rows: products
@@ -63,30 +72,13 @@ export function costPriceFileName(today: string): string {
     return `wyo-cost-prices-${today}`;
 }
 
-/** The CSV column separator of a language: «;» where the decimal mark is a comma, so a price with kopecks stays in one cell. */
-export function costPriceCsvDelimiter(lang: TLocale): ',' | ';' {
-    return decimalText('0.5', lang).includes(',') ? ';' : ',';
-}
-
-const normalised = (text: string) => text.toLowerCase().replace(/\s+/g, ' ').trim();
-
-function textOf(cell: TRawCell | undefined): string {
-    if (cell === null || cell === undefined) return '';
-    // A workbook stores a day as a date at midnight with no zone: its UTC fields are the day the cell shows.
-    return cell instanceof Date ? cell.toISOString().slice(0, 10) : cell;
-}
-
-/** A file read as the rows to send, or the message key of why its columns or its lines are no use. */
-export type TCostPriceFileRead = { ok: true; rows: TCostPriceRow[] } | { ok: false; messageKey: string };
-
 /** Turns a file's header and lines (`readSpreadsheetFile`) into the rows of the import call. */
 export function readCostPriceFile(
     header: readonly string[],
     lines: readonly IParsedRow[],
     lang: TLocale
-): TCostPriceFileRead {
-    const names = header.map(normalised);
-    const at = (column: TColumn) => names.indexOf(normalised(columnLabel(column, lang)));
+): TProductValuesRead<TCostPriceRow> {
+    const at = (column: TColumn) => columnIndex(header, columnLabel(column, lang));
     const [article, barcodes, price, from] = [at('article'), at('barcodes'), at('price'), at('from')];
     if (price < 0) return { ok: false, messageKey: 'costPrice.file.error.noPriceColumn' };
     if (article < 0 && barcodes < 0) return { ok: false, messageKey: 'costPrice.file.error.noProductColumn' };
@@ -94,13 +86,29 @@ export function readCostPriceFile(
     const rows = lines
         .map((line): TCostPriceRow => ({
             line: line.line,
-            barcodes: textOf(line.cells[barcodes])
-                .split(/[\s;,]+/)
-                .filter((code) => code !== ''),
-            article: textOf(line.cells[article]),
-            price: textOf(line.cells[price]),
-            from: textOf(line.cells[from])
+            barcodes: barcodesOfCell(line.cells[barcodes]),
+            article: cellText(line.cells[article]),
+            price: cellText(line.cells[price]),
+            from: cellText(line.cells[from])
         }))
         .filter((row) => row.price !== '');
     return rows.length === 0 ? { ok: false, messageKey: 'costPrice.file.error.nothingFilled' } : { ok: true, rows };
 }
+
+/** What `ProductValuesFile` needs to be the section «Себестоимость из файла»: its texts, its table, its reading and its saving call. */
+export const COST_PRICE_VALUES_FILE: IProductValuesFileConfig<TCostPriceRow> = {
+    testId: 'cost-file',
+    titleKey: 'costPrice.file.title',
+    helpKey: 'costPrice.file.help',
+    stepKeys: ['costPrice.file.step.download', 'costPrice.file.step.fill', 'costPrice.file.step.load'],
+    downloadKeys: { xlsx: 'costPrice.file.download.xlsx', csv: 'costPrice.file.download.csv' },
+    savedKey: 'costPrice.file.saved',
+    fileName: costPriceFileName,
+    table: async (lang, today) => {
+        const list = await api.get<TCostPriceList>('/api/v1/cost-prices');
+        if (!list.ok) return { ok: false, messageKey: refusalKey(list.refusal.code) };
+        return { ok: true, table: costPriceTable(list.data.products, lang, today) };
+    },
+    read: readCostPriceFile,
+    save: (rows) => api.post<TCostPriceImportAnswer>('/api/v1/cost-prices/import', { rows })
+};

@@ -20,7 +20,8 @@ import (
 //	                                              {"upd_num": ...}
 //	POST /__control/advertising/stats             a row of the statistics: advert_id, nm_id, day, placement (search), conversion_type
 //	                                              (direct), sum (kopecks; spend only for a direct row, but the fake keeps what it is
-//	                                              told), views, orders
+//	                                              told), views, clicks, to_cart (atbs), orders, order_sum (sumPrice, kopecks; the
+//	                                              statistics of the row, which wyo reads for the shows, clicks, carts and orders)
 //	POST /__control/advertising/run               a campaign that runs on a day (day, name, nm_id): its charges, of which one is paid by
 //	                                              the marketplace's bonuses, and its statistics, of which only the direct rows of one
 //	                                              product carry spend, less than was charged; answers {"advert_id": ..., "nm_id": ...}
@@ -40,7 +41,9 @@ const (
 	runBonus       = 100
 	runSearch      = 15010
 	runRecommended = 5000
-	runProduct     = 555000001
+	// runOrderSum is the sum of the orders of the one order the search row of a run makes (kopecks): the fake's choice.
+	runOrderSum = 129900
+	runProduct  = 555000001
 )
 
 // isDay says a text is a day written YYYY-MM-DD.
@@ -155,13 +158,17 @@ type statIn struct {
 	Conversion string `json:"conversion_type"`
 	Sum        int64  `json:"sum"`
 	Views      int    `json:"views"`
+	Clicks     int    `json:"clicks"`
+	ToCart     int    `json:"to_cart"`
 	Orders     int    `json:"orders"`
+	OrderSum   int64  `json:"order_sum"`
 }
 
 func (in statIn) row() *advertStat {
 	return &advertStat{
 		campaign: in.AdvertID, nmID: in.NmID, day: in.Day, placement: cmp.Or(in.Placement, advertPlacements[0]),
-		conversion: cmp.Or(in.Conversion, advertConversions[0]), kopecks: in.Sum, views: in.Views, orders: in.Orders,
+		conversion: cmp.Or(in.Conversion, advertConversions[0]), kopecks: in.Sum, views: in.Views, clicks: in.Clicks,
+		toCart: in.ToCart, orders: in.Orders, orderSum: in.OrderSum,
 	}
 }
 
@@ -234,8 +241,8 @@ func (s *Server) controlAdvertRun(w http.ResponseWriter, r *http.Request) {
 		// Only the direct rows of the product advertised carry spend; the orders of its other variants and of other products that the
 		// advertising brought carry none.
 		for _, row := range []statIn{
-			{AdvertID: made.id, NmID: product, Day: in.Day, Placement: "search", Sum: runSearch, Views: 260, Orders: 1},
-			{AdvertID: made.id, NmID: product, Day: in.Day, Placement: "recommendation", Sum: runRecommended, Views: 40},
+			{AdvertID: made.id, NmID: product, Day: in.Day, Placement: "search", Sum: runSearch, Views: 260, Clicks: 12, ToCart: 5, Orders: 1, OrderSum: runOrderSum},
+			{AdvertID: made.id, NmID: product, Day: in.Day, Placement: "recommendation", Sum: runRecommended, Views: 40, Clicks: 3, ToCart: 1},
 			{AdvertID: made.id, NmID: product + 1, Day: in.Day, Conversion: "multicard", Orders: 1},
 			{AdvertID: made.id, NmID: product + 2, Day: in.Day, Conversion: "associated", Orders: 1},
 		} {

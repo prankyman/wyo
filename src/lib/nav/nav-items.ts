@@ -4,6 +4,7 @@ import GearSixIcon from 'phosphor-svelte/lib/GearSixIcon';
 import GaugeIcon from 'phosphor-svelte/lib/GaugeIcon';
 import PackageIcon from 'phosphor-svelte/lib/PackageIcon';
 import StackIcon from 'phosphor-svelte/lib/StackIcon';
+import ShoppingCartIcon from 'phosphor-svelte/lib/ShoppingCartIcon';
 import PlugsConnectedIcon from 'phosphor-svelte/lib/PlugsConnectedIcon';
 import StorefrontIcon from 'phosphor-svelte/lib/StorefrontIcon';
 import TruckIcon from 'phosphor-svelte/lib/TruckIcon';
@@ -21,6 +22,7 @@ const NAV_ICONS: Record<(typeof NAV_ITEM_DATA)[number]['testId'], TIconComponent
     'nav-overview': GaugeIcon,
     'nav-orders': PackageIcon,
     'nav-stock': StackIcon,
+    'nav-purchase': ShoppingCartIcon,
     'nav-profit': ChartLineUpIcon,
     'nav-handovers': TruckIcon,
     'nav-marketplaces': StorefrontIcon,

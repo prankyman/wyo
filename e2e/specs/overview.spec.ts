@@ -1,4 +1,7 @@
 import { expect, test } from '../fixtures/test.js';
+import { addAccountThroughApi } from '../helpers/accounts.js';
+import { placeRead, readStockThroughApi } from '../helpers/stock.js';
+import { addFakeWbProduct, makeToken, setFakeWbSellerStock } from '../support/fake-wildberries.js';
 import { sweepScreen } from '../helpers/sweep.js';
 import { openScreen } from '../helpers/open-screen.js';
 import { screenOf } from '../support/screens.js';
@@ -41,4 +44,35 @@ test('the action of a card opens «Настройки»', async ({ ownerPage: pa
 
     await expect(page.getByTestId('settings-sections')).toBeVisible();
     expect(new URL(page.url()).pathname).toBe('/settings');
+});
+
+test.describe('with a wyo server of its own', () => {
+    test.use({ serverKind: 'own' });
+
+    test('the card «Закупка» asks for an account first, and once one is added and its stock read it says there is nothing to buy and opens «Закупка»', async ({
+        ownerPage: page,
+        server
+    }) => {
+        await openScreen(page, '/');
+
+        await expect(page.getByTestId('overview-purchase-none')).toHaveText(ruText('overview.purchase.none'));
+        await expect(page.getByTestId('overview-purchase-open')).toHaveCount(0);
+
+        const token = makeToken();
+        await addAccountThroughApi(page.context(), server, 'Магазин на WB', token);
+        const product = await addFakeWbProduct(token, {
+            article: 'DRESS-RED',
+            title: 'Платье красное',
+            tech_size: '42',
+            skus: ['4600000090001']
+        });
+        await setFakeWbSellerStock(token, { warehouse_id: 1001, chrt_id: product.chrt_id, amount: 30 });
+        await readStockThroughApi(page.context(), server, (places) => placeRead(places, 'Seller warehouse'));
+        await openScreen(page, '/');
+
+        await expect(page.getByTestId('overview-purchase-none')).toHaveCount(0);
+        await expect(page.getByTestId('overview-purchase-nothing')).toHaveText(ruText('overview.purchase.nothing'));
+        await page.getByTestId('overview-purchase-open').click();
+        await expect(page).toHaveURL(/\/purchase$/);
+    });
 });

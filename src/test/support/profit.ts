@@ -168,7 +168,10 @@ export function profitAnswerOf(overrides: Partial<TProfitAnswer> = {}): TProfitA
     };
 }
 
-/** How far the advertising of the account «Магазин одежды» has been read: read today, its history begun. */
+/**
+ * How far the advertising of the account «Магазин одежды» has been read: read today, its history begun; it needs the token's
+ * category of the promotion.
+ */
 export function advertisingReadingOf(overrides: Partial<TAdvertisingReading> = {}): TAdvertisingReading {
     return {
         accountId: 7,
@@ -176,6 +179,7 @@ export function advertisingReadingOf(overrides: Partial<TAdvertisingReading> = {
         marketplace: MARKETPLACE_CODE,
         reads: true,
         needsSecondKey: false,
+        categories: ['promotion'],
         readAt: '2026-11-18T09:00:00Z',
         historyBegun: true,
         historyDone: false,
@@ -183,7 +187,10 @@ export function advertisingReadingOf(overrides: Partial<TAdvertisingReading> = {
     };
 }
 
-/** A campaign of «Магазин одежды»: «Осень», billed 150,00 ₽, 20,00 ₽ of it with bonuses, 90,00 ₽ of it tied to products. */
+/**
+ * A campaign of «Магазин одежды»: «Осень», billed 150,00 ₽, 20,00 ₽ of it with bonuses, 90,00 ₽ of it tied to products; 1 000 shows,
+ * 40 clicks, 12 additions to the cart and 2 orders from advertising for 2 500,00 ₽.
+ */
 export function campaignOf(overrides: Partial<TAdvertisingCampaign> = {}): TAdvertisingCampaign {
     return {
         accountId: 7,
@@ -197,6 +204,7 @@ export function campaignOf(overrides: Partial<TAdvertisingCampaign> = {}): TAdve
         billed: 15000,
         bonus: 2000,
         attributed: 9000,
+        stats: { shows: 1000, clicks: 40, toCart: 12, orders: 2, orderSum: 250000, wholeCard: false },
         ...overrides
     };
 }

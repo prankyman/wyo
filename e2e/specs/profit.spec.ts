@@ -676,6 +676,49 @@ test('«Реклама» of Wildberries is counted once on «По маркетп
     );
 });
 
+test('«Рекламные кампании» and «Реклама этого товара» show the shows, clicks, CTR, orders from advertising and ДРР that Wildberries gave, and the share of advertising in the revenue', async ({
+    ownerPage: page,
+    server
+}) => {
+    // The same set-up as the test above: one reading of the advertising asks Wildberries' statistics twice, 20 seconds apart.
+    test.setTimeout(60_000);
+    await advertiseDress(page, server);
+
+    // The fake's campaign has two rows of the dress that Wildberries ties to it directly: the search row (260 shows, 12 clicks,
+    // 5 additions to the cart, 1 order for 1 299 ₽) and the recommendations row (40 shows, 3 clicks, 1 addition); the orders of
+    // other products that the advertising brought are not the dress's and not the campaign's own.
+    await openScreen(page, '/profit');
+    await openSection(page, 'profit-campaigns');
+    const campaign = page.getByTestId('profit-campaigns-table').locator('tbody tr');
+    await expect(campaign).toHaveCount(1);
+    await expect(campaign.getByTestId('profit-campaigns-shows')).toHaveText('300');
+    await expect(campaign.getByTestId('profit-campaigns-clicks')).toHaveText('15');
+    // 15 ÷ 300 = 5,0 %.
+    await expect(campaign.getByTestId('profit-campaigns-ctr')).toContainText('5,0');
+    await expect(campaign.getByTestId('profit-campaigns-orders')).toHaveText('1');
+    await expect(campaign.getByTestId('profit-campaigns-orderSum')).toContainText('1 299,00');
+    // The 400 ₽ billed ÷ 1 299 ₽ = 30,8 %.
+    await expect(campaign.getByTestId('profit-campaigns-drr')).toContainText('30,8');
+
+    // The dress's own details: the statistics of its campaigns added up above their list; ДРР divides the 200,10 ₽ tied to the dress
+    // (200,10 ÷ 1 299 = 15,4 %), and the share divides the same 200,10 ₽ by the dress's revenue of 1 000 ₽ (20,0 %).
+    await page.getByTestId('profit-tab-tab-products').click();
+    await productRow(page, BARCODE_RED).getByTestId('profit-products-link').click();
+    await openSection(page, 'profit-details-product-campaigns');
+    const stats = 'profit-details-product-campaigns-stats';
+    await expect(page.getByTestId(`${stats}-shows`)).toHaveText('300');
+    await expect(page.getByTestId(`${stats}-clicks`)).toHaveText('15');
+    await expect(page.getByTestId(`${stats}-ctr`)).toContainText('5,0');
+    await expect(page.getByTestId(`${stats}-ctr`)).toContainText('посчитано wyo');
+    await expect(page.getByTestId(`${stats}-orders`)).toHaveText('1');
+    await expect(page.getByTestId(`${stats}-orderSum`)).toContainText('1 299,00');
+    await expect(page.getByTestId(`${stats}-drr`)).toContainText('15,4');
+    await expect(page.getByTestId(`${stats}-share`)).toContainText('20,0');
+    const own = page.getByTestId('profit-details-product-campaigns-table').locator('tbody tr');
+    await expect(own.getByTestId('profit-details-product-campaigns-shows')).toHaveText('300');
+    await expect(own.getByTestId('profit-details-product-campaigns-drr')).toContainText('15,4');
+});
+
 test('«Прибыль» with final sums, their breakdown and «Отчёты маркетплейса» open fits the phone and stands level at wider sizes', async ({
     ownerPage: page,
     server

@@ -189,6 +189,19 @@ func locksOf(day **daykit.Day) func() sync.Locker {
 	}
 }
 
+// forksOf is server.Options.Fork for a made-up day: each account a job reads at the same time as its others is a party of the
+// day of its own (daykit.Day.Fork), so that the clock moves only when every account's reading waits. A job before *day has begun
+// counts nothing.
+func forksOf(day **daykit.Day) func(n int) func() {
+	return func(n int) func() {
+		if *day == nil {
+			return func() {}
+		}
+
+		return (*day).Fork(n)
+	}
+}
+
 func TestServeAnswersAndStopsWhenTheContextEnds(t *testing.T) {
 	t.Parallel()
 

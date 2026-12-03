@@ -14,7 +14,8 @@
     /**
      * One place of the list «По складам»: a warehouse of one account. It names the place and whose it is (the marketplace and the
      * account), marks a place whose orders the seller delivers («доставляет продавец») and a place in a group of warehouses that
-     * share one stock («в группе «<name>»»), each with its «?», and gives three facts: how many products have a number here, the
+     * share one stock («в группе «<name>»») and a place the owner joined with others into one real warehouse («один склад «<name>»»), each
+     * with its «?», and gives three facts: how many products have a number here, the
      * units «Доступно» in all (a dash when the marketplace gives no such number for this place — wyo never works it out) and when the
      * place was read, or that it was not read yet and what to do. With an address the whole card is a link to the place's products;
      * without one it is the place's heading on its own page.
@@ -64,7 +65,7 @@
             <MarketplaceMark {lang} code={place.marketplace} {mark} dataTest="{dataTest}-mark" />
             <span class="min-w-0 break-words" data-test="{dataTest}-account">{place.accountName}</span>
         </span>
-        {#if place.sellerDelivers || place.groupName}
+        {#if place.sellerDelivers || place.groupName || place.realName}
             <span class="flex flex-wrap items-center gap-2">
                 {#if place.sellerDelivers}
                     <StatusBadgeWithHelp
@@ -72,6 +73,14 @@
                         tone="info"
                         help={t('stock.card.sellerDelivers.help', lang)}
                         testId="{dataTest}-seller-delivers"
+                    />
+                {/if}
+                {#if place.realName}
+                    <StatusBadgeWithHelp
+                        label={t('stock.card.real', lang, { name: place.realName })}
+                        tone="info"
+                        help={t('stock.card.real.help', lang, { name: place.realName })}
+                        testId="{dataTest}-real"
                     />
                 {/if}
                 {#if place.groupName}

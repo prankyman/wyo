@@ -3015,6 +3015,24 @@ func (e SourceType) Valid() bool {
 	}
 }
 
+// Defines values for StatisticsAttributionType.
+const (
+	CLICKS StatisticsAttributionType = "CLICKS"
+	SHOWS  StatisticsAttributionType = "SHOWS"
+)
+
+// Valid indicates whether the value is a known member of the StatisticsAttributionType enum.
+func (e StatisticsAttributionType) Valid() bool {
+	switch e {
+	case CLICKS:
+		return true
+	case SHOWS:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TimeUnitType.
 const (
 	TimeUnitTypeDAY   TimeUnitType = "DAY"
@@ -4869,6 +4887,31 @@ type FulfillmentWarehousesDTO struct {
 	Warehouses []FulfillmentWarehouseDTO `json:"warehouses"`
 }
 
+// GenerateBoostConsolidatedRequest Данные, необходимые для генерации отчета.
+type GenerateBoostConsolidatedRequest struct {
+	// BusinessId Идентификатор кабинета. {% if audience == "partner" %}Чтобы его узнать, воспользуйтесь запросом [GET v2/campaigns](../../reference/campaigns/getCampaigns.md).
+	//
+	// ℹ️ [Что такое кабинет и магазин на Маркете](https://yandex.ru/support/marketplace/account/introduction.html)
+	// {% endif %}
+	BusinessId AuthorizationBusinessId `json:"businessId"`
+
+	// DateFrom Начало периода, включительно.
+	//
+	// Формат даты: `ГГГГ-ММ-ДД`.
+	//
+	//
+	// Example: 2025-08-22
+	DateFrom PeriodDateFrom `json:"dateFrom"`
+
+	// DateTo Конец периода, включительно.
+	//
+	// Формат даты: `ГГГГ-ММ-ДД`.
+	//
+	//
+	// Example: 2025-09-22
+	DateTo PeriodDateTo `json:"dateTo"`
+}
+
 // GenerateReportDTO Идентификатор, который понадобится для отслеживания статуса генерации и получения готового отчета или документа.
 type GenerateReportDTO struct {
 	// EstimatedGenerationTime Ожидаемая продолжительность генерации в миллисекундах.
@@ -4888,6 +4931,66 @@ type GenerateReportResponse struct {
 	// * `OK` — ошибок нет.
 	// * `ERROR` — при обработке запроса произошла ошибка.
 	Status ApiResponseStatusType `json:"status"`
+}
+
+// GenerateShelfsStatisticsRequest Данные, необходимые для генерации отчета.
+type GenerateShelfsStatisticsRequest struct {
+	// AttributionType Тип атрибуции:
+	//   * `CLICKS` — по кликам.
+	//   * `SHOWS` — по показам.
+	// {% if audience == "partner" %}
+	// <br><br>
+	//
+	// О том, какие данные в отчете зависят и не зависят от типа атрибуции, читайте [в Справке Маркета для продавцов](https://yandex.ru/support2/marketplace/ru/marketing/shelf#stats).
+	// {% endif %}
+	AttributionType StatisticsAttributionType `json:"attributionType"`
+
+	// BusinessId Идентификатор кабинета. {% if audience == "partner" %}Чтобы его узнать, воспользуйтесь запросом [GET v2/campaigns](../../reference/campaigns/getCampaigns.md).
+	//
+	// ℹ️ [Что такое кабинет и магазин на Маркете](https://yandex.ru/support/marketplace/account/introduction.html)
+	// {% endif %}
+	BusinessId AuthorizationBusinessId `json:"businessId"`
+
+	// DateFrom Начало периода, включительно.
+	DateFrom openapi_types.Date `json:"dateFrom"`
+
+	// DateTo Конец периода, включительно.
+	DateTo openapi_types.Date `json:"dateTo"`
+}
+
+// GenerateShowsBoostRequest Данные, необходимые для генерации отчета.
+type GenerateShowsBoostRequest struct {
+	// AttributionType Тип атрибуции:
+	//   * `CLICKS` — по кликам.
+	//   * `SHOWS` — по показам.
+	// {% if audience == "partner" %}
+	// <br><br>
+	//
+	// О том, какие данные в отчете зависят и не зависят от типа атрибуции, читайте [в Справке Маркета для продавцов](https://yandex.ru/support2/marketplace/ru/marketing/shelf#stats).
+	// {% endif %}
+	AttributionType StatisticsAttributionType `json:"attributionType"`
+
+	// BusinessId Идентификатор кабинета. {% if audience == "partner" %}Чтобы его узнать, воспользуйтесь запросом [GET v2/campaigns](../../reference/campaigns/getCampaigns.md).
+	//
+	// ℹ️ [Что такое кабинет и магазин на Маркете](https://yandex.ru/support/marketplace/account/introduction.html)
+	// {% endif %}
+	BusinessId AuthorizationBusinessId `json:"businessId"`
+
+	// DateFrom Начало периода, включительно.
+	//
+	// Формат даты: `ГГГГ-ММ-ДД`.
+	//
+	//
+	// Example: 2025-08-22
+	DateFrom PeriodDateFrom `json:"dateFrom"`
+
+	// DateTo Конец периода, включительно.
+	//
+	// Формат даты: `ГГГГ-ММ-ДД`.
+	//
+	//
+	// Example: 2025-09-22
+	DateTo PeriodDateTo `json:"dateTo"`
 }
 
 // GenerateUnitedMarketplaceServicesReportRequest Данные, необходимые для генерации отчета: идентификатор кампании, период, за который нужен отчет, а также фильтры.
@@ -8569,6 +8672,13 @@ type PartnerWarehousesDTO struct {
 // Example: 2025-08-22
 type PeriodDateFrom = openapi_types.Date
 
+// PeriodDateTo Конец периода, включительно.
+//
+// Формат даты: `ГГГГ-ММ-ДД`.
+//
+// Example: 2025-09-22
+type PeriodDateTo = openapi_types.Date
+
 // PickupAddressDTO Адрес доставки.
 type PickupAddressDTO struct {
 	// City Город.
@@ -9701,6 +9811,17 @@ type SignatureDTO struct {
 // * `ADVERTISER` — рекламодатель.
 type SourceType string
 
+// StatisticsAttributionType Тип атрибуции:
+//   - `CLICKS` — по кликам.
+//   - `SHOWS` — по показам.
+//
+// {% if audience == "partner" %}
+// <br><br>
+//
+// О том, какие данные в отчете зависят и не зависят от типа атрибуции, читайте [в Справке Маркета для продавцов](https://yandex.ru/support2/marketplace/ru/marketing/shelf#stats).
+// {% endif %}
+type StatisticsAttributionType string
+
 // TimePeriodDTO Временной отрезок с комментарием. Требования к содержанию комментария зависят от контекста использования параметра и указаны в описании поля, которое его содержит.
 type TimePeriodDTO struct {
 	// Comment Комментарий.
@@ -10414,8 +10535,86 @@ type GetOrdersStatsParams struct {
 	Limit *PageLimit200 `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// GenerateBoostConsolidatedReportParams defines parameters for GenerateBoostConsolidatedReport.
+type GenerateBoostConsolidatedReportParams struct {
+	// Format Формат отчета или документа.
+	Format *ReportFormat `form:"format,omitempty" json:"format,omitempty"`
+
+	// SourceType Признак типа кабинета, от имени которого вызывается метод:
+	// {% if audience == "partner" %}
+	//
+	// - `SELLER` — продавец.
+	//
+	// {% endif %}
+	//
+	// - `ADVERTISER` — рекламодатель.
+	//
+	// {% if audience == "advertiser" %}
+	//
+	// {% note info "Обязательно указывайте sourceType=ADVERTISER в каждом запросе." %}
+	//
+	//
+	//
+	// {% endnote %}
+	//
+	// {% endif %}
+	SourceType *SourceTypeParameter `form:"sourceType,omitempty" json:"sourceType,omitempty"`
+}
+
 // GetReportInfoParams defines parameters for GetReportInfo.
 type GetReportInfoParams struct {
+	// SourceType Признак типа кабинета, от имени которого вызывается метод:
+	// {% if audience == "partner" %}
+	//
+	// - `SELLER` — продавец.
+	//
+	// {% endif %}
+	//
+	// - `ADVERTISER` — рекламодатель.
+	//
+	// {% if audience == "advertiser" %}
+	//
+	// {% note info "Обязательно указывайте sourceType=ADVERTISER в каждом запросе." %}
+	//
+	//
+	//
+	// {% endnote %}
+	//
+	// {% endif %}
+	SourceType *SourceTypeParameter `form:"sourceType,omitempty" json:"sourceType,omitempty"`
+}
+
+// GenerateShelfsStatisticsReportParams defines parameters for GenerateShelfsStatisticsReport.
+type GenerateShelfsStatisticsReportParams struct {
+	// Format Формат отчета или документа.
+	Format *ReportFormat `form:"format,omitempty" json:"format,omitempty"`
+
+	// SourceType Признак типа кабинета, от имени которого вызывается метод:
+	// {% if audience == "partner" %}
+	//
+	// - `SELLER` — продавец.
+	//
+	// {% endif %}
+	//
+	// - `ADVERTISER` — рекламодатель.
+	//
+	// {% if audience == "advertiser" %}
+	//
+	// {% note info "Обязательно указывайте sourceType=ADVERTISER в каждом запросе." %}
+	//
+	//
+	//
+	// {% endnote %}
+	//
+	// {% endif %}
+	SourceType *SourceTypeParameter `form:"sourceType,omitempty" json:"sourceType,omitempty"`
+}
+
+// GenerateShowsBoostReportParams defines parameters for GenerateShowsBoostReport.
+type GenerateShowsBoostReportParams struct {
+	// Format Формат отчета или документа.
+	Format *ReportFormat `form:"format,omitempty" json:"format,omitempty"`
+
 	// SourceType Признак типа кабинета, от имени которого вызывается метод:
 	// {% if audience == "partner" %}
 	//
@@ -10509,6 +10708,15 @@ type VerifyOrderEacJSONRequestBody = VerifyOrderEacRequest
 
 // GetOrdersStatsJSONRequestBody defines body for GetOrdersStats for application/json ContentType.
 type GetOrdersStatsJSONRequestBody = GetOrdersStatsRequest
+
+// GenerateBoostConsolidatedReportJSONRequestBody defines body for GenerateBoostConsolidatedReport for application/json ContentType.
+type GenerateBoostConsolidatedReportJSONRequestBody = GenerateBoostConsolidatedRequest
+
+// GenerateShelfsStatisticsReportJSONRequestBody defines body for GenerateShelfsStatisticsReport for application/json ContentType.
+type GenerateShelfsStatisticsReportJSONRequestBody = GenerateShelfsStatisticsRequest
+
+// GenerateShowsBoostReportJSONRequestBody defines body for GenerateShowsBoostReport for application/json ContentType.
+type GenerateShowsBoostReportJSONRequestBody = GenerateShowsBoostRequest
 
 // GenerateUnitedMarketplaceServicesReportJSONRequestBody defines body for GenerateUnitedMarketplaceServicesReport for application/json ContentType.
 type GenerateUnitedMarketplaceServicesReportJSONRequestBody = GenerateUnitedMarketplaceServicesReportRequest
@@ -11918,6 +12126,64 @@ type ClientInterface interface {
 	// Corresponds with POST /v2/campaigns/{campaignId}/stats/orders (the `GetOrdersStats` operationId).
 	GetOrdersStats(ctx context.Context, campaignId CampaignIdParameter, params *GetOrdersStatsParams, body GetOrdersStatsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GenerateBoostConsolidatedReportWithBody Отчет по бусту продаж
+	//
+	// {% include notitle [access](../../_auto/method_scopes/generateBoostConsolidatedReport.md) %}
+	//
+	// Запускает генерацию сводного отчета по бусту продаж за заданный период. {% if audience == "partner" %}[Что такое буст продаж](https://yandex.ru/support/marketplace/ru/marketing/campaigns){% endif %}
+	//
+	// Отчет содержит информацию по всем кампаниям, созданным и через API, и в кабинете.
+	//
+	// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+	//
+	// {% include notitle [reports]({{ report-columns-boost-consolidated }}) %}
+	//
+	// {% if audience != "advertiser" %}
+	//
+	// {% include notitle [tariff-period](../../_includes/common/report-data-period-400-days.md) %}
+	//
+	// {% endif %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/generateBoostConsolidatedReport.md) %}
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v2/reports/boost-consolidated/generate (the `GenerateBoostConsolidatedReport` operationId).
+	GenerateBoostConsolidatedReportWithBody(ctx context.Context, params *GenerateBoostConsolidatedReportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GenerateBoostConsolidatedReport Отчет по бусту продаж
+	//
+	// {% include notitle [access](../../_auto/method_scopes/generateBoostConsolidatedReport.md) %}
+	//
+	// Запускает генерацию сводного отчета по бусту продаж за заданный период. {% if audience == "partner" %}[Что такое буст продаж](https://yandex.ru/support/marketplace/ru/marketing/campaigns){% endif %}
+	//
+	// Отчет содержит информацию по всем кампаниям, созданным и через API, и в кабинете.
+	//
+	// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+	//
+	// {% include notitle [reports]({{ report-columns-boost-consolidated }}) %}
+	//
+	// {% if audience != "advertiser" %}
+	//
+	// {% include notitle [tariff-period](../../_includes/common/report-data-period-400-days.md) %}
+	//
+	// {% endif %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/generateBoostConsolidatedReport.md) %}
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v2/reports/boost-consolidated/generate (the `GenerateBoostConsolidatedReport` operationId).
+	GenerateBoostConsolidatedReport(ctx context.Context, params *GenerateBoostConsolidatedReportParams, body GenerateBoostConsolidatedReportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetReportInfo Получение заданного отчета или документа
 	//
 	// {% include notitle [access](../../_auto/method_scopes/getReportInfo.md) %}
@@ -11934,6 +12200,114 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /v2/reports/info/{reportId} (the `GetReportInfo` operationId).
 	GetReportInfo(ctx context.Context, reportId ReportId, params *GetReportInfoParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GenerateShelfsStatisticsReportWithBody Отчет по полкам
+	//
+	// {% include notitle [access](../../_auto/method_scopes/generateShelfsStatisticsReport.md) %}
+	//
+	// Запускает генерацию сводного отчета по полкам — рекламным блокам с баннером или видео и набором товаров. {% if audience == "partner" %}Подробнее о них читайте [в Справке Маркета для продавцов](https://yandex.ru/support2/marketplace/ru/marketing/shelf).{% endif %}
+	//
+	// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+	//
+	// {% include notitle [reports](../../_auto/reports/incuts/shelfs_statistics.md) %}
+	//
+	// {% if audience != "advertiser" %}
+	//
+	// {% include notitle [tariff-period](../../_includes/common/report-data-period-400-days.md) %}
+	//
+	// {% endif %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/generateShelfsStatisticsReport.md) %}
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v2/reports/shelf-statistics/generate (the `GenerateShelfsStatisticsReport` operationId).
+	GenerateShelfsStatisticsReportWithBody(ctx context.Context, params *GenerateShelfsStatisticsReportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GenerateShelfsStatisticsReport Отчет по полкам
+	//
+	// {% include notitle [access](../../_auto/method_scopes/generateShelfsStatisticsReport.md) %}
+	//
+	// Запускает генерацию сводного отчета по полкам — рекламным блокам с баннером или видео и набором товаров. {% if audience == "partner" %}Подробнее о них читайте [в Справке Маркета для продавцов](https://yandex.ru/support2/marketplace/ru/marketing/shelf).{% endif %}
+	//
+	// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+	//
+	// {% include notitle [reports](../../_auto/reports/incuts/shelfs_statistics.md) %}
+	//
+	// {% if audience != "advertiser" %}
+	//
+	// {% include notitle [tariff-period](../../_includes/common/report-data-period-400-days.md) %}
+	//
+	// {% endif %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/generateShelfsStatisticsReport.md) %}
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v2/reports/shelf-statistics/generate (the `GenerateShelfsStatisticsReport` operationId).
+	GenerateShelfsStatisticsReport(ctx context.Context, params *GenerateShelfsStatisticsReportParams, body GenerateShelfsStatisticsReportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GenerateShowsBoostReportWithBody Отчет по бусту показов
+	//
+	// {% include notitle [access](../../_auto/method_scopes/generateShowsBoostReport.md) %}
+	//
+	// Запускает генерацию сводного отчета по бусту показов за заданный период. {% if audience == "partner" %}[Что такое буст показов](https://yandex.ru/support/marketplace/ru/marketing/boost-shows){% endif %}
+	//
+	// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+	//
+	// {% include notitle [reports]({{ report-columns-shows-boost }}) %}
+	//
+	// {% if audience != "advertiser" %}
+	//
+	// {% include notitle [tariff-period](../../_includes/common/report-data-period-400-days.md) %}
+	//
+	// {% endif %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/generateShowsBoostReport.md) %}
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v2/reports/shows-boost/generate (the `GenerateShowsBoostReport` operationId).
+	GenerateShowsBoostReportWithBody(ctx context.Context, params *GenerateShowsBoostReportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GenerateShowsBoostReport Отчет по бусту показов
+	//
+	// {% include notitle [access](../../_auto/method_scopes/generateShowsBoostReport.md) %}
+	//
+	// Запускает генерацию сводного отчета по бусту показов за заданный период. {% if audience == "partner" %}[Что такое буст показов](https://yandex.ru/support/marketplace/ru/marketing/boost-shows){% endif %}
+	//
+	// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+	//
+	// {% include notitle [reports]({{ report-columns-shows-boost }}) %}
+	//
+	// {% if audience != "advertiser" %}
+	//
+	// {% include notitle [tariff-period](../../_includes/common/report-data-period-400-days.md) %}
+	//
+	// {% endif %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/generateShowsBoostReport.md) %}
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v2/reports/shows-boost/generate (the `GenerateShowsBoostReport` operationId).
+	GenerateShowsBoostReport(ctx context.Context, params *GenerateShowsBoostReportParams, body GenerateShowsBoostReportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GenerateUnitedMarketplaceServicesReportWithBody Отчет по стоимости услуг
 	//
@@ -13714,6 +14088,84 @@ func (c *Client) GetOrdersStats(ctx context.Context, campaignId CampaignIdParame
 	return c.Client.Do(req)
 }
 
+// GenerateBoostConsolidatedReportWithBody Отчет по бусту продаж
+//
+// {% include notitle [access](../../_auto/method_scopes/generateBoostConsolidatedReport.md) %}
+//
+// Запускает генерацию сводного отчета по бусту продаж за заданный период. {% if audience == "partner" %}[Что такое буст продаж](https://yandex.ru/support/marketplace/ru/marketing/campaigns){% endif %}
+//
+// Отчет содержит информацию по всем кампаниям, созданным и через API, и в кабинете.
+//
+// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+//
+// {% include notitle [reports]({{ report-columns-boost-consolidated }}) %}
+//
+// {% if audience != "advertiser" %}
+//
+// {% include notitle [tariff-period](../../_includes/common/report-data-period-400-days.md) %}
+//
+// {% endif %}
+//
+// **Пошаговые инструкции**
+//
+// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+//
+// {% include notitle [limit](../../_auto/method_limits/generateBoostConsolidatedReport.md) %}
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v2/reports/boost-consolidated/generate (the `GenerateBoostConsolidatedReport` operationId).
+func (c *Client) GenerateBoostConsolidatedReportWithBody(ctx context.Context, params *GenerateBoostConsolidatedReportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGenerateBoostConsolidatedReportRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GenerateBoostConsolidatedReport Отчет по бусту продаж
+//
+// {% include notitle [access](../../_auto/method_scopes/generateBoostConsolidatedReport.md) %}
+//
+// Запускает генерацию сводного отчета по бусту продаж за заданный период. {% if audience == "partner" %}[Что такое буст продаж](https://yandex.ru/support/marketplace/ru/marketing/campaigns){% endif %}
+//
+// Отчет содержит информацию по всем кампаниям, созданным и через API, и в кабинете.
+//
+// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+//
+// {% include notitle [reports]({{ report-columns-boost-consolidated }}) %}
+//
+// {% if audience != "advertiser" %}
+//
+// {% include notitle [tariff-period](../../_includes/common/report-data-period-400-days.md) %}
+//
+// {% endif %}
+//
+// **Пошаговые инструкции**
+//
+// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+//
+// {% include notitle [limit](../../_auto/method_limits/generateBoostConsolidatedReport.md) %}
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v2/reports/boost-consolidated/generate (the `GenerateBoostConsolidatedReport` operationId).
+func (c *Client) GenerateBoostConsolidatedReport(ctx context.Context, params *GenerateBoostConsolidatedReportParams, body GenerateBoostConsolidatedReportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGenerateBoostConsolidatedReportRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetReportInfo Получение заданного отчета или документа
 //
 // {% include notitle [access](../../_auto/method_scopes/getReportInfo.md) %}
@@ -13731,6 +14183,154 @@ func (c *Client) GetOrdersStats(ctx context.Context, campaignId CampaignIdParame
 // Corresponds with GET /v2/reports/info/{reportId} (the `GetReportInfo` operationId).
 func (c *Client) GetReportInfo(ctx context.Context, reportId ReportId, params *GetReportInfoParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetReportInfoRequest(c.Server, reportId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GenerateShelfsStatisticsReportWithBody Отчет по полкам
+//
+// {% include notitle [access](../../_auto/method_scopes/generateShelfsStatisticsReport.md) %}
+//
+// Запускает генерацию сводного отчета по полкам — рекламным блокам с баннером или видео и набором товаров. {% if audience == "partner" %}Подробнее о них читайте [в Справке Маркета для продавцов](https://yandex.ru/support2/marketplace/ru/marketing/shelf).{% endif %}
+//
+// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+//
+// {% include notitle [reports](../../_auto/reports/incuts/shelfs_statistics.md) %}
+//
+// {% if audience != "advertiser" %}
+//
+// {% include notitle [tariff-period](../../_includes/common/report-data-period-400-days.md) %}
+//
+// {% endif %}
+//
+// **Пошаговые инструкции**
+//
+// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+//
+// {% include notitle [limit](../../_auto/method_limits/generateShelfsStatisticsReport.md) %}
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v2/reports/shelf-statistics/generate (the `GenerateShelfsStatisticsReport` operationId).
+func (c *Client) GenerateShelfsStatisticsReportWithBody(ctx context.Context, params *GenerateShelfsStatisticsReportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGenerateShelfsStatisticsReportRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GenerateShelfsStatisticsReport Отчет по полкам
+//
+// {% include notitle [access](../../_auto/method_scopes/generateShelfsStatisticsReport.md) %}
+//
+// Запускает генерацию сводного отчета по полкам — рекламным блокам с баннером или видео и набором товаров. {% if audience == "partner" %}Подробнее о них читайте [в Справке Маркета для продавцов](https://yandex.ru/support2/marketplace/ru/marketing/shelf).{% endif %}
+//
+// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+//
+// {% include notitle [reports](../../_auto/reports/incuts/shelfs_statistics.md) %}
+//
+// {% if audience != "advertiser" %}
+//
+// {% include notitle [tariff-period](../../_includes/common/report-data-period-400-days.md) %}
+//
+// {% endif %}
+//
+// **Пошаговые инструкции**
+//
+// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+//
+// {% include notitle [limit](../../_auto/method_limits/generateShelfsStatisticsReport.md) %}
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v2/reports/shelf-statistics/generate (the `GenerateShelfsStatisticsReport` operationId).
+func (c *Client) GenerateShelfsStatisticsReport(ctx context.Context, params *GenerateShelfsStatisticsReportParams, body GenerateShelfsStatisticsReportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGenerateShelfsStatisticsReportRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GenerateShowsBoostReportWithBody Отчет по бусту показов
+//
+// {% include notitle [access](../../_auto/method_scopes/generateShowsBoostReport.md) %}
+//
+// Запускает генерацию сводного отчета по бусту показов за заданный период. {% if audience == "partner" %}[Что такое буст показов](https://yandex.ru/support/marketplace/ru/marketing/boost-shows){% endif %}
+//
+// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+//
+// {% include notitle [reports]({{ report-columns-shows-boost }}) %}
+//
+// {% if audience != "advertiser" %}
+//
+// {% include notitle [tariff-period](../../_includes/common/report-data-period-400-days.md) %}
+//
+// {% endif %}
+//
+// **Пошаговые инструкции**
+//
+// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+//
+// {% include notitle [limit](../../_auto/method_limits/generateShowsBoostReport.md) %}
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v2/reports/shows-boost/generate (the `GenerateShowsBoostReport` operationId).
+func (c *Client) GenerateShowsBoostReportWithBody(ctx context.Context, params *GenerateShowsBoostReportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGenerateShowsBoostReportRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GenerateShowsBoostReport Отчет по бусту показов
+//
+// {% include notitle [access](../../_auto/method_scopes/generateShowsBoostReport.md) %}
+//
+// Запускает генерацию сводного отчета по бусту показов за заданный период. {% if audience == "partner" %}[Что такое буст показов](https://yandex.ru/support/marketplace/ru/marketing/boost-shows){% endif %}
+//
+// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+//
+// {% include notitle [reports]({{ report-columns-shows-boost }}) %}
+//
+// {% if audience != "advertiser" %}
+//
+// {% include notitle [tariff-period](../../_includes/common/report-data-period-400-days.md) %}
+//
+// {% endif %}
+//
+// **Пошаговые инструкции**
+//
+// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+//
+// {% include notitle [limit](../../_auto/method_limits/generateShowsBoostReport.md) %}
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v2/reports/shows-boost/generate (the `GenerateShowsBoostReport` operationId).
+func (c *Client) GenerateShowsBoostReport(ctx context.Context, params *GenerateShowsBoostReportParams, body GenerateShowsBoostReportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGenerateShowsBoostReportRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -15264,6 +15864,85 @@ func NewGetOrdersStatsRequestWithBody(server string, campaignId CampaignIdParame
 	return req, nil
 }
 
+// NewGenerateBoostConsolidatedReportRequest calls the generic GenerateBoostConsolidatedReport builder with application/json body
+func NewGenerateBoostConsolidatedReportRequest(server string, params *GenerateBoostConsolidatedReportParams, body GenerateBoostConsolidatedReportJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewGenerateBoostConsolidatedReportRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewGenerateBoostConsolidatedReportRequestWithBody constructs an http.Request for the GenerateBoostConsolidatedReport method, with any body, and a specified content type
+func NewGenerateBoostConsolidatedReportRequestWithBody(server string, params *GenerateBoostConsolidatedReportParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v2/reports/boost-consolidated/generate")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Format != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "format", *params.Format, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.SourceType != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sourceType", *params.SourceType, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetReportInfoRequest constructs an http.Request for the GetReportInfo method
 func NewGetReportInfoRequest(server string, reportId ReportId, params *GetReportInfoParams) (*http.Request, error) {
 	var err error
@@ -15321,6 +16000,164 @@ func NewGetReportInfoRequest(server string, reportId ReportId, params *GetReport
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewGenerateShelfsStatisticsReportRequest calls the generic GenerateShelfsStatisticsReport builder with application/json body
+func NewGenerateShelfsStatisticsReportRequest(server string, params *GenerateShelfsStatisticsReportParams, body GenerateShelfsStatisticsReportJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewGenerateShelfsStatisticsReportRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewGenerateShelfsStatisticsReportRequestWithBody constructs an http.Request for the GenerateShelfsStatisticsReport method, with any body, and a specified content type
+func NewGenerateShelfsStatisticsReportRequestWithBody(server string, params *GenerateShelfsStatisticsReportParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v2/reports/shelf-statistics/generate")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Format != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "format", *params.Format, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.SourceType != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sourceType", *params.SourceType, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGenerateShowsBoostReportRequest calls the generic GenerateShowsBoostReport builder with application/json body
+func NewGenerateShowsBoostReportRequest(server string, params *GenerateShowsBoostReportParams, body GenerateShowsBoostReportJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewGenerateShowsBoostReportRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewGenerateShowsBoostReportRequestWithBody constructs an http.Request for the GenerateShowsBoostReport method, with any body, and a specified content type
+func NewGenerateShowsBoostReportRequestWithBody(server string, params *GenerateShowsBoostReportParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v2/reports/shows-boost/generate")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Format != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "format", *params.Format, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.SourceType != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sourceType", *params.SourceType, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -17015,6 +17852,64 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /v2/campaigns/{campaignId}/stats/orders (the `GetOrdersStats` operationId).
 	GetOrdersStatsWithResponse(ctx context.Context, campaignId CampaignIdParameter, params *GetOrdersStatsParams, body GetOrdersStatsJSONRequestBody, reqEditors ...RequestEditorFn) (*GetOrdersStatsResponse2, error)
 
+	// GenerateBoostConsolidatedReportWithBodyWithResponse Отчет по бусту продаж
+	//
+	// {% include notitle [access](../../_auto/method_scopes/generateBoostConsolidatedReport.md) %}
+	//
+	// Запускает генерацию сводного отчета по бусту продаж за заданный период. {% if audience == "partner" %}[Что такое буст продаж](https://yandex.ru/support/marketplace/ru/marketing/campaigns){% endif %}
+	//
+	// Отчет содержит информацию по всем кампаниям, созданным и через API, и в кабинете.
+	//
+	// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+	//
+	// {% include notitle [reports]({{ report-columns-boost-consolidated }}) %}
+	//
+	// {% if audience != "advertiser" %}
+	//
+	// {% include notitle [tariff-period](../../_includes/common/report-data-period-400-days.md) %}
+	//
+	// {% endif %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/generateBoostConsolidatedReport.md) %}
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v2/reports/boost-consolidated/generate (the `GenerateBoostConsolidatedReport` operationId).
+	GenerateBoostConsolidatedReportWithBodyWithResponse(ctx context.Context, params *GenerateBoostConsolidatedReportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GenerateBoostConsolidatedReportResponse, error)
+
+	// GenerateBoostConsolidatedReportWithResponse Отчет по бусту продаж
+	//
+	// {% include notitle [access](../../_auto/method_scopes/generateBoostConsolidatedReport.md) %}
+	//
+	// Запускает генерацию сводного отчета по бусту продаж за заданный период. {% if audience == "partner" %}[Что такое буст продаж](https://yandex.ru/support/marketplace/ru/marketing/campaigns){% endif %}
+	//
+	// Отчет содержит информацию по всем кампаниям, созданным и через API, и в кабинете.
+	//
+	// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+	//
+	// {% include notitle [reports]({{ report-columns-boost-consolidated }}) %}
+	//
+	// {% if audience != "advertiser" %}
+	//
+	// {% include notitle [tariff-period](../../_includes/common/report-data-period-400-days.md) %}
+	//
+	// {% endif %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/generateBoostConsolidatedReport.md) %}
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v2/reports/boost-consolidated/generate (the `GenerateBoostConsolidatedReport` operationId).
+	GenerateBoostConsolidatedReportWithResponse(ctx context.Context, params *GenerateBoostConsolidatedReportParams, body GenerateBoostConsolidatedReportJSONRequestBody, reqEditors ...RequestEditorFn) (*GenerateBoostConsolidatedReportResponse, error)
+
 	// GetReportInfoWithResponse Получение заданного отчета или документа
 	//
 	// {% include notitle [access](../../_auto/method_scopes/getReportInfo.md) %}
@@ -17033,6 +17928,114 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /v2/reports/info/{reportId} (the `GetReportInfo` operationId).
 	GetReportInfoWithResponse(ctx context.Context, reportId ReportId, params *GetReportInfoParams, reqEditors ...RequestEditorFn) (*GetReportInfoResponse2, error)
+
+	// GenerateShelfsStatisticsReportWithBodyWithResponse Отчет по полкам
+	//
+	// {% include notitle [access](../../_auto/method_scopes/generateShelfsStatisticsReport.md) %}
+	//
+	// Запускает генерацию сводного отчета по полкам — рекламным блокам с баннером или видео и набором товаров. {% if audience == "partner" %}Подробнее о них читайте [в Справке Маркета для продавцов](https://yandex.ru/support2/marketplace/ru/marketing/shelf).{% endif %}
+	//
+	// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+	//
+	// {% include notitle [reports](../../_auto/reports/incuts/shelfs_statistics.md) %}
+	//
+	// {% if audience != "advertiser" %}
+	//
+	// {% include notitle [tariff-period](../../_includes/common/report-data-period-400-days.md) %}
+	//
+	// {% endif %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/generateShelfsStatisticsReport.md) %}
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v2/reports/shelf-statistics/generate (the `GenerateShelfsStatisticsReport` operationId).
+	GenerateShelfsStatisticsReportWithBodyWithResponse(ctx context.Context, params *GenerateShelfsStatisticsReportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GenerateShelfsStatisticsReportResponse, error)
+
+	// GenerateShelfsStatisticsReportWithResponse Отчет по полкам
+	//
+	// {% include notitle [access](../../_auto/method_scopes/generateShelfsStatisticsReport.md) %}
+	//
+	// Запускает генерацию сводного отчета по полкам — рекламным блокам с баннером или видео и набором товаров. {% if audience == "partner" %}Подробнее о них читайте [в Справке Маркета для продавцов](https://yandex.ru/support2/marketplace/ru/marketing/shelf).{% endif %}
+	//
+	// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+	//
+	// {% include notitle [reports](../../_auto/reports/incuts/shelfs_statistics.md) %}
+	//
+	// {% if audience != "advertiser" %}
+	//
+	// {% include notitle [tariff-period](../../_includes/common/report-data-period-400-days.md) %}
+	//
+	// {% endif %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/generateShelfsStatisticsReport.md) %}
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v2/reports/shelf-statistics/generate (the `GenerateShelfsStatisticsReport` operationId).
+	GenerateShelfsStatisticsReportWithResponse(ctx context.Context, params *GenerateShelfsStatisticsReportParams, body GenerateShelfsStatisticsReportJSONRequestBody, reqEditors ...RequestEditorFn) (*GenerateShelfsStatisticsReportResponse, error)
+
+	// GenerateShowsBoostReportWithBodyWithResponse Отчет по бусту показов
+	//
+	// {% include notitle [access](../../_auto/method_scopes/generateShowsBoostReport.md) %}
+	//
+	// Запускает генерацию сводного отчета по бусту показов за заданный период. {% if audience == "partner" %}[Что такое буст показов](https://yandex.ru/support/marketplace/ru/marketing/boost-shows){% endif %}
+	//
+	// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+	//
+	// {% include notitle [reports]({{ report-columns-shows-boost }}) %}
+	//
+	// {% if audience != "advertiser" %}
+	//
+	// {% include notitle [tariff-period](../../_includes/common/report-data-period-400-days.md) %}
+	//
+	// {% endif %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/generateShowsBoostReport.md) %}
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v2/reports/shows-boost/generate (the `GenerateShowsBoostReport` operationId).
+	GenerateShowsBoostReportWithBodyWithResponse(ctx context.Context, params *GenerateShowsBoostReportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GenerateShowsBoostReportResponse, error)
+
+	// GenerateShowsBoostReportWithResponse Отчет по бусту показов
+	//
+	// {% include notitle [access](../../_auto/method_scopes/generateShowsBoostReport.md) %}
+	//
+	// Запускает генерацию сводного отчета по бусту показов за заданный период. {% if audience == "partner" %}[Что такое буст показов](https://yandex.ru/support/marketplace/ru/marketing/boost-shows){% endif %}
+	//
+	// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+	//
+	// {% include notitle [reports]({{ report-columns-shows-boost }}) %}
+	//
+	// {% if audience != "advertiser" %}
+	//
+	// {% include notitle [tariff-period](../../_includes/common/report-data-period-400-days.md) %}
+	//
+	// {% endif %}
+	//
+	// **Пошаговые инструкции**
+	//
+	// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+	//
+	// {% include notitle [limit](../../_auto/method_limits/generateShowsBoostReport.md) %}
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v2/reports/shows-boost/generate (the `GenerateShowsBoostReport` operationId).
+	GenerateShowsBoostReportWithResponse(ctx context.Context, params *GenerateShowsBoostReportParams, body GenerateShowsBoostReportJSONRequestBody, reqEditors ...RequestEditorFn) (*GenerateShowsBoostReportResponse, error)
 
 	// GenerateUnitedMarketplaceServicesReportWithBodyWithResponse Отчет по стоимости услуг
 	//
@@ -18663,6 +19666,82 @@ func (r GetOrdersStatsResponse2) ContentType() string {
 	return ""
 }
 
+type GenerateBoostConsolidatedReportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *GenerateReportResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *N400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *N401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *N403
+	// JSON420 the response for an HTTP 420 `application/json` response
+	JSON420 *N420
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *N500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GenerateBoostConsolidatedReportResponse) GetJSON200() *GenerateReportResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GenerateBoostConsolidatedReportResponse) GetJSON400() *N400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GenerateBoostConsolidatedReportResponse) GetJSON401() *N401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GenerateBoostConsolidatedReportResponse) GetJSON403() *N403 {
+	return r.JSON403
+}
+
+// GetJSON420 returns the response for an HTTP 420 `application/json` response
+func (r GenerateBoostConsolidatedReportResponse) GetJSON420() *N420 {
+	return r.JSON420
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GenerateBoostConsolidatedReportResponse) GetJSON500() *N500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r GenerateBoostConsolidatedReportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GenerateBoostConsolidatedReportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GenerateBoostConsolidatedReportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GenerateBoostConsolidatedReportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetReportInfoResponse2 struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -18740,6 +19819,158 @@ func (r GetReportInfoResponse2) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetReportInfoResponse2) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GenerateShelfsStatisticsReportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *GenerateReportResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *N400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *N401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *N403
+	// JSON420 the response for an HTTP 420 `application/json` response
+	JSON420 *N420
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *N500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GenerateShelfsStatisticsReportResponse) GetJSON200() *GenerateReportResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GenerateShelfsStatisticsReportResponse) GetJSON400() *N400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GenerateShelfsStatisticsReportResponse) GetJSON401() *N401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GenerateShelfsStatisticsReportResponse) GetJSON403() *N403 {
+	return r.JSON403
+}
+
+// GetJSON420 returns the response for an HTTP 420 `application/json` response
+func (r GenerateShelfsStatisticsReportResponse) GetJSON420() *N420 {
+	return r.JSON420
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GenerateShelfsStatisticsReportResponse) GetJSON500() *N500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r GenerateShelfsStatisticsReportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GenerateShelfsStatisticsReportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GenerateShelfsStatisticsReportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GenerateShelfsStatisticsReportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GenerateShowsBoostReportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *GenerateReportResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *N400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *N401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *N403
+	// JSON420 the response for an HTTP 420 `application/json` response
+	JSON420 *N420
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *N500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GenerateShowsBoostReportResponse) GetJSON200() *GenerateReportResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GenerateShowsBoostReportResponse) GetJSON400() *N400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GenerateShowsBoostReportResponse) GetJSON401() *N401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GenerateShowsBoostReportResponse) GetJSON403() *N403 {
+	return r.JSON403
+}
+
+// GetJSON420 returns the response for an HTTP 420 `application/json` response
+func (r GenerateShowsBoostReportResponse) GetJSON420() *N420 {
+	return r.JSON420
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GenerateShowsBoostReportResponse) GetJSON500() *N500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r GenerateShowsBoostReportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GenerateShowsBoostReportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GenerateShowsBoostReportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GenerateShowsBoostReportResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -20586,6 +21817,76 @@ func (c *ClientWithResponses) GetOrdersStatsWithResponse(ctx context.Context, ca
 	return ParseGetOrdersStatsResponse2(rsp)
 }
 
+// GenerateBoostConsolidatedReportWithBodyWithResponse Отчет по бусту продаж
+//
+// {% include notitle [access](../../_auto/method_scopes/generateBoostConsolidatedReport.md) %}
+//
+// Запускает генерацию сводного отчета по бусту продаж за заданный период. {% if audience == "partner" %}[Что такое буст продаж](https://yandex.ru/support/marketplace/ru/marketing/campaigns){% endif %}
+//
+// Отчет содержит информацию по всем кампаниям, созданным и через API, и в кабинете.
+//
+// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+//
+// {% include notitle [reports]({{ report-columns-boost-consolidated }}) %}
+//
+// {% if audience != "advertiser" %}
+//
+// {% include notitle [tariff-period](../../_includes/common/report-data-period-400-days.md) %}
+//
+// {% endif %}
+//
+// **Пошаговые инструкции**
+//
+// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+//
+// {% include notitle [limit](../../_auto/method_limits/generateBoostConsolidatedReport.md) %}
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v2/reports/boost-consolidated/generate (the `GenerateBoostConsolidatedReport` operationId).
+func (c *ClientWithResponses) GenerateBoostConsolidatedReportWithBodyWithResponse(ctx context.Context, params *GenerateBoostConsolidatedReportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GenerateBoostConsolidatedReportResponse, error) {
+	rsp, err := c.GenerateBoostConsolidatedReportWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGenerateBoostConsolidatedReportResponse(rsp)
+}
+
+// GenerateBoostConsolidatedReportWithResponse Отчет по бусту продаж
+//
+// {% include notitle [access](../../_auto/method_scopes/generateBoostConsolidatedReport.md) %}
+//
+// Запускает генерацию сводного отчета по бусту продаж за заданный период. {% if audience == "partner" %}[Что такое буст продаж](https://yandex.ru/support/marketplace/ru/marketing/campaigns){% endif %}
+//
+// Отчет содержит информацию по всем кампаниям, созданным и через API, и в кабинете.
+//
+// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+//
+// {% include notitle [reports]({{ report-columns-boost-consolidated }}) %}
+//
+// {% if audience != "advertiser" %}
+//
+// {% include notitle [tariff-period](../../_includes/common/report-data-period-400-days.md) %}
+//
+// {% endif %}
+//
+// **Пошаговые инструкции**
+//
+// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+//
+// {% include notitle [limit](../../_auto/method_limits/generateBoostConsolidatedReport.md) %}
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v2/reports/boost-consolidated/generate (the `GenerateBoostConsolidatedReport` operationId).
+func (c *ClientWithResponses) GenerateBoostConsolidatedReportWithResponse(ctx context.Context, params *GenerateBoostConsolidatedReportParams, body GenerateBoostConsolidatedReportJSONRequestBody, reqEditors ...RequestEditorFn) (*GenerateBoostConsolidatedReportResponse, error) {
+	rsp, err := c.GenerateBoostConsolidatedReport(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGenerateBoostConsolidatedReportResponse(rsp)
+}
+
 // GetReportInfoWithResponse Получение заданного отчета или документа
 //
 // {% include notitle [access](../../_auto/method_scopes/getReportInfo.md) %}
@@ -20609,6 +21910,138 @@ func (c *ClientWithResponses) GetReportInfoWithResponse(ctx context.Context, rep
 		return nil, err
 	}
 	return ParseGetReportInfoResponse2(rsp)
+}
+
+// GenerateShelfsStatisticsReportWithBodyWithResponse Отчет по полкам
+//
+// {% include notitle [access](../../_auto/method_scopes/generateShelfsStatisticsReport.md) %}
+//
+// Запускает генерацию сводного отчета по полкам — рекламным блокам с баннером или видео и набором товаров. {% if audience == "partner" %}Подробнее о них читайте [в Справке Маркета для продавцов](https://yandex.ru/support2/marketplace/ru/marketing/shelf).{% endif %}
+//
+// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+//
+// {% include notitle [reports](../../_auto/reports/incuts/shelfs_statistics.md) %}
+//
+// {% if audience != "advertiser" %}
+//
+// {% include notitle [tariff-period](../../_includes/common/report-data-period-400-days.md) %}
+//
+// {% endif %}
+//
+// **Пошаговые инструкции**
+//
+// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+//
+// {% include notitle [limit](../../_auto/method_limits/generateShelfsStatisticsReport.md) %}
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v2/reports/shelf-statistics/generate (the `GenerateShelfsStatisticsReport` operationId).
+func (c *ClientWithResponses) GenerateShelfsStatisticsReportWithBodyWithResponse(ctx context.Context, params *GenerateShelfsStatisticsReportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GenerateShelfsStatisticsReportResponse, error) {
+	rsp, err := c.GenerateShelfsStatisticsReportWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGenerateShelfsStatisticsReportResponse(rsp)
+}
+
+// GenerateShelfsStatisticsReportWithResponse Отчет по полкам
+//
+// {% include notitle [access](../../_auto/method_scopes/generateShelfsStatisticsReport.md) %}
+//
+// Запускает генерацию сводного отчета по полкам — рекламным блокам с баннером или видео и набором товаров. {% if audience == "partner" %}Подробнее о них читайте [в Справке Маркета для продавцов](https://yandex.ru/support2/marketplace/ru/marketing/shelf).{% endif %}
+//
+// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+//
+// {% include notitle [reports](../../_auto/reports/incuts/shelfs_statistics.md) %}
+//
+// {% if audience != "advertiser" %}
+//
+// {% include notitle [tariff-period](../../_includes/common/report-data-period-400-days.md) %}
+//
+// {% endif %}
+//
+// **Пошаговые инструкции**
+//
+// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+//
+// {% include notitle [limit](../../_auto/method_limits/generateShelfsStatisticsReport.md) %}
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v2/reports/shelf-statistics/generate (the `GenerateShelfsStatisticsReport` operationId).
+func (c *ClientWithResponses) GenerateShelfsStatisticsReportWithResponse(ctx context.Context, params *GenerateShelfsStatisticsReportParams, body GenerateShelfsStatisticsReportJSONRequestBody, reqEditors ...RequestEditorFn) (*GenerateShelfsStatisticsReportResponse, error) {
+	rsp, err := c.GenerateShelfsStatisticsReport(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGenerateShelfsStatisticsReportResponse(rsp)
+}
+
+// GenerateShowsBoostReportWithBodyWithResponse Отчет по бусту показов
+//
+// {% include notitle [access](../../_auto/method_scopes/generateShowsBoostReport.md) %}
+//
+// Запускает генерацию сводного отчета по бусту показов за заданный период. {% if audience == "partner" %}[Что такое буст показов](https://yandex.ru/support/marketplace/ru/marketing/boost-shows){% endif %}
+//
+// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+//
+// {% include notitle [reports]({{ report-columns-shows-boost }}) %}
+//
+// {% if audience != "advertiser" %}
+//
+// {% include notitle [tariff-period](../../_includes/common/report-data-period-400-days.md) %}
+//
+// {% endif %}
+//
+// **Пошаговые инструкции**
+//
+// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+//
+// {% include notitle [limit](../../_auto/method_limits/generateShowsBoostReport.md) %}
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v2/reports/shows-boost/generate (the `GenerateShowsBoostReport` operationId).
+func (c *ClientWithResponses) GenerateShowsBoostReportWithBodyWithResponse(ctx context.Context, params *GenerateShowsBoostReportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GenerateShowsBoostReportResponse, error) {
+	rsp, err := c.GenerateShowsBoostReportWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGenerateShowsBoostReportResponse(rsp)
+}
+
+// GenerateShowsBoostReportWithResponse Отчет по бусту показов
+//
+// {% include notitle [access](../../_auto/method_scopes/generateShowsBoostReport.md) %}
+//
+// Запускает генерацию сводного отчета по бусту показов за заданный период. {% if audience == "partner" %}[Что такое буст показов](https://yandex.ru/support/marketplace/ru/marketing/boost-shows){% endif %}
+//
+// Узнать статус генерации и получить ссылку на готовый отчет можно с помощью запроса [GET v2/reports/info/{reportId}](../../reference/reports/getReportInfo.md).
+//
+// {% include notitle [reports]({{ report-columns-shows-boost }}) %}
+//
+// {% if audience != "advertiser" %}
+//
+// {% include notitle [tariff-period](../../_includes/common/report-data-period-400-days.md) %}
+//
+// {% endif %}
+//
+// **Пошаговые инструкции**
+//
+// * [Заказать отчёт или документ](../../step-by-step/reports.md#generate)
+//
+// {% include notitle [limit](../../_auto/method_limits/generateShowsBoostReport.md) %}
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v2/reports/shows-boost/generate (the `GenerateShowsBoostReport` operationId).
+func (c *ClientWithResponses) GenerateShowsBoostReportWithResponse(ctx context.Context, params *GenerateShowsBoostReportParams, body GenerateShowsBoostReportJSONRequestBody, reqEditors ...RequestEditorFn) (*GenerateShowsBoostReportResponse, error) {
+	rsp, err := c.GenerateShowsBoostReport(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGenerateShowsBoostReportResponse(rsp)
 }
 
 // GenerateUnitedMarketplaceServicesReportWithBodyWithResponse Отчет по стоимости услуг
@@ -22011,6 +23444,67 @@ func ParseGetOrdersStatsResponse2(rsp *http.Response) (*GetOrdersStatsResponse2,
 	return response, nil
 }
 
+// ParseGenerateBoostConsolidatedReportResponse parses an HTTP response from a GenerateBoostConsolidatedReportWithResponse call
+func ParseGenerateBoostConsolidatedReportResponse(rsp *http.Response) (*GenerateBoostConsolidatedReportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GenerateBoostConsolidatedReportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GenerateReportResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest N400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest N401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest N403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 420:
+		var dest N420
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON420 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest N500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseGetReportInfoResponse2 parses an HTTP response from a GetReportInfoWithResponse call
 func ParseGetReportInfoResponse2(rsp *http.Response) (*GetReportInfoResponse2, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -22059,6 +23553,128 @@ func ParseGetReportInfoResponse2(rsp *http.Response) (*GetReportInfoResponse2, e
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 420:
+		var dest N420
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON420 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest N500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGenerateShelfsStatisticsReportResponse parses an HTTP response from a GenerateShelfsStatisticsReportWithResponse call
+func ParseGenerateShelfsStatisticsReportResponse(rsp *http.Response) (*GenerateShelfsStatisticsReportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GenerateShelfsStatisticsReportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GenerateReportResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest N400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest N401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest N403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 420:
+		var dest N420
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON420 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest N500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGenerateShowsBoostReportResponse parses an HTTP response from a GenerateShowsBoostReportWithResponse call
+func ParseGenerateShowsBoostReportResponse(rsp *http.Response) (*GenerateShowsBoostReportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GenerateShowsBoostReportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GenerateReportResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest N400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest N401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest N403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 420:
 		var dest N420

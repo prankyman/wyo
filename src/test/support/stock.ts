@@ -1,12 +1,14 @@
 import type {
+    TRealWarehouse,
     TStockMatchedProduct,
     TStockNumbers,
     TStockPlace,
     TStockPlaceProducts,
     TStockPlaceRow,
-    TStockProduct
+    TStockProduct,
+    TStockRealNumbers
 } from '$lib/components/stock/types';
-import { MARKETPLACE_CODE } from './marketplaces';
+import { MARKETPLACE_CODE, SECOND_MARKETPLACE_CODE } from './marketplaces';
 
 /**
  * The stock data the tests of the page «Остатки» share, in the shapes of `api/wyo.yaml`: a place, a marketplace product, a
@@ -73,4 +75,35 @@ export function matchedOf(overrides: Partial<TStockMatchedProduct> = {}): TStock
         available: 30,
         ...overrides
     };
+}
+
+/** A seller's warehouse of the second marketplace at the second account: the same physical warehouse as `placeOf()`, as the owner knows it. */
+export function secondPlaceOf(overrides: Partial<TStockPlace> = {}): TStockPlace {
+    return placeOf({
+        id: 'oz-8-9',
+        accountId: 8,
+        accountName: 'Магазин платьев',
+        marketplace: SECOND_MARKETPLACE_CODE,
+        warehouse: '9',
+        warehouseName: 'Основной',
+        ...overrides
+    });
+}
+
+/** A real warehouse of the two places `placeOf()` and `secondPlaceOf()`. */
+export function realWarehouseOf(overrides: Partial<TRealWarehouse> = {}): TRealWarehouse {
+    return {
+        id: 3,
+        name: 'Склад на Ленина',
+        places: [
+            { accountId: 7, warehouse: '501' },
+            { accountId: 8, warehouse: '9' }
+        ],
+        ...overrides
+    };
+}
+
+/** A product's units in a real warehouse: 10, the same from every place. */
+export function realNumbersOf(overrides: Partial<TStockRealNumbers> = {}): TStockRealNumbers {
+    return { id: 3, name: 'Склад на Ленина', available: 10, different: false, ...overrides };
 }

@@ -3,6 +3,7 @@ package daykit_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"slices"
 	"sync"
@@ -159,4 +160,55 @@ func TestALockOfTheDayLetGoUnheldPanics(t *testing.T) {
 	}()
 
 	lock.Unlock()
+}
+
+// TestTwoAccountsOfOneJobMoveTheClockAsTwoParties: a job that reads two accounts at the same time forks two parties, and the clock
+// moves only when both wait: the account that waits 5 minutes, once it waits, wakes before the one that waits 10, at 5 minutes —
+// not after it at 15, as it would if the job counted as one party while its second account was still reading.
+func TestTwoAccountsOfOneJobMoveTheClockAsTwoParties(t *testing.T) {
+	t.Parallel()
+
+	start := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
+	clk := clock.NewFixed(start)
+	day := daykit.New(clk, 1, start.Add(2*time.Hour))
+
+	var (
+		mu    sync.Mutex
+		woke  []string
+		group sync.WaitGroup
+	)
+
+	record := func(who string) {
+		mu.Lock()
+		defer mu.Unlock()
+
+		woke = append(woke, fmt.Sprintf("%s +%v", who, clk.Now().Sub(start)))
+	}
+
+	release := make(chan struct{})
+	done := day.Fork(2)
+
+	group.Go(func() {
+		defer done()
+
+		if err := day.Wait(t.Context(), 10*time.Minute); err == nil {
+			record("long")
+		}
+	})
+	group.Go(func() {
+		defer done()
+
+		<-release // still reading: not a wait of the day
+
+		if err := day.Wait(t.Context(), 5*time.Minute); err == nil {
+			record("short")
+		}
+	})
+
+	close(release)
+	group.Wait()
+
+	if want := []string{"short +5m0s", "long +10m0s"}; !slices.Equal(woke, want) {
+		t.Fatalf("woke %v, want %v", woke, want)
+	}
 }

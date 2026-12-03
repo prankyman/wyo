@@ -546,7 +546,7 @@ describe('AccountCard', () => {
             [
                 'read the recent days and is still reading the past months',
                 props({ advertising: advertisingReadingOf({ historyDone: false }) }),
-                'wyo ещё читает прошлые месяцы'
+                'wyo ещё читает прошлые дни'
             ],
             [
                 'has read everything',

@@ -4,13 +4,6 @@ import type { TLocale } from '$lib/i18n/types';
 import { categoriesLacked } from './key-categories';
 
 /**
- * The categories of a key without which wyo reads no advertising of an account (Plan 12): the category of the promotion
- * (`promotion`). Each has its sentence in the family `marketplace.<code>.note.missing.<category>` that says in the marketplace's
- * own words what is hidden and how to get it.
- */
-const ADVERTISING_CATEGORIES: readonly string[] = ['promotion'];
-
-/**
  * `read` — wyo reads the advertising; `lacks` — the key lacks the category without which it reads none; `none` — it reads none
  * apart from the money documents; `needsKey` — it waits for the account's second key; `notRead` — it reads it but nothing was
  * read yet; `history` — the days of the past months are still being read.
@@ -35,9 +28,15 @@ export function advertisingStateOf(account: TAccount): TAdvertisingState | null 
     return 'read';
 }
 
-/** The categories of advertising the account's key lacks (`ADVERTISING_CATEGORIES`), in the order the wyo server lists them. */
-export function advertisingCategoriesLacked(account: Pick<TAccount, 'missingCategories'>): string[] {
-    return categoriesLacked(account, ADVERTISING_CATEGORIES);
+/**
+ * The categories of the account's key without which wyo reads none of its advertising and which the key lacks, in the order the
+ * wyo server lists them. The wyo server names the categories the marketplace's advertising needs (`AdvertisingReading.categories`,
+ * Plan 13): for one marketplace its category of the promotion, for another its financial level. Each has its sentence
+ * in the family `marketplace.<code>.note.missing.<category>` that says in the marketplace's own words what is hidden and how to get
+ * it. An account whose answer carries no reading of its advertising lacks none.
+ */
+export function advertisingCategoriesLacked(account: Pick<TAccount, 'missingCategories' | 'advertising'>): string[] {
+    return categoriesLacked(account, account.advertising?.categories ?? []);
 }
 
 /**

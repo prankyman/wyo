@@ -22,6 +22,8 @@ type CampaignRow struct {
 	Billed     int64
 	Bonus      int64
 	Attributed int64
+	// Stats are the campaign's advertising statistics (Plan 13), the product's when one is asked.
+	Stats AdvertisingStats
 }
 
 // campaignKey is one row of the list: an account's campaign — or, for a money document's advertising with no campaign, its kind
@@ -81,6 +83,7 @@ func Campaigns(d Data, names []store.AdvertisingCampaign, account int64, product
 	l := &campaigns{rows: map[campaignKey]*CampaignRow{}, tied: map[campaignKey]bool{}, account: account, product: product, c: periodCatalogue(d)}
 	l.spend(d, codes)
 	l.documents(d, codes)
+	l.stats(d)
 
 	named := map[campaignKey]store.AdvertisingCampaign{}
 	for _, n := range names {

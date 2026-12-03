@@ -2,6 +2,8 @@
     import { api } from '$lib/api/api';
     import { refusalKey } from '$lib/api/refusal-key';
     import InstallationStateCard from '$lib/components/overview/InstallationStateCard.svelte';
+    import PurchaseOverviewCard from '$lib/components/overview/PurchaseOverviewCard.svelte';
+    import type { TPurchaseOverview } from '$lib/components/overview/types';
     import SalesOverviewCard from '$lib/components/profit/SalesOverviewCard.svelte';
     import type { TSalesOverview } from '$lib/components/profit/types';
     import Button from '$lib/components/ui/Button.svelte';
@@ -23,9 +25,10 @@
      * how the marketplaces stand (the accounts, the orders waiting and past their deadline, the last successful reading, from
      * `GET /api/v1/overview/marketplaces`), and, only while the connection to a fulfilment centre is on (no release has it), how
      * «Внешний API» stands (`GET /api/v1/overview/external-api`), and how the last 30 days of sales stand — units sold, revenue and
-     * profit, preliminary (`GET /api/v1/overview/sales`, `SalesOverviewCard`). Once an account is added the strip moves on to the orders, and
+     * profit, preliminary (`GET /api/v1/overview/sales`, `SalesOverviewCard`), and what is due to be ordered from a supplier
+     * (`GET /api/v1/overview/purchase`, `PurchaseOverviewCard`). Once an account is added the strip moves on to the orders, and
      * once «Внешний API» is filled to its fourth step, which the strip has only while the connection is on. The page adds nothing
-     * else: the cards are `InstallationStateCard` and `SalesOverviewCard`, the strip is `StepStrip`.
+     * else: the cards are `InstallationStateCard`, `SalesOverviewCard` and `PurchaseOverviewCard`, the strip is `StepStrip`.
      */
     const lang = getLocale();
     /** What the line under the strip says at each step: the strip's steps with no text of their own say what the step before says. */
@@ -44,6 +47,8 @@
     let externalApiRefusal = $state<string | null>(null);
     let sales = $state<TSalesOverview | null>(null);
     let salesRefusal = $state<string | null>(null);
+    let purchase = $state<TPurchaseOverview | null>(null);
+    let purchaseRefusal = $state<string | null>(null);
 
     const current = $derived(currentStep(marketplaces?.accounts ?? 0, externalApi?.state ?? 'empty'));
     const strip = $derived(overviewSteps(lang, current, fulfilmentCentreShown()));
@@ -62,15 +67,19 @@
         marketplacesRefusal = null;
         externalApiRefusal = null;
         salesRefusal = null;
+        purchaseRefusal = null;
         await meta.load();
-        const [result, counts, external, soldAnswer] = await Promise.all([
+        const [result, counts, external, soldAnswer, purchaseAnswer] = await Promise.all([
             api.get<TInstallation>('/api/v1/installation'),
             api.get<TMarketplacesOverview>('/api/v1/overview/marketplaces'),
             fulfilmentCentreShown() ? api.get<TExternalApiOverview>('/api/v1/overview/external-api') : null,
-            api.get<TSalesOverview>('/api/v1/overview/sales')
+            api.get<TSalesOverview>('/api/v1/overview/sales'),
+            api.get<TPurchaseOverview>('/api/v1/overview/purchase')
         ]);
         if (soldAnswer.ok) sales = soldAnswer.data;
         else salesRefusal = t(refusalKey(soldAnswer.refusal.code), lang);
+        if (purchaseAnswer.ok) purchase = purchaseAnswer.data;
+        else purchaseRefusal = t(refusalKey(purchaseAnswer.refusal.code), lang);
         if (counts.ok) marketplaces = counts.data;
         else marketplacesRefusal = t(refusalKey(counts.refusal.code), lang);
         if (external?.ok) externalApi = external.data;
@@ -104,6 +113,9 @@
     {#if salesRefusal && allCards}
         <NoteBox tone="error" role="alert" dataTest="overview-sales-refusal">{salesRefusal}</NoteBox>
     {/if}
+    {#if purchaseRefusal && allCards}
+        <NoteBox tone="error" role="alert" dataTest="overview-purchase-refusal">{purchaseRefusal}</NoteBox>
+    {/if}
     {#if allCards}
         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-test="overview-cards">
             {#each allCards as card (card.key)}
@@ -119,6 +131,9 @@
             {/each}
             {#if sales}
                 <SalesOverviewCard {lang} overview={sales} />
+            {/if}
+            {#if purchase && marketplaces}
+                <PurchaseOverviewCard {lang} overview={purchase} accounts={marketplaces.accounts} />
             {/if}
         </div>
     {:else if refusal}

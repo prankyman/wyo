@@ -10,7 +10,7 @@ import (
 )
 
 // Data is what the views are made of, as the store holds it: the accounts, the seller's warehouses of each, the
-// marketplaces' own warehouses, the products, the stock and the times of the readings.
+// marketplaces' own warehouses, the products, the stock, the times of the readings and the real warehouses (Plan 13).
 type Data struct {
 	Accounts   []store.Account
 	Warehouses map[int64][]store.Warehouse
@@ -18,6 +18,7 @@ type Data struct {
 	Products   []store.Product
 	Stock      []store.StockRow
 	Reads      []store.StockRead
+	Reals      []store.RealWarehouse
 }
 
 // The numbers of a product's stock, in the order the page shows their columns.
@@ -25,7 +26,8 @@ var columns = []string{"available", "reserved", "total", "toBuyers", "fromBuyers
 
 // Place is one warehouse that holds an account's stock: Own for a warehouse the marketplace runs itself. Columns are the
 // numbers its rows give; Products counts the products with a number here, Available sums «Доступно» (nil when no row gives
-// it), and ReadAt is zero while it was not read.
+// it), and ReadAt is zero while it was not read. RealID and RealName name the real warehouse a seller's warehouse is part of
+// (Plan 13): one physical warehouse that several marketplaces list, whose units are counted once; 0 for none.
 type Place struct {
 	ID             string
 	AccountID      int64
@@ -38,6 +40,8 @@ type Place struct {
 	// Group is the number of the group of warehouses the place belongs to, which shares one stock; empty for none.
 	Group     string
 	GroupName string
+	RealID    int64
+	RealName  string
 	Columns   []string
 	Products  int
 	Available *int64
@@ -124,15 +128,33 @@ func Places(d Data) []Place {
 		}
 	}
 
+	reals := realOf(d.Reals)
+
 	for _, a := range d.Accounts {
 		for _, w := range d.Warehouses[a.ID] {
 			if p := place(a.ID, false, w.Number, w.Name); p != nil {
 				p.SellerDelivers, p.Group, p.GroupName = w.SellerDelivers, w.Group, w.GroupName
+				if r, ok := reals[p.ID]; ok {
+					p.RealID, p.RealName = r.ID, r.Name
+				}
 			}
 		}
 	}
 
 	return fill(list, d)
+}
+
+// realOf finds the real warehouse of each seller's place it holds.
+func realOf(reals []store.RealWarehouse) map[string]store.RealWarehouse {
+	out := map[string]store.RealWarehouse{}
+
+	for _, r := range reals {
+		for _, p := range r.Places {
+			out[placeID(p.AccountID, false, p.Warehouse)] = r
+		}
+	}
+
+	return out
 }
 
 // fill gives each place its columns, its totals and its reading time.
@@ -236,6 +258,90 @@ type Matched struct {
 	Products  []store.Product
 	Places    []PlacedNumbers
 	Available *int64
+	Reals     []RealNumbers
+}
+
+// RealNumbers are a product's units in one real warehouse: the largest «Доступно» its places give — each marketplace was told
+// the same physical units, and a smaller number is only older or held back — and whether its places give different numbers.
+type RealNumbers struct {
+	ID        int64
+	Name      string
+	Available *int64
+	Different bool
+}
+
+// larger gives the larger of two numbers that may be absent: absent only when both are.
+func larger(a, b *int64) *int64 {
+	switch {
+	case a == nil:
+		return b
+	case b == nil || *a >= *b:
+		return a
+	default:
+		return b
+	}
+}
+
+// Available is the one count of a product's units «Доступно» (Plan 13, section C), used by «Доступно всего» of «Остатки», the
+// daily record of stock and «Закупка»: each place once; the one stock of a group of warehouses once for each marketplace
+// product; a real warehouse once, by the largest number its places give. Nil when no place gives the number.
+func Available(rows []PlacedNumbers) *int64 {
+	var total *int64
+
+	counted := map[string]bool{}
+
+	for _, r := range realNumbers(rows) {
+		total = add(total, r.Available)
+	}
+
+	for _, r := range rows {
+		if r.Place.RealID != 0 {
+			continue
+		}
+
+		if g := r.Place.Group; g != "" {
+			key := productKey(r.Numbers.AccountID, r.Numbers.Product) + "/" + g
+			if counted[key] {
+				continue
+			}
+
+			counted[key] = true
+		}
+
+		total = add(total, r.Numbers.Available)
+	}
+
+	return total
+}
+
+// realNumbers gives a product's units in each real warehouse its rows lie in, in the order the rows name them.
+func realNumbers(rows []PlacedNumbers) []RealNumbers {
+	var out []RealNumbers
+
+	at := map[int64]int{}
+
+	for _, r := range rows {
+		id := r.Place.RealID
+		if id == 0 {
+			continue
+		}
+
+		i, ok := at[id]
+		if !ok {
+			at[id] = len(out)
+			out = append(out, RealNumbers{ID: id, Name: r.Place.RealName, Available: r.Numbers.Available})
+
+			continue
+		}
+
+		if a, b := out[i].Available, r.Numbers.Available; a != nil && b != nil && *a != *b {
+			out[i].Different = true
+		}
+
+		out[i].Available = larger(out[i].Available, r.Numbers.Available)
+	}
+
+	return out
 }
 
 // PlacedNumbers are a product's numbers in one place.
@@ -245,8 +351,8 @@ type PlacedNumbers struct {
 }
 
 // Products lists the matched products that answer the search — one of their marketplace products does —, with every place
-// that holds one of them, in the order of the places. The units available everywhere count the one stock of a group of
-// warehouses once, however many of its warehouses list it.
+// that holds one of them, in the order of the places. The units available everywhere are counted by the one count, Available:
+// the one stock of a group of warehouses once, however many of its warehouses list it, and a real warehouse once.
 func Products(d Data, q string) []Matched {
 	places := Places(d)
 	at := map[string]int{}
@@ -269,32 +375,51 @@ func Products(d Data, q string) []Matched {
 		}
 
 		m := Matched{Products: group}
-		counted := map[string]bool{}
 
 		for _, p := range group {
 			for _, s := range stockOf[productKey(p.AccountID, p.Number)] {
-				i, ok := at[placeID(s.AccountID, s.Own, s.Warehouse)]
-				if !ok {
-					continue
+				if i, ok := at[placeID(s.AccountID, s.Own, s.Warehouse)]; ok {
+					m.Places = append(m.Places, PlacedNumbers{Place: places[i], Numbers: s})
 				}
-
-				m.Places = append(m.Places, PlacedNumbers{Place: places[i], Numbers: s})
-
-				if g := places[i].Group; g != "" {
-					key := productKey(s.AccountID, s.Product) + "/" + g
-					if counted[key] {
-						continue
-					}
-
-					counted[key] = true
-				}
-
-				m.Available = add(m.Available, s.Available)
 			}
 		}
 
 		slices.SortStableFunc(m.Places, func(a, b PlacedNumbers) int { return at[a.Place.ID] - at[b.Place.ID] })
+		m.Available, m.Reals = Available(m.Places), realNumbers(m.Places)
 		out = append(out, m)
+	}
+
+	return out
+}
+
+// ProductUnits is a marketplace product's units «Доступно» in the places of the data, counted by Available; nil when no place
+// gives the number.
+type ProductUnits struct {
+	AccountID int64
+	Product   string
+	Available *int64
+}
+
+// UnitsOfProducts counts every marketplace product of the data by itself, in the order of the products: the daily record of
+// stock (Plan 13, section A).
+func UnitsOfProducts(d Data) []ProductUnits {
+	at := map[string]Place{}
+	for _, p := range Places(d) {
+		at[p.ID] = p
+	}
+
+	rows := map[string][]PlacedNumbers{}
+
+	for _, s := range d.Stock {
+		if pl, ok := at[placeID(s.AccountID, s.Own, s.Warehouse)]; ok {
+			key := productKey(s.AccountID, s.Product)
+			rows[key] = append(rows[key], PlacedNumbers{Place: pl, Numbers: s})
+		}
+	}
+
+	out := make([]ProductUnits, 0, len(d.Products))
+	for _, p := range d.Products {
+		out = append(out, ProductUnits{AccountID: p.AccountID, Product: p.Number, Available: Available(rows[productKey(p.AccountID, p.Number)])})
 	}
 
 	return out

@@ -28,6 +28,22 @@ const CHOICE: TSettingsGroup = {
         { key: 'tax.base', kind: 'choice', value: 'revenue', defaultValue: 'revenue', choices: ['revenue', 'profit'] }
     ]
 };
+const PURCHASE: TSettingsGroup = {
+    id: 'purchase',
+    settings: [
+        {
+            key: 'purchase.window',
+            kind: 'choice',
+            value: '30',
+            defaultValue: '30',
+            choices: ['7', '14', '30', '60']
+        },
+        { key: 'purchase.leadDays', kind: 'integer', value: 14, defaultValue: 14, min: 0, max: 365 },
+        { key: 'purchase.coverDays', kind: 'integer', value: 30, defaultValue: 30, min: 1, max: 365 },
+        { key: 'purchase.safetyDays', kind: 'integer', value: 7, defaultValue: 7, min: 0, max: 365 },
+        { key: 'purchase.pack', kind: 'integer', value: 1, defaultValue: 1, min: 1, max: 100000 }
+    ]
+};
 const extra = createRawSnippet(() => ({ render: () => '<p data-test="extra-part">Версия</p>' }));
 
 async function openSection(id: string): Promise<HTMLDetailsElement> {
@@ -132,5 +148,58 @@ describe('SettingsSection', () => {
         await waitFor(() =>
             expect(put).toHaveBeenCalledExactlyOnceWith('/api/v1/settings/tax', { values: { 'tax.base': 'profit' } })
         );
+    });
+
+    describe('the group «Закупка»', () => {
+        it('draws the period as a drop-down of 7, 14, 30 and 60 days and the four defaults of a product as whole numbers', async () => {
+            render(SettingsSection, { props: { lang: 'ru', group: PURCHASE } });
+            await openSection('settings-purchase');
+
+            expect(screen.getByTestId('settings-purchase-heading')).toHaveTextContent('Закупка');
+            const window = screen.getByTestId('setting-window') as HTMLSelectElement;
+            expect(window.value).toBe('30');
+            expect([...window.options].map((option) => option.textContent?.trim())).toEqual([
+                '7 дней',
+                '14 дней',
+                '30 дней',
+                '60 дней'
+            ]);
+            expect(screen.getByTestId('setting-leadDays')).toHaveValue('14');
+            expect(screen.getByTestId('setting-coverDays')).toHaveValue('30');
+            expect(screen.getByTestId('setting-safetyDays')).toHaveValue('7');
+            expect(screen.getByTestId('setting-pack')).toHaveValue('1');
+        });
+
+        it('explains every setting behind its «?», the period with a short and a long period counted from the same sales', async () => {
+            render(SettingsSection, { props: { lang: 'ru', group: PURCHASE } });
+            await openSection('settings-purchase');
+
+            const wording: Record<string, string[]> = {
+                window: ['(23 × 2 + 7 × 6) ÷ 30 = 2,9 в день', '(53 × 2 + 7 × 6) ÷ 60 = 2,5 в день'],
+                leadDays: ['Допустимо от 0 до 365', 'Например'],
+                coverDays: ['Допустимо от 1 до 365', 'Например'],
+                safetyDays: ['Допустимо от 0 до 365', 'Например'],
+                pack: ['Допустимо от 1 до 100', 'Например']
+            };
+            for (const [name, texts] of Object.entries(wording)) {
+                await fireEvent.click(screen.getByTestId(`setting-${name}-help-button`));
+                for (const text of texts) {
+                    expect(screen.getByTestId(`setting-${name}-help-tooltip`), name).toHaveTextContent(text);
+                }
+            }
+        });
+
+        it('refuses a lead time above 365 days and sends nothing', async () => {
+            render(SettingsSection, { props: { lang: 'ru', group: PURCHASE } });
+            await openSection('settings-purchase');
+
+            await fireEvent.input(screen.getByTestId('setting-leadDays'), { target: { value: '400' } });
+            await sendForm(screen.getByTestId('settings-purchase-form'));
+
+            await waitFor(() =>
+                expect(screen.getByTestId('setting-leadDays-field')).toHaveTextContent('Число вне допустимых границ')
+            );
+            expect(put).not.toHaveBeenCalled();
+        });
     });
 });

@@ -154,6 +154,8 @@ export interface IFakeFeedRow {
     /** The buyer's price and the seller's price of the unit, in kopecks; the fake's own when left out. */
     finished_price?: number;
     price_with_disc?: number;
+    /** The moment the unit was ordered (ISO 8601); now when left out. The row still counts as changed now, so the wyo server reads it. */
+    date?: string;
 }
 
 export async function addFakeFboOrder(token: string, row: IFakeFeedRow): Promise<void> {

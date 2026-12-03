@@ -150,7 +150,8 @@ var groups = map[string]marketplace.LimitGroup{
 
 	// The two methods of Plan 11 (x-resource-limit-config of their description files): generateUnitedMarketplaceServicesReport one
 	// request in two minutes (without the subscription «Медиум», one in a minute with it: the adapter cannot tell which, and takes the
-	// slower), getReportInfo 100 a minute (10 + 89 = 99), and the file of a report, whose limit is not documented (YSM «Not
+	// slower; the three statistics reports of Plan 13 have the same limit, each by its own file, and share this group, so that all
+	// the reports of a cabinet are one budget: one generation in two minutes), getReportInfo 100 a minute (10 + 89 = 99), and the file of a report, whose limit is not documented (YSM «Not
 	// documented» 1): one a second with a burst of ten, which is far above the one file a report is.
 	"report":     limitOf("report", 2*time.Minute, 1),
 	"reportInfo": limitOf("reportInfo", 667*time.Millisecond, 10),
@@ -209,6 +210,7 @@ func (a *Adapter) Describe() marketplace.Description {
 			marketplace.NotificationsReceive, marketplace.ProductsRead, marketplace.StockRead, marketplace.SalesRead, marketplace.SalesNamed,
 			marketplace.OrdersPack, marketplace.OrdersReady, marketplace.LabelsFetch, marketplace.CodesVerdict, marketplace.OrdersCourierCode,
 			marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments, marketplace.MoneyRead,
+			marketplace.AdvertisingRead,
 		},
 		// The boxes go with their marking codes in one report, and a later report replaces the earlier (YMC §10).
 		CodesInPack: true, CodesReplace: true,
@@ -232,16 +234,21 @@ func (a *Adapter) Describe() marketplace.Description {
 		// and one at a time (one in two minutes), and replaces every row of the days it covers: Яндекс Маркет gives the same days anew in
 		// each report (Plan 11, section D).
 		MoneyHistory: moneyHistory, MoneyPerReading: 1, MoneyByDays: true,
-		// Advertising (Plan 12, section D): nothing new is read. The report of services already holds it, on its twelve sheets of
-		// advertising, and so does a sale's boost (AUCTION_PROMOTION); the wyo server counts both under «Реклама», the rows read
-		// before this plan too.
+		// Advertising: the money is the services report's alone (Plan 12, section D): it already holds it, on its twelve sheets of
+		// advertising, and so does a sale's boost (AUCTION_PROMOTION); the wyo server counts both under «Реклама». What is read apart
+		// (Plan 13, section I) is the statistics of the advertising — the shows, clicks, additions to the cart and orders — from
+		// three reports of their own (advertising.go), after 10:00 of Moscow's day, 7 days again every day and 90 days back (the data
+		// «Without subscription» goes no further, YSM E1), a window of 31 days at a time; no spend is ever read there.
 		Advertising: marketplace.AdvertisingOf{
+			WindowDays: advertisingWindow, History: advertisingHistory, RecentDays: advertisingRecent, DailyAfter: advertisingAfter,
 			InMoneyDocument: true, Kinds: append(advertisingKinds(), string(yandexapi.AUCTIONPROMOTION)),
+			// The three reports open to the financial level alone (YSM E1, E3, E4).
+			Categories: []string{categoryFinance},
 		},
 	}
 }
 
-// Routes implements marketplace.Adapter: the five reading methods of YMC §5, the four of Plan 9, the three of Plan 10, the two of Plan 11 and the nine of Plan 8, each in a limit group of its
+// Routes implements marketplace.Adapter: the five reading methods of YMC §5, the four of Plan 9, the three of Plan 10, the two of Plan 11, the three statistics reports of Plan 13 and the nine of Plan 8, each in a limit group of its
 // own. Four of the nine change something at Яндекс Маркет and are marked as writes: the boxes, the status, the courier's code
 // and the confirmation of a shipment; the verdicts, the labels, the search and the reading of a shipment, and the act, only
 // read or make a file. The levels are those of x-auth-scopes of each description file: the reading ones need the level for
@@ -271,6 +278,10 @@ func (a *Adapter) Routes() []marketplace.Route {
 		{Method: http.MethodGet, Template: pathShipAct, Group: "act", Category: categoryOrdersWrite},
 		{Method: http.MethodPost, Template: pathReportGenerate, Group: "report", Category: categoryFinance},
 		{Method: http.MethodGet, Template: pathReportInfo, Group: "reportInfo", Category: categoryFinance},
+		// The three methods of Plan 13 (section I) are three more reports, in the one budget of the group «report».
+		{Method: http.MethodPost, Template: pathShowsBoost, Group: "report", Category: categoryFinance},
+		{Method: http.MethodPost, Template: pathBoostSales, Group: "report", Category: categoryFinance},
+		{Method: http.MethodPost, Template: pathShelves, Group: "report", Category: categoryFinance},
 		// The file of a report goes last, so that no call of the API is ever taken for it: a GET on the host of the API with no key.
 		{Method: http.MethodGet, Template: pathReportFile, Group: "reportFile", NoKey: true},
 	}

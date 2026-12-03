@@ -1,6 +1,14 @@
 <!--
 Sync Impact Report:
-- Version change: 1.13.0 → 1.14.0 (MINOR) — Plan 12
+- Version change: 1.14.0 → 1.15.0 (MINOR) — Plan 13
+  (`.agents/plans/wyo-purchasing-page-sales-speed-days-of-stock-what-to-buy-and-when-the-purchase-list-file-and-advertising-statistics.md`).
+  A principle added, one widened, nothing removed: XV «Закупка» — the purchase numbers are counted by wyo from what it read and from the
+  owner's numbers, and are marked so; one speed function and one purchase function, in whole numbers; a day not known counts as a day
+  with stock; a real warehouse is counted once by its largest number, everywhere; the owner's numbers are the owner's, never sent
+  anywhere; nothing is ordered from a supplier or written to a marketplace; red and orange of «Пора заказать» by the maintainer's answer
+  of 2026-12-03; its tests named. XIV «Sales and money» gains the advertising statistics: kept as the marketplaces give them, never
+  worked out, never counted as money. «Where code lives» gained `internal/purchase`.
+- Earlier: 1.13.0 → 1.14.0 (MINOR) — Plan 12
   (`.agents/plans/wyo-advertising-spend-read-from-the-three-marketplaces-with-the-optional-ozon-advertising-key.md`). Principles
   widened, nothing removed: XIV «Sales and money» gains the advertising — read through the part `advertising.read`, counted once from
   one source (the money document when it holds it, else the advertising's own list of charges; a cabinet's spend beside a money
@@ -214,7 +222,8 @@ that many installations do not ask in the same second.
   against its fake; a marketplace's own program header, Яндекс Маркет's `X-Market-Integration`, among what it checks),
   `TestAnHourOfReadingsOf500OzonPostingsNeverExceedsOzonsLimit` (50 requests a second per Client ID),
   `TestAnHourAtFullLoadOf500YandexMarketOrdersNeverExceedsItsLimits` (notified orders read at once and the safety read, against
-  the fake's hourly limits) and
+  the fake's hourly limits), `TestADayOfYandexMarketStatisticsAndItsMoneyReportAsksOneGenerationEveryTwoMinutes` (the money report
+  and the three statistics reports of Plan 13 sharing one generation in 2 minutes per cabinet through a made-up day) and
   `TestAnHourAtFullLoadNeverExceedsWildberriesBudget` (`internal/sync`: the engine driven for a made-up hour at full load against the
   fake's own arithmetic — 300 requests a minute, an error counted as 10); the outbound gate's marketplace purpose uses no proxy
   (`internal/outbound`).
@@ -883,12 +892,61 @@ never writes a marketplace's prices, discounts or returns, and no writing method
       chose on «Настройки», Moscow's until one is chosen — and the line under the top bar says so. A record's day is its moment's day
       in that zone, rewritten for every record in one transaction when the zone changes; an amount a marketplace names only for a whole
       day keeps that day.
+    - **The advertising statistics (Plan 13):** the shows, clicks, additions to the cart, orders from advertising and their sum —
+      Wildberries' `fullstats` rows of the advertised product itself, Ozon's cabinet's products and orders, Яндекс Маркет's three
+      statistics reports, read through the one report machinery at one generation in 2 minutes per cabinet — are kept as the
+      marketplaces give them, each empty where a marketplace does not give it, **never worked out and never counted as money**: the
+      sum of the orders is revenue the marketplace ties to advertising, and Plan 12's spend stays the one source of what advertising
+      cost. A number of a card of several sizes is the card's, never split by size, and says so. CTR, ДРР and the share of advertising
+      in revenue are counted by wyo on the screen and marked so. A report without a column it should hold keeps that number empty and
+      names the column in the journal, never its value. Tests: `TestTheCampaignsCarryTheStatisticsAsTheMarketplacesGaveThemNeverWorkedOut`,
+      `TestTheStatisticsOfAProductAreItsRowsAndACardOfSeveralSizesIsCountedWholeAndSaysSo` (`internal/sales`);
+      `TestTheStatisticsOfYandexMarketAreKeptWithTheKeyThatReadThemAndAMissingColumnIsInTheJournalOnceAWindow` and
+      `TestADayOfYandexMarketStatisticsAndItsMoneyReportAsksOneGenerationEveryTwoMinutes` (`internal/sync`); the contract suite's case
+      `advertising.read` with its statistics.
     - **Tests:** `TestNoAdvertisingMethodThatWritesIsGeneratedInThisRepository`,
       `TestNoMethodOfOzonsAdvertisingCabinetThatWritesIsGenerated` (`internal/archtest`); `TestNoCampaignIsChangedOnAnyMarketplace` and
       `TestAnOzonSecondKeyAndItsTokenStayWhereRuleR4PutsThem` (`internal/server`); `TestAdvertisingIsCountedOnceForEveryMarketplace`
       (`internal/profit`); `TestADayOfOzonAdvertisingReadingsNeverExceedsItsLimits` (`internal/sync`);
       `TestTheDayOfARecordFollowsTheZoneAndADayOnlyAmountKeepsItsDay`, `TestChangingTheZoneRewritesEveryRecordsDayInOneTransaction`
       (`internal/store`); `TestAnUnchosenZoneIsMoscowAndSaysSo` (`internal/zone`); the contract suite's case `advertising.read`.
+
+### XV. «Закупка»: counted by wyo from what it read and from the owner's numbers, never sent (NON-NEGOTIABLE)
+
+«Закупка» (Plan 13) says for each matched product how fast it sells, how many days its stock lasts, how many units to buy and by which
+day. Every number of it is counted by wyo from what wyo read (the orders, the stock) and from the owner's numbers, and is marked as
+counted by wyo. wyo orders nothing from a supplier and writes nothing to a marketplace: the list is a page and a file for the owner.
+
+- **One speed function and one purchase function** (`internal/purchase`, `Speed` and `Count`), in whole numbers, never a
+  floating-point number: «Продаж в день» is the units ordered in the period, less the cancelled lines and the test orders, divided by
+  the period's days with stock; «Купить» is the need (sales over «Срок поставки» + «Запас на» + «Страховой запас» less the stock, «На
+  моём складе» and «Заказано у поставщика») rounded up to whole units and then to «Кратность»; «Заказать до» is never before today.
+  The page, the file, the bell's notice and the card on «Обзор» take every number from these two functions.
+- **A day without stock** is a day on which the daily record of stock (written by the stock job, kept 61 days) named every product of
+  the matched product with nothing available; **a day not known counts as a day with stock**, so a missing record never raises a
+  speed.
+- **A real warehouse is counted once, by its largest number, everywhere** (`stock.Available`): one warehouse of the seller that several
+  marketplaces list, joined by the owner on «Остатки», counts once on «Остатки», in «Закупка» and in every total, and a difference
+  between the marketplaces' numbers is shown, never hidden.
+- **The owner's numbers are the owner's:** «На моём складе», «Заказано у поставщика», the five settings, the supplier and «Не
+  закупаю» are kept in the wyo server's database against every key of the product (an entry ordered from a supplier against its
+  first key), shown as typed by the owner, and never sent anywhere. A product archived at every marketplace is «Не закупаю» until the
+  owner says otherwise.
+- **Red and orange** (the maintainer, 2026-12-03): «Пора заказать» and the bell's notice are red when the stock with what is ordered
+  runs out before a delivery ordered today arrives, and orange when only the reserve is being used.
+- **Tests:** `TestTheSpeedCountsOrderedUnitsLessCancelledAndTestOrdersOverTheDaysWithStock`,
+  `TestHowManyToBuyCoversDeliveryCoverAndReserveLessThePositionRoundedUpToThePack`,
+  `TestTheDayToOrderByIsNeverBeforeTodayAndTheStateFollowsIt`, `TestAProductWithNoOrdersOrNoCountedDayHasNoSpeedAndNothingToBuy`,
+  `TestAnEntryOrderedFromTheSupplierCountsUntilItArrives`, `TestAProductNotBoughtGetsNoQuantityAndNoDay`,
+  `TestADayIsWithoutStockOnlyWhenEveryProductOfItWasNamedAndHadNothingAvailable`,
+  `TestAPlacesSpeedCountsTheOrdersShippedFromItAndAnOrderOfNoPlaceOnlyInTheTotal`,
+  `TestAProductNotBoughtIsInNoListNoNoticeAndNoCard`, `TestTheNoticesSayHowManyProductsAreDueAndHowManyEntriesAreLate`,
+  `TestTheListCountsAProductFromItsOrdersStockAndTheOwnersNumbers`,
+  `TestTheOwnersNumbersAreKeptByEveryKeyOfTheProductAndAnEntryArrives`,
+  `TestAFileOfPurchaseValuesChangesOnlyTheCellsItFillsAndClearsADash` (`internal/purchase`);
+  `TestARealWarehouseIsCountedOnceByItsLargestNumber` (`internal/stock`);
+  `TestTheStockJobRecordsEachProductsDayAndTheNightPrunesItTo61Days` (`internal/sync`); `TestAMadeUpDayReachesOnlyTheMarketplacesOfTheAccounts`
+  (`internal/server`).
 
 ### Where code lives
 
@@ -918,6 +976,7 @@ internal/sales/               the catalogue of matched products, the cost prices
 internal/profit/              the one profit function and the tax (principle XIV)
 internal/money/               the control totals of the money documents and their marks (principle XIV, Plan 11)
 internal/zone/                the owner's time zone and the zones offered (principle XIV, Plan 12)
+internal/purchase/            the one speed and purchase functions, the list of «Закупка», the owner's numbers and their file (XV)
 internal/accounts/            the seller's marketplace accounts
 internal/fulfilment/          the one fulfilment-centre client; fcapi/ is generated from api/fulfilment-centre.yaml; fcswitch/ is the switch (XII)
 internal/exchange/, handover/ the exchange with a fulfilment centre and the hand-overs' steps (principle XII)
@@ -1061,4 +1120,4 @@ file records every amendment with its version change and the request that caused
 pull request's description. The version follows semantic versioning of the rules: a principle added or a rule tightened raises the
 second number, a wording change the third; the first number is raised only by the maintainer.
 
-**Version**: 1.14.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-12-03
+**Version**: 1.15.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-12-03

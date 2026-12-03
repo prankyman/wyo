@@ -36,8 +36,31 @@ func TestTheRegistryHoldsItsSettingsInFourGroups(t *testing.T) {
 		t.Fatalf("Groups: %v", err)
 	}
 
-	if len(groups) != 4 || groups[0].ID != "updates" || groups[1].ID != "security" || groups[2].ID != "tax" || groups[3].ID != "time" {
+	if len(groups) != 5 || groups[0].ID != "updates" || groups[1].ID != "security" || groups[2].ID != "tax" || groups[3].ID != "time" ||
+		groups[4].ID != "purchase" {
 		t.Fatalf("groups %+v", groups)
+	}
+
+	// «Закупка» (Plan 13): the period of the speed of sales, a choice of 7, 14, 30 or 60 days, and the four defaults of a product's
+	// purchase settings with their limits.
+	purchase := map[string]settings.Setting{}
+	for _, s := range groups[4].Settings {
+		purchase[s.Key] = s
+	}
+
+	window := purchase["purchase.window"]
+	if len(groups[4].Settings) != 5 || window.Kind != settings.KindChoice || window.Value != "30" ||
+		!slices.Equal(window.Choices, []string{"7", "14", "30", "60"}) {
+		t.Fatalf("the period: %+v", groups[4].Settings)
+	}
+
+	for key, want := range map[string][3]int{
+		"purchase.leadDays": {14, 0, 365}, "purchase.coverDays": {30, 1, 365}, "purchase.safetyDays": {7, 0, 365}, "purchase.pack": {1, 1, 100000},
+	} {
+		got := purchase[key]
+		if got.Kind != settings.KindInteger || got.Value != want[0] || *got.Min != want[1] || *got.Max != want[2] {
+			t.Fatalf("%s: %+v, want the default %d from %d to %d", key, got, want[0], want[1], want[2])
+		}
 	}
 
 	// The time zone (Plan 12, section J): a choice among the zones offered, Moscow's until one is saved.
@@ -115,6 +138,26 @@ func TestAGroupIsSavedAndReadBack(t *testing.T) {
 
 	if auto, err := svc.AutoUpdates(ctx); err != nil || auto {
 		t.Fatalf("AutoUpdates: %v, %v", auto, err)
+	}
+}
+
+// TestThePurchaseDefaultsAreReadAsTheyWereSaved: the defaults of «Закупка» read as one set, the registry's defaults until saved.
+func TestThePurchaseDefaultsAreReadAsTheyWereSaved(t *testing.T) {
+	t.Parallel()
+
+	svc, _ := newService(t)
+	ctx := t.Context()
+
+	if got, err := svc.Purchase(ctx); err != nil || got != (settings.PurchaseDefaults{Window: 30, Lead: 14, Cover: 30, Safety: 7, Pack: 1}) {
+		t.Fatalf("never saved: %+v, %v", got, err)
+	}
+
+	if _, err := svc.Save(ctx, "purchase", map[string]any{"purchase.window": "14", "purchase.leadDays": float64(21), "purchase.pack": float64(12)}); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+
+	if got, err := svc.Purchase(ctx); err != nil || got != (settings.PurchaseDefaults{Window: 14, Lead: 21, Cover: 30, Safety: 7, Pack: 12}) {
+		t.Fatalf("saved: %+v, %v", got, err)
 	}
 }
 

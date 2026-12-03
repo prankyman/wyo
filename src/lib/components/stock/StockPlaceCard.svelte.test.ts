@@ -26,6 +26,7 @@ describe('StockPlaceCard', () => {
         expect(within(screen.getByTestId('card')).getAllByTestId(/^card-facts-.*-help-button$/)).toHaveLength(3);
         expect(screen.queryByTestId('card-seller-delivers')).toBeNull();
         expect(screen.queryByTestId('card-group')).toBeNull();
+        expect(screen.queryByTestId('card-real')).toBeNull();
         expect(screen.queryByTestId('card-link')).toBeNull();
     });
 
@@ -71,6 +72,14 @@ describe('StockPlaceCard', () => {
         expect(screen.getByTestId('card-mark')).toHaveTextContent(THIRD_MARKETPLACE_NAME);
         expect(screen.getByTestId('card-group')).toHaveTextContent('в группе «Москва»');
         expect(screen.getByTestId('card-group-help-button')).toBeInTheDocument();
+    });
+
+    it('marks a place the owner joined with others into one real warehouse, with its «?» and the warehouse’s name', () => {
+        render(StockPlaceCard, { props: { ...BASE, place: placeOf({ realId: 3, realName: 'Склад на Ленина' }) } });
+
+        expect(screen.getByTestId('card-real')).toHaveTextContent('один склад «Склад на Ленина»');
+        expect(screen.getByTestId('card-real-help-button')).toBeInTheDocument();
+        expect(screen.queryByTestId('card-group')).toBeNull();
     });
 
     it('is named after the warehouse’s number when the marketplace gave it no name', () => {

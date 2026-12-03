@@ -1,4 +1,7 @@
 import { expect, test } from '../fixtures/test.js';
+import { addAccountThroughApi } from '../helpers/accounts.js';
+import { placeRead, readStockThroughApi } from '../helpers/stock.js';
+import { addFakeWbProduct, makeToken, setFakeWbSellerStock } from '../support/fake-wildberries.js';
 import { openScreen } from '../helpers/open-screen.js';
 import { openSection } from '../helpers/sections.js';
 import { writeUpdateState } from '../helpers/update-state.js';
@@ -60,4 +63,46 @@ test('a version the updater found appears behind the bell, at a computer and at 
     await expect(page.getByTestId('updates-waiting')).toHaveText(
         ruText('settings.updates.waiting', { version: '9.9.9' })
     );
+});
+
+test('an entry ordered from a supplier and not arrived by its day appears behind the bell, and the line leads to «Закупка»', async ({
+    ownerPage: page,
+    server
+}) => {
+    const copy = await page.context().request.post(`${server.origin}/api/v1/backups`, { data: {} });
+    expect(copy.status()).toBe(201);
+    const token = makeToken();
+    await addAccountThroughApi(page.context(), server, 'Магазин на WB', token);
+    const product = await addFakeWbProduct(token, {
+        article: 'DRESS-RED',
+        title: 'Платье красное',
+        tech_size: '42',
+        skus: ['4600000090001']
+    });
+    await setFakeWbSellerStock(token, { warehouse_id: 1001, chrt_id: product.chrt_id, amount: 30 });
+    await readStockThroughApi(page.context(), server, (places) => placeRead(places, 'Seller warehouse'));
+    const list = await page.context().request.get(`${server.origin}/api/v1/purchase`);
+    expect(list.status()).toBe(200);
+    const { products } = (await list.json()) as { products: { id: string }[] };
+    expect(products).toHaveLength(1);
+    const added = await page
+        .context()
+        .request.post(`${server.origin}/api/v1/purchase/products/${products[0].id}/orders`, {
+            data: { units: 10, expectedOn: '2020-01-01' }
+        });
+    expect(added.status()).toBe(201);
+
+    await openScreen(page, '/');
+
+    const bell = page.getByTestId('notification-bell');
+    await expect(page.getByTestId('notification-bell-number')).toHaveText('1');
+    await bell.click();
+    const line = page.getByTestId('notification-line');
+    await expect(line).toHaveCount(1);
+    await expect(line).toHaveAttribute('data-kind', 'purchase.late');
+    await expect(line.getByTestId('notification-line-text')).toHaveText(
+        ruText('notices.purchase.late.one', { count: 1 })
+    );
+    await page.getByTestId('notification-line-link').click();
+    await expect(page).toHaveURL(/\/purchase/);
 });

@@ -70,14 +70,15 @@ func (r *rig) waited() []time.Duration {
 // the kit's clock stands still until something moves it.
 const reportPause = 2 * time.Minute
 
-// paced is a Doer that lets the pause between two reports pass before it asks for a new one.
+// paced is a Doer that lets the pause between two reports pass before it asks for a new one: the services report and the three
+// statistics reports of the advertising are one budget, one generation in two minutes.
 type paced struct {
 	next  marketplace.Doer
 	clock interface{ Advance(time.Duration) }
 }
 
 func (p paced) Do(req *http.Request) (*http.Response, error) {
-	if req.Method == http.MethodPost && strings.HasSuffix(req.URL.Path, "/united-marketplace-services/generate") {
+	if req.Method == http.MethodPost && strings.Contains(req.URL.Path, "/v2/reports/") && strings.HasSuffix(req.URL.Path, "/generate") {
 		p.clock.Advance(reportPause)
 	}
 

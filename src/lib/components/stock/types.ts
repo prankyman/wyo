@@ -18,3 +18,10 @@ export type TStockPlacedNumbers = components['schemas']['StockPlacedNumbers'];
 /** One product found in several places, as the matching rule joined the marketplace products. */
 export type TStockMatchedProduct = components['schemas']['StockMatchedProduct'];
 export type TStockProductList = components['schemas']['StockProductList'];
+/** One real warehouse: the seller's warehouses of several marketplaces that are one physical warehouse, joined by the owner (`GET /api/v1/stock/real-warehouses`). */
+export type TRealWarehouse = components['schemas']['RealWarehouse'];
+export type TRealWarehouseList = components['schemas']['RealWarehouseList'];
+/** One seller's warehouse of one account, as a real warehouse names it: the account's number and the marketplace's number of the warehouse. */
+export type TRealWarehousePlace = components['schemas']['RealWarehousePlace'];
+/** A product's units in one real warehouse: the largest «Доступно» its places give. */
+export type TStockRealNumbers = components['schemas']['StockRealNumbers'];

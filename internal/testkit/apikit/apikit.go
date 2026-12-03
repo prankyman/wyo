@@ -28,6 +28,7 @@ import (
 	"github.com/prankyman/wyo/internal/logging"
 	"github.com/prankyman/wyo/internal/marketplace"
 	"github.com/prankyman/wyo/internal/notices"
+	"github.com/prankyman/wyo/internal/purchase"
 	"github.com/prankyman/wyo/internal/settings"
 	"github.com/prankyman/wyo/internal/store"
 	"github.com/prankyman/wyo/internal/sync"
@@ -190,7 +191,11 @@ func newOf(t *testing.T, memory *memadapter.Adapter, adapter marketplace.Adapter
 		Backups:      copies,
 		DataDir:      layout.Dir,
 		Certificates: certstatus.Fixed{Mode: certstatus.ModeNone, State: certstatus.StateNotApplicable},
-		Notices:      []notices.Source{updatestate.Source{Dir: layout.Dir}, copies, marketplaceAccounts},
+		Notices: []notices.Source{
+			updatestate.Source{Dir: layout.Dir},
+			copies, marketplaceAccounts,
+			purchase.Service{Store: st, Settings: prefs, Zone: zones, Clock: clk},
+		},
 		Store:        st,
 		Marketplaces: registry,
 		Accounts:     marketplaceAccounts,

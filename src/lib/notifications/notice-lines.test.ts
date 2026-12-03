@@ -166,6 +166,27 @@ describe('noticeLines', () => {
             'attention',
             '/settings',
             'Последняя копия базы данных сделана 3 дня назад. Сделайте новую копию в разделе «Настройки».'
+        ],
+        [
+            'five products are due to be ordered',
+            notice({ source: 'purchase', code: 'purchase.due', tone: 'warn', params: { count: 5 } }),
+            'attention',
+            '/purchase?state=due',
+            'Пора заказать 5 товаров: их запаса хватит не дольше, чем занимают поставка и страховой запас. Откройте раздел «Закупка»: там видно, сколько купить и до какого дня заказать.'
+        ],
+        [
+            'one product runs out before a delivery ordered today arrives',
+            notice({ source: 'purchase', code: 'purchase.due', tone: 'stop', params: { count: 1 } }),
+            'urgent',
+            '/purchase?state=due',
+            'Пора заказать 1 товар: его запаса хватит не дольше, чем занимают поставка и страховой запас. Откройте раздел «Закупка»: там видно, сколько купить и до какого дня заказать.'
+        ],
+        [
+            'two orders to a supplier are past their day',
+            notice({ source: 'purchase', code: 'purchase.late', tone: 'info', params: { count: 2 } }),
+            'info',
+            '/purchase',
+            'Срок поставки прошёл у 2 заказов поставщику, а товар по ним не отмечен как пришедший. Если товар пришёл, нажмите «Пришло» в разделе «Закупка»; если нет, измените срок там же.'
         ]
     ] as const)(
         'words %s from its code and parameters, with the colour of its tone and a link to where it is dealt with',

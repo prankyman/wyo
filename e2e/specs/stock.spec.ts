@@ -483,3 +483,51 @@ test('a press a little beside the «?» of a folded section’s heading shows th
     }
     expect(heading.height, 'the heading is the 44 px row').toBeGreaterThanOrEqual(44);
 });
+
+test('two warehouses of the seller at two marketplaces are joined into one real warehouse, and «По товарам» names it with the number wyo counts once', async ({
+    ownerPage: page,
+    server
+}) => {
+    await addAccountThroughApi(page.context(), server, 'Магазин на WB', await wildberriesSeller());
+    await addOzonAccountThroughApi(page.context(), server, 'Магазин на Ozon', await ozonSeller());
+    await readStockThroughApi(
+        page.context(),
+        server,
+        (places) => placeRead(places, OZON_FBS.name) && placeRead(places, 'Seller warehouse')
+    );
+    await openScreen(page, '/stock');
+    await openSection(page, 'stock-real');
+    await expect(page.getByTestId('stock-real-none')).toHaveText(ruText('stock.real.none'));
+
+    await page.getByTestId('stock-real-join-open').click();
+    const form = page.getByTestId('stock-real-join-form');
+    await expect(form).toBeVisible();
+    await form.locator('#stock-real-join-form-name-box').fill('Мой склад');
+    await form.getByTestId('stock-real-join-form-send').click();
+
+    // Two places are ticked by nobody yet: the wyo server refuses, and the form says which field it is.
+    await expect(form.getByTestId('stock-real-join-form-places-error')).toBeVisible();
+
+    const boxes = form.getByTestId('stock-real-join-form-place-box');
+    const seller = form
+        .getByTestId('stock-real-join-form-place')
+        .filter({ hasText: 'Seller warehouse' })
+        .getByRole('checkbox');
+    const fbs = form.getByTestId('stock-real-join-form-place').filter({ hasText: OZON_FBS.name }).getByRole('checkbox');
+    await expect(boxes.first()).toBeVisible();
+    await seller.first().check();
+    await fbs.first().check();
+    await form.getByTestId('stock-real-join-form-send').click();
+
+    const item = page.getByTestId('stock-real-item');
+    await expect(item).toHaveCount(1);
+    await expect(item.getByTestId('stock-real-item-name')).toHaveText('Мой склад');
+    await expect(item.getByTestId('stock-real-item-place')).toHaveCount(2);
+
+    await page.getByTestId('stock-view-tab-products').click();
+    const red = page.getByTestId('stock-products-table').getByTestId('stock-products-row').filter({
+        hasText: BARCODE_RED
+    });
+    await expect(red.getByTestId('stock-products-real-line')).toContainText('Мой склад');
+    await expect(red.getByTestId('stock-products-real-line')).toContainText('30');
+});

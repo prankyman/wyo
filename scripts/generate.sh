@@ -60,6 +60,7 @@ GENERATED=(
     internal/store/db/notifications.sql.go
     internal/store/db/orders.sql.go
     internal/store/db/people.sql.go
+    internal/store/db/purchase.sql.go
     internal/store/db/secrets.sql.go
     internal/store/db/sessions.sql.go
     internal/store/db/settings.sql.go

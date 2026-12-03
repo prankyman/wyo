@@ -89,6 +89,43 @@ test.describe('on a wyo server of its own', () => {
         await expect(page.getByTestId('setting-base')).toHaveValue('profit');
     });
 
+    test('the purchase defaults typed in «Закупка» are saved as the registry keeps them and read again after a reload', async ({
+        ownerPage: page
+    }) => {
+        await openScreen(page, '/settings');
+        await openSection(page, 'settings-purchase');
+        await expect(page.getByTestId('setting-leadDays')).toHaveValue('14');
+        await expect(page.getByTestId('setting-window')).toHaveValue('30');
+
+        await page.getByTestId('setting-leadDays').fill('21');
+        await page.getByTestId('setting-window').selectOption('60');
+        const [saved] = await Promise.all([
+            page.waitForResponse(
+                (response) =>
+                    response.url().endsWith('/api/v1/settings/purchase') && response.request().method() === 'PUT'
+            ),
+            page.getByTestId('settings-purchase-save').click()
+        ]);
+
+        expect(saved.status()).toBe(200);
+        await expect(page.getByTestId('settings-purchase-saved')).toHaveText(ruText('common.disclosure.saved'));
+        const stored = (await (await page.context().request.get('/api/v1/settings')).json()) as {
+            groups: { id: string; settings: { key: string; value: number | string }[] }[];
+        };
+        const purchase = stored.groups.find((group) => group.id === 'purchase')?.settings ?? [];
+        expect(purchase).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({ key: 'purchase.leadDays', value: 21 }),
+                expect.objectContaining({ key: 'purchase.window', value: '60' })
+            ])
+        );
+        await page.reload();
+        await expect(page.getByTestId('settings-sections')).toBeVisible();
+        await openSection(page, 'settings-purchase');
+        await expect(page.getByTestId('setting-leadDays')).toHaveValue('21');
+        await expect(page.getByTestId('setting-window')).toHaveValue('60');
+    });
+
     test.describe('a tax rate the box refuses', () => {
         for (const [typed, refusal] of [
             ['101', 'errors.out_of_range'],

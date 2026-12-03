@@ -58,6 +58,10 @@ func (a *api) ListAdvertisingCampaigns(w http.ResponseWriter, r *http.Request, p
 		body.Campaigns = append(body.Campaigns, gen.AdvertisingCampaignRow{
 			AccountId: c.Account, AccountName: acc.Name, Marketplace: acc.Marketplace, Number: c.Number, Name: c.Name, Kind: c.Kind,
 			Currency: c.Currency, Beside: c.Beside, Billed: c.Billed, Bonus: c.Bonus, Attributed: c.Attributed,
+			Stats: gen.AdvertisingStats{
+				Shows: c.Stats.Shows, Clicks: c.Stats.Clicks, ToCart: c.Stats.ToCart, Orders: c.Stats.Orders, OrderSum: c.Stats.OrderSum,
+				WholeCard: c.Stats.WholeCard,
+			},
 		})
 	}
 
@@ -139,7 +143,8 @@ func (a *api) advertisingReading(ctx context.Context, acc store.Account) (gen.Ad
 
 	body := gen.AdvertisingReading{
 		AccountId: acc.ID, AccountName: acc.Name, Marketplace: acc.Marketplace, Reads: reads, NeedsSecondKey: needs,
-		ReadAt: moment(h.ReadAt), HistoryBegun: h.Begun, HistoryDone: h.Done,
+		Categories: append([]string{}, of.Categories...),
+		ReadAt:     moment(h.ReadAt), HistoryBegun: h.Begun, HistoryDone: h.Done,
 	}
 
 	if h.Stopped != nil {
