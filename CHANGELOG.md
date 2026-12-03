@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.0.20](https://github.com/prankyman/wyo/compare/v0.0.19...v0.0.20) (2026-12-03)
+
+### Features
+
+* goods on their way to the marketplaces' warehouses counted in «В пути» (Plan 14) ([c738946](https://github.com/prankyman/wyo/commit/c73894600b4ecb895975e40076de4ca59e2dda6b))
+
 ## [0.0.19](https://github.com/prankyman/wyo/compare/v0.0.18...v0.0.19) (2026-12-03)
 
 ### Features
