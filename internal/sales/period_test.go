@@ -73,7 +73,7 @@ func TestAPeriodIsCountedFromItsRecordsTheirMatchedProductsTheCostPricesAndTheTa
 		t.Fatal(err)
 	}
 
-	d, err := sales.Read(ctx, s.Read(), "2026-11-15", "2026-11-30", profit.Tax{Rate: 600, Base: profit.OfRevenue})
+	d, err := sales.Read(ctx, s.Read(), "2026-11-15", "2026-11-30", profit.Tax{Rate: 600, Base: profit.OfRevenue}, nil)
 	if err != nil {
 		t.Fatalf("Read: %v", err)
 	}
@@ -129,7 +129,7 @@ func TestAPeriodCountsTheChargesBeyondThePayoutsOfItsDaysEachNamedByItsMatchedPr
 		t.Fatal(err)
 	}
 
-	d, err := sales.Read(ctx, s.Read(), "2026-11-17", "2026-11-30", profit.Tax{})
+	d, err := sales.Read(ctx, s.Read(), "2026-11-17", "2026-11-30", profit.Tax{}, nil)
 	if err != nil {
 		t.Fatalf("Read: %v", err)
 	}
@@ -144,5 +144,52 @@ func TestAPeriodCountsTheChargesBeyondThePayoutsOfItsDaysEachNamedByItsMatchedPr
 
 	if wbTotals.BeyondTotal != 3000 || wbTotals.WithoutProduct != 1000 || *wbTotals.Profit != 118000-3000-30000 {
 		t.Fatalf("wildberries %+v", wbTotals)
+	}
+}
+
+// TestAChargeThatNamesOnlyACardIsTheProductTheSalesOfThatCardAreCountedFor: Ozon's accruals name a product's fee by its SKU
+// alone, and a sale of it gives the SKU and the article. With no catalogue read, the fee is still the product the sales of that
+// SKU are counted for; a fee of a SKU that neither the catalogue nor a sale names is no product's.
+func TestAChargeThatNamesOnlyACardIsTheProductTheSalesOfThatCardAreCountedFor(t *testing.T) {
+	t.Parallel()
+
+	s := storekit.Open(t)
+	ctx := t.Context()
+	oz := account(t, s, "ozon", "o.key")
+
+	err := s.Do(ctx, func(q *store.Queries) error {
+		return q.PutMoneyDocument(ctx, oz, store.MoneyRows{
+			MoneyDocument: store.MoneyDocument{Number: "2026-11", From: "2026-11-01", To: "2026-11-30"},
+			Sales: []store.MoneySale{{ByOrder: true, Sale: store.Sale{
+				Number: "9001-0001-1/2001", Kind: "sale", Order: "9001-0001-1", Card: "2001", Article: "SHIRT-OZ", Units: 1,
+				Revenue: amount(120000), Payout: amount(96000), Currency: "RUB", At: time.Date(2026, 11, 18, 9, 0, 0, 0, moscow),
+			}}},
+			Charges: []store.Charge{
+				{Kind: "item fee", Group: "other", Amount: 1500, Day: "2026-11-18", Card: "2001", Currency: "RUB"},
+				{Kind: "item fee", Group: "other", Amount: 700, Day: "2026-11-18", Card: "9999", Currency: "RUB"},
+			},
+		}, noon, moscow)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	d, err := sales.Read(ctx, s.Read(), "2026-11-17", "2026-11-30", profit.Tax{}, nil)
+	if err != nil {
+		t.Fatalf("Read: %v", err)
+	}
+
+	r := sales.Count(d).Result
+
+	if shirt := r.Products["a:shirt-oz"]; shirt.BeyondTotal != 1500 {
+		t.Fatalf("the shirt %+v, want the fee of its SKU, 1 500", shirt)
+	}
+
+	if ozon := r.Marketplaces["ozon"]; ozon.BeyondTotal != 2200 || ozon.WithoutProduct != 700 {
+		t.Fatalf("ozon %+v, want 2 200 beyond the payouts, 700 of them no product's", ozon)
+	}
+
+	if len(r.Products) != 1 {
+		t.Fatalf("the products %v, want the shirt only", r.Products)
 	}
 }

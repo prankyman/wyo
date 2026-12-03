@@ -60,6 +60,8 @@ type Options struct {
 	Wait     schedule.Waiter
 	Random   schedule.Random
 	Location *time.Location
+	// NewLock makes an account's lock in the engine (sync.EngineOptions.NewLock): a made-up day of tests gives its own.
+	NewLock func() stdsync.Locker
 }
 
 // App is the wyo server's parts, joined: it holds the data folder's lock for as long as it is open.
@@ -124,6 +126,11 @@ func Open(ctx context.Context, opts Options) (*App, error) {
 		return nil, fmt.Errorf("use the data folder %s: %w", cfg.DataDir, err)
 	}
 
+	// The time zone the owner chose is held before anything reads a marketplace, and the records' days are cut in it.
+	if err := services.Settings.LoadZone(ctx); err != nil {
+		return nil, errors.Join(err, lock.Release(), services.Close())
+	}
+
 	app := &App{
 		Services: services, log: log, clock: clk, wait: opts.Wait, random: opts.Random, location: opts.Location, lock: lock,
 		fulfilmentCentre: fcswitch.On(cfg.Test.FulfilmentCentre),
@@ -186,7 +193,7 @@ func (a *App) assemble(ctx context.Context, opts Options) error {
 		Exchange:     a.Exchange,
 		Hooks:        a.Notifications,
 		Lifetime:     a.lifetime,
-		Location:     a.location,
+		Zone:         a.Zones,
 		Clock:        a.clock,
 		Log:          a.log,
 		// Plain http reaches only a build for development and tests (with a domain, https is served even there).
@@ -239,7 +246,9 @@ func (a *App) assembleMarketplaces(opts Options) (*marketplace.Registry, error) 
 
 	a.Engine = sync.NewEngine(sync.EngineOptions{
 		Store: a.Store, Caller: caller, Registry: registry, Journal: logbook, Clock: a.clock, Log: a.log, Location: a.location,
+		Zone:       a.Zones,
 		ExchangeOn: func() bool { return a.fulfilmentCentre && a.Exchange != nil && a.Exchange.Filled() },
+		NewLock:    opts.NewLock,
 	})
 	a.notified = notify.NewKicker()
 	a.Notifications = notify.NewMarketplace(notify.Options{
@@ -331,6 +340,15 @@ func (a *App) routes(api, web http.Handler) http.Handler {
 		mux.HandleFunc("POST /__test/money/run", func(w http.ResponseWriter, r *http.Request) {
 			if err := a.Engine.ReadMoneyNow(r.Context()); err != nil {
 				a.log.Warn("the readings of the money documents run on request failed", "err", err)
+			}
+
+			w.WriteHeader(http.StatusNoContent)
+		})
+
+		// And the advertising (Plan 12), read once a day otherwise: the recent days at once, and the next window of the history.
+		mux.HandleFunc("POST /__test/advertising/run", func(w http.ResponseWriter, r *http.Request) {
+			if err := a.Engine.ReadAdvertisingNow(r.Context()); err != nil {
+				a.log.Warn("the readings of the advertising run on request failed", "err", err)
 			}
 
 			w.WriteHeader(http.StatusNoContent)

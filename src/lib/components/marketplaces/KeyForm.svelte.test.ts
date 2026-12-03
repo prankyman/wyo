@@ -1,6 +1,13 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { accountOf, MARKETPLACE, SECOND_MARKETPLACE } from '$test/support/marketplaces';
+import {
+    accountOf,
+    MARKETPLACE,
+    SECOND_KEY_MARKETPLACE,
+    SECOND_KEY_SHOWN,
+    SECOND_MARKETPLACE,
+    secondKeyOf
+} from '$test/support/marketplaces';
 import { sendForm } from '$test/support/superform-answer';
 
 vi.mock('$lib/api/api', async (original) => ({
@@ -175,5 +182,109 @@ describe('KeyForm', () => {
             )
         );
         expect(screen.getByTestId('account-add-form-key-api_key-field')).not.toHaveTextContent('{level}');
+    });
+    describe('the account’s second key', () => {
+        const SECRET = 'wLk2-the-secret-of-the-second-key-9Tz1';
+
+        it('saves it from the second key’s own boxes and texts, under the account, with no name box, and empties the secret box', async () => {
+            const account = accountOf({ marketplace: SECOND_KEY_MARKETPLACE.code });
+            const saved = { ...account, secondKey: secondKeyOf() };
+            put.mockResolvedValue({ ok: true, data: saved });
+            const onSaved = vi.fn();
+            render(KeyForm, {
+                props: {
+                    lang: 'ru',
+                    marketplace: SECOND_KEY_MARKETPLACE,
+                    account,
+                    second: true,
+                    id: 'account-7-second',
+                    onSaved
+                }
+            });
+
+            expect(screen.queryByTestId('account-7-second-name')).toBeNull();
+            expect(screen.queryByTestId('account-7-second-current')).toBeNull();
+            expect((screen.getByTestId('account-7-second-steps') as HTMLDetailsElement).open).toBe(true);
+            expect(screen.getByTestId('account-7-second-steps-intro')).toHaveTextContent('состоит из двух значений');
+            expect(screen.getByTestId('account-7-second-key-client_id-field')).toHaveTextContent(
+                'Client ID рекламного кабинета'
+            );
+            expect(screen.getByTestId('account-7-second-key-client_secret')).toHaveAttribute('type', 'password');
+            expect(screen.getByTestId('account-7-second-key-client_id')).toHaveAttribute('type', 'text');
+            expect(screen.getByTestId('account-7-second-send')).toHaveTextContent('Сохранить');
+            await fireEvent.input(screen.getByTestId('account-7-second-key-client_id'), {
+                target: { value: SECOND_KEY_SHOWN }
+            });
+            await fireEvent.input(screen.getByTestId('account-7-second-key-client_secret'), {
+                target: { value: SECRET }
+            });
+            await sendForm(screen.getByTestId('account-7-second'));
+
+            await waitFor(() => expect(onSaved).toHaveBeenCalledExactlyOnceWith(saved));
+            expect(put).toHaveBeenCalledExactlyOnceWith('/api/v1/accounts/7/second-key', {
+                key: { client_id: SECOND_KEY_SHOWN, client_secret: SECRET }
+            });
+            expect(post).not.toHaveBeenCalled();
+            expect(screen.getByTestId('account-7-second-answer-saved')).toHaveTextContent('Ключ проверен и сохранён');
+            expect(screen.getByTestId('account-7-second-key-client_secret')).toHaveValue('');
+        });
+
+        it('lays a refusal that lies on `second.<field>` under that box in the marketplace’s words, keeping everything typed', async () => {
+            put.mockResolvedValue({
+                ok: false,
+                status: 422,
+                refusal: {
+                    code: 'invalid',
+                    params: { text: 'invalid_client' },
+                    issues: [{ path: 'second.client_secret', code: 'second_key_refused' }]
+                }
+            });
+            render(KeyForm, {
+                props: {
+                    lang: 'ru',
+                    marketplace: SECOND_KEY_MARKETPLACE,
+                    account: accountOf({ marketplace: SECOND_KEY_MARKETPLACE.code }),
+                    second: true,
+                    id: 'account-7-second',
+                    onSaved: vi.fn()
+                }
+            });
+            await fireEvent.input(screen.getByTestId('account-7-second-key-client_id'), { target: { value: '1@x' } });
+            await fireEvent.input(screen.getByTestId('account-7-second-key-client_secret'), {
+                target: { value: SECRET }
+            });
+
+            await sendForm(screen.getByTestId('account-7-second'));
+
+            await waitFor(() =>
+                expect(screen.getByTestId('account-7-second-key-client_secret-field')).toHaveTextContent(
+                    'ответил «invalid_client»'
+                )
+            );
+            expect(screen.getByTestId('account-7-second-key-client_secret-field')).not.toHaveTextContent('{text}');
+            expect(screen.getByTestId('account-7-second-key-client_id')).toHaveValue('1@x');
+            expect(screen.getByTestId('account-7-second-key-client_secret')).toHaveValue(SECRET);
+        });
+
+        it('replaces the key: the box that is not secret starts with the shown value, the steps are folded and no secret is shown', async () => {
+            const account = accountOf({
+                marketplace: SECOND_KEY_MARKETPLACE.code,
+                secondKey: secondKeyOf()
+            });
+            render(KeyForm, {
+                props: {
+                    lang: 'ru',
+                    marketplace: SECOND_KEY_MARKETPLACE,
+                    account,
+                    second: true,
+                    id: 'account-7-second',
+                    onSaved: vi.fn()
+                }
+            });
+
+            expect(screen.getByTestId('account-7-second-key-client_id')).toHaveValue(SECOND_KEY_SHOWN);
+            expect(screen.getByTestId('account-7-second-key-client_secret')).toHaveValue('');
+            expect((screen.getByTestId('account-7-second-steps') as HTMLDetailsElement).open).toBe(false);
+        });
     });
 });

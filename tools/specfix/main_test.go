@@ -58,6 +58,44 @@ func TestOzonsFileGetsExactlyTheCorrectionsItsReadmeLists(t *testing.T) {
 	}
 }
 
+// performanceCorrections are the places of Ozon's committed description file of its advertising cabinet that depart from OpenAPI 3.0,
+// as api/ozon/README.md lists them: `required` written as `true` on a single field, in four places.
+var performanceCorrections = []string{
+	"#/components/schemas/extcampaignProductCampaignInListPlacement",
+	"#/components/schemas/extcampaignProductCampaignPlacement",
+	"#/components/schemas/extstatStatisticsRequest/properties/campaigns",
+	"#/components/schemas/extstatStatisticsVideobannerRequest/properties/campaigns",
+}
+
+func TestOzonsAdvertisingCabinetFileGetsExactlyTheCorrectionsItsReadmeLists(t *testing.T) {
+	t.Parallel()
+
+	out := t.TempDir() + "/fixed.json"
+
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"../../api/ozon/performance-api.json", out}, &stdout, &stderr); code != 0 {
+		t.Fatalf("run = %d: %s", code, stderr.String())
+	}
+
+	var places []string
+	for line := range strings.Lines(stdout.String()) {
+		place, what, _ := strings.Cut(line, ": ")
+		if !strings.HasPrefix(what, "required written as true") {
+			t.Errorf("the correction at %s is %q, want the removal of a `required: true` on a field", place, strings.TrimSpace(what))
+		}
+
+		places = append(places, place)
+	}
+
+	if strings.Join(places, "\n") != strings.Join(performanceCorrections, "\n") {
+		t.Fatalf("corrected places:\n%s\nwant:\n%s", strings.Join(places, "\n"), strings.Join(performanceCorrections, "\n"))
+	}
+
+	if info, err := os.Stat(out); err != nil || info.Size() == 0 {
+		t.Fatalf("the corrected copy was not written: %v", err)
+	}
+}
+
 func TestRunRefusesAWrongCall(t *testing.T) {
 	t.Parallel()
 

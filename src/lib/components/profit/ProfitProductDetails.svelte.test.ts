@@ -8,7 +8,7 @@ import {
     SECOND_MARKETPLACE_CODE,
     SECOND_MARKETPLACE_NAME
 } from '$test/support/marketplaces';
-import { costProductOf, profitProductOf, totalsOf, uncountedOf } from '$test/support/profit';
+import { campaignListOf, costProductOf, profitProductOf, totalsOf, uncountedOf } from '$test/support/profit';
 import ProfitProductDetails from './ProfitProductDetails.svelte';
 
 const spaced = (text: string | null) => (text ?? '').replace(/\s/g, ' ').trim();
@@ -102,5 +102,16 @@ describe('ProfitProductDetails', () => {
         expect(
             spaced(beyond.getByTestId(`details-${SECOND_MARKETPLACE_CODE}-beyond-breakdown-total-amount`).textContent)
         ).toBe('80,00 ₽');
+    });
+
+    it('lists the campaigns that spent on the product when they are given, and draws no such section without them', () => {
+        const { unmount } = render(ProfitProductDetails, {
+            props: { ...PROPS, item: profitProductOf(), campaigns: campaignListOf() }
+        });
+        expect(screen.getByTestId('details-campaigns-heading')).toHaveTextContent('Реклама этого товара');
+        unmount();
+
+        render(ProfitProductDetails, { props: { ...PROPS, item: profitProductOf() } });
+        expect(screen.queryByTestId('details-campaigns')).toBeNull();
     });
 });

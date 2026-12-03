@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"context"
+	"database/sql"
 	"flag"
 	"fmt"
 	"os"
@@ -164,8 +165,49 @@ func snapshotMarketplaceRows(ctx context.Context, q *store.Queries, at time.Time
 		return err
 	}
 
+	if err := snapshotMoneyAndAdvertising(ctx, q, account.ID, at); err != nil {
+		return err
+	}
+
 	return q.InsertJournalEntry(ctx, store.JournalEntry{
 		At: at, AccountID: account.ID, Marketplace: "snapshot", Method: "GET", Path: "/", Outcome: "done", Job: "snapshot",
+	})
+}
+
+// snapshotMoneyAndAdvertising writes a money document with a charge of advertising beyond its payouts, its control total and a
+// name of the marketplace's (Plan 11), and the advertising of a campaign with the account's second key (Plan 12), so that a later
+// migration's change of their rows is upgraded from a database that holds some.
+func snapshotMoneyAndAdvertising(ctx context.Context, q *store.Queries, accountID int64, at time.Time) error {
+	if err := q.PutMoneyDocument(ctx, accountID, store.MoneyRows{
+		MoneyDocument: store.MoneyDocument{Number: "M1", From: "2026-11-10", To: "2026-11-16", Version: "snapshot"},
+		Charges: []store.Charge{{
+			Kind: "snapshot", Group: "advertising", Amount: 12000, Day: "2026-11-12", Product: "p1", Currency: "RUB", Bonus: 2000,
+			Campaign: "501", CampaignName: "Осень",
+		}},
+	}, at, moscow); err != nil {
+		return err
+	}
+
+	if err := q.PutMoneyControl(ctx, store.MoneyControl{AccountID: accountID, From: "2026-11-10", To: "2026-11-16", Control: 0, ReadAt: at}); err != nil {
+		return err
+	}
+
+	if err := q.PutMarketplaceNames(ctx, accountID, []store.MarketplaceName{{Number: "snapshot", Name: "Снимок"}}, at); err != nil {
+		return err
+	}
+
+	if err := q.PutAdvertising(ctx, accountID, store.AdvertisingRows{
+		Campaigns: []store.AdvertisingCampaign{{Number: "501", Name: "Осень", Kind: "auction"}},
+		Spend: []store.AdvertisingSpend{{
+			Role: "billed", Source: store.SpendOfAccount, Campaign: "501", Day: "2026-11-12", Amount: 12000, Currency: "RUB",
+		}},
+	}, at); err != nil {
+		return err
+	}
+
+	return q.PutSecondKey(ctx, store.SecondKeyRow{
+		AccountID: accountID, SecretName: "snapshot.second", Shown: "1@advertising.performance.ozon.ru", Last4: "abcd",
+		State: store.SecondKeyChecked, LastCheckAt: at, SavedAt: at,
 	})
 }
 
@@ -240,6 +282,45 @@ func TestTheSnapshotMakerWritesADatabaseThatKeepsItsRows(t *testing.T) {
 	made := storekit.OpenAt(t, path)
 	assertSnapshotContent(t, made)
 	assertSnapshotMarketplaceRows(t, made)
+}
+
+// TestTheSnapshotMakerWritesRowsOfTheMoneyAndTheAdvertising: a snapshot holds rows in the tables of the money documents (Plan 11)
+// and of the advertising (Plan 12), so that a later migration's change of them is upgraded from a database that holds some.
+func TestTheSnapshotMakerWritesRowsOfTheMoneyAndTheAdvertising(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "made.db")
+	if err := makeSnapshot(t.Context(), path); err != nil {
+		t.Fatalf("makeSnapshot: %v", err)
+	}
+
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+
+	defer func() { _ = db.Close() }()
+
+	var empty []string
+
+	for _, table := range []string{
+		"sales", "sale_charges", "cost_prices", // Plan 10
+		"money_documents", "charges", "money_controls", "marketplace_names", // Plan 11
+		"advertising_campaigns", "advertising_spend", "account_second_keys", // Plan 12
+	} {
+		var n int
+		if err := db.QueryRowContext(t.Context(), "SELECT count(*) FROM "+table).Scan(&n); err != nil {
+			t.Fatalf("count %s: %v", table, err)
+		}
+
+		if n == 0 {
+			empty = append(empty, table)
+		}
+	}
+
+	if len(empty) > 0 {
+		t.Fatalf("the snapshot's tables without a row: %v", empty)
+	}
 }
 
 func TestASnapshotIsNeverOverwritten(t *testing.T) {

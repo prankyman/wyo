@@ -12,28 +12,21 @@ This file exists because a request the maintainer makes while testing one plan m
 
 ## Open
 
-### 52. «Прибыль» counts its periods in the browser's day; the documents and sales carry Moscow's days (2026-12-02)
+### 54. Wildberries' banner campaigns (WB Медиа) (2026-12-03)
 
-Found by the smoke test of Plan 11 (`.agents/reports/wyo-plan-11-money-documents-smoke-test-report.md`, observation 1): the presets of
-«Прибыль» («7 дней», «Этот месяц» …) and the day a new cost price starts on are counted in the browser's day
-(`src/routes/(app)/profit/+page.svelte`, «The browser's today», Plan 10; `src/lib/profit/period.ts`), while the sales, the money
-documents and their days are the marketplaces' Moscow days. A browser west of Moscow (Kaliningrad, one hour a day) leaves out the
-sales of Moscow's today; one east of Moscow (Новосибирск, from local midnight to Moscow's midnight) moves «7 дней» one day forward,
-so the first of the seven Moscow days drops out and the last has no sales yet. In the run the machine was 7 hours behind Moscow and
-«7 дней» showed 4 sold instead of 5. Open decision for the maintainer: keep the browser's day (Plan 10's choice), or count the
-presets and the cost price's first day in Moscow's day.
+Left out of Plan 12 (`.agents/plans/wyo-advertising-spend-read-from-the-three-marketplaces-with-the-optional-ozon-advertising-key.md`, «Not in this plan»): the banner campaigns of Wildberries are a separate service
+(`advert-media-api.wildberries.ru`, `POST /adv/v1/stats`), whose cost is given per banner, not per product
+(`.agents/research/wildberries-sales-and-money-check-2026-12-02.md`, section E, point 6); whether that cost is already in the list of
+advertising charges Plan 12 reads (`/adv/v1/upd`) is not documented, so reading it could take the same money off profit twice. The
+maintainer, 2026-12-03, asked whether to read them: «Leave them out, keep in register for next plans». Open until a later plan reads them,
+after the first real account shows whether `upd` holds them (item 48).
 
-### 51. Two accounts of one seller spend the seller's limits twice (2026-12-02)
+### 53. Advertising statistics: shows, clicks, orders from advertising (2026-12-03)
 
-Found while Plan 11 was built
-(`.agents/plans/wyo-money-the-marketplaces-financial-reports-final-numbers-delivery-storage-fines-and-every-other-charge.md`): the
-marketplaces count their limits per seller — Wildberries per seller profile («на профиль продавца»), Яндекс Маркет per cabinet for
-every `/businesses/{businessId}/…` method and for every report («к кабинету»; `x-resource-limit-config.subject: business`,
-`.agents/research/yandex-market-sales-and-money-check-2026-12-02.md`, lines 177 and 492) — while the wyo server counts each budget
-per account (`internal/sync/budget.go`, `BudgetKey`), and `Create` in `internal/accounts/accounts.go` adds a second account with a key
-of a seller already added. Two such accounts send twice what the seller may; the marketplace answers 429, which the caller waits out
-or comes back from later, so nothing is lost, but rule R5 is not kept for them. Open decision for the maintainer: either a second
-account of a seller already added is refused («Этот продавец уже добавлен»), or the accounts of one seller share one budget.
+Left out of Plan 12 (`.agents/plans/wyo-advertising-spend-read-from-the-three-marketplaces-with-the-optional-ozon-advertising-key.md`, «Not in this plan»): the readings of advertising spend also bring each campaign's shows, clicks and orders
+from advertising (Wildberries' `fullstats`, Ozon's `products/sku`), and the share of advertising in revenue could be counted from them;
+nothing of it is kept or shown. The maintainer, 2026-12-03: «Leave them out, keep in register for next plans». Open until a later plan
+shows them.
 
 ### 50. The marketplaces' other money documents (2026-12-02)
 
@@ -62,8 +55,21 @@ header, what «не раньше предыдущего дня» refuses, VAT in
 `link`, **whether the cabinet's spend is in Ozon's accruals** (if not, a follow-up counts it) and which SKU carries pay-per-order spend;
 Яндекс Маркет — whether `SERVICE_PRICE` of an advertising sheet includes `BONUS_PAID`
 (`.agents/research/ozon-performance-advertising-check-2026-12-02.md`, «Not documented»;
-`.agents/research/wildberries-sales-and-money-check-2026-12-02.md`, section E). Plan 12 is not built yet; the checks start after its
-release.
+`.agents/research/wildberries-sales-and-money-check-2026-12-02.md`, section E). Plan 12 is merged (pull request #23, 2026-12-03); the
+checks start after its release.
+
+**2026-12-03 — what Plan 12 chose where no document says** (each marked in a code comment; `.agents/reports/wyo-advertising-spend-and-the-ozon-advertising-key-plan-12-report.md`,
+«Not sourced»), to be checked on the same accounts. Wildberries: `updSum` read as whole roubles; a charge without `updTime` put on its
+window's last day, and a charge's day is the Moscow day of `updTime`; a zero `updSum` skipped and a negative one refused; any `400` of
+`upd` or `fullstats` taken as the refusal for age, which ends the history; a window of one day asked as two days; every campaign in the
+statuses 7, 9 and 11 asked in `fullstats`. Ozon's advertising cabinet: a new token asked when a tenth of its life is left, and a call
+refused with any `4xx` but `404` and `429` asks one new token and is repeated once; pages of 100 read until an empty page; the columns
+of the `expense` file read by their place, those of the pay-per-order reports by their names; a report looked at every 5 seconds, at
+most 5 minutes; both limits counted for every account together (requests 885 ms apart, 100 at once; exports 43.5 s apart, 10 at once),
+with `expense` and both pay-per-order reports counted as exports; no refusal for age recognised; none of Ozon's accrual kinds regrouped
+as advertising. Яндекс Маркет: `BONUS_PAID` taken as a part of `SERVICE_PRICE` (`docs/yandex.md`, item 19 of its last section). And,
+if a marketplace ties more spend of a period to products than it billed, «из неё не относится к товару» shows a negative amount: whether
+that happens (Wildberries' `fullstats` against `upd`) is the same check.
 
 ### 47. The checks of Plan 11 on the first real accounts (2026-12-02)
 
@@ -452,8 +458,9 @@ are already implemented [there].» and «When I work with you here in this proje
 Plan 1 copies the components every screen needs (`docs/library-layout.md` lists them). **Copied by the plan that first needs one, with its
 test, never rewritten:**
 
-- the searchable picker `Combobox` (the only user of the package `bits-ui`), `FilePicker`, `CodeNameSelect`, `FileFormatButtons`,
-  `StepsCard`, `RowButtonForm`, `ReasonDialog`;
+- `FilePicker`, `CodeNameSelect`, `FileFormatButtons`, `StepsCard`, `RowButtonForm`, `ReasonDialog`;
+- ~~the searchable picker `Combobox` (the only user of the package `bits-ui`)~~ — copied by Plan 12 (pull request #23) on 2026-12-03,
+  for the list of every time zone of the world on «Настройки» (`docs/library-layout.md`);
 - ~~the list component `DataList` with `ColumnHeading` and `ColumnLegend`, `TickAllBox`, `DateRangeFields`~~ — copied by Plan 3 on
   2026-11-18 (`docs/library-layout.md`);
 - ~~the shell parts (the header, the menu), the sign-in parts and the notification bell — Plan 2~~ — copied by Plan 2 on 2026-11-18
@@ -521,6 +528,12 @@ Ozon key; the rate lists are item 49.
 fines and every other charge, control totals, 12 months of history, Wildberries' sales older than 90 days. Left to Plan 12: advertising
 spend and the second Ozon key; the marketplaces' other money documents are item 50; the checks on real accounts are item 47.
 
+**2026-12-03 — Plan 12 merged** (pull request #23): advertising spend of the three marketplaces, counted once — Wildberries' list of
+advertising charges with each campaign's spend per product, Ozon's optional key of its advertising cabinet shown beside the accruals,
+Яндекс Маркет's advertising sheets regrouped as «Реклама» — with «Рекламные кампании» and the column «Реклама» on «Прибыль»; the
+owner's time zone (item 52); one seller's accounts sharing the seller's budget (item 51). **Stage 3 is complete**; Stage 4 stays open.
+Left out: advertising statistics (item 53) and Wildberries' banner campaigns (item 54); the checks on real accounts are item 48.
+
 **2026-11-29:** «the fulfilment centre's charges where its API gives them» is dropped with the connection (item 44); Stage 4's planning
 — what to buy and when — is the replenishment the maintainer named that day («helping to see the sales picture, and necessity to
 replenish the stock»).
@@ -532,6 +545,48 @@ before it is released. Left out on purpose (other products do them, each adds a 
 advertising bid management, automatic answers to reviews, competitor tracking.
 
 ## Closed
+
+### 52. «Прибыль» counts its periods in the browser's day; the documents and sales carry Moscow's days (2026-12-02)
+
+Found by the smoke test of Plan 11 (`.agents/reports/wyo-plan-11-money-documents-smoke-test-report.md`, observation 1): the presets of
+«Прибыль» («7 дней», «Этот месяц» …) and the day a new cost price starts on are counted in the browser's day
+(`src/routes/(app)/profit/+page.svelte`, «The browser's today», Plan 10; `src/lib/profit/period.ts`), while the sales, the money
+documents and their days are the marketplaces' Moscow days. A browser west of Moscow (Kaliningrad, one hour a day) leaves out the
+sales of Moscow's today; one east of Moscow (Новосибирск, from local midnight to Moscow's midnight) moves «7 дней» one day forward,
+so the first of the seven Moscow days drops out and the last has no sales yet. In the run the machine was 7 hours behind Moscow and
+«7 дней» showed 4 sold instead of 5. Open decision for the maintainer: keep the browser's day (Plan 10's choice), or count the
+presets and the cost price's first day in Moscow's day.
+
+**2026-12-03 — decided, built by Plan 12** (`.agents/plans/wyo-advertising-spend-read-from-the-three-marketplaces-with-the-optional-ozon-advertising-key.md`, section J). The maintainer: «Actually, make the wyo user enter the time zone. If
+they don't - Moscow time zone is assumed (they must know). Show the time zone somewhere in the top header (inconspicuously, light color,
+probably under the logo, don't make the the header height larger, or, better, put it right under the header, aligned left, just 5-10px
+underneath, must contrast the background, but, again be light, 30% transparent (or similar approach) ).»; «Yes, time and time zone
+appears.»; «Настройки is fine»; «Every date and time». Closes when Plan 12 is merged.
+
+**Closed 2026-12-03 by Plan 12** (pull request #23): the owner chooses the time zone on «Настройки», section «Часовой пояс»;
+Moscow's is counted until one is chosen, and the line under the top bar says so. Every date and time shown and every period of
+«Прибыль» follow it; a sale's day is its moment's day in the zone, rewritten when the zone changes; an amount a marketplace names only
+for a whole day keeps its day.
+
+### 51. Two accounts of one seller spend the seller's limits twice (2026-12-02)
+
+Found while Plan 11 was built
+(`.agents/plans/wyo-money-the-marketplaces-financial-reports-final-numbers-delivery-storage-fines-and-every-other-charge.md`): the
+marketplaces count their limits per seller — Wildberries per seller profile («на профиль продавца»), Яндекс Маркет per cabinet for
+every `/businesses/{businessId}/…` method and for every report («к кабинету»; `x-resource-limit-config.subject: business`,
+`.agents/research/yandex-market-sales-and-money-check-2026-12-02.md`, lines 177 and 492) — while the wyo server counts each budget
+per account (`internal/sync/budget.go`, `BudgetKey`), and `Create` in `internal/accounts/accounts.go` adds a second account with a key
+of a seller already added. Two such accounts send twice what the seller may; the marketplace answers 429, which the caller waits out
+or comes back from later, so nothing is lost, but rule R5 is not kept for them. Open decision for the maintainer: either a second
+account of a seller already added is refused («Этот продавец уже добавлен»), or the accounts of one seller share one budget.
+
+**2026-12-03 — decided, built by Plan 12** (`.agents/plans/wyo-advertising-spend-read-from-the-three-marketplaces-with-the-optional-ozon-advertising-key.md`, section K). The maintainer: «If you add another shop - (why not?), just split the
+requests between them. More shops, less requests per shop. Is that not clear?» A second account of a seller stays accepted; the accounts
+of one seller share the seller's budget. Closes when Plan 12 is merged.
+
+**Closed 2026-12-03 by Plan 12** (pull request #23): every budget of the caller is the seller's — the marketplace's code and the
+seller profile the key was found to belong to — so the accounts of one seller share it and each reads more slowly the more share it;
+a key whose seller is not known yet keeps its account's own budget (`TestTwoAccountsOfOneSellerShareTheSellersBudget`).
 
 ### 31. Ozon's FBO orders older than 30 days (2026-11-18)
 

@@ -32,6 +32,14 @@ word, comment or example that belonged to the other repository's subject.
 - `src/lib/forms/super-form.ts`, `answer.ts`, `section-form.ts` — the form library in its single-page mode: a form is checked in the
   browser by its `zod` schema and sent as JSON through `src/lib/api/`; the wyo server checks it again and is the authority. Its refusal
   `{ "error": { "code", "params"?, "issues"?: [{ "path", "code" }] } }` is laid onto the form's fields by one function.
+- `Combobox` with `combobox-filter.ts` and `src/lib/utils/search-fold.ts` — the searchable picker (the only user of the package
+  `bits-ui`): on a computer a typing box with a list under it, on a touch screen a button that opens a sheet from the bottom with a search
+  box and the options. A choice is found by its label, its sublabel and its `keywords` (words never drawn, such as a zone's name
+  `Europe/Berlin`), whatever the case, `ё` as `е`, the words in any order. The look is the look of `TextBox` (`field-classes.ts`), with
+  `invalid` for a refused value; the parts that served the other repository's form walk (the field name, the required mark, the
+  announcement of a choice) and the capital letters are not copied. `SettingChoiceField` draws it for a choice setting with more than
+  20 choices (the world's time zones), and a plain `SelectBox` for any other. Its test ids are `<data-test>-trigger`, `-caret`,
+  `-content`, `-option-<value>`, `-empty`, `-loading`, `-hidden-input`, and on a touch screen `-sheet`, `-sheet-search`, `-sheet-close`.
 - `ConfirmationModal`, `SlideOverPanel`, `RowDetailsPanel`, `CollapsibleSection`, `StepStrip`, `Tabs`, `Pagination`, `FilterSection`,
   `RemovableChip`, `FilteredListNote`, `NumberField` with `number-input.ts`, `Textarea`, `FieldMessage`, `SubmitWithAnswer`,
   `SectionForm`, `DisclosureForm`, `DisclosureClose`, `PageChangeGuard`, `PopupCloseButton`, `AttentionIcon`, `ShowOnceSecret` (its one
@@ -47,6 +55,13 @@ belonged to the other repository's subject is dropped, and the names, props and 
   menu has no group yet, the group machinery is kept for the plans that add items.
 - `NotificationBell` with `NotificationPanel` and `panel-rules.ts` — the bell and its panel. The wyo server's notices are lines only
   (`src/lib/notifications/`): the other repository's short-lived events and its filter by place are not copied.
+- `ZoneClock` (Plan 12, section J: the line directly under the top bar, at the left, outside the bar so that the bar keeps its height — the time
+  on the clock of the zone the owner chose, the zone's city and its distance from Greenwich, «14:05 · Красноярск, UTC+7», changing with the
+  minute; while no zone was chosen it says so and links to the section «Часовой пояс» of «Настройки»). The zone comes from the meta store
+  (`src/lib/stores/meta.svelte.ts`), which hands it to the one formatting module `src/lib/i18n/format-date.ts`: every date and time the wyo
+  interface writes follows it (a calendar day `YYYY-MM-DD` stays the day it is), and `zoneToday()` of `src/lib/profit/period.ts` is «today»
+  of the periods of «Прибыль». The naming of a zone is `src/lib/i18n/zone.ts`: wyo's own city texts (`zone.city.<zone>`), else the name
+  `Intl` gives, and the distance from Greenwich counted by `Intl` for the moment shown, never typed in.
 - `AuthShell` (the frame of the pages before sign-in) and `NewPasswordFields` (the current, new and repeated password boxes).
 - `LanguageSwitcher` and `DocumentLanguage` — the switch draws nothing while one language exists; a language's name and writing direction
   are texts of its own file (`language.nativeName`, `language.direction`), so a second file is a second language with no change in code.
@@ -55,7 +70,7 @@ belonged to the other repository's subject is dropped, and the names, props and 
   `{menu:<id>}` (for example `{menu:nav-settings}`), and the text system writes it out from the menu's own list. Constitution, help-text rule 9.
 
 **New in this repository, built on the pieces above** (Plan 2): `InstallationStateCard` (one card of «Обзор»: a title, a state with its tone, a
-sentence, an action), `SettingsSection` (one registry group drawn as a `SectionForm`), `UpdatesStatus`, `BackupsSection` and `ApiAction` (a press
+sentence, an action), `SettingsSection` (one registry group drawn as a `SectionForm`), `TimeZoneSection` (the registry's group `time`, «Часовой пояс»: a `SettingsSection` that also tells the meta store the zone once it is saved, with `choice-label.ts` naming the zones in its drop-down), `UpdatesStatus`, `BackupsSection` and `ApiAction` (a press
 that is one call of the wyo server with its answer under the button).
 
 **Copied by Plan 3** (the order list and the journal), each with its test file, the colours turned into theme tokens and the words of the other
@@ -74,6 +89,23 @@ order's and a journal row's details); and, outside the library, the components o
 orders (`orders/`) and the journal (`journal/`). Plan 5 added to the orders' components `ProductCell` (the list's product cell: the
 first product, its quantity above one, and how many more products the order holds) and `OrderLines` (every product of an order with its
 quantity, for the details; the exchange's details reuse it).
+
+**New in this repository** (Plan 12, the marketplaces' components, `src/lib/components/marketplaces/`):
+
+- `SecondKeySection` — an account's optional second key (for Ozon, the key of its advertising cabinet), on the account's card, drawn only for
+  a marketplace whose adapter lists `secondKeyFields`. It names no marketplace: its title, «?», introduction, steps, fields, link and the
+  words of what removing the key keeps are the family `marketplace.<code>.second_key.*`, its states the texts `accounts.secondKey.*`. It
+  shows the state (not added, accepted, not accepted), the field that is not secret in full, the last four characters of the secret and
+  never more, the time of the last check, the marketplace's own words of a refusal, «Заменить» (the same form, `KeyForm` with `second`) and
+  «Удалить ключ» behind a `ConfirmationModal`. It is a heading with its «?» (`HeadingWithHelp`), not a folded section, because the
+  section-form policy forbids a folded section inside another and the form holds the steps' folded section (`KeyHelpSteps`).
+- `KeyForm` and `KeyHelpSteps` gained the prop `second`: the same form, the same secret box and the same refusals, drawn from the second
+  key's fields (`secondKeyFields`) and texts, sent to `PUT /api/v1/accounts/{id}/second-key`; a refusal that lies on `second.<field>` is
+  laid on the box of the same field. There is no second copy of the key form.
+- `advertisingStateOf`, `advertisingHelpKeys` (`src/lib/marketplaces/advertising-state.ts`) — what the card's line «Реклама» says from
+  `Account.advertising` (read, history still being read, not read yet, waits for the second key, the key lacks the category of the
+  promotion, none apart from the money documents), and the marketplace's own texts `marketplace.<code>.advertising.*` that the «?» of
+  that line adds to the general words. The card's note of a refused history takes the marketplace's own words of the refusal's code.
 
 **Copied by Plan 10** (the cost price's file and the money), each with its test file:
 
@@ -118,8 +150,7 @@ state, `DateRangeFields` plain, refused and dimmed, `FactList`); `ShowcaseRealFo
 
 **Not copied yet — copied by the plan that first needs one, with its test, never rewritten:**
 
-- the searchable picker `Combobox` (the only user of the package `bits-ui`), `CodeNameSelect`, `StepsCard`, `RowButtonForm`,
-  `ReasonDialog`;
+- `CodeNameSelect`, `StepsCard`, `RowButtonForm`, `ReasonDialog`;
 
 The same list is item 8 of the register (`.agents/backlog.md`). When a plan copies one, it moves the name from this section to the list
 above, with its test and its policy test if the other repository has one, and closes nothing else.

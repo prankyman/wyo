@@ -4,6 +4,7 @@
     import { page } from '$app/state';
     import Button from '$lib/components/ui/Button.svelte';
     import CollapsibleSection from '$lib/components/ui/CollapsibleSection.svelte';
+    import Combobox from '$lib/components/ui/Combobox.svelte';
     import ConfirmationModal from '$lib/components/ui/ConfirmationModal.svelte';
     import DisclosureForm from '$lib/components/ui/DisclosureForm.svelte';
     import Field from '$lib/components/ui/Field.svelte';
@@ -60,6 +61,8 @@
     // The values of the boxes that stand alone.
     let name = $state('');
     let kind = $state('first');
+    let picked = $state('second');
+    const pickable = kinds.filter((kind) => !kind.disabled);
     let note = $state('');
     let amount = $state('12,5');
     let shift = $state('-3');
@@ -132,6 +135,37 @@
         <SelectBox value="" size="sm" blank={text('blank')} options={kinds} dataTest="showcase-select-small" />
         <SelectBox value="" invalid blank={text('blank')} options={kinds} dataTest="showcase-select-invalid" />
         <SelectBox value="first" disabled options={kinds} dataTest="showcase-select-disabled" />
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+        <Combobox
+            bind:value={picked}
+            items={pickable}
+            placeholder={t('app.combobox.placeholder', lang)}
+            emptyText={t('app.combobox.empty', lang)}
+            data-test="showcase-combobox-normal"
+        />
+        <Combobox
+            value=""
+            items={pickable}
+            placeholder={t('app.combobox.placeholder', lang)}
+            emptyText={t('app.combobox.empty', lang)}
+            data-test="showcase-combobox-empty"
+        />
+        <Combobox
+            value=""
+            items={pickable}
+            invalid
+            placeholder={text('state.invalid')}
+            emptyText={t('app.combobox.empty', lang)}
+            data-test="showcase-combobox-invalid"
+        />
+        <Combobox
+            value="first"
+            items={pickable}
+            disabled
+            emptyText={t('app.combobox.empty', lang)}
+            data-test="showcase-combobox-disabled"
+        />
     </div>
     <Textarea bind:value={note} {lang} testId="showcase-textarea-normal" />
     <Textarea value="" {lang} maxlength={50} invalid testId="showcase-textarea-invalid" />

@@ -13,6 +13,7 @@ import (
 	"github.com/prankyman/wyo/internal/marketplace"
 	"github.com/prankyman/wyo/internal/schedule"
 	"github.com/prankyman/wyo/internal/store"
+	"github.com/prankyman/wyo/internal/zone"
 )
 
 const (
@@ -57,8 +58,15 @@ type EngineOptions struct {
 	Log      *slog.Logger
 	// Location is the installation's time zone: the journal is pruned at night there.
 	Location *time.Location
+	// Zone holds the time zone the owner chose (Plan 12, section J): a record's day is its moment's day there, read when the
+	// record is written; nil is Moscow's.
+	Zone *zone.Holder
 	// ExchangeOn says whether «Внешний API» is filled; nil is never.
 	ExchangeOn func() bool
+	// NewLock makes an account's lock; nil makes a sync.Mutex. A made-up day of tests gives its own (daykit.Day.NewLock), so
+	// that a reading waiting for its account's lock — held by another reading of the account that waits for its budget —
+	// counts as waiting there.
+	NewLock func() stdsync.Locker
 }
 
 // RefreshState is when «Обновить» was last answered and when it may be again (zero: now).
@@ -72,10 +80,12 @@ type Engine struct {
 	opts EngineOptions
 
 	locksMu stdsync.Mutex
-	locks   map[int64]*stdsync.Mutex // one reading of an account's orders at a time, per account
+	locks   map[int64]stdsync.Locker // one reading of an account's orders at a time, per account
 	// moneyLocks: one reading of an account's money documents at a time, apart from its other readings (Plan 11), because
 	// it may wait minutes for its marketplace's budget.
-	moneyLocks map[int64]*stdsync.Mutex
+	moneyLocks map[int64]stdsync.Locker
+	// advertisingLocks: one reading of an account's advertising at a time, apart from its other readings (Plan 12).
+	advertisingLocks map[int64]stdsync.Locker
 
 	orders refresher
 	stock  refresher
@@ -100,26 +110,30 @@ func NewEngine(o EngineOptions) *Engine {
 		o.Location = time.UTC
 	}
 
-	return &Engine{opts: o, locks: map[int64]*stdsync.Mutex{}, moneyLocks: map[int64]*stdsync.Mutex{}, lastDue: map[dueKey]time.Time{}}
+	return &Engine{
+		opts: o, locks: map[int64]stdsync.Locker{}, moneyLocks: map[int64]stdsync.Locker{},
+		advertisingLocks: map[int64]stdsync.Locker{}, lastDue: map[dueKey]time.Time{},
+	}
 }
 
 // lockOf is the lock of an account's readings of orders: one at a time for each account, so an account that waits for
 // its marketplace's budget never holds up another account's readings.
-func (e *Engine) lockOf(accountID int64) *stdsync.Mutex { return e.lockIn(e.locks, accountID) }
+func (e *Engine) lockOf(accountID int64) stdsync.Locker { return e.lockIn(e.locks, accountID) }
 
 // moneyLockOf is the lock of an account's readings of money documents: one at a time for each account, and none of them
 // holds up the account's other readings while it waits for its marketplace's budget.
-func (e *Engine) moneyLockOf(accountID int64) *stdsync.Mutex {
+func (e *Engine) moneyLockOf(accountID int64) stdsync.Locker {
 	return e.lockIn(e.moneyLocks, accountID)
 }
 
-func (e *Engine) lockIn(locks map[int64]*stdsync.Mutex, accountID int64) *stdsync.Mutex {
+// lockIn is an account's lock among locks, made at its first use (EngineOptions.NewLock).
+func (e *Engine) lockIn(locks map[int64]stdsync.Locker, accountID int64) stdsync.Locker {
 	e.locksMu.Lock()
 	defer e.locksMu.Unlock()
 
 	l := locks[accountID]
 	if l == nil {
-		l = &stdsync.Mutex{}
+		l = e.newLock()
 		locks[accountID] = l
 	}
 
@@ -129,7 +143,8 @@ func (e *Engine) lockIn(locks map[int64]*stdsync.Mutex, accountID int64) *stdsyn
 // Jobs are the engine's scheduled jobs: the orders every 30 minutes, the safety read of the accounts read by changes at
 // their own periods (it wakes every minute), the warehouses and the key check once a day, the catalogue every hour, the
 // stock and the sales every 30 minutes, the money documents every 10 minutes (Plan 11: the recent ones once a day, the history a
-// few at a time), each shifted by up to Spread, and the journal's nightly prune.
+// few at a time), the advertising every 10 minutes (Plan 12: the recent days once a day, the history a window at a time), each
+// shifted by up to Spread, and the journal's nightly prune.
 func (e *Engine) Jobs() []schedule.Job {
 	every := func(name string, period time.Duration, run func(context.Context) error) schedule.Job {
 		return schedule.Job{Name: name, Plan: schedule.Every{Period: period, Spread: Spread}, Run: run}
@@ -143,6 +158,7 @@ func (e *Engine) Jobs() []schedule.Job {
 		every("stock", stockPeriod, e.RunStock),
 		every("sales", salesPeriod, e.RunSales),
 		every("money", moneyPeriod, e.RunMoney),
+		every("advertising", advertisingPeriod, e.RunAdvertising),
 		every("key.check", keyCheckPeriod, e.RunKeyChecks),
 		e.opts.Journal.Job(e.opts.Location),
 	}
@@ -443,7 +459,7 @@ func (e *Engine) forEachLocked(ctx context.Context, parts []part, due func(accou
 }
 
 // forEachLockedBy is forEachLocked under the locks lockOf gives.
-func (e *Engine) forEachLockedBy(ctx context.Context, parts []part, due func(account) bool, lockOf func(int64) *stdsync.Mutex) error {
+func (e *Engine) forEachLockedBy(ctx context.Context, parts []part, due func(account) bool, lockOf func(int64) stdsync.Locker) error {
 	accounts, err := e.runningAccounts(ctx)
 	if err != nil {
 		return err
@@ -471,6 +487,15 @@ func (e *Engine) forEachLockedBy(ctx context.Context, parts []part, due func(acc
 	wg.Wait()
 
 	return ctx.Err()
+}
+
+// newLock makes an account's lock: EngineOptions.NewLock's, or a sync.Mutex.
+func (e *Engine) newLock() stdsync.Locker {
+	if e.opts.NewLock == nil {
+		return &stdsync.Mutex{}
+	}
+
+	return e.opts.NewLock()
 }
 
 // read reads the parts of one account one after another. One reading of an account ends as one success, one failure, a

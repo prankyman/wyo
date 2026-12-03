@@ -25,6 +25,8 @@ import (
 	"github.com/prankyman/wyo/internal/clock"
 	"github.com/prankyman/wyo/internal/marketplace"
 	"github.com/prankyman/wyo/internal/marketplace/ozon/ozonapi"
+	"github.com/prankyman/wyo/internal/marketplace/ozon/performance"
+	"github.com/prankyman/wyo/internal/schedule"
 )
 
 // Code is the adapter's code.
@@ -154,11 +156,16 @@ type Options struct {
 	TestBase string
 	// Clock gives the moments the periods of the lists are counted from.
 	Clock clock.Clock
+	// Wait waits between two looks at a report of the advertising cabinet (Plan 12); the default waits for real.
+	Wait schedule.Waiter
 }
 
 // Adapter is the Ozon adapter.
 type Adapter struct {
 	opts Options
+
+	// cabinet is Ozon's advertising cabinet, read through the account's second key (advertising.go).
+	cabinet *performance.Cabinet
 
 	// barcodes are the products' barcodes read so far, by SKU: each product's barcodes are read once.
 	barcodesMu stdsync.Mutex
@@ -171,7 +178,10 @@ func New(o Options) *Adapter {
 		o.Clock = clock.Real{}
 	}
 
-	return &Adapter{opts: o, barcodes: map[string][]string{}}
+	return &Adapter{
+		opts: o, barcodes: map[string][]string{},
+		cabinet: performance.New(performance.Options{TestBase: o.TestBase, Clock: o.Clock, Wait: o.Wait}),
+	}
 }
 
 // exchangePeriod is how often the exchange reads the new postings and the states of the open ones: Ozon is read every five
@@ -192,7 +202,7 @@ func (a *Adapter) Describe() marketplace.Description {
 			marketplace.KeyCheck, marketplace.WarehousesRead, marketplace.OrdersNew, marketplace.OrdersStates, marketplace.OrdersFeed,
 			marketplace.OrdersPack, marketplace.LabelsFetch, marketplace.CodesReport, marketplace.CodesVerdict,
 			marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments,
-			marketplace.ProductsRead, marketplace.StockRead, marketplace.SalesRead, marketplace.MoneyRead,
+			marketplace.ProductsRead, marketplace.StockRead, marketplace.SalesRead, marketplace.MoneyRead, marketplace.AdvertisingRead,
 		},
 		GivesDeadline: true,
 		CodesReplace:  true,
@@ -209,6 +219,8 @@ func (a *Adapter) Describe() marketplace.Description {
 		// days again once a day (OSM gap 4); a reading takes those 14.
 		MoneyHistory:    moneyHistory,
 		MoneyPerReading: recentDays,
+		// The advertising cabinet is read through the account's optional second key (Plan 12).
+		Advertising: performance.Advertising(),
 	}
 }
 
@@ -266,14 +278,20 @@ func (a *Adapter) Routes() []marketplace.Route {
 		routes = append(routes, route(w.path, categoryPostingFBSWrite, w.write))
 	}
 
-	return append(routes, marketplace.Route{
+	routes = append(routes, marketplace.Route{
 		Method: http.MethodGet, Template: pathFile, Group: group.Name, Host: fileHostPattern, NoKey: true,
 	})
+
+	return append(routes, a.cabinet.Routes()...)
 }
 
 // Limit implements marketplace.Adapter.
 func (a *Adapter) Limit(name string, _ bool) (marketplace.LimitGroup, bool) {
-	return group, name == group.Name
+	if name == group.Name {
+		return group, true
+	}
+
+	return performance.Limit(name)
 }
 
 // Capable implements marketplace.Adapter: Ozon has no test keys, so every part it claims can be asked.
@@ -285,18 +303,25 @@ func (a *Adapter) Authorize(h http.Header, key marketplace.Key) {
 	h.Set("Api-Key", key[fieldAPIKey])
 }
 
-// Hosts implements marketplace.Adapter: Ozon's one API host and every host under the domain of its label files.
-func (a *Adapter) Hosts() []string { return []string{host, fileHostPattern} }
+// Hosts implements marketplace.Adapter: Ozon's API host, every host under the domain of its label files, and the host of the
+// advertising cabinet (Plan 12).
+func (a *Adapter) Hosts() []string { return []string{host, fileHostPattern, performance.Host} }
 
-// ErrorOf implements marketplace.Adapter: Ozon's refusal is «rpcStatus»: code (a number), message, details (OZC §4).
+// ErrorOf implements marketplace.Adapter: Ozon's refusal is «rpcStatus»: code (a number), message, details (OZC §4); the advertising
+// cabinet's is «{"error": "text"}» (OPA 5), whose text is the message.
 func (a *Adapter) ErrorOf(_ int, body []byte) (string, string) {
 	var shape struct {
 		Code    json.Number `json:"code"`
 		Message string      `json:"message"`
+		Error   string      `json:"error"`
 	}
 
 	if err := json.Unmarshal(bytes.TrimSpace(body), &shape); err != nil {
 		return "", string(bytes.TrimSpace(body))
+	}
+
+	if shape.Message == "" {
+		shape.Message = shape.Error
 	}
 
 	return shape.Code.String(), shape.Message

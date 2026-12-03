@@ -4,13 +4,14 @@
     import { NavGroupsState } from '$lib/nav/nav-groups.svelte';
     import { NAV_ITEMS, shownNavItems, type INavCounter } from '$lib/nav/nav-items';
     import type { INotificationLine } from '$lib/notifications/types';
-    import { fulfilmentCentreShown } from '$lib/stores/meta.svelte';
+    import { fulfilmentCentreShown, meta } from '$lib/stores/meta.svelte';
     import { untrack, type Snippet } from 'svelte';
     import AppNav from './AppNav.svelte';
     import LanguageSwitcher from './LanguageSwitcher.svelte';
     import NotificationBell from './NotificationBell.svelte';
     import ShellHeader from './ShellHeader.svelte';
     import ShellUserBlock from './ShellUserBlock.svelte';
+    import ZoneClock from './ZoneClock.svelte';
 
     /**
      * The frame of every page of a signed-in owner: the top bar in the brand colour — the program's name at the left, the language
@@ -18,7 +19,8 @@
      * page between them. The menu is ONE list (`src/lib/nav/nav-items.ts`) drawn twice: a column at the left from 1024 pixels, a
      * strip along the bottom of a phone below it; the same state of its groups is shared by both. The items that need the connection
      * to a fulfilment centre are drawn only while it is on (`shownNavItems`). The page keeps room under it for the strip, so a fixed
-     * element never covers the page.
+     * element never covers the page. Directly under the top bar, at the left, stands the line of the time zone (`ZoneClock`), outside
+     * the bar so that the bar keeps its height; it follows the zone the meta store holds and is drawn once the wyo server has said it.
      */
     interface IProps {
         lang: TLocale;
@@ -56,6 +58,12 @@
         <ShellUserBlock {login} {lang} profileHref={localizePath('/account', lang)} />
     </ShellHeader>
 </header>
+
+{#if meta.timeZoneKnown}
+    <div class="px-4 pt-2">
+        <ZoneClock {lang} zone={meta.timeZone.name} chosen={meta.timeZone.chosen} />
+    </div>
+{/if}
 
 <div class="px-4 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-6">
     <AppNav {lang} {currentPath} {items} variant="sidebar" {version} {counters} {groups} />

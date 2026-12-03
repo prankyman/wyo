@@ -1,4 +1,7 @@
-# Ozon's description file
+# Ozon's description files
+
+There are two files here: `seller-api.json`, Ozon's Seller API, and `performance-api.json`, Ozon's Performance API (its advertising
+cabinet), described at the end of this document.
 
 `seller-api.json` is Ozon's own description of its Seller API (OpenAPI 3.0.0, `info.title` «Документация Ozon Seller API»,
 `info.version` 2.1, 500 methods), committed exactly as Ozon publishes it. The wyo server's Ozon client
@@ -58,3 +61,41 @@ before a rule is added for it.
 `/v2/posting/fbs/cancel` (`PostingAPI_CancelFbsPosting`) and `/v2/posting/fbs/product/cancel` (`PostingAPI_CancelFbsPostingProduct`)
 cancel a posting at Ozon. The wyo server never cancels an order at a marketplace (the constitution, principle XII), so they are never
 in the generator's list; a test reads `api/codegen/ozon.cfg.yaml` to keep them out.
+
+## `performance-api.json`: Ozon's advertising cabinet
+
+`performance-api.json` is Ozon's own description of its Performance API (OpenAPI 3.0.0, `info.title` «Документация Ozon Performance
+API», `info.version` 2.0, 48 methods), committed exactly as Ozon publishes it. The seven methods the wyo server reads
+(`api/codegen/ozon-performance.cfg.yaml`) are generated from it into `internal/marketplace/ozon/performance/performanceapi/` by
+`pnpm generate`. The request for a token is described in the file's words only, not as a method, so it is written by hand
+(`internal/marketplace/ozon/performance/token.go`, constitution principle VI).
+
+- **Address:** `https://docs.ozon.ru/api/performance/swagger.json`.
+- **Saved on 2026-12-02 by the maintainer from a browser**, taken in by Plan 12 (it was `docs/marketplaces/ozon_performance_swagger.json`
+  until then).
+- **SHA-256:** `fae1d1fbe6882009a54658eb7ea794a64040838008cb300e5ce49a821afda943`, 309 313 bytes.
+- **The research that reads it:** `.agents/research/ozon-performance-advertising-check-2026-12-02.md`.
+- **How a later version is taken:** the same four steps as for `seller-api.json` above, reading every difference in the seven methods
+  the wyo server calls (`api/codegen/ozon-performance.cfg.yaml` lists them).
+
+The generator refuses this file as it is, in 4 places, and the generation corrects a temporary copy the same way as for the Seller
+API (`scripts/generate.sh` runs `tools/specfix`). The only departure is `required: true` written on a single field, which is removed
+(OpenAPI wants a list of field names there):
+
+| Place                                                                          | What the copy holds |
+| ------------------------------------------------------------------------------ | ------------------- |
+| `#/components/schemas/extcampaignProductCampaignInListPlacement`                | no `required`       |
+| `#/components/schemas/extcampaignProductCampaignPlacement`                      | no `required`       |
+| `#/components/schemas/extstatStatisticsRequest/properties/campaigns`            | no `required`       |
+| `#/components/schemas/extstatStatisticsVideobannerRequest/properties/campaigns` | no `required`       |
+
+The test `TestOzonsAdvertisingCabinetFileGetsExactlyTheCorrectionsItsReadmeLists` (`tools/specfix/main_test.go`) lists the 4 places,
+and fails when a new version adds or removes one.
+
+### The methods the wyo server never calls
+
+No campaign is created, changed or stopped and no bid is set. Of the file's 48 methods, 26 are not `GET`; 13 of those change the
+cabinet (create, switch on and off, change the parameters of a campaign, add, remove and bid for products, and the switches of the
+pay-per-order promotion), and 2 only compute (`.agents/research/ozon-performance-advertising-check-2026-12-02.md`, section 7). None of
+them is in the generator's list, and the architecture test `TestNoAdvertisingMethodThatWritesIsGeneratedInThisRepository`
+(`internal/archtest`) reads the generated code and keeps them out.

@@ -16,6 +16,7 @@ import (
 	"github.com/prankyman/wyo/internal/clock"
 	"github.com/prankyman/wyo/internal/fakes/fakekit"
 	fakeozon "github.com/prankyman/wyo/internal/fakes/ozon"
+	"github.com/prankyman/wyo/internal/fakes/ozonperformance"
 	fakewb "github.com/prankyman/wyo/internal/fakes/wildberries"
 	fakeyandex "github.com/prankyman/wyo/internal/fakes/yandex"
 	"github.com/prankyman/wyo/internal/marketplace"
@@ -32,6 +33,7 @@ import (
 var wildberriesHosts = []string{
 	"marketplace-api.wildberries.ru", "marketplace-api-sandbox.wildberries.ru", "common-api.wildberries.ru", "statistics-api.wildberries.ru",
 	"content-api.wildberries.ru", "content-api-sandbox.wildberries.ru", "seller-analytics-api.wildberries.ru", "finance-api.wildberries.ru",
+	"advert-api.wildberries.ru", // the advertising (Plan 12)
 }
 
 // ozonHost is the host the Ozon adapter calls.
@@ -42,6 +44,9 @@ const yandexHost = "api.partner.market.yandex.ru"
 
 // fakeSeller is the profile id the fake Wildberries gives every seller.
 const fakeSeller = "00000000-0000-0000-0000-000000000001"
+
+// anotherSeller is the profile id of a second seller, for an account whose requests draw from a budget of their own.
+const anotherSeller = "00000000-0000-0000-0000-000000000002"
 
 // fakeWildberries starts the fake Wildberries on the test's clock: a slow answer moves the clock instead of waiting.
 func fakeWildberries(t *testing.T, clk *clock.Fixed) *httptest.Server {
@@ -81,8 +86,10 @@ func fakeMarketplaces(t *testing.T, clk *clock.Fixed) *httptest.Server {
 	wb := fakewb.New(fakewb.Options{Clock: clk, Delay: fakekit.ClockDelayer{Clock: clk}})
 	oz := fakeozon.New(fakeozon.Options{Clock: clk, Delay: fakekit.ClockDelayer{Clock: clk}})
 	ya := fakeyandex.New(fakeyandex.Options{Clock: clk, Delay: fakekit.ClockDelayer{Clock: clk}})
+	// Ozon's advertising cabinet answers its own host on the same address, as cmd/wyofakes serves it (Plan 12).
+	cabinet := ozonperformance.New(ozonperformance.Options{Clock: clk, Delay: fakekit.ClockDelayer{Clock: clk}})
 
-	fake := httptest.NewServer(fakekit.HostRouter(wb.Handler(), oz, ya))
+	fake := httptest.NewServer(fakekit.HostRouter(wb.Handler(), oz, ya, cabinet))
 	t.Cleanup(fake.Close)
 
 	return fake
@@ -186,9 +193,12 @@ func recordingGate(t *testing.T, fakeURL string) (*outbound.Gate, *addresses) {
 // token is a made-up Personal token of the fake's seller with the five categories the wyo server reads with (the orders, the
 // statistics, the catalogue, the report of Wildberries' own warehouses and the realization reports), living 180 days from now; id
 // makes it the test's own (the fake keeps a state per token).
-func token(id string, now time.Time) string {
+func token(id string, now time.Time) string { return tokenOf(id, fakeSeller, now) }
+
+// tokenOf is token of the seller given.
+func tokenOf(id, seller string, now time.Time) string {
 	return fakewb.MakeToken(fakewb.TokenClaims{
-		ID: id, Seller: fakeSeller, Type: fakewb.TokenPersonal, Expires: now.Add(180 * 24 * time.Hour),
+		ID: id, Seller: seller, Type: fakewb.TokenPersonal, Expires: now.Add(180 * 24 * time.Hour),
 		Categories: fakewb.CategoryMarketplace | fakewb.CategoryStatistics | fakewb.CategoryContent | fakewb.CategoryAnalytics | fakewb.CategoryFinance,
 	})
 }
@@ -196,6 +206,13 @@ func token(id string, now time.Time) string {
 // addAccount saves an account the way the accounts service does, without asking the marketplace: its token in the secret
 // store, its row as checked now.
 func addAccount(t *testing.T, app *server.App, name, tokenText string, now time.Time) int64 {
+	t.Helper()
+
+	return addAccountOf(t, app, name, tokenText, fakeSeller, now)
+}
+
+// addAccountOf is addAccount of the seller given.
+func addAccountOf(t *testing.T, app *server.App, name, tokenText, seller string, now time.Time) int64 {
 	t.Helper()
 
 	secret := "account." + name + ".key"
@@ -207,7 +224,7 @@ func addAccount(t *testing.T, app *server.App, name, tokenText string, now time.
 
 	if err := app.Store.Do(t.Context(), func(q *store.Queries) error {
 		row, err := q.InsertAccount(t.Context(), store.Account{
-			Marketplace: "wildberries", Name: name, State: "working", SellerProfileID: fakeSeller, SecretName: secret,
+			Marketplace: "wildberries", Name: name, State: "working", SellerProfileID: seller, SecretName: secret,
 			KeyLast4: tokenText[len(tokenText)-4:], KeyType: "personal", KeyExpiresAt: now.Add(180 * 24 * time.Hour),
 			Categories: []string{"marketplace", "statistics"}, DeadlineHours: 48, LastSuccessAt: now, CreatedAt: now,
 		})

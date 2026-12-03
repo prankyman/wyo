@@ -20,6 +20,7 @@ var (
 	TaskTypeOf    = taskTypeOf
 	StatusApprove = approved
 	PartsOf       = partsOf
+	AccrualDay    = accrualDay
 )
 
 // FileKind is a kind of file the adapter takes.

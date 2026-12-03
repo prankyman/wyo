@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -17,6 +18,7 @@ import (
 	"github.com/prankyman/wyo/internal/config"
 	"github.com/prankyman/wyo/internal/logging"
 	"github.com/prankyman/wyo/internal/server"
+	"github.com/prankyman/wyo/internal/testkit/daykit"
 	"github.com/prankyman/wyo/internal/testkit/httpkit"
 	"github.com/prankyman/wyo/internal/webui"
 )
@@ -172,6 +174,19 @@ func discard() *slog.Logger {
 // logTo is the wyo server's logger writing to w.
 func logTo(w io.Writer) *slog.Logger {
 	return logging.New(w, slog.LevelDebug)
+}
+
+// locksOf is server.Options.NewLock for a made-up day: an account's lock of the day (daykit.Day.NewLock), so that a reading
+// waiting for its account's lock counts as waiting there. A lock is made at an account's first reading by a job, once *day has
+// begun; one made before it is a sync.Mutex.
+func locksOf(day **daykit.Day) func() sync.Locker {
+	return func() sync.Locker {
+		if *day == nil {
+			return &sync.Mutex{}
+		}
+
+		return (*day).NewLock()
+	}
 }
 
 func TestServeAnswersAndStopsWhenTheContextEnds(t *testing.T) {

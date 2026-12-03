@@ -253,6 +253,32 @@ func TestACorrectionAddsARowOfTheProductToTheStorageSheet(t *testing.T) {
 	}
 }
 
+// TestAnAdvertisedOrderAddsABoostRowAndACampaignRow: the control call money/advertise puts a delivered order's advertising into
+// the report (Plan 12, section D): a row of the sheet «boost» for the order's first product, and a row of the campaign sheet «shelf»
+// with the campaign, part of it paid with bonuses.
+func TestAnAdvertisedOrderAddsABoostRowAndACampaignRow(t *testing.T) {
+	t.Parallel()
+
+	r := newReadyRig(t)
+	id := r.settled()
+	r.control("money/advertise", map[string]any{"order_id": id, "campaign_id": 7001, "campaign_name": "Полка осени"}, nil)
+
+	file := sheets(t, r.done(r.generate("2026-09-01", "2026-10-01")))
+
+	boost := file["boost"]
+	if len(boost) != 1 || toText(boost[0]["orderId"]) != toText(id) || toText(boost[0]["shopSku"]) != "ART-1" ||
+		toText(boost[0]["servicePrice"]) != "30.00" || toText(boost[0]["serviceDate"]) != "2026-10-01" {
+		t.Fatalf("the boost sheet holds %v", boost)
+	}
+
+	shelf := file["shelf"]
+	if len(shelf) != 1 || toText(shelf[0]["campaignId"]) != "7001" || toText(shelf[0]["campaignName"]) != "Полка осени" ||
+		toText(shelf[0]["servicePrice"]) != "200.00" || toText(shelf[0]["bonusPaid"]) != "50.00" || shelf[0]["orderId"] != nil ||
+		toText(shelf[0]["serviceDate"]) != "2026-10-01" {
+		t.Fatalf("the campaign sheet holds %v", shelf)
+	}
+}
+
 func TestOneReportInTwoMinutesAndASecondOneAfterTheWindowEnds(t *testing.T) {
 	t.Parallel()
 

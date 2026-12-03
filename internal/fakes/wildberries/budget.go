@@ -40,6 +40,12 @@ var limits = map[string]limit{
 	"analytics_stock": {interval: 20 * time.Second, burst: 1, errorCost: 1},
 	// «1 мин | 1 запрос | 1 мин | 1 запрос»: the list of realization reports and their details, one budget for both (13-finances.yaml).
 	"finance": {interval: time.Minute, burst: 1, errorCost: 1},
+	// The three methods of advertising (08-promotion.yaml, a Personal token), each a budget of its own: the list of campaigns «1 сек | 5
+	// запросов | 200 мс | 5 запросов», the list of charges «1 сек | 1 запрос | 1 сек | 5 запросов» and the statistics «1 мин | 3 запроса |
+	// 20 сек | 1 запрос».
+	"promotion_count":     {interval: 200 * time.Millisecond, burst: 5, errorCost: 1},
+	"promotion_upd":       {interval: time.Second, burst: 5, errorCost: 1},
+	"promotion_fullstats": {interval: 20 * time.Second, burst: 1, errorCost: 1},
 }
 
 var (
@@ -64,6 +70,12 @@ func categoryOf(r *http.Request, area string) string {
 		return "analytics_stock"
 	case strings.HasPrefix(r.URL.Path, "/api/finance/v1/sales-reports/"):
 		return "finance"
+	case r.URL.Path == "/adv/v1/promotion/count":
+		return "promotion_count"
+	case r.URL.Path == "/adv/v1/upd":
+		return "promotion_upd"
+	case r.URL.Path == "/api/advert/v4/fullstats":
+		return "promotion_fullstats"
 	case r.Method == http.MethodPatch && cancelPath.MatchString(r.URL.Path):
 		return "cancel"
 	case r.Method == http.MethodPut && metaPutPath.MatchString(r.URL.Path):

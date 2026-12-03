@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -25,6 +26,25 @@ var ozonReadings = []string{
 	"/v3/product/list", "/v1/product/info/warehouse/stocks", "/v1/product/info/stocks-by-warehouse/fbo", "/v1/warehouse/ozon/list",
 	"/v4/posting/fbs/list", "/v1/returns/list",
 	"/v1/finance/accrual/by-day", "/v1/finance/accrual/types", "/v1/finance/balance",
+}
+
+// ozonCabinetReadings are the methods of Ozon's advertising cabinet (Plan 12) the wyo server calls only to read, each with its HTTP
+// method: the request for a token, the campaigns, the spend of the campaigns and of their products, the two reports of the spend per
+// order (made, looked at by their number, downloaded). The cabinet is asked only when the account holds the second key; the status of a
+// report is asked by its number, so its path is the one of the statistics with a number after it.
+var ozonCabinetReadings = []string{
+	"POST /api/client/token", "GET /api/client/campaign", "GET /api/client/statistics/expense", "POST /api/client/statistics/products/sku",
+	"POST /api/client/statistic/orders/generate", "GET /api/client/statistics/all_sku_promo/orders/generate", "GET /api/client/statistics/report",
+}
+
+// isOzonReading says a call the fake Ozon received is one of the readings of Ozon's API or of its advertising cabinet.
+func isOzonReading(c fakekit.Call) bool {
+	if c.Method == http.MethodPost && slices.Contains(ozonReadings, c.Path) {
+		return true
+	}
+
+	return slices.Contains(ozonCabinetReadings, c.Method+" "+c.Path) ||
+		c.Method == http.MethodGet && strings.HasPrefix(c.Path, "/api/client/statistics/") && !strings.Contains(strings.TrimPrefix(c.Path, "/api/client/statistics/"), "/")
 }
 
 // writesOf are the calls a fake received that its adapter's route table marks as writing, and the calls that match no route
@@ -99,8 +119,9 @@ func TestAMadeUpDayOfOzonAndWildberriesOrdersWithExternalApiEmptySendsNothingToT
 	}
 
 	for _, c := range asked {
-		if c.Method != http.MethodPost || !slices.Contains(ozonReadings, c.Path) {
-			t.Fatalf("the fake Ozon was asked %s %s: with «Внешний API» empty only the readings %v are asked", c.Method, c.Path, ozonReadings)
+		if !isOzonReading(c) {
+			t.Fatalf("the fake Ozon was asked %s %s: with «Внешний API» empty only the readings %v and the cabinet's %v are asked",
+				c.Method, c.Path, ozonReadings, ozonCabinetReadings)
 		}
 	}
 

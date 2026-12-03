@@ -1,6 +1,7 @@
 package yandex
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/prankyman/wyo/internal/marketplace"
@@ -14,9 +15,9 @@ import (
 // sheetGroups says which group of the wyo server each sheet's charges belong to, as the maintainer's plan has it (Plan 11, section
 // D): the placement, the sale's reward and the payment are the commission; the delivery, the handling and the logistics of orders
 // and goods are delivery; the storage of goods and of returns is storage; the acceptance of goods is acceptance; the programme of
-// loyalty is loyalty; everything else — the boost, the advertising, the subscriptions, the instalment, the booking, the marking,
-// the utilisation — is other. A sheet named paid_storage_<anything> is storage, whatever date Яндекс Маркет gives its next
-// edition.
+// loyalty is loyalty; the boost and the campaigns of advertising are advertising (Plan 12, section D: twelve sheets, YSM B1);
+// everything else — the subscriptions, the instalment, the booking, the marking, the utilisation — is other. A sheet named
+// paid_storage_<anything> is storage, whatever date Яндекс Маркет gives its next edition.
 var sheetGroups = map[string]marketplace.ChargeGroup{
 	"placement":         marketplace.GroupCommission,
 	"sale_commission":   marketplace.GroupCommission,
@@ -43,6 +44,35 @@ var sheetGroups = map[string]marketplace.ChargeGroup{
 	"reception_of_surplus": marketplace.GroupAcceptance,
 
 	"loyalty_and_reviews": marketplace.GroupLoyalty,
+
+	"boost":           marketplace.GroupAdvertising,
+	"shelf":           marketplace.GroupAdvertising,
+	"cpm-boost":       marketplace.GroupAdvertising,
+	"product-banners": marketplace.GroupAdvertising,
+	"banners":         marketplace.GroupAdvertising,
+	"pushes":          marketplace.GroupAdvertising,
+	"popups":          marketplace.GroupAdvertising,
+	"mailing":         marketplace.GroupAdvertising,
+	"web":             marketplace.GroupAdvertising,
+	"tv":              marketplace.GroupAdvertising,
+	"yandex-market":   marketplace.GroupAdvertising,
+	"pads":            marketplace.GroupAdvertising,
+}
+
+// advertisingKinds are the sheets of advertising (Plan 12, section D), the kinds of charge of the money document that are
+// advertising: the wyo server counts them under «Реклама», the rows read before this plan under «Прочее» too.
+func advertisingKinds() []string {
+	var kinds []string
+
+	for sheet, group := range sheetGroups {
+		if group == marketplace.GroupAdvertising {
+			kinds = append(kinds, sheet)
+		}
+	}
+
+	slices.Sort(kinds)
+
+	return kinds
 }
 
 // sheetGroup is the group of a sheet's charges.
@@ -82,6 +112,11 @@ var (
 	// вине продавца, отгрузка или доставка не вовремя»). The two columns beside it, LATE_ORDER_EXECUTION_FEE_TARIFF and
 	// CANCELLATION_ORDER_FEE_TARIFF, are tariffs, not amounts (their names say so), and are not summed.
 	columnsViolations = columnNames("QUALITY_INDEX_AMOUNT")
+	// The campaign of a sheet of advertising, its number and its name, and the part of the row's amount paid with Яндекс Маркет's
+	// bonuses (YSM B1: CAMPAIGN_ID, CAMPAIGN_NAME, BONUS_PAID).
+	columnsCampaign     = columnNames("CAMPAIGN_ID")
+	columnsCampaignName = columnNames("CAMPAIGN_NAME")
+	columnsBonus        = columnNames("BONUS_PAID")
 )
 
 // kindViolations is the kind of the amount shown beside a sale for the surcharges for the seller's faults: «Надбавки за нарушения».

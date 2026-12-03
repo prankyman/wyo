@@ -11,7 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The program's name, version and mode. */
+        /** The program's name, version and mode, and the time zone it counts in. */
         get: operations["getMeta"];
         put?: never;
         post?: never;
@@ -264,6 +264,26 @@ export interface paths {
         put: operations["replaceAccountKey"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/{id}/second-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Saves the account's optional second key (Plan 12) - for Ozon, the key of its advertising cabinet - after the marketplace accepted it, replacing the one saved. The key is kept only in the secret store, sealed; the answer shows its field that is not secret and only the last four characters of its secret. A field left empty or a key the marketplace refused is refused on `second.<field>`; nothing is saved then. Only read with it: no campaign is ever created, changed or stopped. */
+        put: operations["saveAccountSecondKey"];
+        post?: never;
+        /** Removes the account's second key from the secret store; its advertising cabinet is read no more, and the spend already read stays. */
+        delete: operations["deleteAccountSecondKey"];
         options?: never;
         head?: never;
         patch?: never;
@@ -528,6 +548,23 @@ export interface paths {
         };
         /** The money documents of a period read from each account (Plan 11) - Wildberries' weekly reports, Ozon's days, Яндекс Маркет's reports - each with the day it was read, the marketplace's control total where it gives one, the wyo server's own sum and the mark that compares them; and the control totals a marketplace gives for periods (Ozon's balance of a month) with the same mark. Only read: nothing is ever written to a marketplace. */
         get: operations["listMoneyDocuments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advertising/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The advertising campaigns of a period (Plan 12): each with its marketplace's name of it, what the marketplace billed for it in the period, the part paid by the marketplace's bonuses and the part tied to products; of one account, or of the product given (a matched product's id, then the amounts tied to it). The spend of an advertising cabinet whose money is already in the marketplace's money documents is marked `beside`: it is shown beside them. Only read: no campaign is ever created, changed or stopped. */
+        get: operations["listAdvertisingCampaigns"];
         put?: never;
         post?: never;
         delete?: never;
@@ -911,6 +948,10 @@ export interface components {
             handoverSteps: components["schemas"]["HandoverStep"][];
             /** @description The marketplace sends the wyo server a notification when an order appears or changes, at the address of each account (`Account.notifications`); the orders are then read at once, and a safety reading every 15 minutes finds whatever a notification lost. */
             receivesNotifications: boolean;
+            /** @description The fields of the account's optional second key (Plan 12; for Ozon, its advertising cabinet's key), empty for a marketplace without one. Texts - `marketplace.<code>.second_key.<name>.label` and `.help`, and the section's `marketplace.<code>.second_key.*`. */
+            secondKeyFields: components["schemas"]["KeyField"][];
+            /** @description The marketplace's money documents already hold its advertising, so the spend read apart is only shown beside them and never counted again (Plan 12). */
+            advertisingInMoneyDocument: boolean;
             /** @description A header of the marketplace's own in which every request names the program, `wyo/<version>`, beside `User-Agent`; absent when the marketplace asks for none. */
             programHeader?: string;
         };
@@ -1011,6 +1052,90 @@ export interface components {
             createdAt: string;
             sales?: components["schemas"]["SalesReading"];
             money?: components["schemas"]["MoneyReading"];
+            advertising?: components["schemas"]["AdvertisingReading"];
+            secondKey?: components["schemas"]["SecondKey"];
+        };
+        /** @description An account's optional second key (Plan 12): its field that is not secret, shown in full (for Ozon, the client ID of its advertising cabinet), the last four characters of its secret - never more -, whether the marketplace accepted it at the last check or reading, and, when refused, the marketplace's code, status and words. */
+        SecondKey: {
+            shown: string;
+            last4: string;
+            /**
+             * @description The texts are `accounts.secondKey.state.<state>`.
+             * @enum {string}
+             */
+            state: "checked" | "refused";
+            /** Format: date-time */
+            lastCheckAt: string;
+            /** Format: date-time */
+            savedAt: string;
+            refusalCode?: string;
+            refusalStatus?: number;
+            /** @description The marketplace's own words. */
+            refusalText?: string;
+        };
+        /** @description How far an account's advertising has been read (Plan 12): whether it reads advertising at all (`reads`), whether it waits for its second key (`needsSecondKey`), when the recent days were last read (`readAt`, once a day), and the history of 12 months - begun, done, or stopped by the marketplace's refusal in its own words. */
+        AdvertisingReading: {
+            /** Format: int64 */
+            accountId: number;
+            accountName: string;
+            marketplace: string;
+            reads: boolean;
+            needsSecondKey: boolean;
+            /** Format: date-time */
+            readAt?: string;
+            historyBegun: boolean;
+            historyDone: boolean;
+            historyStoppedCode?: string;
+            historyStoppedText?: string;
+        };
+        /** @description A group's advertising in a period, in kopecks (Plan 12): `spent` is what its profit counts - counted once, from the money documents wherever they hold it, else from the advertising account's billed spend, and for a product the spend tied to it -, `withoutProduct` the part of it no product's (a shop's banner), `bonus` the part the marketplaces paid with their bonuses, `cabinet` the billed spend of an advertising cabinet whose money the money documents already hold, shown beside and never subtracted again. */
+        AdvertisingTotals: {
+            /** Format: int64 */
+            spent: number;
+            /** Format: int64 */
+            withoutProduct: number;
+            /** Format: int64 */
+            bonus: number;
+            /** Format: int64 */
+            cabinet: number;
+        };
+        AdvertisingCampaignRow: {
+            /** Format: int64 */
+            accountId: number;
+            accountName: string;
+            marketplace: string;
+            /** @description The marketplace's own number of the campaign; empty for spend it ties to no campaign. */
+            number: string;
+            /** @description The campaign's name in the marketplace's words; empty when not given. */
+            name: string;
+            /** @description The campaign's kind in the marketplace's words. */
+            kind: string;
+            /** @description The currency of the amounts, e.g. `RUB`. */
+            currency: string;
+            /** @description Its money is already in the marketplace's money documents (an advertising cabinet's spend): shown beside them and never counted again. */
+            beside: boolean;
+            /**
+             * Format: int64
+             * @description What the marketplace billed for the campaign in the period.
+             */
+            billed: number;
+            /**
+             * Format: int64
+             * @description The part of it paid by the marketplace's bonuses.
+             */
+            bonus: number;
+            /**
+             * Format: int64
+             * @description The part of it the marketplace tied to products (to the product asked, when one is).
+             */
+            attributed: number;
+        };
+        AdvertisingCampaignList: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            campaigns: components["schemas"]["AdvertisingCampaignRow"][];
         };
         ShownKeyField: {
             name: string;
@@ -1288,7 +1413,7 @@ export interface components {
          * @description The wyo server's kind of a charge (Plan 11); the text is `profit.group.<group>`.
          * @enum {string}
          */
-        ChargeGroup: "commission" | "delivery" | "storage" | "acceptance" | "fines" | "loyalty" | "deductions" | "other";
+        ChargeGroup: "commission" | "delivery" | "storage" | "acceptance" | "fines" | "loyalty" | "deductions" | "advertising" | "other";
         /** @description An amount in the marketplace's own words (`kind`; a number of a kind Ozon names in `chargeNames`), in kopecks, with the wyo server's kind of it (`group`) when known. */
         MoneyAmount: {
             kind: string;
@@ -1339,6 +1464,7 @@ export interface components {
             beyondTotal: number;
             /** Format: int64 */
             withoutProduct: number;
+            advertising: components["schemas"]["AdvertisingTotals"];
         };
         ProfitAccount: {
             /** Format: int64 */
@@ -1395,6 +1521,7 @@ export interface components {
             readings: components["schemas"]["SalesReading"][];
             refresh: components["schemas"]["RefreshState"];
             moneyReadings: components["schemas"]["MoneyReading"][];
+            advertisingReadings: components["schemas"]["AdvertisingReading"][];
             chargeNames: components["schemas"]["ChargeName"][];
         };
         CostPriceEntry: {
@@ -1996,6 +2123,17 @@ export interface components {
             mode: "release" | "development" | "test";
             /** @description Whether the connection to a fulfilment centre («Внешний API», the exchange, the hand-overs) is on. It is `false` in every released wyo server: the connection is switched off and hidden there, its addresses answer `404`, and the wyo interface draws none of it. A build made with the `wyotest` tag answers `true` only when started with `--test-fulfilment-centre`. */
             fulfilmentCentre: boolean;
+            timeZone: components["schemas"]["TimeZone"];
+        };
+        /** @description The time zone every date and time of the wyo interface is written in, and the wyo server counts its days in (Plan 12, section J). It is chosen on «Настройки» (the setting `time.zone`); until the owner chooses one it is Moscow's, and `chosen` is `false`, so that the interface says so. */
+        TimeZone: {
+            /**
+             * @description The zone's IANA name, such as `Europe/Moscow` or `Asia/Novosibirsk`.
+             * @example Europe/Moscow
+             */
+            name: string;
+            /** @description Whether the owner chose the zone; `false` while Moscow's is counted in because none was chosen. */
+            chosen: boolean;
         };
         Refusal: {
             error: {
@@ -2149,7 +2287,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The program's name, version and mode. */
+            /** @description The program's name, version and mode, and the time zone it counts in. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2615,6 +2753,56 @@ export interface operations {
             default: components["responses"]["Refusal"];
         };
     };
+    saveAccountSecondKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountKey"];
+            };
+        };
+        responses: {
+            /** @description The account with its second key. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    deleteAccountSecondKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The account without its second key. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
     checkAccount: {
         parameters: {
             query?: never;
@@ -2997,6 +3185,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MoneyDocumentList"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    listAdvertisingCampaigns: {
+        parameters: {
+            query?: {
+                /** @description The first day; 30 days back by default. */
+                from?: string;
+                /** @description The last day; today by default. */
+                to?: string;
+                /** @description Only this account's campaigns. */
+                account?: number;
+                /** @description Only the campaigns tied to this matched product. */
+                product?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The campaigns. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvertisingCampaignList"];
                 };
             };
             default: components["responses"]["Refusal"];

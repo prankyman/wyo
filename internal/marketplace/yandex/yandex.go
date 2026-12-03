@@ -232,6 +232,12 @@ func (a *Adapter) Describe() marketplace.Description {
 		// and one at a time (one in two minutes), and replaces every row of the days it covers: Яндекс Маркет gives the same days anew in
 		// each report (Plan 11, section D).
 		MoneyHistory: moneyHistory, MoneyPerReading: 1, MoneyByDays: true,
+		// Advertising (Plan 12, section D): nothing new is read. The report of services already holds it, on its twelve sheets of
+		// advertising, and so does a sale's boost (AUCTION_PROMOTION); the wyo server counts both under «Реклама», the rows read
+		// before this plan too.
+		Advertising: marketplace.AdvertisingOf{
+			InMoneyDocument: true, Kinds: append(advertisingKinds(), string(yandexapi.AUCTIONPROMOTION)),
+		},
 	}
 }
 

@@ -8,15 +8,35 @@ import (
 	"database/sql"
 )
 
-type Charge struct {
+type AccountSecondKey struct {
+	AccountID         int64
+	SecretName        string
+	Shown             string
+	Last4             string
+	State             string
+	LastCheckAt       int64
+	LastRefusalCode   string
+	LastRefusalStatus int64
+	LastRefusalText   string
+	SavedAt           int64
+}
+
+type AdvertisingCampaign struct {
+	ID        int64
+	AccountID int64
+	Number    string
+	Name      string
+	Kind      string
+	ReadAt    int64
+}
+
+type AdvertisingSpend struct {
 	ID          int64
-	DocumentID  int64
 	AccountID   int64
-	SaleID      sql.NullInt64
 	Role        string
-	Kind        string
-	ChargeGroup string
-	Amount      int64
+	Part        string
+	Source      string
+	Campaign    string
 	Day         string
 	OrderNumber string
 	Product     string
@@ -24,7 +44,32 @@ type Charge struct {
 	Size        string
 	Barcode     string
 	Article     string
+	Amount      int64
+	Bonus       int64
 	Currency    string
+	ReadAt      int64
+}
+
+type Charge struct {
+	ID           int64
+	DocumentID   int64
+	AccountID    int64
+	SaleID       sql.NullInt64
+	Role         string
+	Kind         string
+	ChargeGroup  string
+	Amount       int64
+	Day          string
+	OrderNumber  string
+	Product      string
+	Card         string
+	Size         string
+	Barcode      string
+	Article      string
+	Currency     string
+	Bonus        int64
+	Campaign     string
+	CampaignName string
 }
 
 type CostPrice struct {
@@ -443,6 +488,7 @@ type Sale struct {
 	ReadAt          int64
 	DocumentID      sql.NullInt64
 	RowKind         string
+	DayOnly         int64
 }
 
 type SaleCharge struct {

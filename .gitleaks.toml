@@ -40,8 +40,12 @@ regexes = [
     # line ending in "key"). It changes when api/fulfilment-centre.yaml changes; read the new value before replacing it.
     '''^3f2iZIsFfaufYJeoyXOHVnYOsT8utxxQqzHx0zf4dXruRGb5mNsHdpJbYSy53CAXYkVZGqeVgnfXmmIN$''',
     # internal/httpapi/gen/server.gen.go: a line of the compressed API description the generator embeds (it follows a line
-    # ending in "OApiVtt"). It changes when api/wyo.yaml changes; read the new value before replacing it.
-    '''^yOfhu3eV2t38JKPxKBnYY2c\+KCJryr\+o1nxjaJq8nfWmz2XvFxHc384rWMJNgITbkXeKu\+tqLF8sh7jD$''',
+    # ending in "zkey"). It changes when api/wyo.yaml changes; read the new value before replacing it.
+    '''^kDakeUkqXJi59Dr8lScizhtoIyzvums/gef3iSUwf3tc4VXJZ27fmb/qEEgzPDUPrqqArbSh8OyGmLSX$''',
+    # e2e/support/fake-wildberries.ts: the path of a control call of the fake Wildberries, which follows the word «token».
+    '''^advertising/run$''',
+    # src/lib/components/marketplaces/KeyForm.svelte.test.ts: a made-up secret of an account's second key the form must empty.
+    '''^wLk2-the-secret-of-the-second-key-9Tz1$''',
     # Plan 4's tests: made-up keys of the fake fulfilment centre and made-up signing secrets, none of them a secret.
     # internal/server/canary_exchange_wyotest_test.go: the fulfilment centre's canary key a test proves stays on its side.
     '''^FC-CANARY-0b9d4e7a61c3f258$''',

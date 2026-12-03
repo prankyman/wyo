@@ -59,7 +59,7 @@ describe('groupCharges', () => {
         ]);
     });
 
-    it('lists no group when there is no amount, and names the eight groups in the order of the screen', () => {
+    it('lists no group when there is no amount, and names the nine groups in the order of the screen', () => {
         expect(groupCharges([])).toEqual([]);
         expect(CHARGE_GROUPS).toEqual([
             'commission',
@@ -69,6 +69,7 @@ describe('groupCharges', () => {
             'fines',
             'loyalty',
             'deductions',
+            'advertising',
             'other'
         ]);
     });

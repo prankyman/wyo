@@ -7,13 +7,16 @@ import {
     salesReadingOf,
     MARKETPLACE_NAME,
     PACKING_MARKETPLACE,
+    SECOND_KEY_MARKETPLACE,
     SECOND_MARKETPLACE,
     SECOND_MARKETPLACE_CODE,
+    secondKeyOf,
     SECOND_MARKETPLACE_NAME,
     THIRD_MARKETPLACE,
     THIRD_MARKETPLACE_CODE,
     THIRD_MARKETPLACE_NAME
 } from '$test/support/marketplaces';
+import { advertisingReadingOf } from '$test/support/profit';
 
 vi.mock('$lib/api/api', async (original) => ({
     ...(await original<typeof import('$lib/api/api')>()),
@@ -521,5 +524,141 @@ describe('AccountCard', () => {
         expect(screen.getByTestId('account-facts-lastRefusal')).toHaveTextContent('Api-Key token is revoked');
         expect(screen.queryByTestId('account-facts-access')).toBeNull();
         expect(screen.queryByTestId('account-facts-deadlineHours')).toBeNull();
+    });
+
+    describe('the advertising', () => {
+        it.each([
+            [
+                'has read nothing yet',
+                props({ advertising: advertisingReadingOf({ readAt: undefined }) }),
+                'Ещё не прочитана'
+            ],
+            [
+                'reads none apart from the money documents',
+                props({ advertising: advertisingReadingOf({ reads: false, readAt: undefined }) }),
+                'Отдельно не читается'
+            ],
+            [
+                'cannot read it, because the key lacks the category of the promotion',
+                props({ advertising: advertisingReadingOf(), missingCategories: ['promotion'] }),
+                'Не читается: ключу не хватает категории, написано ниже'
+            ],
+            [
+                'read the recent days and is still reading the past months',
+                props({ advertising: advertisingReadingOf({ historyDone: false }) }),
+                'wyo ещё читает прошлые месяцы'
+            ],
+            [
+                'has read everything',
+                props({ advertising: advertisingReadingOf({ historyDone: true, readAt: '2026-11-18T12:00:00' }) }),
+                'Читается раз в сутки, последний раз 18 нояб. 2026'
+            ]
+        ])('draws the line «Реклама» with its «?»: wyo %s', (_case, cardProps, value) => {
+            render(AccountCard, { props: cardProps });
+
+            expect(screen.getByTestId('account-facts-advertising')).toHaveTextContent(value);
+            expect(screen.getByTestId('account-facts-advertising-help-button').getAttribute('aria-label')).toContain(
+                'wyo читает расходы по каждой рекламной кампании'
+            );
+        });
+
+        it('draws no line for an answer that carries no reading of the advertising', () => {
+            render(AccountCard, { props: props() });
+
+            expect(screen.queryByTestId('account-facts-advertising')).toBeNull();
+        });
+
+        it('adds the marketplace’s own texts of its advertising to the «?» of the line', () => {
+            render(AccountCard, { props: props({ advertising: advertisingReadingOf() }) });
+
+            const help = screen.getByTestId('account-facts-advertising-help-button').getAttribute('aria-label');
+            expect(help).toContain('Рекламу баннеров');
+            expect(help).toContain(`Часть расходов ${MARKETPLACE_NAME} списывает с ваших бонусов и кэшбэка`);
+        });
+
+        it('draws no marketplace text in the «?» of a marketplace that wrote none', () => {
+            render(AccountCard, { props: secondProps({ advertising: advertisingReadingOf() }) });
+
+            const help = screen.getByTestId('account-facts-advertising-help-button').getAttribute('aria-label');
+            expect(help).toContain('wyo читает расходы по каждой рекламной кампании');
+            expect(help).not.toContain('Рекламу баннеров');
+        });
+
+        it('says that the advertising waits for the second key, by the title of that key', () => {
+            render(AccountCard, {
+                props: {
+                    ...secondProps({ advertising: advertisingReadingOf({ needsSecondKey: true, readAt: undefined }) }),
+                    marketplace: SECOND_KEY_MARKETPLACE
+                }
+            });
+
+            expect(screen.getByTestId('account-facts-advertising')).toHaveTextContent(
+                'нужен ключ «Ключ рекламного кабинета'
+            );
+        });
+
+        it('says in the marketplace’s own words what a key without the category of the promotion hides', () => {
+            render(AccountCard, { props: props({ missingCategories: ['promotion'] }) });
+
+            expect(screen.getByTestId('account-note-missing-promotion')).toHaveTextContent(
+                'Без категории «Продвижение» wyo не видит расходы на рекламу'
+            );
+        });
+
+        it('quotes the marketplace’s refusal of the older days in the marketplace’s own words', () => {
+            render(AccountCard, {
+                props: props({
+                    advertising: advertisingReadingOf({
+                        historyStoppedCode: 'advertising.too_old',
+                        historyStoppedText: 'Данные старше 90 дней недоступны'
+                    })
+                })
+            });
+
+            const note = screen.getByTestId('account-note-advertising-history-stopped');
+            expect(note).toHaveTextContent('Данные старше 90 дней недоступны');
+            expect(note).toHaveTextContent('история рекламы этого аккаунта в wyo начинается там');
+        });
+
+        it('quotes the marketplace’s refusal of the older days in the general words when the marketplace worded none', () => {
+            render(AccountCard, {
+                props: secondProps({
+                    advertising: advertisingReadingOf({
+                        historyStoppedCode: 'advertising.too_old',
+                        historyStoppedText: 'Данные старше 90 дней недоступны'
+                    })
+                })
+            });
+
+            expect(screen.getByTestId('account-note-advertising-history-stopped')).toHaveTextContent(
+                'Маркетплейс отказался отдать расходы на рекламу за более ранние дни и ответил: «Данные старше 90 дней недоступны»'
+            );
+        });
+    });
+
+    describe('the second key', () => {
+        it('draws no section of it for a marketplace that has none', () => {
+            render(AccountCard, { props: props() });
+
+            expect(screen.queryByTestId('account-7-second-key')).toBeNull();
+        });
+
+        it('draws its section for a marketplace that has one', () => {
+            render(AccountCard, { props: { ...secondProps(), marketplace: SECOND_KEY_MARKETPLACE } });
+
+            expect(screen.getByTestId('account-7-second-key')).toBeInTheDocument();
+        });
+
+        it('tells the page the account its section answers with', async () => {
+            const without = accountOf({ marketplace: SECOND_MARKETPLACE_CODE });
+            del.mockResolvedValue({ ok: true, data: without });
+            const shown = { ...secondProps({ secondKey: secondKeyOf() }), marketplace: SECOND_KEY_MARKETPLACE };
+            render(AccountCard, { props: shown });
+
+            await fireEvent.click(screen.getByTestId('account-7-second-key-remove'));
+            await fireEvent.click(screen.getByTestId('account-7-second-key-remove-window-confirm'));
+
+            await waitFor(() => expect(shown.onChanged).toHaveBeenCalledExactlyOnceWith(without));
+        });
     });
 });

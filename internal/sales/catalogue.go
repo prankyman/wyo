@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/prankyman/wyo/internal/profit"
 	"github.com/prankyman/wyo/internal/stock"
 	"github.com/prankyman/wyo/internal/store"
 )
@@ -52,7 +53,10 @@ type Catalogue struct {
 	byNumber  map[string]string
 	byBarcode map[string]string
 	byCard    map[string]string
+	cards     map[string][]string
 	byArticle map[string][]string
+	// sold is the units each matched product sold in the period (periodCatalogue): what a card's advertising is split by.
+	sold map[string]int
 }
 
 // articleKey is an article as the matching rule compares it.
@@ -66,7 +70,7 @@ func numberKey(account int64, number string) string {
 func NewCatalogue(products []store.Product) Catalogue {
 	c := Catalogue{
 		at: map[string]int{}, byNumber: map[string]string{}, byBarcode: map[string]string{}, byCard: map[string]string{},
-		byArticle: map[string][]string{},
+		cards: map[string][]string{}, byArticle: map[string][]string{}, sold: map[string]int{},
 	}
 
 	for _, group := range stock.Match(products) {
@@ -78,6 +82,10 @@ func NewCatalogue(products []store.Product) Catalogue {
 			c.byNumber[numberKey(m.AccountID, m.Number)] = p.ID
 			if m.Card != "" {
 				c.byCard[numberKey(m.AccountID, m.Card+"/"+m.Size)] = p.ID
+
+				if card := numberKey(m.AccountID, m.Card); !slices.Contains(c.cards[card], p.ID) {
+					c.cards[card] = append(c.cards[card], p.ID)
+				}
 			}
 
 			if a := articleKey(m.Article); a != "" && !slices.Contains(c.byArticle[a], p.ID) {
@@ -141,6 +149,64 @@ func (c Catalogue) Product(id string) (Product, bool) {
 	}
 
 	return c.list[i], true
+}
+
+// FindNumbers names the matched product of an amount by its product's numbers at its account (a charge, an amount of
+// advertising) by the one rule of Find; an amount that names no product has none, "". An amount that names only a card
+// (a marketplace's advertising statistics may name a product by its card alone, Plan 12) is named by findCard.
+func (c Catalogue) FindNumbers(account int64, product, card, size, barcode, article string) string {
+	if product == "" && barcode == "" && article == "" {
+		return c.findCard(account, card, size)
+	}
+
+	return c.Find(store.Sale{AccountID: account, Product: product, Card: card, Size: size, Barcode: barcode, Article: article})
+}
+
+// periodCatalogue is the catalogue a period's amounts are named by: the matched products, the cards the period's records name,
+// each with the product its record is named by, and the units each product sold in the period. A marketplace's accruals may name
+// a product's fee by its card alone while a sale of it gives the card and the article, so the fee is the product the sales of
+// that card are counted for even when no catalogue was read.
+func periodCatalogue(d Data) Catalogue {
+	c := NewCatalogue(d.Products)
+
+	for _, list := range [][]store.Sale{d.Records, d.Sales} {
+		for _, s := range list {
+			if s.Card == "" {
+				continue
+			}
+
+			if card, id := numberKey(s.AccountID, s.Card), c.Find(s); !slices.Contains(c.cards[card], id) {
+				c.cards[card] = append(c.cards[card], id)
+			}
+		}
+	}
+
+	for _, s := range d.Records {
+		if s.Kind == profit.Sold {
+			c.sold[c.Find(s)] += s.Units
+		}
+	}
+
+	return c
+}
+
+// findCard names the product of a card at its account: the card's product of the size given, else the card's only product;
+// a card of several sizes, of another account or one the catalogue lacks names none, because the amount does not say whose
+// it is.
+func (c Catalogue) findCard(account int64, card, size string) string {
+	if card == "" {
+		return ""
+	}
+
+	if id, ok := c.byCard[numberKey(account, card+"/"+size)]; ok {
+		return id
+	}
+
+	if ids := c.cards[numberKey(account, card)]; len(ids) == 1 {
+		return ids[0]
+	}
+
+	return ""
 }
 
 // Find names a record's matched product: by the product's own number at its account, else by its barcode, else by its

@@ -115,17 +115,19 @@ type rawAccruals struct {
 
 // accrualDay is the day of an accrual and, when its date says a moment, the moment. Ozon writes `date` without saying how
 // (OSM gap 20, the time zone is not documented either): a moment with its zone is read in UTC; a day alone is the day, and the
-// sale's moment is midday UTC of it, which is the same day in Moscow. A date that is neither is the day of the document.
-func accrualDay(date, documentDay string) (day string, at time.Time) {
+// sale's moment is midday UTC of it, which is the same day in Moscow, and dayOnly says the moment is only that stand-in, so that the
+// record keeps its day in every time zone the owner chooses (Sale.DayOnly, Plan 12 section J). A date that is neither is the day of
+// the document, with no moment, and is not day-only either: it has no moment to keep.
+func accrualDay(date, documentDay string) (day string, at time.Time, dayOnly bool) {
 	if moment, err := time.Parse(time.RFC3339, date); err == nil {
-		return moment.UTC().Format(dayLayout), moment.UTC()
+		return moment.UTC().Format(dayLayout), moment.UTC(), false
 	}
 
 	if moment, err := time.Parse(dayLayout, date); err == nil {
-		return date, moment.Add(12 * time.Hour)
+		return date, moment.Add(12 * time.Hour), true
 	}
 
-	return documentDay, time.Time{}
+	return documentDay, time.Time{}, false
 }
 
 // moneyBuilder collects the rows of a document from its accruals.
@@ -140,13 +142,13 @@ type moneyBuilder struct {
 // (UNSPECIFIED, «не определён», or one that comes later) is kept whole as one charge without a product: its total is Ozon's own
 // sum of it, and dropping it would drop money.
 func (b *moneyBuilder) add(a rawAccrual) {
-	day, at := accrualDay(a.Date, b.document)
+	day, at, dayOnly := accrualDay(a.Date, b.document)
 
 	switch a.AccruedCategory {
 	case accrualPosting:
 		if a.Posting != nil {
 			for _, p := range a.Posting.Products {
-				b.product(a, p, day, at)
+				b.product(a, p, day, at, dayOnly)
 			}
 		}
 	case accrualItem:
@@ -194,7 +196,7 @@ func (b *moneyBuilder) fee(s rawService, day string, base marketplace.MoneyCharg
 }
 
 // product adds the rows of one product of a posting's accrual.
-func (b *moneyBuilder) product(a rawAccrual, p rawAccrualProduct, day string, at time.Time) {
+func (b *moneyBuilder) product(a rawAccrual, p rawAccrualProduct, day string, at time.Time, dayOnly bool) {
 	if p.SKU == 0 {
 		return // it cannot be keyed to any product or sale; the balance shows what is missing
 	}
@@ -214,14 +216,14 @@ func (b *moneyBuilder) product(a rawAccrual, p rawAccrualProduct, day string, at
 
 	switch {
 	case hasSale && revenue > 0:
-		b.sold(a, p, sale, commission, services, at)
+		b.sold(a, p, sale, commission, services, at, dayOnly)
 	case hasSale && revenue < 0:
 		// Ozon does not say what a negative sale is (a return's money?): the row is listed in its own words and counted nowhere,
 		// as a return of Plan 10 takes its own units back.
 		b.sales = append(b.sales, marketplace.MoneySale{
 			Sale: marketplace.Sale{
 				Number: "accrual/" + number(a.AccrualID) + "/" + number(p.SKU), Kind: marketplace.SaleSold, Order: a.UnitNumber, Card: number(p.SKU),
-				Units: max(0, int(p.Quantity)), At: at, Revenue: &revenue, Currency: sale.currency(), Waiting: true,
+				Units: max(0, int(p.Quantity)), At: at, DayOnly: dayOnly, Revenue: &revenue, Currency: sale.currency(), Waiting: true,
 			},
 			RowKind: rowKindReturn,
 		})
@@ -252,7 +254,7 @@ func withAmount(base marketplace.MoneyCharge, kind string, group marketplace.Cha
 // delivery service as given, and the commission and the services are what is kept inside the payout. A part that is not given, is
 // not an amount, or is in another currency than the sale's is left out, and then the payout is not told: it is empty, never worked
 // out from the rest.
-func (b *moneyBuilder) sold(a rawAccrual, p rawAccrualProduct, sale, commission *moneyText, services []rawService, at time.Time) {
+func (b *moneyBuilder) sold(a rawAccrual, p rawAccrualProduct, sale, commission *moneyText, services []rawService, at time.Time, dayOnly bool) {
 	revenue, _ := sale.given()
 	currency := sale.currency()
 	payout, payoutKnown := revenue, true
@@ -282,7 +284,7 @@ func (b *moneyBuilder) sold(a rawAccrual, p rawAccrualProduct, sale, commission 
 
 	row := marketplace.Sale{
 		Number: a.UnitNumber + "/" + number(p.SKU), Kind: marketplace.SaleSold, Order: a.UnitNumber, Card: number(p.SKU), Units: max(0, int(p.Quantity)),
-		At: at, Revenue: &revenue, Charges: charges, Currency: currency,
+		At: at, DayOnly: dayOnly, Revenue: &revenue, Charges: charges, Currency: currency,
 	}
 
 	if payoutKnown {

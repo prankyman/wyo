@@ -108,12 +108,17 @@ func (b *reportBuilder) row(sheet string, group marketplace.ChargeGroup, r row) 
 		return unreadable(sheet)
 	}
 
+	bonus, _, err := r.amount(columnsBonus)
+	if err != nil {
+		return unreadable(sheet)
+	}
+
 	order, product := r.id(columnsOrder), r.text(columnsSku...)
 
 	if found && amount != 0 {
 		b.charges = append(b.charges, marketplace.MoneyCharge{
-			Kind: sheet, Group: group, Kopecks: amount, Day: r.day(b.ref.To), Order: order, Product: product, Article: product,
-			Currency: marketplace.Rouble,
+			Kind: sheet, Group: group, Kopecks: amount, Bonus: bonus, Day: r.day(b.ref.To), Order: order, Product: product, Article: product,
+			Campaign: r.id(columnsCampaign), CampaignName: r.text(columnsCampaignName...), Currency: marketplace.Rouble,
 		})
 	}
 

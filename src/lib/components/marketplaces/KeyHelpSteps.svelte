@@ -11,6 +11,9 @@
      * and `marketplace.<code>.step.<n>.title` / `.text`, from 1 on, as many as it has. They are written from the marketplace's
      * own instruction, read on the day and recorded in the research file of 2026-11-18 on the token check (`.agents/research/`,
      * section 1, the steps press by press). An adapter with no steps draws nothing.
+     *
+     * The same section tells how to get an account's optional second key (`second`): its texts are the family
+     * `marketplace.<code>.second_key.step.<n>.title` / `.text` and its introduction `marketplace.<code>.second_key.intro`.
      */
     interface IProps {
         lang: TLocale;
@@ -20,22 +23,23 @@
         id: string;
         /** Open on arrival: when an account is added; folded when a key is replaced. */
         open?: boolean;
+        /** The steps of the account's second key, not of its first. */
+        second?: boolean;
     }
 
-    let { lang, code, id, open = false }: IProps = $props();
+    let { lang, code, id, open = false, second = false }: IProps = $props();
+
+    const family = $derived(second ? `marketplace.${code}.second_key` : `marketplace.${code}`);
+    const stepKey = (n: number, part: 'title' | 'text') => `${family}.step.${n}.${part}`;
 
     const steps = $derived.by(() => {
         const found: { key: string; title: string; text: string }[] = [];
-        for (let n = 1; hasMessage(`marketplace.${code}.step.${n}.title`, lang); n += 1) {
-            found.push({
-                key: String(n),
-                title: t(`marketplace.${code}.step.${n}.title`, lang),
-                text: t(`marketplace.${code}.step.${n}.text`, lang)
-            });
+        for (let n = 1; hasMessage(stepKey(n, 'title'), lang); n += 1) {
+            found.push({ key: String(n), title: t(stepKey(n, 'title'), lang), text: t(stepKey(n, 'text'), lang) });
         }
         return found;
     });
-    const introKey = $derived(`marketplace.${code}.keyHelp.intro`);
+    const introKey = $derived(second ? `${family}.intro` : `${family}.keyHelp.intro`);
 </script>
 
 {#if steps.length > 0}

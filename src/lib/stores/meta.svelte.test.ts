@@ -6,12 +6,14 @@ vi.mock('$lib/api/api', async (original) => ({
 }));
 
 import { api } from '$lib/api/api';
+import { DEFAULT_ZONE, displayZone, formatDateTime, setDisplayZone } from '$lib/i18n/format-date';
 import { metaAnswer } from '$test/support/meta';
 import { fulfilmentCentreShown, meta, requireFulfilmentCentre } from './meta.svelte';
 
 const getMeta = vi.mocked(api.getMeta);
 
 beforeEach(() => meta.reset());
+afterEach(() => setDisplayZone(DEFAULT_ZONE));
 afterEach(() => getMeta.mockReset());
 
 describe('meta', () => {
@@ -43,6 +45,47 @@ describe('meta', () => {
         await meta.load();
         expect(getMeta).toHaveBeenCalledTimes(2);
         expect(fulfilmentCentreShown()).toBe(true);
+    });
+});
+
+describe('meta, the time zone', () => {
+    it("is Moscow's, not chosen and not yet known, until the answer is in", () => {
+        expect(meta.timeZone).toEqual({ name: 'Europe/Moscow', chosen: false });
+        expect(meta.timeZoneKnown).toBe(false);
+        expect(displayZone()).toBe('Europe/Moscow');
+    });
+
+    it('is read from the answer, and every date the interface writes follows it', async () => {
+        getMeta.mockResolvedValue(metaAnswer(false, { timeZone: { name: 'Asia/Krasnoyarsk', chosen: true } }));
+
+        await meta.load();
+
+        expect(meta.timeZone).toEqual({ name: 'Asia/Krasnoyarsk', chosen: true });
+        expect(meta.timeZoneKnown).toBe(true);
+        expect(displayZone()).toBe('Asia/Krasnoyarsk');
+        expect(formatDateTime('2026-11-18T12:00:00.000Z', 'ru')).toContain('19:00');
+    });
+
+    it('is set again after the owner saves one, as chosen, with no new read of the answer', async () => {
+        getMeta.mockResolvedValue(metaAnswer(false));
+        await meta.load();
+        expect(meta.timeZone.chosen).toBe(false);
+
+        meta.setTimeZone('Asia/Omsk');
+
+        expect(meta.timeZone).toEqual({ name: 'Asia/Omsk', chosen: true });
+        expect(displayZone()).toBe('Asia/Omsk');
+        expect(getMeta).toHaveBeenCalledOnce();
+    });
+
+    it("goes back to Moscow's, not chosen, on reset", () => {
+        meta.setTimeZone('Asia/Omsk');
+
+        meta.reset();
+
+        expect(meta.timeZone).toEqual({ name: 'Europe/Moscow', chosen: false });
+        expect(meta.timeZoneKnown).toBe(false);
+        expect(displayZone()).toBe('Europe/Moscow');
     });
 });
 

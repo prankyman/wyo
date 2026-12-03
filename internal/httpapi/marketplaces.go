@@ -58,6 +58,11 @@ func marketplaceBody(d marketplace.Description) gen.Marketplace {
 		Code: d.Code, Mark: d.Mark, KeyFields: []gen.KeyField{}, Capabilities: []string{}, HandoverSettings: []gen.SettingField{},
 		GivesDeadline: d.GivesDeadline, ExchangeFlow: exchangeFlow(d), HandoverSteps: declaredSteps(d),
 		ReceivesNotifications: d.Supports(marketplace.NotificationsReceive), ProgramHeader: text(d.ProgramHeader),
+		SecondKeyFields: []gen.KeyField{}, AdvertisingInMoneyDocument: d.Advertising.InMoneyDocument,
+	}
+
+	for _, f := range d.Advertising.Second.Fields {
+		body.SecondKeyFields = append(body.SecondKeyFields, gen.KeyField{Name: f.Name, Secret: f.Secret})
 	}
 
 	for _, f := range d.HandoverSettings {
@@ -123,6 +128,7 @@ func (a *api) accountBody(v accounts.View) gen.Account {
 	}
 
 	body.Notifications = notificationsBody(v.Account)
+	body.SecondKey = secondKeyBody(v.SecondKey)
 
 	if v.LastRefusal.Code != "" {
 		body.LastRefusal = &gen.AccountRefusal{Code: v.LastRefusal.Code, At: v.LastRefusal.At}
@@ -154,8 +160,8 @@ func (a *api) answerAccount(w http.ResponseWriter, r *http.Request, status int, 
 	writeJSON(w, status, body)
 }
 
-// withReadings adds to an account's card how far its sales are read (the line «Продажи») and its money documents (the line
-// «Финансовые отчёты», Plan 11).
+// withReadings adds to an account's card how far its sales are read (the line «Продажи»), its money documents (the line
+// «Финансовые отчёты», Plan 11) and its advertising (the line «Реклама», Plan 12).
 func (a *api) withReadings(ctx context.Context, body *gen.Account, acc store.Account) error {
 	sales, err := a.reading(ctx, acc)
 	if err != nil {
@@ -167,7 +173,12 @@ func (a *api) withReadings(ctx context.Context, body *gen.Account, acc store.Acc
 		return err
 	}
 
-	body.Sales, body.Money = &sales, &money
+	advertising, err := a.advertisingReading(ctx, acc)
+	if err != nil {
+		return err
+	}
+
+	body.Sales, body.Money, body.Advertising = &sales, &money, &advertising
 
 	return nil
 }

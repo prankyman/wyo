@@ -12,6 +12,7 @@ import (
 
 	"github.com/prankyman/wyo/internal/fakes/fakekit"
 	"github.com/prankyman/wyo/internal/marketplace"
+	"github.com/prankyman/wyo/internal/marketplace/ozon"
 	"github.com/prankyman/wyo/internal/testkit/synckit"
 )
 
@@ -571,6 +572,71 @@ func TestAKeyOzonRefusesTheMoneyMethodsAfterAllReadsNothingOfThemAndTheAccrualsO
 
 			if err != nil || count != 0 {
 				t.Fatalf("%d rows and the error %v; want nothing and no error: the journal holds the refused call", count, err)
+			}
+		})
+	}
+}
+
+func TestASaleWhoseDateIsADayAloneIsDayOnlyAndOneWithAMomentIsNot(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t)
+	key := r.key(t)
+	r.accrue(t, key,
+		postingAccrual(theDay, "400-1", accruedProduct(2001, 1, "100.00", "-10.00")),
+		postingAccrual(theDay+"T07:30:00+03:00", "401-1", accruedProduct(2002, 1, "100.00", "-10.00")),
+		// A negative sale is a row of its own kind; its day alone is day-only as well.
+		postingAccrual(theDay, "403-1", accruedProduct(2001, 1, "-500.00", "75.00")),
+	)
+
+	doc := r.dayOf(t, key, theDay)
+
+	byOrder := map[string]marketplace.Sale{}
+	for _, s := range doc.Sales {
+		byOrder[s.Order] = s.Sale
+	}
+
+	cases := []struct {
+		order   string
+		dayOnly bool
+		at      time.Time
+	}{
+		{order: "400-1", dayOnly: true, at: noonOfTheDay},
+		{order: "401-1", dayOnly: false, at: time.Date(2026, 11, 18, 4, 30, 0, 0, time.UTC)},
+		{order: "403-1", dayOnly: true, at: noonOfTheDay},
+	}
+
+	for _, tc := range cases {
+		got, found := byOrder[tc.order]
+		if !found || got.DayOnly != tc.dayOnly || !got.At.Equal(tc.at) {
+			t.Errorf("the record of %s is %+v (found %v), want day-only %v at %v", tc.order, got, found, tc.dayOnly, tc.at)
+		}
+	}
+}
+
+func TestTheDayOfAnAccrualIsReadFromItsDateAndOnlyADayAloneIsDayOnly(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name    string
+		date    string
+		day     string
+		at      time.Time
+		dayOnly bool
+	}{
+		{name: "a day alone", date: "2026-11-17", day: "2026-11-17", at: time.Date(2026, 11, 17, 12, 0, 0, 0, time.UTC), dayOnly: true},
+		{name: "a moment with its zone", date: "2026-11-17T01:30:00+03:00", day: "2026-11-16", at: time.Date(2026, 11, 16, 22, 30, 0, 0, time.UTC)},
+		{name: "a date that is neither is the day of the document, with no moment", date: "soon", day: "2026-11-18"},
+		{name: "no date", date: "", day: "2026-11-18"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			day, at, dayOnly := ozon.AccrualDay(tc.date, "2026-11-18")
+			if day != tc.day || !at.Equal(tc.at) || dayOnly != tc.dayOnly {
+				t.Fatalf("accrualDay(%q) = %s, %v, %v; want %s, %v, %v", tc.date, day, at, dayOnly, tc.day, tc.at, tc.dayOnly)
 			}
 		})
 	}

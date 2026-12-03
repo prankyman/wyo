@@ -41,8 +41,8 @@ DELETE FROM charges WHERE sale_id = ? AND document_id != ? AND role IN ('inside'
 
 -- name: InsertCharge :exec
 INSERT INTO charges (document_id, account_id, sale_id, role, kind, charge_group, amount, day, order_number, product, card, size, barcode,
-                     article, currency)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                     article, currency, bonus, campaign, campaign_name)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 -- name: ListBeyondChargesOfDays :many
 SELECT * FROM charges WHERE role = 'beyond' AND day >= sqlc.arg(from_day) AND day <= sqlc.arg(to_day) ORDER BY account_id, day, id;
@@ -58,7 +58,8 @@ SELECT * FROM money_documents WHERE account_id = ? AND number = ?;
 
 -- name: SetSaleMoney :exec
 UPDATE sales SET revenue = sqlc.narg(revenue), payout = sqlc.narg(payout), payout_worked_out = sqlc.arg(payout_worked_out),
-    at = sqlc.arg(at), day = sqlc.arg(day), units = sqlc.arg(units), final = 1, document_id = sqlc.arg(document_id),
+    at = sqlc.arg(at), day = sqlc.arg(day), day_only = sqlc.arg(day_only), units = sqlc.arg(units), final = 1,
+    document_id = sqlc.arg(document_id),
     product = CASE WHEN product = '' THEN sqlc.arg(product) ELSE product END,
     card = CASE WHEN card = '' THEN sqlc.arg(card) ELSE card END,
     size = CASE WHEN size = '' THEN sqlc.arg(size) ELSE size END,

@@ -33,7 +33,8 @@ const (
 	// hostNotDeclared is the journal's error code of a request an adapter refused before it left, for its host.
 	hostNotDeclared = "host_not_declared"
 	// fileLinkPath is how the journal names the path of a request to a file link (a route with NoKey): the link holds a
-	// token, so neither its path nor its query is ever written.
+	// token, so neither its path nor its query is ever written. The journal page words it («файл по ссылке маркетплейса»,
+	// src/routes/(app)/journal/+page.svelte), so it is kept as it is: the rows already written carry it.
 	fileLinkPath = "{label file}"
 	// programName is how a request names the program in a marketplace's own header (Description.ProgramHeader), before
 	// its version; User-Agent names it the same way (internal/outbound).
@@ -46,6 +47,10 @@ var repeatDelays = []time.Duration{time.Second, 3 * time.Second}
 
 // ErrNotDeclared is a request that matches none of its adapter's routes; it never leaves.
 var ErrNotDeclared = errors.New("the request matches no route its adapter declared")
+
+// ErrNoSecondKey is a request of a route that needs the account's second key (Plan 12) for an account that has none, or to an
+// adapter that has no second key; it never leaves.
+var ErrNoSecondKey = errors.New("the route needs the account's second key, and the account has none")
 
 // Keys reads a key from the secret store; *secretbox.Vault does.
 type Keys interface {
@@ -118,13 +123,18 @@ type Target struct {
 	// moment; zero is the caller's own 30 seconds. The money documents' job waits longer (Plan 11): a marketplace that allows
 	// one request of them a minute would otherwise never read a document of two requests.
 	MaxWait time.Duration
+	// The account's second key (Plan 12), for a route that needs it (marketplace.KeySecond): by its name in the secret store, read at
+	// every call, or given for a check before it is saved; Second is its field that is not secret (marketplace.Conn.Second).
+	SecondSecretName string
+	SecondKey        logging.Secret
+	Second           string
 }
 
 // Conn gives an adapter the caller for one target.
 func (c *Caller) Conn(t Target) marketplace.Conn {
 	d := &doer{caller: c, target: t, desc: t.Adapter.Describe()}
 
-	return marketplace.Conn{Doer: d, Test: t.Test, Missing: t.Missing, Profile: t.Profile, OnRefused: d.refused}
+	return marketplace.Conn{Doer: d, Test: t.Test, Missing: t.Missing, Profile: t.Profile, Second: t.Second, OnRefused: d.refused}
 }
 
 // refused writes the journal's row of a request the adapter refused before it left: its method, that it was a file link,
@@ -172,7 +182,11 @@ func (d *doer) Do(req *http.Request) (*http.Response, error) {
 		return nil, fmt.Errorf("%w: the limit group %q of %s is not declared", ErrNotDeclared, route.Group, route.Template)
 	}
 
-	key := BudgetKey{AccountID: d.target.AccountID, Group: limit.Name, Host: host}
+	if route.Key == marketplace.KeySecond && !d.hasSecondKey() {
+		return nil, fmt.Errorf("%w: %s %s", ErrNoSecondKey, req.Method, route.Template)
+	}
+
+	key := d.budgetKey(limit, host)
 	repeats := 0
 
 	for {
@@ -190,6 +204,28 @@ func (d *doer) Do(req *http.Request) (*http.Response, error) {
 			return a.res, err
 		}
 	}
+}
+
+// budgetKey names the budget a request draws from: the seller's, when the account's key was found to belong to a seller —
+// the marketplaces count their limits per seller, so every account of one seller draws from one budget (Plan 12, section K:
+// «More shops, less requests per shop») — and the account's own otherwise (a key checked before it is saved).
+// A group whose limit is one for every account (marketplace.LimitGroup.Global) draws from one budget of the marketplace.
+func (d *doer) budgetKey(limit marketplace.LimitGroup, host string) BudgetKey {
+	switch {
+	case limit.Global:
+		return BudgetKey{Seller: d.desc.Code + ":*", Group: limit.Name, Host: host}
+	case d.target.Profile != "":
+		return BudgetKey{Seller: d.desc.Code + ":" + d.target.Profile, Group: limit.Name, Host: host}
+	default:
+		return BudgetKey{AccountID: d.target.AccountID, Group: limit.Name, Host: host}
+	}
+}
+
+// hasSecondKey says the target has a second key and its adapter can use one.
+func (d *doer) hasSecondKey() bool {
+	_, user := d.target.Adapter.(marketplace.SecondKeyUser)
+
+	return user && d.desc.Advertising.Second.Has() && (d.target.SecondSecretName != "" || d.target.SecondKey.Reveal() != "")
 }
 
 // hostLister is an endpoint that lists the hosts it calls; every marketplace adapter does (marketplace.Adapter.Hosts). The
@@ -275,23 +311,65 @@ func (c *Caller) shifted(d time.Duration) time.Duration {
 	return d - time.Duration(fifth) + time.Duration(c.opts.Random.Int64N(2*fifth+1))
 }
 
-// secret is the key of the target, read now.
-func (d *doer) secret(ctx context.Context) (string, error) {
-	if d.target.SecretName == "" {
-		return d.target.Key.Reveal(), nil
+// secret is the key of the target a route needs, read now: the account's own, or its second key (marketplace.KeySecond).
+func (d *doer) secret(ctx context.Context, route marketplace.Route) (string, error) {
+	name, given, what := d.target.SecretName, d.target.Key, "key"
+	if route.Key == marketplace.KeySecond {
+		name, given, what = d.target.SecondSecretName, d.target.SecondKey, "second key"
 	}
 
-	value, err := d.caller.opts.Keys.Get(ctx, d.target.SecretName)
+	if name == "" {
+		return given.Reveal(), nil
+	}
+
+	value, err := d.caller.opts.Keys.Get(ctx, name)
 	if err != nil {
-		return "", fmt.Errorf("read the account's key: %w", err)
+		return "", fmt.Errorf("read the account's %s: %w", what, err)
 	}
 
 	return value, nil
 }
 
+// authorize puts the key a route needs into the request: the account's own key in its headers, the way its adapter wants it;
+// for a route of the second key, only what the second key gives (a token the adapter keeps), or, for the request for a token,
+// the body the adapter makes of the second key. A route of a file link carries no key. It returns the key's secret fields.
+func (d *doer) authorize(out *http.Request, route marketplace.Route, secret string) ([]string, error) {
+	if route.Key != marketplace.KeySecond {
+		fields := d.desc.KeyFields
+		unpacked := marketplace.UnpackKey(fields, secret)
+
+		if !route.NoKey {
+			d.target.Adapter.Authorize(out.Header, unpacked)
+		}
+
+		return unpacked.Secrets(fields), nil
+	}
+
+	user, _ := d.target.Adapter.(marketplace.SecondKeyUser) // hasSecondKey said it is one
+	fields := d.desc.Advertising.Second.Fields
+	unpacked := marketplace.UnpackKey(fields, secret)
+	secrets := unpacked.Secrets(fields)
+
+	if !route.KeyBody {
+		user.AuthorizeSecond(out.Header, unpacked)
+
+		return secrets, nil
+	}
+
+	body, err := user.SecondKeyBody(unpacked)
+	if err != nil {
+		return secrets, fmt.Errorf("make the second key's body: %w", err)
+	}
+
+	out.Body, out.ContentLength = io.NopCloser(bytes.NewReader(body)), int64(len(body))
+	out.Header.Set("Content-Type", "application/json")
+
+	return secrets, nil
+}
+
 // send sends one attempt and writes its journal row.
 func (d *doer) send(req *http.Request, route marketplace.Route, key BudgetKey, limit marketplace.LimitGroup) (attempt, error) {
-	secret, err := d.secret(req.Context())
+	secret, err := d.secret(req.Context(), route)
 	if err != nil {
 		return attempt{}, err
 	}
@@ -324,12 +402,11 @@ func (d *doer) send(req *http.Request, route marketplace.Route, key BudgetKey, l
 
 	// The secret store keeps one text per key; the adapter is given the key's fields (marketplace.UnpackKey), and the
 	// journal is told every secret field, so that none of them is ever written.
-	fields := d.desc.KeyFields
-	unpacked := marketplace.UnpackKey(fields, secret)
-	secrets := unpacked.Secrets(fields)
+	secrets, err := d.authorize(out, route, secret)
+	if err != nil {
+		cancel()
 
-	if !route.NoKey {
-		d.target.Adapter.Authorize(out.Header, unpacked)
+		return attempt{}, err
 	}
 
 	clk := d.caller.opts.Clock

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
-import { costProductOf, profitProductOf, uncountedOf } from '$test/support/profit';
+import { costProductOf, profitProductOf, totalsOf, uncountedOf } from '$test/support/profit';
 import { stockProductOf } from '$test/support/stock';
 import ProfitProductTable from './ProfitProductTable.svelte';
 
@@ -8,7 +8,9 @@ const spaced = (text: string | null) => (text ?? '').replace(/\s/g, ' ').trim();
 const hrefOf = (item: { product: { id: string } }) => `/profit?tab=products&row=${encodeURIComponent(item.product.id)}`;
 const PROPS = { lang: 'ru' as const, hrefOf, dataTest: 'products' };
 
-const RED = profitProductOf();
+const RED = profitProductOf({
+    totals: totalsOf({ advertising: { spent: 4000, withoutProduct: 0, bonus: 0, cabinet: 0 } })
+});
 const HAT = profitProductOf({
     product: costProductOf({ id: 'a:HAT', article: 'HAT', name: 'Шапка', barcodes: [], history: [] }),
     products: [stockProductOf({ number: '12', article: 'HAT', name: 'Шапка', barcodes: [] })],
@@ -38,6 +40,7 @@ describe('ProfitProductTable', () => {
         expect(spaced(within(row).getByTestId('products-revenue').textContent)).toBe('1 000,00 ₽');
         expect(spaced(within(row).getByTestId('products-payout').textContent)).toBe('880,00 ₽');
         expect(spaced(within(row).getByTestId('products-cost').textContent)).toBe('300,00 ₽');
+        expect(spaced(within(row).getByTestId('products-advertising').textContent)).toBe('40,00 ₽');
         expect(spaced(within(row).getByTestId('products-profit').textContent)).toBe('580,00 ₽');
         expect(spaced(within(row).getByTestId('products-afterTax').textContent)).toBe('510,00 ₽');
         expect(within(row).getByTestId('products-link')).toHaveAttribute(
@@ -69,9 +72,21 @@ describe('ProfitProductTable', () => {
     it('explains every column in its «?», the cost price with the plan’s example, and the profit with how it is counted', async () => {
         render(ProfitProductTable, { props: { ...PROPS, products: [RED] } });
 
-        for (const column of ['product', 'sold', 'returned', 'revenue', 'payout', 'cost', 'profit', 'afterTax']) {
+        for (const column of [
+            'product',
+            'sold',
+            'returned',
+            'revenue',
+            'payout',
+            'cost',
+            'advertising',
+            'profit',
+            'afterTax'
+        ]) {
             expect(screen.getByTestId(`products-${column}-help-button`)).toBeInTheDocument();
         }
+        await fireEvent.click(screen.getByTestId('products-advertising-help-button'));
+        expect(screen.getByTestId('products-advertising-help-tooltip')).toHaveTextContent('но не прибыль товара');
         await fireEvent.click(screen.getByTestId('products-cost-help-button'));
         expect(screen.getByTestId('products-cost-help-tooltip')).toHaveTextContent(
             'Сколько вам стоила одна единица этого товара'

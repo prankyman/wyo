@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oapi-codegen/oapi-codegen/v2.8.2/configuration-schema.json
+# Wildberries' description file api/wildberries/08-promotion.yaml, limited to the three methods Plan 12 uses (advertising spend,
+# section E of .agents/research/wildberries-sales-and-money-check-2026-12-02.md): the campaigns grouped by type and status, the
+# list of what each campaign was billed, and each campaign's statistics per product and day. All three only read
+# (x-readonly-method: true): the types and a client. No method that creates, changes or stops a campaign or sets a bid.
+package: promotion
+output: internal/marketplace/wildberries/wbapi/promotion/promotion.gen.go
+generate:
+    models: true
+    client: true
+output-options:
+    resolve-type-name-collisions: true
+    include-operation-ids:
+        - getV1PromotionCount
+        - getV1Upd
+        - getV4Fullstats

@@ -21,17 +21,19 @@ const (
 // generatedOwners says which packages may import each generated package. A generated package that is not listed here
 // fails the test, so a new generator is a decision about its owner.
 var generatedOwners = map[string][]string{
-	"internal/httpapi/gen":                             {"internal/httpapi"},
-	"internal/store/db":                                {"internal/store"},
-	"internal/fulfilment/fcapi":                        {"internal/fulfilment", "internal/fakes/fulfilment"},
-	"internal/marketplace/wildberries/wbapi/general":   {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
-	"internal/marketplace/wildberries/wbapi/items":     {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
-	"internal/marketplace/wildberries/wbapi/orders":    {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
-	"internal/marketplace/wildberries/wbapi/reports":   {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
-	"internal/marketplace/wildberries/wbapi/analytics": {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
-	"internal/marketplace/wildberries/wbapi/finances":  {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
-	"internal/marketplace/ozon/ozonapi":                {"internal/marketplace/ozon", "internal/fakes/ozon"},
-	"internal/marketplace/yandex/yandexapi":            {"internal/marketplace/yandex", "internal/fakes/yandex"},
+	"internal/httpapi/gen":                                 {"internal/httpapi"},
+	"internal/store/db":                                    {"internal/store"},
+	"internal/fulfilment/fcapi":                            {"internal/fulfilment", "internal/fakes/fulfilment"},
+	"internal/marketplace/wildberries/wbapi/general":       {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
+	"internal/marketplace/wildberries/wbapi/items":         {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
+	"internal/marketplace/wildberries/wbapi/orders":        {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
+	"internal/marketplace/wildberries/wbapi/reports":       {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
+	"internal/marketplace/wildberries/wbapi/analytics":     {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
+	"internal/marketplace/wildberries/wbapi/finances":      {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
+	"internal/marketplace/wildberries/wbapi/promotion":     {"internal/marketplace/wildberries", "internal/fakes/wildberries"},
+	"internal/marketplace/ozon/ozonapi":                    {"internal/marketplace/ozon", "internal/fakes/ozon"},
+	"internal/marketplace/ozon/performance/performanceapi": {"internal/marketplace/ozon/performance"},
+	"internal/marketplace/yandex/yandexapi":                {"internal/marketplace/yandex", "internal/fakes/yandex"},
 }
 
 func loadRepository(t *testing.T) []archtest.Package {

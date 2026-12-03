@@ -51,6 +51,19 @@ describe('KeyHelpSteps', () => {
         expect(steps[4]).toHaveTextContent('Api-Key-токен');
     });
 
+    it('draws the steps and the introduction of an account’s second key when it is asked for the second key: its own family, not the first key’s', () => {
+        render(KeyHelpSteps, {
+            props: { lang: 'ru', code: SECOND_MARKETPLACE_CODE, id: 'second-help', open: true, second: true }
+        });
+
+        expect(screen.getByTestId('second-help-intro')).toHaveTextContent('состоит из двух значений');
+        const steps = within(screen.getByTestId('second-help-list')).getAllByRole('listitem');
+        expect(steps).toHaveLength(5);
+        expect(steps[0]).toHaveTextContent('Страница ключей');
+        expect(steps[4]).toHaveTextContent('Скопируйте два значения');
+        expect(within(screen.getByTestId('second-help-strip')).getAllByRole('listitem')).toHaveLength(5);
+    });
+
     it('draws nothing for an adapter whose steps the interface has no texts for', () => {
         const { container } = render(KeyHelpSteps, { props: { lang: 'ru', code: 'later-one', id: 'key-help' } });
 

@@ -35,7 +35,9 @@ const RAW_BOX_FILES: Record<string, string> = {
     'src/lib/components/ui/SelectBox.svelte': 'The drop-down itself.',
     'src/lib/components/ui/Textarea.svelte': 'The text area itself.',
     'src/lib/components/ui/NumberField.svelte':
-        'The number box: it reads numbers as it is typed («Forms», rule 6) and keeps its own box for that.'
+        'The number box: it reads numbers as it is typed («Forms», rule 6) and keeps its own box for that.',
+    'src/lib/components/ui/Combobox.svelte':
+        'The search box of a choice list: it is a part of the list (its keyboard, its open state), not a field.'
 };
 
 function walk(dir: string, out: string[] = []): string[] {

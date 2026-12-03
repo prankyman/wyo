@@ -35,6 +35,9 @@ import (
 // settled into the week's report, which holds its sale, the delivery of it and a fine without a product. The finance group is a
 // group of its own too, so it changes nothing of the orders' arithmetic; the fake never answers 429 to it, it was asked the 60
 // times the hour allows (30 lists, 30 readings of the report) and every reading gave the report's whole: one sale, two charges.
+// Widened by plan 12 (section F): the advertising's groups of the promotion host are used every 20 seconds through the adapter —
+// the statistics of the campaigns allow three requests a minute, 20 seconds apart —, as the engine's advertising job reads a
+// window: the list of what the campaigns were billed, the campaigns, and their statistics. They are groups of their own too.
 func TestAnHourAtFullLoadNeverExceedsWildberriesBudget(t *testing.T) {
 	t.Parallel()
 
@@ -54,6 +57,9 @@ func TestAnHourAtFullLoadNeverExceedsWildberriesBudget(t *testing.T) {
 	moneyConn := kit.Caller.Conn(sync.Target{
 		Adapter: adapter, AccountID: 1, Job: "money.read", SecretName: "account.1.key", MaxWait: moneyMaxWait,
 	})
+	adsConn := kit.Caller.Conn(sync.Target{
+		Adapter: adapter, AccountID: 1, Job: "advertising.read", SecretName: "account.1.key", MaxWait: moneyMaxWait,
+	})
 	end := synckit.Noon().Add(time.Hour)
 
 	control := fakekit.NewControl(kit.URL, token, kit.HTTP)
@@ -72,10 +78,16 @@ func TestAnHourAtFullLoadNeverExceedsWildberriesBudget(t *testing.T) {
 		t.Fatalf("settle: %v", err)
 	}
 
+	// A campaign that ran yesterday: charged 300 ₽ from the balance and 100 ₽ from the bonuses.
+	if err := control.Do(t.Context(), http.MethodPost, "/__control/advertising/run", map[string]any{"day": "2026-11-17"}, nil); err != nil {
+		t.Fatalf("advertising run: %v", err)
+	}
+
 	var sent, refused int
 
 	nextSales, saleMark, soldRows := kit.Clock.Now(), "", 0
 	nextMoney, money := kit.Clock.Now(), &hourMoney{}
+	nextAds, adsRead, adsBilled := kit.Clock.Now(), 0, int64(0)
 
 	for kit.Clock.Now().Before(end) {
 		if !kit.Clock.Now().Before(nextSales) {
@@ -92,6 +104,22 @@ func TestAnHourAtFullLoadNeverExceedsWildberriesBudget(t *testing.T) {
 			money.step(t, adapter, moneyConn, kit.Clock.Now())
 
 			nextMoney = nextMoney.Add(time.Minute)
+		}
+
+		if !kit.Clock.Now().Before(nextAds) {
+			window, err := adapter.Advertising(t.Context(), adsConn, "2026-11-17", "2026-11-17")
+			if err != nil {
+				t.Fatalf("Advertising at %v: %v", kit.Clock.Now(), err)
+			}
+
+			for _, s := range window.Spend {
+				if s.Role == marketplace.SpendBilled {
+					adsBilled += s.Kopecks
+				}
+			}
+
+			adsRead++
+			nextAds = nextAds.Add(20 * time.Second)
 		}
 
 		var err error
@@ -133,9 +161,18 @@ func TestAnHourAtFullLoadNeverExceedsWildberriesBudget(t *testing.T) {
 			lists, details, money.lists, money.reads, money.sales, money.charges)
 	}
 
-	// The calls that follow are the orders' alone: the sales list and the finance group are groups of their own, counted above.
+	// The promotion groups: 180 readings in the hour, each of the three methods once, each reading the 400 ₽ the campaign was billed.
+	upd, count, stats := callsTo(calls, promotionHost+"/adv/v1/upd"), callsTo(calls, promotionHost+"/adv/v1/promotion/count"),
+		callsTo(calls, promotionHost+"/api/advert/v4/fullstats")
+	if adsRead != 180 || upd != 180 || count != 180 || stats != 180 || adsBilled != 180*40000 {
+		t.Fatalf("%d readings of advertising: %d lists of charges, %d of campaigns, %d of statistics, %d kopecks billed; want 180 of each, 400 ₽ each",
+			adsRead, upd, count, stats, adsBilled)
+	}
+
+	// The calls that follow are the orders' alone: the sales list, the finance group and the promotion groups are groups of their
+	// own, counted above.
 	calls = slices.DeleteFunc(calls, func(c fakekit.Call) bool {
-		return strings.HasPrefix(c.Path, statisticsHost) || strings.HasPrefix(c.Path, financeHost)
+		return strings.HasPrefix(c.Path, statisticsHost) || strings.HasPrefix(c.Path, financeHost) || strings.HasPrefix(c.Path, promotionHost)
 	})
 
 	// The hour's whole budget: a burst of 20 and one request every 200 ms, 18 020 in all; a refused request costs 10
@@ -156,6 +193,10 @@ func TestAnHourAtFullLoadNeverExceedsWildberriesBudget(t *testing.T) {
 // statisticsHost is the first part of the path of a call to the host of the category «Статистика» in the fake Wildberries'
 // call log.
 const statisticsHost = "/statistics-api.wildberries.ru"
+
+// promotionHost is the first part of the path of a call to the host of the category «Продвижение» in the fake Wildberries' call
+// log (Plan 12).
+const promotionHost = "/advert-api.wildberries.ru"
 
 // financeHost is the first part of the path of a call to the host of the category «Финансы» in the fake Wildberries' call log.
 const financeHost = "/finance-api.wildberries.ru"
@@ -221,7 +262,11 @@ func TestAnHourOfTheCatalogueAndTheStockOf10000SizesBesideTheOrdersNeverExceedsW
 
 	wildberriesCatalogue(t, control, hourProducts)
 
-	conn := kit.Caller.Conn(sync.Target{Adapter: rig.adapter, AccountID: account.ID, Job: "orders.new", SecretName: account.SecretName})
+	// The orders' requests go the way the engine's own reading of the orders sends them, from the budget of the account's seller.
+	_, _, conn, err := rig.engine.Conn(t.Context(), account.ID, "orders.new")
+	if err != nil {
+		t.Fatalf("Conn: %v", err)
+	}
 	end := synckit.Noon().Add(time.Hour)
 	nextProducts, nextStock := kit.Clock.Now(), kit.Clock.Now()
 

@@ -12,6 +12,7 @@
     import { t } from '$lib/i18n/i18n';
     import { tPlural } from '$lib/i18n/plural';
     import type { TLocale } from '$lib/i18n/types';
+    import { advertisingHelpKeys, advertisingStateOf } from '$lib/marketplaces/advertising-state';
     import { exchangeSupported } from '$lib/marketplaces/exchange-support';
     import { moneyStateOf } from '$lib/marketplaces/money-state';
     import { accountRefusalLookup, accountTextKey, missingCategoryText } from '$lib/marketplaces/refusals';
@@ -22,19 +23,20 @@
     import KeyForm from './KeyForm.svelte';
     import MarketplaceMark from './MarketplaceMark.svelte';
     import NotificationAddressCard from './NotificationAddressCard.svelte';
+    import SecondKeySection from './SecondKeySection.svelte';
     import ShopList from './ShopList.svelte';
     import type { TAccount, TMarketplace } from './types';
 
     /**
      * One marketplace account on «Маркетплейсы»: the marketplace's mark, the account's own name and state, and what its key and
      * its readings say — the seller, the fields of the key that are not secret in full (an account number), the key's last four
-     * characters (never more), what the key allows, the day it ends, the last successful reading, whether its sales and returns are read and how far (the line «Продажи» from `Account.sales`, `salesStateOf`; a history the marketplace refused to give is a note; the line «Финансовые отчёты» from `Account.money`, `moneyStateOf`, the same way), the last refusal in words, the
+     * characters (never more), what the key allows, the day it ends, the last successful reading, whether its sales and returns are read and how far (the line «Продажи» from `Account.sales`, `salesStateOf`; a history the marketplace refused to give is a note; the line «Финансовые отчёты» from `Account.money`, `moneyStateOf`, the same way, and the line «Реклама» from `Account.advertising`, `advertisingStateOf`, whose «?» carries the marketplace's own texts of its advertising too), the last refusal in words, the
      * hours to hand an order over (only for a marketplace that does not give each order its own deadline), and how many warehouses
      * a courier takes orders from within hours (Express). A test key (and, for a marketplace that has no test mode for sales, that it shows
      * no sales), a missing category and the warehouses the seller delivers from itself each say in a note what they hide. An account whose marketplace
      * keeps several shops under one key lists them (`ShopList`), and one whose marketplace sends notifications shows its
      * notification address, its state and the steps that connect it (`NotificationAddressCard`). Every refusal and note is
-     * worded by the one lookup of the accounts' texts (`accountTextKey`): the marketplace's own words first. Under them: «Заменить ключ» (`KeyForm`), «Изменить» (`AccountChangeForm`), «Проверить ключ
+     * worded by the one lookup of the accounts' texts (`accountTextKey`): the marketplace's own words first. Under them: «Заменить ключ» (`KeyForm`), the section of the optional second key for a marketplace that has one (`SecondKeySection`), «Изменить» (`AccountChangeForm`), «Проверить ключ
      * сейчас», «Отключить» or «Включить», and «Удалить» for an account from which no order ever came, behind a window.
      *
      * Every answer is told to the page (`onChanged`, `onDeleted`), which holds the list; the card keeps nothing of its own.
@@ -134,6 +136,22 @@
                 ? tPlural('accounts.fact.money.value.history', account.money?.historyLeft ?? 0, lang, moneyParams)
                 : t(`accounts.fact.money.value.${moneyState}`, lang, moneyParams)
         );
+        const advertisingState = advertisingStateOf(account);
+        if (advertisingState !== null) {
+            const at = account.advertising?.readAt ? formatDateTime(account.advertising.readAt, lang) : '';
+            items.push({
+                key: 'advertising',
+                label: t('accounts.fact.advertising', lang),
+                value: t(`accounts.fact.advertising.value.${advertisingState}`, lang, {
+                    at,
+                    title: t(`marketplace.${account.marketplace}.second_key.title`, lang)
+                }),
+                help: [
+                    t('accounts.fact.advertising.help', lang),
+                    ...advertisingHelpKeys(account.marketplace, lang).map((key) => t(key, lang))
+                ].join('\n\n')
+            });
+        }
         if (account.lastRefusal) {
             fact(
                 'lastRefusal',
@@ -148,6 +166,16 @@
             fact('deadlineHours', t('accounts.fact.deadlineHours.value', lang, { hours: account.deadlineHours }));
         }
         return items;
+    });
+
+    /** The marketplace's refusal of the older days of advertising in its own words of the code, else the general note. */
+    const advertisingStoppedText = $derived.by(() => {
+        const reading = account.advertising;
+        if (!reading?.historyStoppedText) return null;
+        const own = reading.historyStoppedCode
+            ? accountTextKey('refusal', reading.historyStoppedCode, account.marketplace, lang)
+            : null;
+        return t(own ?? 'accounts.note.advertisingHistoryStopped', lang, { text: reading.historyStoppedText });
     });
 
     const testNote = $derived(accountTextKey('note', 'test', account.marketplace, lang));
@@ -204,6 +232,9 @@
                 {t('accounts.note.moneyHistoryStopped', lang, { text: account.money.historyStoppedText })}
             </NoteBox>
         {/if}
+        {#if advertisingStoppedText}
+            <NoteBox tone="info" dataTest="account-note-advertising-history-stopped">{advertisingStoppedText}</NoteBox>
+        {/if}
         {#if sellerDeliversNote}
             <NoteBox tone="info" dataTest="account-note-seller-delivers">
                 {tPlural(sellerDeliversNote, account.sellerDeliversWarehouses ?? 0, lang)}
@@ -223,6 +254,9 @@
             >
                 <KeyForm {lang} {marketplace} {account} id="account-{account.id}-replace" onSaved={onChanged} />
             </DisclosureForm>
+        {/if}
+        {#if marketplace && marketplace.secondKeyFields.length > 0}
+            <SecondKeySection {lang} {account} {marketplace} {onChanged} />
         {/if}
         <DisclosureForm
             {lang}

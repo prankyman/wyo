@@ -22,12 +22,15 @@ const (
 	GroupFines      ChargeGroup = "fines"
 	GroupLoyalty    ChargeGroup = "loyalty"
 	GroupDeductions ChargeGroup = "deductions"
-	GroupOther      ChargeGroup = "other"
+	// GroupAdvertising is advertising (Plan 12): the charges of a money document that the marketplace names as advertising.
+	GroupAdvertising ChargeGroup = "advertising"
+	GroupOther       ChargeGroup = "other"
 )
 
 // ChargeGroups lists every group in the order the screens show them.
 var ChargeGroups = []ChargeGroup{
-	GroupCommission, GroupDelivery, GroupStorage, GroupAcceptance, GroupFines, GroupLoyalty, GroupDeductions, GroupOther,
+	GroupCommission, GroupDelivery, GroupStorage, GroupAcceptance, GroupFines, GroupLoyalty, GroupDeductions, GroupAdvertising,
+	GroupOther,
 }
 
 // MoneyTooOld is the code of the refusal of a money document that reaches further back than the marketplace gives: it ends
@@ -79,7 +82,8 @@ type MoneySale struct {
 // Group the wyo server's kind; Kopecks is positive for an amount the marketplace keeps and negative for one it adds. Day is the
 // day the document gives it (YYYY-MM-DD). Order and the product's numbers (Product, Card, Size, Barcode, Article) are given
 // when the document gives them; a charge without any of the product's numbers is a charge without a product, counted in the
-// marketplace's profit and in no product's. Currency is the currency of the amount.
+// marketplace's profit and in no product's. Currency is the currency of the amount. Bonus is the part of the amount the
+// marketplace paid with its bonuses, where the document says so (Plan 12: an advertising sheet's bonuses).
 type MoneyCharge struct {
 	Kind     string
 	Group    ChargeGroup
@@ -92,6 +96,11 @@ type MoneyCharge struct {
 	Barcode  string
 	Article  string
 	Currency string
+	Bonus    int64
+	// Campaign and CampaignName are the marketplace's number and name of the advertising campaign the charge paid for, where its
+	// document names one (Plan 12; Яндекс Маркет's sheets of advertising).
+	Campaign     string
+	CampaignName string
 }
 
 // HasProduct says whether the charge names a product.

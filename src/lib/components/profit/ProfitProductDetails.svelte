@@ -5,13 +5,14 @@
     import Stack from '$lib/components/ui/Stack.svelte';
     import { t } from '$lib/i18n/i18n';
     import type { TLocale } from '$lib/i18n/types';
+    import AdvertisingCampaignList from './AdvertisingCampaignList.svelte';
     import CostPriceForm from './CostPriceForm.svelte';
     import CostPriceHistory from './CostPriceHistory.svelte';
     import ProfitFacts from './ProfitFacts.svelte';
     import ProfitNotCounted from './ProfitNotCounted.svelte';
     import { profitProductLines } from './profit-words';
     import { totalsFacts } from './totals-facts';
-    import type { TChargeName, TCostPriceProduct, TProfitProduct } from './types';
+    import type { TAdvertisingCampaignList, TChargeName, TCostPriceProduct, TProfitProduct } from './types';
 
     /**
      * What a row of «По товарам» opens: the product (each marketplace product the matching rule joined), its numbers at each
@@ -31,9 +32,11 @@
         chargeNames?: readonly TChargeName[];
         /** Today's day, `YYYY-MM-DD`: the day a new price starts on. */
         today: string;
+        /** The campaigns that spent on the product in the period (Plan 12); without them no such section is drawn. */
+        campaigns?: TAdvertisingCampaignList | null;
         /** Told the product with its prices as the wyo server stored them, after a save. */
         onSaved: (product: TCostPriceProduct) => void;
-        /** The details are `<dataTest>`; a marketplace `-marketplace`, its numbers `-<code>-<number>`, the form `-cost`, the prices `-history`. */
+        /** The details are `<dataTest>`; a marketplace `-marketplace`, its numbers `-<code>-<number>`, the campaigns `-campaigns`, the form `-cost`, the prices `-history`. */
         dataTest?: string;
     }
 
@@ -44,6 +47,7 @@
         taxRate,
         chargeNames = [],
         today,
+        campaigns,
         onSaved,
         dataTest = 'profit-product'
     }: IProps = $props();
@@ -77,6 +81,9 @@
             </Stack>
         </section>
     {/each}
+    {#if campaigns !== undefined}
+        <AdvertisingCampaignList {lang} list={campaigns} variant="product" dataTest="{dataTest}-campaigns" />
+    {/if}
     <CostPriceForm {lang} product={item.product} {today} id="{dataTest}-cost" {onSaved} />
     <CostPriceHistory {lang} product={item.product} dataTest="{dataTest}-history" />
 </Stack>

@@ -16,6 +16,7 @@ import (
 func (s *Server) moneyControlRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/__control/money/settle", controlCall(s, false, (*state).settleOrder))
 	mux.HandleFunc("/__control/money/correct", controlCall(s, false, (*state).correctOrder))
+	mux.HandleFunc("/__control/money/advertise", controlCall(s, false, (*state).advertiseOrder))
 	mux.HandleFunc("/__control/money/report", controlCall(s, false, (*state).planReports))
 	mux.HandleFunc("/__control/money/old", controlCall(s, false, (*state).refuseOld))
 	mux.HandleFunc("/__control/report-files", s.controlReportFiles)
@@ -27,6 +28,9 @@ const (
 	defaultDeliveryKopecks  = 5000
 	subscriptionKopecks     = 99000
 	storageKopecks          = 1230
+	boostKopecks            = 3000
+	shelfKopecks            = 20000
+	shelfBonusKopecks       = 5000
 
 	stampLayout = "2006-01-02T15:04:05"
 )
@@ -163,6 +167,38 @@ func (st *state) correctOrder(in moneyOrderRequest) (outcome, error) {
 	st.money.rows = append(st.money.rows, serviceRow{sheet: "paid_storage_after_01-09-26", day: day, cells: map[string]any{
 		"businessId": st.business.ID, "shopSku": o.items[0].OfferID, "serviceDate": day, "actDate": day, "paidStorage": decimal(storageKopecks),
 	}})
+
+	return outcome{}, nil
+}
+
+// advertiseRequest names a delivered order and the campaign of the shelf that advertised its products.
+type advertiseRequest struct {
+	OrderID      int64  `json:"order_id"`
+	CampaignID   int64  `json:"campaign_id"`
+	CampaignName string `json:"campaign_name"`
+}
+
+// advertiseOrder puts a delivered order's advertising into the report, in the day of its delivery (Plan 12): a row of the sheet
+// «boost» (the boost paid for by sales) for the order's first product, and a row of the campaign sheet «shelf» with the campaign,
+// part of it paid with bonuses, which names no order and no product. The amounts are the fake's choice, not Яндекс Маркет's.
+func (st *state) advertiseOrder(in advertiseRequest) (outcome, error) {
+	o, err := st.deliveredOrder(moneyOrderRequest{OrderID: in.OrderID})
+	if err != nil {
+		return outcome{}, err
+	}
+
+	day := o.sale.at.In(msk).Format(dateLayout)
+
+	st.money.rows = append(st.money.rows,
+		serviceRow{sheet: "boost", day: day, cells: map[string]any{
+			"businessId": st.business.ID, "partnerId": o.campaignID, "orderId": o.id, "shopSku": o.items[0].OfferID, "serviceDate": day,
+			"actDate": day, "servicePrice": decimal(boostKopecks), "bonusPaid": decimal(0),
+		}},
+		serviceRow{sheet: "shelf", day: day, cells: map[string]any{
+			"businessId": st.business.ID, "campaignId": in.CampaignID, "campaignName": in.CampaignName, "serviceDate": day, "actDate": day,
+			"servicePrice": decimal(shelfKopecks), "bonusPaid": decimal(shelfBonusKopecks),
+		}},
+	)
 
 	return outcome{}, nil
 }

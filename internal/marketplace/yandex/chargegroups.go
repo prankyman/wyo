@@ -9,7 +9,8 @@ import (
 // belongs to, so that the screens split what Яндекс Маркет keeps. It is the same grouping as the sheets of the services report
 // have (sheetGroups): the placement, the payment and the sale's reward are the commission; the delivery, the sorting and the
 // warehouse's handling of an order are delivery; the storage of returns is storage; the programme of loyalty is loyalty; the
-// boost, the instalment and the booking are other. A kind the table lacks is other.
+// boost paid for by sales is advertising (Plan 12, section D); the instalment and the booking are other. A kind the table lacks is
+// other.
 var commissionGroups = map[yandexapi.OrdersStatsCommissionType]marketplace.ChargeGroup{
 	yandexapi.FEE:                       marketplace.GroupCommission,
 	yandexapi.SHOPSERVICEPLACEMENT:      marketplace.GroupCommission,
@@ -27,7 +28,7 @@ var commissionGroups = map[yandexapi.OrdersStatsCommissionType]marketplace.Charg
 	yandexapi.FULFILLMENTWITHDRAW:       marketplace.GroupDelivery,
 	yandexapi.RETURNEDORDERSSTORAGE:     marketplace.GroupStorage,
 	yandexapi.LOYALTYPARTICIPATIONFEE:   marketplace.GroupLoyalty,
-	yandexapi.AUCTIONPROMOTION:          marketplace.GroupOther,
+	yandexapi.AUCTIONPROMOTION:          marketplace.GroupAdvertising,
 	yandexapi.INSTALLMENT:               marketplace.GroupOther,
 	yandexapi.ITEMBOOKING:               marketplace.GroupOther,
 }

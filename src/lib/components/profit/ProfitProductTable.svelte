@@ -15,7 +15,7 @@
      * marketplace product with its article, as the table of «Остатки» shows it, and how many more were joined; no column of its own
      * for the article, so the table fits a 1280-pixel screen with a row's reason in it), the units sold and returned in the period,
      * the revenue, the payout, the
-     * cost of what was sold, the profit and the profit after tax. Where a profit is not counted the row says so and why
+     * cost of what was sold, the advertising the marketplaces tied to it (Plan 12), the profit and the profit after tax. Where a profit is not counted the row says so and why
      * (`ProfitNotCounted`, `product`): the product has no cost price (its words open the row's details, where the price is typed) or
      * its parts had different ones. The whole row opens the details at `hrefOf`.
      */
@@ -68,6 +68,13 @@
             custom: true
         },
         {
+            key: 'advertising',
+            labelKey: 'profit.products.column.advertising',
+            helpKey: 'profit.products.column.advertising.help',
+            align: 'end',
+            custom: true
+        },
+        {
             key: 'profit',
             labelKey: 'profit.totals.profit',
             helpKey: 'profit.totals.profit.help',
@@ -105,6 +112,8 @@
                 return totals.payout;
             case 'cost':
                 return totals.cost;
+            case 'advertising':
+                return totals.advertising.spent;
             case 'profit':
                 return totals.profit;
             default:

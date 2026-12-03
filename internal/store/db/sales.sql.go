@@ -46,7 +46,7 @@ func (q *Queries) DeleteSaleCharges(ctx context.Context, saleID int64) error {
 }
 
 const getSaleByNumber = `-- name: GetSaleByNumber :one
-SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind FROM sales WHERE account_id = ? AND number = ?
+SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind, day_only FROM sales WHERE account_id = ? AND number = ?
 `
 
 type GetSaleByNumberParams struct {
@@ -84,14 +84,16 @@ func (q *Queries) GetSaleByNumber(ctx context.Context, arg GetSaleByNumberParams
 		&i.ReadAt,
 		&i.DocumentID,
 		&i.RowKind,
+		&i.DayOnly,
 	)
 	return i, err
 }
 
 const insertSale = `-- name: InsertSale :one
 INSERT INTO sales (account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue,
-                   payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                   payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind,
+                   day_only)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 RETURNING id
 `
 
@@ -121,6 +123,7 @@ type InsertSaleParams struct {
 	ReadAt          int64
 	DocumentID      sql.NullInt64
 	RowKind         string
+	DayOnly         int64
 }
 
 func (q *Queries) InsertSale(ctx context.Context, arg InsertSaleParams) (int64, error) {
@@ -150,6 +153,7 @@ func (q *Queries) InsertSale(ctx context.Context, arg InsertSaleParams) (int64, 
 		arg.ReadAt,
 		arg.DocumentID,
 		arg.RowKind,
+		arg.DayOnly,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -216,7 +220,7 @@ func (q *Queries) ListCostPrices(ctx context.Context) ([]CostPrice, error) {
 }
 
 const listCountedSalesOfDays = `-- name: ListCountedSalesOfDays :many
-SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind FROM sales WHERE day BETWEEN ?1 AND ?2 AND test = 0 AND waiting = 0 ORDER BY at, id
+SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind, day_only FROM sales WHERE day BETWEEN ?1 AND ?2 AND test = 0 AND waiting = 0 ORDER BY at, id
 `
 
 type ListCountedSalesOfDaysParams struct {
@@ -260,6 +264,7 @@ func (q *Queries) ListCountedSalesOfDays(ctx context.Context, arg ListCountedSal
 			&i.ReadAt,
 			&i.DocumentID,
 			&i.RowKind,
+			&i.DayOnly,
 		); err != nil {
 			return nil, err
 		}
@@ -275,7 +280,7 @@ func (q *Queries) ListCountedSalesOfDays(ctx context.Context, arg ListCountedSal
 }
 
 const listFinalSalesOfOrder = `-- name: ListFinalSalesOfOrder :many
-SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind FROM sales WHERE account_id = ? AND order_number = ? AND kind = ? AND final = 1 AND row_kind = '' ORDER BY id
+SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind, day_only FROM sales WHERE account_id = ? AND order_number = ? AND kind = ? AND final = 1 AND row_kind = '' ORDER BY id
 `
 
 type ListFinalSalesOfOrderParams struct {
@@ -320,6 +325,7 @@ func (q *Queries) ListFinalSalesOfOrder(ctx context.Context, arg ListFinalSalesO
 			&i.ReadAt,
 			&i.DocumentID,
 			&i.RowKind,
+			&i.DayOnly,
 		); err != nil {
 			return nil, err
 		}
@@ -378,8 +384,41 @@ func (q *Queries) ListSaleChargesOf(ctx context.Context, saleIds []int64) ([]Sal
 	return items, nil
 }
 
+const listSaleMoments = `-- name: ListSaleMoments :many
+SELECT id, at, day FROM sales WHERE day_only = 0 ORDER BY id
+`
+
+type ListSaleMomentsRow struct {
+	ID  int64
+	At  int64
+	Day string
+}
+
+func (q *Queries) ListSaleMoments(ctx context.Context) ([]ListSaleMomentsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listSaleMoments)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSaleMomentsRow
+	for rows.Next() {
+		var i ListSaleMomentsRow
+		if err := rows.Scan(&i.ID, &i.At, &i.Day); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSalesOfDays = `-- name: ListSalesOfDays :many
-SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind FROM sales WHERE day BETWEEN ?1 AND ?2 ORDER BY at DESC, id DESC
+SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind, day_only FROM sales WHERE day BETWEEN ?1 AND ?2 ORDER BY at DESC, id DESC
 `
 
 type ListSalesOfDaysParams struct {
@@ -423,6 +462,7 @@ func (q *Queries) ListSalesOfDays(ctx context.Context, arg ListSalesOfDaysParams
 			&i.ReadAt,
 			&i.DocumentID,
 			&i.RowKind,
+			&i.DayOnly,
 		); err != nil {
 			return nil, err
 		}
@@ -438,7 +478,7 @@ func (q *Queries) ListSalesOfDays(ctx context.Context, arg ListSalesOfDaysParams
 }
 
 const listSalesOfOrder = `-- name: ListSalesOfOrder :many
-SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind FROM sales WHERE account_id = ? AND order_number = ? ORDER BY at, id
+SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind, day_only FROM sales WHERE account_id = ? AND order_number = ? ORDER BY at, id
 `
 
 type ListSalesOfOrderParams struct {
@@ -482,6 +522,7 @@ func (q *Queries) ListSalesOfOrder(ctx context.Context, arg ListSalesOfOrderPara
 			&i.ReadAt,
 			&i.DocumentID,
 			&i.RowKind,
+			&i.DayOnly,
 		); err != nil {
 			return nil, err
 		}
@@ -496,10 +537,33 @@ func (q *Queries) ListSalesOfOrder(ctx context.Context, arg ListSalesOfOrderPara
 	return items, nil
 }
 
+const setChargeDaysOfSales = `-- name: SetChargeDaysOfSales :exec
+UPDATE charges SET day = (SELECT s.day FROM sales AS s WHERE s.id = charges.sale_id) WHERE sale_id IS NOT NULL
+`
+
+func (q *Queries) SetChargeDaysOfSales(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, setChargeDaysOfSales)
+	return err
+}
+
+const setSaleDay = `-- name: SetSaleDay :exec
+UPDATE sales SET day = ? WHERE id = ?
+`
+
+type SetSaleDayParams struct {
+	Day string
+	ID  int64
+}
+
+func (q *Queries) SetSaleDay(ctx context.Context, arg SetSaleDayParams) error {
+	_, err := q.db.ExecContext(ctx, setSaleDay, arg.Day, arg.ID)
+	return err
+}
+
 const updateSale = `-- name: UpdateSale :exec
 UPDATE sales SET kind = ?, order_number = ?, product = ?, card = ?, size = ?, barcode = ?, article = ?, name = ?, units = ?, at = ?,
     day = ?, revenue = ?, payout = ?, payout_worked_out = ?, buyer_price = ?, currency = ?, status = ?, waiting = ?, test = ?,
-    read_at = ?
+    read_at = ?, day_only = ?
 WHERE id = ?
 `
 
@@ -524,6 +588,7 @@ type UpdateSaleParams struct {
 	Waiting         int64
 	Test            int64
 	ReadAt          int64
+	DayOnly         int64
 	ID              int64
 }
 
@@ -549,6 +614,7 @@ func (q *Queries) UpdateSale(ctx context.Context, arg UpdateSaleParams) error {
 		arg.Waiting,
 		arg.Test,
 		arg.ReadAt,
+		arg.DayOnly,
 		arg.ID,
 	)
 	return err

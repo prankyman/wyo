@@ -4,6 +4,7 @@ import {
     addAccountThroughApi,
     addOzonAccountThroughApi,
     addYandexAccountThroughApi,
+    readAdvertisingNow,
     readMoneyNow
 } from '../helpers/accounts.js';
 import { openScreen } from '../helpers/open-screen.js';
@@ -13,7 +14,13 @@ import { dayFromToday, readCatalogueThroughApi, readSalesListThroughApi } from '
 import { sweepScreen } from '../helpers/sweep.js';
 import type { Page } from '@playwright/test';
 import type { IWyoServer } from '../support/wyo-server.js';
-import { addFakeWbProduct, makeToken, returnFakeSale, sellFakeProduct } from '../support/fake-wildberries.js';
+import {
+    addFakeWbProduct,
+    makeToken,
+    returnFakeSale,
+    runFakeAdvertising,
+    sellFakeProduct
+} from '../support/fake-wildberries.js';
 import {
     hoursFromNow,
     makeFakeOzonPosting,
@@ -287,6 +294,17 @@ test('«Обзор» shows the card of the last 30 days, says why the profit is 
     await expect(card.getByTestId('overview-sales-facts-revenue')).toContainText('1 500,00');
     await expect(card.getByTestId('overview-sales-nc-withoutCost')).toBeVisible();
     await expect(card.getByTestId('overview-sales-preliminary')).toHaveText(ruText('profit.preliminary'));
+    // On a computer «Обзор» lays its cards three across: no figure of the card runs past the card's border.
+    const outside = await card.evaluate((section) => {
+        const edge = section.getBoundingClientRect().right;
+        return [...section.querySelectorAll('*')]
+            .filter((element) => element.getBoundingClientRect().right > edge + 0.5)
+            .map(
+                (element) =>
+                    `${element.textContent?.trim()} ends ${element.getBoundingClientRect().right - edge} px past the card`
+            );
+    });
+    expect(outside, 'what runs past the border of «Продажи за 30 дней»').toEqual([]);
     await card.getByTestId('overview-sales-nc-fix').click();
     await expect(page).toHaveURL(/\/profit\?tab=products&filter=withoutCost$/);
 
@@ -579,6 +597,83 @@ test('the card of an account says that the financial reports are read, and when'
 
     const line = page.getByTestId('account-facts-money');
     await expect(line).toContainText('Читаются раз в сутки, последний раз');
+});
+
+/**
+ * A Wildberries seller whose red dress (card 777001) sold once (1 000 ₽, 800 ₽ payable) and was advertised yesterday by the
+ * campaign «Осенние платья»: Wildberries charged it 400 ₽, 100 ₽ of them from the bonuses, and tied 200,10 ₽ of it to the dress.
+ */
+async function advertiseDress(page: Page, server: IWyoServer): Promise<void> {
+    const token = makeToken();
+    const card = await addFakeWbProduct(token, {
+        article: RED.article,
+        title: 'Платье красное',
+        tech_size: '42',
+        skus: [BARCODE_RED]
+    });
+    await addAccountThroughApi(page.context(), server, 'Магазин платьев', token);
+    await readCatalogueThroughApi(page.context(), server, 1);
+    await sellFakeProduct(token, {
+        ...RED,
+        nm_id: card.nm_id,
+        price_with_disc: 100000,
+        finished_price: 95000,
+        for_pay: 80000
+    });
+    await readSalesListThroughApi(page.context(), server, 1);
+    await runFakeAdvertising(token, { day: dayFromToday(-1), name: 'Осенние платья', nm_id: card.nm_id });
+    await readAdvertisingNow(page.context(), server);
+}
+
+test('«Реклама» of Wildberries is counted once on «По маркетплейсам», with its campaign, and the part tied to a product is on its row in «По товарам», at every width', async ({
+    ownerPage: page,
+    server
+}) => {
+    // One reading of the advertising asks Wildberries' statistics twice, for the recent days and for the history, and Wildberries
+    // takes one such request in 20 seconds (`fullstats`, 3 a minute): the set-up alone takes over 20 seconds.
+    test.setTimeout(60_000);
+    await advertiseDress(page, server);
+
+    // «По маркетплейсам»: the 400 ₽ charged, of which 199,90 ₽ is no product's and 100 ₽ was paid with the bonuses; the business
+    // card holds the same, counted once.
+    await openScreen(page, '/profit');
+    const facts = 'profit-marketplace-wildberries-facts';
+    await expect(page.getByTestId(`${facts}-advertising`)).toContainText('400,00');
+    await expect(page.getByTestId(`${facts}-advertisingWithoutProduct`)).toContainText('199,90');
+    await expect(page.getByTestId(`${facts}-advertisingBonus`)).toContainText('100,00');
+    await expect(page.getByTestId(`${facts}-advertisingCabinet`)).toHaveCount(0);
+    await expect(page.getByTestId('profit-business-facts-advertising')).toContainText('400,00');
+
+    // «Рекламные кампании», closed until it is opened: the campaign with what was charged, the bonuses and the dress's part.
+    await expect(page.getByTestId('profit-campaigns-table')).toBeHidden();
+    await openSection(page, 'profit-campaigns');
+    const campaign = page.getByTestId('profit-campaigns-table').locator('tbody tr');
+    await expect(campaign).toHaveCount(1);
+    await expect(campaign.getByTestId('profit-campaigns-campaign')).toContainText('Осенние платья');
+    await expect(campaign.getByTestId('profit-campaigns-billed')).toContainText('400,00');
+    await expect(campaign.getByTestId('profit-campaigns-bonus')).toContainText('100,00');
+    await expect(campaign.getByTestId('profit-campaigns-attributed')).toContainText('200,10');
+
+    // «По товарам»: the dress's row carries the 200,10 ₽ tied to it, and its details name the campaign.
+    await page.getByTestId('profit-tab-tab-products').click();
+    const red = productRow(page, BARCODE_RED);
+    await expect(red.getByTestId('profit-products-advertising')).toContainText('200,10');
+    await red.getByTestId('profit-products-link').click();
+    await expect(page.getByTestId('profit-details-product-wildberries-advertising')).toContainText('200,10');
+    await openSection(page, 'profit-details-product-campaigns');
+    const own = page.getByTestId('profit-details-product-campaigns-table').locator('tbody tr');
+    await expect(own).toHaveCount(1);
+    await expect(own.getByTestId('profit-details-product-campaigns-campaign')).toContainText('Осенние платья');
+    await expect(own.getByTestId('profit-details-product-campaigns-attributed')).toContainText('200,10');
+
+    // Both tabs with «Реклама» and the campaigns open fit the phone and stand level at the wider widths.
+    await sweepScreen(page, screenOf('/profit'), { before: openAllSections });
+    await sweepScreen(
+        page,
+        { ...screenOf('/profit'), route: `/profit?tab=products&row=${encodeURIComponent(`b:${BARCODE_RED}`)}` },
+        // The open details make the page behind them inert: only their own section is opened.
+        { before: (opened) => openSection(opened, 'profit-details-product-campaigns') }
+    );
 });
 
 test('«Прибыль» with final sums, their breakdown and «Отчёты маркетплейса» open fits the phone and stands level at wider sizes', async ({

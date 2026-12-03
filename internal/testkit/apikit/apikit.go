@@ -26,6 +26,7 @@ import (
 	"github.com/prankyman/wyo/internal/fulfilment"
 	"github.com/prankyman/wyo/internal/httpapi"
 	"github.com/prankyman/wyo/internal/logging"
+	"github.com/prankyman/wyo/internal/marketplace"
 	"github.com/prankyman/wyo/internal/notices"
 	"github.com/prankyman/wyo/internal/settings"
 	"github.com/prankyman/wyo/internal/store"
@@ -34,6 +35,7 @@ import (
 	"github.com/prankyman/wyo/internal/testkit/storekit"
 	"github.com/prankyman/wyo/internal/testkit/synckit"
 	"github.com/prankyman/wyo/internal/updatestate"
+	"github.com/prankyman/wyo/internal/zone"
 )
 
 // The owner every fixture can create.
@@ -128,6 +130,25 @@ func Noon() time.Time {
 func New(t *testing.T) *Fixture {
 	t.Helper()
 
+	memory := memadapter.New(1000)
+
+	return newOf(t, memory, memory)
+}
+
+// NewAdvertising is New whose marketplace in memory gives its advertising (Plan 12), read with a second key when second is
+// true.
+func NewAdvertising(t *testing.T, second bool) (*Fixture, *memadapter.Advertiser) {
+	t.Helper()
+
+	ads := memadapter.NewAdvertiser(second)
+
+	return newOf(t, ads.Adapter, ads), ads
+}
+
+// newOf is New with the marketplace in memory registered as the adapter given (memory itself, or a marketplace built on it).
+func newOf(t *testing.T, memory *memadapter.Adapter, adapter marketplace.Adapter) *Fixture {
+	t.Helper()
+
 	layout := datadir.Layout{Dir: filepath.Join(t.TempDir(), "data")}
 	if err := layout.Ensure(); err != nil {
 		t.Fatalf("make the data folder: %v", err)
@@ -135,7 +156,8 @@ func New(t *testing.T) *Fixture {
 
 	st := storekit.OpenAt(t, layout.Database())
 	clk := clock.NewFixed(Noon())
-	prefs := settings.NewService(st, clk)
+	zones := zone.NewHolder()
+	prefs := settings.NewService(st, clk, zones)
 
 	signIn, err := auth.New(auth.Config{Store: st, Clock: clk, Idle: prefs, Hasher: auth.NewArgon2id(cheap)})
 	if err != nil {
@@ -147,8 +169,7 @@ func New(t *testing.T) *Fixture {
 	log := logging.New(logs, slog.LevelDebug)
 
 	kit := synckit.NewOn(t, st, clk, http.NotFoundHandler())
-	memory := memadapter.New(1000)
-	engine, registry := kit.Engine(t, memory)
+	engine, registry := kit.Engine(t, adapter)
 	t.Cleanup(engine.Wait) // a refresh's readings end before the database closes
 	marketplaceAccounts := accounts.New(accounts.Options{
 		Store: st, Keys: kit.Vault, Engine: engine, Registry: registry, Clock: clk, Log: log,
@@ -176,7 +197,7 @@ func New(t *testing.T) *Fixture {
 		Refresher:    engine,
 		Exchange:     exchangeService,
 		Lifetime:     t.Context(),
-		Location:     Noon().Location(),
+		Zone:         zones,
 		Clock:        clk,
 		Log:          log,
 		// A request from a test is plain http, so the cookie cannot be Secure here: that property has a test of its own.

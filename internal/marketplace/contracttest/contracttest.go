@@ -104,6 +104,8 @@ type Fixture struct {
 	Sales SalesFixture
 	// Money holds the control calls of the part of Plan 11 (money.read).
 	Money MoneyFixture
+	// Advertising holds the control calls of the part of Plan 12 (advertising.read).
+	Advertising AdvertisingFixture
 }
 
 // maxFeedReadings bounds the readings of a feed in one case: a feed that never ends is a defect.
@@ -152,6 +154,10 @@ func RunAdapterContract(t *testing.T, f Fixture) {
 	}
 
 	for c, run := range moneyCases() {
+		cases[c] = run
+	}
+
+	for c, run := range advertisingCases() {
 		cases[c] = run
 	}
 
@@ -207,6 +213,13 @@ func checkDescription(t *testing.T, a marketplace.Adapter, desc marketplace.Desc
 		"the adapter claims notifications.receive and not orders.named, which reads the orders a notification names")
 	expect(t, !desc.Supports(marketplace.SalesNamed) || (desc.Supports(marketplace.SalesRead) && desc.Supports(marketplace.NotificationsReceive)),
 		"the adapter claims sales.named without sales.read and notifications.receive, which bring the records it reads")
+
+	ads := desc.Advertising
+	expect(t, !ads.InMoneyDocument || desc.Supports(marketplace.MoneyRead),
+		"the adapter says its money document holds its advertising and claims no money.read, which reads that document")
+	expect(t, !ads.InMoneyDocument || desc.Supports(marketplace.AdvertisingRead) || len(ads.Kinds) > 0,
+		"the adapter's money document holds its advertising and it reads none apart, yet it names none of the document's kinds of advertising")
+	checkSecondKeyRoutes(t, a, ads.Second)
 	expect(t, desc.MaxInFlight >= 0 && len(desc.ProgramHeader) <= 100, "at most %d requests at once and the program header %q",
 		desc.MaxInFlight, desc.ProgramHeader)
 

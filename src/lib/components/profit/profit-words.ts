@@ -35,6 +35,8 @@ export function chargeWords(
         const colon = text.indexOf(': ');
         return { label: colon > 0 ? text.slice(0, colon) : text, help: text };
     }
+    const own = `profit.charge.own.${kind}`;
+    if (hasMessage(own, lang)) return { label: t(own, lang), help: t(`${own}.help`, lang) };
     return { label: kind, help: t('profit.charge.help', lang) };
 }
 

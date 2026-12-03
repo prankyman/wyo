@@ -12,6 +12,10 @@ export type TAccount = components['schemas']['Account'];
 export type TSalesReading = components['schemas']['SalesReading'];
 /** How far an account's money documents (the marketplace's financial reports) have been read (`Account.money`). */
 export type TMoneyReading = components['schemas']['MoneyReading'];
+/** An account's optional second key (`Account.secondKey`): its field that is not secret, the last four characters of its secret, its state. */
+export type TSecondKey = components['schemas']['SecondKey'];
+/** How far an account's advertising has been read (`Account.advertising`). */
+export type TAccountAdvertising = components['schemas']['AdvertisingReading'];
 export type TAccountList = components['schemas']['AccountList'];
 export type TAccountState = components['schemas']['AccountState'];
 

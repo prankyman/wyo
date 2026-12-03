@@ -49,6 +49,16 @@ found on the way is fixed in this plan at once** (constitution, «Plan Implement
   for»** (question 8); the page of Ozon's advertising cabinet saved by the maintainer (`docs/marketplaces/Ozon - Документация Ozon
   Performance API Dec 02 2026.pdf`, sha256 `0d98b717…`, OPA, «Sources»).
 - 2026-11-17, still true: no real account — everything is built and tested against the fakes.
+- **2026-12-03, at the plan's start** (asked before the first edit): the advertising statistics the readings bring — shows, clicks, orders
+  from advertising, the share of advertising in revenue — «Leave them out, keep in register for next plans» (register item 53);
+  Wildberries' banner campaigns (WB Медиа) — «Leave them out, keep in register for next plans» (register item 54).
+- **2026-12-03, register item 52 settled and added to this plan (section J, the time zone):** «Actually, make the wyo user enter the time
+  zone. If they don't - Moscow time zone is assumed (they must know). Show the time zone somewhere in the top header (inconspicuously,
+  light color, probably under the logo, don't make the the header height larger, or, better, put it right under the header, aligned left,
+  just 5-10px underneath, must contrast the background, but, again be light, 30% transparent (or similar approach) ).»; the line shows
+  the time too: «Yes, time and time zone appears.»; the page: «Настройки is fine»; what follows the zone: «Every date and time».
+- **2026-12-03, register item 51 settled and added to this plan (section K, one seller's limits):** «If you add another shop - (why
+  not?), just split the requests between them. More shops, less requests per shop. Is that not clear?»
 
 ## Today (to be checked again on the day the plan starts)
 
@@ -124,7 +134,9 @@ found on the way is fixed in this plan at once** (constitution, «Plan Implement
   «Затраты в базовых единицах валюты профиля продавца. Только для "conversionType":"direct"» per campaign, `nmId`, `date` and `placement`:
   the product's spend of a day is the sum of its `direct` rows. The product is found in the catalogue by `nmId`.
 - **What profit counts:** a product's profit counts its attributed spend; the marketplace's and the business's profit count the billed spend
-  of `upd` by the day of `updTime`, and the part of it no product is given shows as «Реклама, не относится к товару».
+  of `upd` by the day of `updTime`, and the part of it no product is given shows as «Реклама, не относится к товару». Spend tied to a
+  card of several sizes is split between the sizes by the units each sold in the period, a kopeck left by the rounding to the larger
+  part; when no size sold in the period it is no product's (the maintainer, 2026-12-03).
 - **Bonuses:** `paymentType` `Бонусы` and `Кэшбэк` are counted like the rest, as Wildberries bills them, and shown as «из них оплачено
   бонусами и кэшбэком Wildberries»: whether the owner counts them as a cost is not documented (WSM E3), and counting them keeps profit from
   being shown larger than it may be.
@@ -259,7 +271,8 @@ The engine gains one job, **`advertising`**; `internal/testkit/synckit/synckit_t
 **Data — one migration, `<next>_advertising`:** `advertising_campaigns` (the account, the marketplace's number, the name, the kind in the
 marketplace's words); `advertising_spend` (the account, the campaign, the day, billed or attributed, the product's numbers when given, the
 amount and the bonus part in kopecks, when read); `account_second_keys` (the account, the secret's name in `secrets`, its shown field —
-Ozon's advertising client ID —, its state, its last check and refusal, when saved). Plan 11's `charges` rows of Яндекс Маркет's advertising
+Ozon's advertising client ID —, its state, its last check and refusal, when saved); `sales.day_only` (section J: a record whose marketplace
+gave only its day keeps that day in every zone). Plan 11's `charges` rows of Яндекс Маркет's advertising
 sheets get the kind «Реклама» by the profit function, not by a change of stored rows. The upgrade test runs from the snapshot of Plan 11's
 release, written first if missing.
 
@@ -300,18 +313,66 @@ function.
   «Реклама» on «По товарам»; the note of an Ozon account without the second key; a Wildberries token without «Продвижение»; every new state
   swept at 390 × 844 and the wider widths.
 
+## J. The time zone the owner chooses (register item 52, the maintainer, 2026-12-03)
+
+- **The setting:** «Настройки» gains the section «Часовой пояс» (`SectionForm`, one `SelectBox`): the zones offered are the maintainer's
+  answer of 2026-12-03 (below, «The list»). Until the owner saves one, wyo counts in Moscow's time (`Europe/Moscow`) and says so: on the
+  line under the header and in the section («Часовой пояс не выбран: wyo считает по московскому времени»). The zone is kept in `settings`
+  (`time_zone`, an IANA name such as `Asia/Novosibirsk`); the wyo server carries the zones' data inside it (`time/tzdata`), so it never
+  depends on the server's own files of zones.
+- **The line under the header** (`ZoneClock`, new component): directly under the top bar, at the left, 5–10 pixels below it, in small
+  letters of a light tone at about 70 % opacity that still contrasts the page's background; it shows the current time and the zone
+  («14:05 · Новосибирск, UTC+7»), changes with the minute, and does not make the top bar taller. It is drawn on every page of the signed-in
+  part, at every width, the phone's included.
+- **Every date and time the wyo interface shows follows the zone** (the maintainer: «Every date and time»): the one formatting module
+  (`src/lib/i18n/format-date.ts`) writes every moment in the chosen zone; «Прибыль»'s presets («7 дней», «Этот месяц» …) and the first day
+  of a new cost price are counted in the zone's today (`src/lib/profit/period.ts`); the journal, the orders, their deadlines, «Обзор» and
+  every other page follow by that module. A calendar day (`YYYY-MM-DD`) stays the day it is.
+- **The days of the sales follow the zone:** a record whose marketplace gives its moment is counted on the day of that moment in the chosen
+  zone; when the owner changes the zone, the wyo server rewrites the day of every such record from its moment, in the same transaction that
+  keeps the new zone (and once at the first start after the upgrade, from the days the records were cut in before). **An amount a
+  marketplace gives only for a whole day** — a charge of a money document (Wildberries' weekly report and Яндекс Маркет's report of
+  services name days, not hours), a day of advertising spend, an Ozon accrual that names only its day (`Sale.DayOnly`, kept as
+  `sales.day_only`) — **stays on that day** whatever zone is chosen, because the marketplace does not say at which hour of the day it
+  counted it, so it cannot be moved to another day; these days are Moscow's (the marketplaces' own). The «?» of the period on «Прибыль» says
+  so with an example.
+- **The wyo server's own days follow the zone too:** «today» of «Прибыль»'s default period, of a new cost price and of the orders'
+  deadlines is the zone's today (`internal/zone`, one holder of the current zone read by the engine and the API). The night jobs of the
+  wyo server (copies, the journal's prune, the look for updates) keep their own times: they are no date the interface shows.
+- **API:** `GET /api/v1/meta` gains `timeZone` (`{ name, chosen }`); `PUT /api/v1/settings/time-zone` (`{ zone }`, a zone of the list,
+  else `422 time_zone_unknown`).
+- **Tests:** `TestTheDayOfARecordFollowsTheZoneAndADayOnlyAmountKeepsItsDay`, `TestChangingTheZoneRewritesEveryRecordsDayInOneTransaction`
+  (`internal/store`); `TestAnUnchosenZoneIsMoscowAndSaysSo` (`internal/zone`); the API's cases; `format-date.test.ts`, `period.test.ts`,
+  `ZoneClock` and the settings section in their own tests; the browser test: the zone chosen on «Настройки» moves the line, a journal
+  time and «7 дней»; the screen sweep at 390 × 844 with the line.
+- **The list:** every zone of the world — the 418 rows of the IANA list `zone.tab`, one per country and zone — from the west to the
+  east, with a search box (the maintainer, 2026-12-03; `internal/zone/list.go`, the copied `Combobox`). A zone is named by wyo's own
+  text (Russia's 11 main zones) or by the browser's short name of it: the country, or the city in a country of several zones.
+
+## K. One seller's accounts share the seller's limits (register item 51, the maintainer, 2026-12-03)
+
+- A second account of a seller already added is accepted, as today (`internal/accounts/accounts.go`, `Create`). The marketplaces count
+  their limits per seller (Wildberries per seller profile, Ozon per Client ID, Яндекс Маркет per cabinet), so **every budget of the
+  caller is kept per seller** — the marketplace's code and the seller profile the key was found to belong to (`SellerProfileID`) — and per
+  account only for a key whose seller is not known yet: the accounts of one seller draw from one budget, so together they never send more
+  than the marketplace allows that seller, and each reads more slowly the more accounts share it (the maintainer: «More shops, less
+  requests per shop»). Rule R5 holds for them.
+- **Test:** `TestTwoAccountsOfOneSellerShareTheSellersBudget` (`internal/sync`), with a made-up hour of two accounts of one seller
+  against the fake's own arithmetic; README «Подключение»: two accounts of one seller read more slowly.
+
 ## Stages, smoke test, gate
 
 1. Stage 0, the premises. 2. The migration. 3. The contract's part, the second key and the contract suite. 4. The generated readings and the
    fakes. 5. Wildberries' readings. 6. Ozon's advertising cabinet and the second key. 7. Яндекс Маркет's regrouping. 8. The profit
    function's rule.
-   9. The wyo server's own API. 10. The page, the card section, the notes. 11. The tests of section F and the budget tests. 12. The README,
-      `docs/`,
-   the help texts, the constitution. 13. The smoke test, then the gate.
+   9. The wyo server's own API. 10. The page, the card section, the notes. 11. The tests of section F and the budget tests. 12. The time
+   zone (section J) and one seller's budget (section K). 13. The README, `docs/`, the help texts, the constitution. 14. The smoke test,
+   then the gate.
 
 - A progress checklist naming each stage's work is printed after every stage.
 - **Smoke test** (the `smoke-testing` skill; locally, the built wyo server with the fakes): an account of each marketplace with a month of
-  advertising; the Ozon second key added, then a refused one, then removed; «Реклама» on both tabs; every page at a computer's width and at
+  advertising; the Ozon second key added, then a refused one, then removed; «Реклама» on both tabs; the line under the header before a
+zone is chosen (Moscow, «не выбран»), then a zone chosen on «Настройки» and the line, a journal time and «7 дней» following it; every page at a computer's width and at
   390 × 844 with screenshots; the console, the raw-key check (the second key and the token too) and the outside-request check after every
   screen; the fakes' call logs hold no writing method.
 - **Gate:** focused runs first; `pnpm remote:gate` on the Mac mini once for the committed HEAD; a failure fixed with focused runs and the
@@ -332,10 +393,11 @@ sheet includes `BONUS_PAID`.
 ## Not in this plan (each goes to the register at the merge, with its reason)
 
 - **Changing advertising** — campaigns, budgets, bids: «Left out on purpose» (2026-11-17).
-- **Advertising statistics** — shows, clicks, orders from advertising, the share of advertising in revenue — not asked; the readings of this
-  plan bring some of it and nothing of it is shown.
-- **Wildberries' media campaigns** (banners, `advert-media-api.wildberries.ru`, WSM E6): per banner, not per product, and not asked; the
-  card's «?» says they are not counted. Ozon's search phrases («Метод находится на стадии тестирования», OPA 4.6) and the OAuth alternative
+- **Advertising statistics** — shows, clicks, orders from advertising, the share of advertising in revenue — the maintainer, 2026-12-03:
+  «Leave them out, keep in register for next plans» (register item 53); the readings of this plan bring some of it and nothing of it is
+  shown.
+- **Wildberries' media campaigns** (banners, `advert-media-api.wildberries.ru`, WSM E6): per banner, not per product; the maintainer,
+  2026-12-03: «Leave them out, keep in register for next plans» (register item 54); the card's «?» says they are not counted. Ozon's search phrases («Метод находится на стадии тестирования», OPA 4.6) and the OAuth alternative
   of Ozon's advertising cabinet (OPA 2).
 - **A new register item 48, «The checks of Plan 12 on the first real accounts»,** holds «After the release».
 

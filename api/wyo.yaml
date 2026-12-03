@@ -11,10 +11,10 @@ paths:
     /api/v1/meta:
         get:
             operationId: getMeta
-            summary: The program's name, version and mode.
+            summary: The program's name, version and mode, and the time zone it counts in.
             responses:
                 '200':
-                    description: The program's name, version and mode.
+                    description: The program's name, version and mode, and the time zone it counts in.
                     content:
                         application/json:
                             schema:
@@ -271,6 +271,39 @@ paths:
                         content: { application/json: { schema: { $ref: '#/components/schemas/Account' } } }
                     }
                 default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/accounts/{id}/second-key:
+        parameters:
+            - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+        put:
+            operationId: saveAccountSecondKey
+            summary: >-
+                Saves the account's optional second key (Plan 12) - for Ozon, the key of its advertising cabinet - after the
+                marketplace accepted it, replacing the one saved. The key is kept only in the secret store, sealed; the answer
+                shows its field that is not secret and only the last four characters of its secret. A field left empty or a
+                key the marketplace refused is refused on `second.<field>`; nothing is saved then. Only read with it: no
+                campaign is ever created, changed or stopped.
+            requestBody:
+                required: true
+                content: { application/json: { schema: { $ref: '#/components/schemas/AccountKey' } } }
+            responses:
+                '200':
+                    {
+                        description: The account with its second key.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/Account' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
+        delete:
+            operationId: deleteAccountSecondKey
+            summary: >-
+                Removes the account's second key from the secret store; its advertising cabinet is read no more, and the spend
+                already read stays.
+            responses:
+                '200':
+                    {
+                        description: The account without its second key.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/Account' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
     /api/v1/accounts/{id}/check:
         parameters:
             - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
@@ -523,6 +556,27 @@ paths:
                     {
                         description: The documents.,
                         content: { application/json: { schema: { $ref: '#/components/schemas/MoneyDocumentList' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/advertising/campaigns:
+        get:
+            operationId: listAdvertisingCampaigns
+            summary: >-
+                The advertising campaigns of a period (Plan 12): each with its marketplace's name of it, what the marketplace
+                billed for it in the period, the part paid by the marketplace's bonuses and the part tied to products; of one
+                account, or of the product given (a matched product's id, then the amounts tied to it). The spend of an advertising
+                cabinet whose money is already in the marketplace's money documents is marked `beside`: it is shown beside
+                them. Only read: no campaign is ever created, changed or stopped.
+            parameters:
+                - { name: from, in: query, schema: { type: string, format: date }, description: The first day; 30 days back by default. }
+                - { name: to, in: query, schema: { type: string, format: date }, description: The last day; today by default. }
+                - { name: account, in: query, schema: { type: integer, format: int64 }, description: Only this account's campaigns. }
+                - { name: product, in: query, schema: { type: string }, description: Only the campaigns tied to this matched product. }
+            responses:
+                '200':
+                    {
+                        description: The campaigns.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/AdvertisingCampaignList' } } }
                     }
                 default: { $ref: '#/components/responses/Refusal' }
     /api/v1/cost-prices:
@@ -931,7 +985,9 @@ components:
                     givesDeadline,
                     exchangeFlow,
                     handoverSteps,
-                    receivesNotifications
+                    receivesNotifications,
+                    secondKeyFields,
+                    advertisingInMoneyDocument
                 ]
             properties:
                 code:
@@ -977,6 +1033,18 @@ components:
                         The marketplace sends the wyo server a notification when an order appears or changes, at the address
                         of each account (`Account.notifications`); the orders are then read at once, and a safety reading
                         every 15 minutes finds whatever a notification lost.
+                secondKeyFields:
+                    type: array
+                    description: >-
+                        The fields of the account's optional second key (Plan 12; for Ozon, its advertising cabinet's key), empty
+                        for a marketplace without one. Texts - `marketplace.<code>.second_key.<name>.label` and `.help`, and the
+                        section's `marketplace.<code>.second_key.*`.
+                    items: { $ref: '#/components/schemas/KeyField' }
+                advertisingInMoneyDocument:
+                    type: boolean
+                    description: >-
+                        The marketplace's money documents already hold its advertising, so the spend read apart is only shown
+                        beside them and never counted again (Plan 12).
                 programHeader:
                     type: string
                     description: >-
@@ -1116,6 +1184,92 @@ components:
                 createdAt: { type: string, format: date-time }
                 sales: { $ref: '#/components/schemas/SalesReading' }
                 money: { $ref: '#/components/schemas/MoneyReading' }
+                advertising: { $ref: '#/components/schemas/AdvertisingReading' }
+                secondKey: { $ref: '#/components/schemas/SecondKey' }
+        SecondKey:
+            type: object
+            additionalProperties: false
+            required: [shown, last4, state, lastCheckAt, savedAt]
+            description: >-
+                An account's optional second key (Plan 12): its field that is not secret, shown in full (for Ozon, the client
+                ID of its advertising cabinet), the last four characters of its secret - never more -, whether the marketplace
+                accepted it at the last check or reading, and, when refused, the marketplace's code, status and words.
+            properties:
+                shown: { type: string }
+                last4: { type: string }
+                state: { type: string, enum: [checked, refused], description: 'The texts are `accounts.secondKey.state.<state>`.' }
+                lastCheckAt: { type: string, format: date-time }
+                savedAt: { type: string, format: date-time }
+                refusalCode: { type: string }
+                refusalStatus: { type: integer }
+                refusalText: { type: string, description: "The marketplace's own words." }
+        AdvertisingReading:
+            type: object
+            additionalProperties: false
+            required: [accountId, accountName, marketplace, reads, needsSecondKey, historyBegun, historyDone]
+            description: >-
+                How far an account's advertising has been read (Plan 12): whether it reads advertising at all (`reads`), whether
+                it waits for its second key (`needsSecondKey`), when the recent days were last read (`readAt`, once a day), and
+                the history of 12 months - begun, done, or stopped by the marketplace's refusal in its own words.
+            properties:
+                accountId: { type: integer, format: int64 }
+                accountName: { type: string }
+                marketplace: { type: string }
+                reads: { type: boolean }
+                needsSecondKey: { type: boolean }
+                readAt: { type: string, format: date-time }
+                historyBegun: { type: boolean }
+                historyDone: { type: boolean }
+                historyStoppedCode: { type: string }
+                historyStoppedText: { type: string }
+        AdvertisingTotals:
+            type: object
+            additionalProperties: false
+            required: [spent, withoutProduct, bonus, cabinet]
+            description: >-
+                A group's advertising in a period, in kopecks (Plan 12): `spent` is what its profit counts - counted once, from
+                the money documents wherever they hold it, else from the advertising account's billed spend, and for a product
+                the spend tied to it -, `withoutProduct` the part of it no product's (a shop's banner), `bonus` the part the
+                marketplaces paid with their bonuses, `cabinet` the billed spend of an advertising cabinet whose money the money
+                documents already hold, shown beside and never subtracted again.
+            properties:
+                spent: { type: integer, format: int64 }
+                withoutProduct: { type: integer, format: int64 }
+                bonus: { type: integer, format: int64 }
+                cabinet: { type: integer, format: int64 }
+        AdvertisingCampaignRow:
+            type: object
+            additionalProperties: false
+            required: [accountId, accountName, marketplace, number, name, kind, currency, beside, billed, bonus, attributed]
+            properties:
+                accountId: { type: integer, format: int64 }
+                accountName: { type: string }
+                marketplace: { type: string }
+                number: { type: string, description: "The marketplace's own number of the campaign; empty for spend it ties to no campaign." }
+                name: { type: string, description: "The campaign's name in the marketplace's words; empty when not given." }
+                kind: { type: string, description: "The campaign's kind in the marketplace's words." }
+                currency: { type: string, description: 'The currency of the amounts, e.g. `RUB`.' }
+                beside:
+                    type: boolean
+                    description: >-
+                        Its money is already in the marketplace's money documents (an advertising cabinet's spend): shown beside
+                        them and never counted again.
+                billed: { type: integer, format: int64, description: What the marketplace billed for the campaign in the period. }
+                bonus: { type: integer, format: int64, description: The part of it paid by the marketplace's bonuses. }
+                attributed:
+                    type: integer
+                    format: int64
+                    description: The part of it the marketplace tied to products (to the product asked, when one is).
+        AdvertisingCampaignList:
+            type: object
+            additionalProperties: false
+            required: [from, to, campaigns]
+            properties:
+                from: { type: string, format: date }
+                to: { type: string, format: date }
+                campaigns:
+                    type: array
+                    items: { $ref: '#/components/schemas/AdvertisingCampaignRow' }
         ShownKeyField:
             type: object
             additionalProperties: false
@@ -1447,7 +1601,7 @@ components:
             description: 'A sale, a return after receipt, or a refusal before receipt; the text is `sales.kind.<kind>`.'
         ChargeGroup:
             type: string
-            enum: [commission, delivery, storage, acceptance, fines, loyalty, deductions, other]
+            enum: [commission, delivery, storage, acceptance, fines, loyalty, deductions, advertising, other]
             description: "The wyo server's kind of a charge (Plan 11); the text is `profit.group.<group>`."
         MoneyAmount:
             type: object
@@ -1500,7 +1654,8 @@ components:
                     payoutWorkedOut,
                     beyond,
                     beyondTotal,
-                    withoutProduct
+                    withoutProduct,
+                    advertising
                 ]
             description: >-
                 The numbers of a group of a period, money in kopecks. `profit`, `tax` and `afterTax` are absent when they are
@@ -1539,6 +1694,7 @@ components:
                     items: { $ref: '#/components/schemas/MoneyAmount' }
                 beyondTotal: { type: integer, format: int64 }
                 withoutProduct: { type: integer, format: int64 }
+                advertising: { $ref: '#/components/schemas/AdvertisingTotals' }
         ProfitAccount:
             type: object
             additionalProperties: false
@@ -1600,7 +1756,8 @@ components:
         ProfitAnswer:
             type: object
             additionalProperties: false
-            required: [from, to, business, marketplaces, taxRate, taxBase, readings, refresh, moneyReadings, chargeNames]
+            required:
+                [from, to, business, marketplaces, taxRate, taxBase, readings, refresh, moneyReadings, advertisingReadings, chargeNames]
             properties:
                 from: { type: string, format: date }
                 to: { type: string, format: date }
@@ -1617,6 +1774,9 @@ components:
                 moneyReadings:
                     type: array
                     items: { $ref: '#/components/schemas/MoneyReading' }
+                advertisingReadings:
+                    type: array
+                    items: { $ref: '#/components/schemas/AdvertisingReading' }
                 chargeNames:
                     type: array
                     items: { $ref: '#/components/schemas/ChargeName' }
@@ -2395,7 +2555,7 @@ components:
         Meta:
             type: object
             additionalProperties: false
-            required: [name, version, mode, fulfilmentCentre]
+            required: [name, version, mode, fulfilmentCentre, timeZone]
             properties:
                 name:
                     type: string
@@ -2416,6 +2576,24 @@ components:
                         on. It is `false` in every released wyo server: the connection is switched off and hidden there,
                         its addresses answer `404`, and the wyo interface draws none of it. A build made with the
                         `wyotest` tag answers `true` only when started with `--test-fulfilment-centre`.
+                timeZone:
+                    $ref: '#/components/schemas/TimeZone'
+        TimeZone:
+            type: object
+            additionalProperties: false
+            required: [name, chosen]
+            description: >-
+                The time zone every date and time of the wyo interface is written in, and the wyo server counts its days in
+                (Plan 12, section J). It is chosen on «Настройки» (the setting `time.zone`); until the owner chooses one it is
+                Moscow's, and `chosen` is `false`, so that the interface says so.
+            properties:
+                name:
+                    type: string
+                    description: The zone's IANA name, such as `Europe/Moscow` or `Asia/Novosibirsk`.
+                    example: Europe/Moscow
+                chosen:
+                    type: boolean
+                    description: Whether the owner chose the zone; `false` while Moscow's is counted in because none was chosen.
         Refusal:
             type: object
             additionalProperties: false

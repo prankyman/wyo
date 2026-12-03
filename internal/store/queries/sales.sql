@@ -3,14 +3,15 @@ SELECT * FROM sales WHERE account_id = ? AND number = ?;
 
 -- name: InsertSale :one
 INSERT INTO sales (account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue,
-                   payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                   payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind,
+                   day_only)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 RETURNING id;
 
 -- name: UpdateSale :exec
 UPDATE sales SET kind = ?, order_number = ?, product = ?, card = ?, size = ?, barcode = ?, article = ?, name = ?, units = ?, at = ?,
     day = ?, revenue = ?, payout = ?, payout_worked_out = ?, buyer_price = ?, currency = ?, status = ?, waiting = ?, test = ?,
-    read_at = ?
+    read_at = ?, day_only = ?
 WHERE id = ?;
 
 -- name: DeleteSaleCharges :exec
@@ -47,3 +48,12 @@ WHERE price IS NOT excluded.price;
 
 -- name: DeleteCostPricesOfKey :exec
 DELETE FROM cost_prices WHERE key_kind = ? AND key = ?;
+
+-- name: ListSaleMoments :many
+SELECT id, at, day FROM sales WHERE day_only = 0 ORDER BY id;
+
+-- name: SetSaleDay :exec
+UPDATE sales SET day = ? WHERE id = ?;
+
+-- name: SetChargeDaysOfSales :exec
+UPDATE charges SET day = (SELECT s.day FROM sales AS s WHERE s.id = charges.sale_id) WHERE sale_id IS NOT NULL;

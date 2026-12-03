@@ -146,7 +146,7 @@ func (a *api) ImportCostPrices(w http.ResponseWriter, r *http.Request) {
 		rows = append(rows, sales.Row{Line: row.Line, Barcodes: row.Barcodes, Article: row.Article, Price: row.Price, From: row.From})
 	}
 
-	today := a.deps.Clock.Now().In(a.deps.Location).Format(store.DayLayout)
+	today := a.deps.Zone.Today(a.deps.Clock.Now())
 
 	var answer sales.ImportAnswer
 

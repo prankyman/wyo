@@ -1,6 +1,15 @@
 <!--
 Sync Impact Report:
-- Version change: 1.12.0 → 1.13.0 (MINOR) — Plan 11
+- Version change: 1.13.0 → 1.14.0 (MINOR) — Plan 12
+  (`.agents/plans/wyo-advertising-spend-read-from-the-three-marketplaces-with-the-optional-ozon-advertising-key.md`). Principles
+  widened, nothing removed: XIV «Sales and money» gains the advertising — read through the part `advertising.read`, counted once from
+  one source (the money document when it holds it, else the advertising's own list of charges; a cabinet's spend beside a money
+  document that holds it is shown and never subtracted again; attributed spend counts in the products' profit only), an account's
+  second key its own entry of the secret store under rule R4, a token got from a key in memory only, no advertising method that
+  writes generated — and the owner's time zone. Principle VI names its one hand-written exception, the request for a token of Ozon's
+  advertising cabinet. Principle XI keeps the budget per seller (the maintainer, 2026-12-03: «More shops, less requests per shop»).
+  «Where code lives» gained `internal/zone`, `internal/marketplace/ozon/performance` and `internal/fakes/ozonperformance`.
+- Earlier: 1.12.0 → 1.13.0 (MINOR) — Plan 11
   (`.agents/plans/wyo-money-the-marketplaces-financial-reports-final-numbers-delivery-storage-fines-and-every-other-charge.md`,
   section F). A principle widened, nothing removed: XIV «Sales and money» gains the money documents — Wildberries' weekly
   realization report, Ozon's accruals of a day, Яндекс Маркет's report «Отчет по стоимости услуг» — read once a day and for 12
@@ -378,6 +387,12 @@ code is never edited by hand, and `pnpm generate:check` fails when a committed g
   and generates from that: only descriptions of fields are corrected, never examples, each correction is listed in
   `api/ozon/README.md`, and a kind of departure no rule knows stops the generation
   (`TestOzonsFileGetsExactlyTheCorrectionsItsReadmeLists`).
+- **Ozon's advertising cabinet** (`api/ozon/performance-api.json`, its address, day and checksum in `api/ozon/README.md`) is generated
+  the same way, only the methods the generator's configuration lists, none of them writing
+  (`TestTheGeneratorsListOfOzonsAdvertisingCabinetNamesExactlyTheMethodsThePlanNeeds`). **The one exception of this principle:** the
+  request for a token, which the file describes only in text, is written by hand in one function (`fetch`,
+  `internal/marketplace/ozon/performance/token.go`); the secret never reaches it — the caller puts the second key's body into the
+  request.
 
 ### VII. Language discipline of the code
 
@@ -485,13 +500,18 @@ adapter drops a buyer's name, phone, e-mail, address, comment and region at its 
 ### XI. One synchronisation engine: one caller, one budget, one journal (NON-NEGOTIABLE)
 
 Every request to a marketplace goes through `sync.Caller` (`internal/sync`): it takes the key from the secret store only for the call,
-names the program, keeps the budget of each account and limit group, the 30-second deadline and the repeats (a reading after 1 and 3
+names the program, keeps the budget of each seller and limit group, the 30-second deadline and the repeats (a reading after 1 and 3
 seconds on a network or server error; never a client error; never a writing call), refuses a redirect, and writes one row of the journal
 (`internal/journal`) for every request — never a key, a query or a body; the journal's table refuses a change of a row and keeps 30 days.
 The jobs and their periods live in the engine; a failed job leaves its mark; five failed readings in a row make an account «Нет связи»;
 a refused key stops its account's readings. «Обновить» is answered at most once in 5 minutes. The readings of each account are guarded by
 a lock of their own, so an account that waits for its budget never holds up another's
-(`TestAnAccountThatWaitsDoesNotHoldUpTheReadingsOfAnother`). A reading writes an order only when something of it changed — its state,
+(`TestAnAccountThatWaitsDoesNotHoldUpTheReadingsOfAnother`). **A budget is the seller's** (Plan 12, the maintainer, 2026-12-03:
+«More shops, less requests per shop»): the marketplaces count their limits per seller, so the accounts of one seller — the
+marketplace's code and the seller profile its key was found to belong to — draw from one budget and each reads more slowly the more
+share it; a key whose seller is not known yet draws from its account's own, and a limit the marketplace sets for every seller at once
+from one budget of the marketplace (`TestTwoAccountsOfOneSellerShareTheSellersBudget`,
+`TestAGlobalGroupIsOneBudgetForEveryAccountOfEverySeller`). A reading writes an order only when something of it changed — its state,
 its deadline, its lines — so a reading that changed nothing writes nothing but its record of the reading
 (`TestAReadingThatChangedNothingWritesNothingButItsRecordOfTheReading`).
 
@@ -843,6 +863,32 @@ never writes a marketplace's prices, discounts or returns, and no writing method
       `TestAFinalAmountReplacesThePreliminaryOneAndTheQuickReadingNeverUndoesIt` and
       `TestADocumentReadTwiceIsCountedOnceAndItsTotalIsItsPayoutsLessItsCharges` (`internal/store`);
       `TestAChargeWithoutAProductCountsInTheMarketplacesProfitAndInNoProducts` (`internal/profit`); the contract suite's case `money.read` for the three adapters; the hour tests of rule R5.
+- **The advertising (Plan 12)** — Wildberries' list of advertising charges with each campaign's spend per product, Ozon's advertising
+  cabinet, Яндекс Маркет's advertising sheets of «Отчет по стоимости услуг» — is read through the contract's part
+  `advertising.read`, once a day for the recent days and for the 12 months before them once, a window at a time; a refusal for age
+  ends the history in the marketplace's own words and leaves the account working. **wyo never creates, changes or stops a campaign
+  and never sets a bid; no advertising method that writes is generated.**
+    - **Advertising counts once, from one source:** from the money document when it holds the advertising (Ozon's accruals, Яндекс
+      Маркет's report, whose advertising sheets are regrouped as «Реклама»), else from the advertising's own list of charges
+      (Wildberries). A cabinet's spend of money a money document already holds is shown beside it («по рекламному кабинету») and never
+      subtracted again. **Billed spend** counts in the account's, the marketplace's and the business's profit; **attributed spend** —
+      the part the marketplace ties to a product — counts in that product's profit only; spend tied to a card of several sizes is split
+      between the sizes by the units each sold in the period (the maintainer, 2026-12-03); the rest is «не относится к товару». A part
+      paid with bonuses is spend like the rest and is shown as such.
+    - **An account's second key** (Ozon's advertising cabinet) is optional and its own entry of the secret store under rule R4: kept
+      only after the marketplace accepted it, sent only to the marketplace in the request for a token, shown only by its field that is
+      not secret and the last four characters of its secret. **A token got from a key lives in the wyo server's memory only** —
+      never in the database, the journal, a log line or an answer.
+    - **The owner's time zone** (section J): every date and time the interface shows and every day wyo counts follow the zone the owner
+      chose on «Настройки», Moscow's until one is chosen — and the line under the top bar says so. A record's day is its moment's day
+      in that zone, rewritten for every record in one transaction when the zone changes; an amount a marketplace names only for a whole
+      day keeps that day.
+    - **Tests:** `TestNoAdvertisingMethodThatWritesIsGeneratedInThisRepository`,
+      `TestNoMethodOfOzonsAdvertisingCabinetThatWritesIsGenerated` (`internal/archtest`); `TestNoCampaignIsChangedOnAnyMarketplace` and
+      `TestAnOzonSecondKeyAndItsTokenStayWhereRuleR4PutsThem` (`internal/server`); `TestAdvertisingIsCountedOnceForEveryMarketplace`
+      (`internal/profit`); `TestADayOfOzonAdvertisingReadingsNeverExceedsItsLimits` (`internal/sync`);
+      `TestTheDayOfARecordFollowsTheZoneAndADayOnlyAmountKeepsItsDay`, `TestChangingTheZoneRewritesEveryRecordsDayInOneTransaction`
+      (`internal/store`); `TestAnUnchosenZoneIsMoscowAndSaysSo` (`internal/zone`); the contract suite's case `advertising.read`.
 
 ### Where code lives
 
@@ -861,6 +907,7 @@ internal/version/, clock/, config/, logging/
 internal/marketplace/         the one adapter contract and the registry; contracttest/ is the contract's one test suite
 internal/marketplace/wildberries/          the Wildberries adapter; wbapi/ is generated from api/wildberries/*.yaml
 internal/marketplace/ozon/    the Ozon adapter; ozonapi/ is generated from api/ozon/seller-api.json through internal/specfix
+internal/marketplace/ozon/performance/  Ozon's advertising cabinet; performanceapi/ is generated from api/ozon/performance-api.json
 internal/marketplace/yandex/  the Яндекс Маркет adapter; yandexapi/ is generated from api/yandex/ joined by internal/specfix
 internal/notify/              the one store-then-kick of notifications and the receiver of the marketplaces' notifications
 internal/adapterkit/          the helpers every adapter shares      internal/specfix/, tools/specfix/  a description file corrected for the generator
@@ -870,13 +917,15 @@ internal/stock/               the one matching rule of products and the views of
 internal/sales/               the catalogue of matched products, the cost prices and their file, a period's records (XIV)
 internal/profit/              the one profit function and the tax (principle XIV)
 internal/money/               the control totals of the money documents and their marks (principle XIV, Plan 11)
+internal/zone/                the owner's time zone and the zones offered (principle XIV, Plan 12)
 internal/accounts/            the seller's marketplace accounts
 internal/fulfilment/          the one fulfilment-centre client; fcapi/ is generated from api/fulfilment-centre.yaml; fcswitch/ is the switch (XII)
 internal/exchange/, handover/ the exchange with a fulfilment centre and the hand-overs' steps (principle XII)
-internal/fakes/fakekit/, fulfilment/, wildberries/, ozon/, yandex/
+internal/fakes/fakekit/, fulfilment/, wildberries/, ozon/, ozonperformance/, yandex/
 internal/archtest/            the architecture tests
 tools/covercheck/             the Go coverage floors
-api/                          wyo.yaml, fulfilment-centre.yaml, wildberries/*.yaml, ozon/seller-api.json, yandex/ (a tree)
+api/                          wyo.yaml, fulfilment-centre.yaml, wildberries/*.yaml, ozon/seller-api.json, ozon/performance-api.json,
+                              yandex/ (a tree)
 src/lib/components/ui/        the component library          src/lib/forms/, validation/, i18n/, api/, stores/, utils/
 src/lib/money/, files/        the money helpers; the files' writers, readers and limits (principle XIV)
 src/routes/                   (app)/ pages, auth/login, /showcase  src/test/ (support, harnesses, mocks)
@@ -1012,4 +1061,4 @@ file records every amendment with its version change and the request that caused
 pull request's description. The version follows semantic versioning of the rules: a principle added or a rule tightened raises the
 second number, a wording change the third; the first number is raised only by the maintainer.
 
-**Version**: 1.13.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-12-02
+**Version**: 1.14.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-12-03

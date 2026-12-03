@@ -88,3 +88,33 @@ func TestARowOfAFileFindsItsProductByItsBarcodesElseByItsArticle(t *testing.T) {
 		}
 	}
 }
+
+// TestAnAmountThatNamesOnlyACardIsTheCardsOneProduct: Wildberries' advertising statistics name a product by its card alone
+// (`nmId`, Plan 12, section B), never by its size, barcode or article. Such an amount is the product of its card when that card has
+// one product at its account; a card of several sizes, of another account or one the catalogue lacks names no product, and the
+// amount stays no product's — never a product made up from an empty number.
+func TestAnAmountThatNamesOnlyACardIsTheCardsOneProduct(t *testing.T) {
+	t.Parallel()
+
+	c := sales.NewCatalogue(append(products(),
+		store.Product{AccountID: 1, Number: "d1", Card: "200", Size: "42", Article: "DRESS", Name: "Платье", Barcodes: []string{"4610"}}))
+
+	cases := []struct {
+		name       string
+		account    int64
+		card, size string
+		want       string
+	}{
+		{name: "a card of one size", account: 1, card: "200", want: "b:4610"},
+		{name: "a card and its size", account: 1, card: "100", size: "L", want: "b:4603"},
+		{name: "a card of two sizes", account: 1, card: "100", want: ""},
+		{name: "a card of another account", account: 2, card: "200", want: ""},
+		{name: "a card the catalogue lacks", account: 1, card: "999", want: ""},
+	}
+
+	for _, tc := range cases {
+		if got := c.FindNumbers(tc.account, "", tc.card, tc.size, "", ""); got != tc.want {
+			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}

@@ -15,6 +15,7 @@ import (
 	"github.com/prankyman/wyo/internal/secretbox"
 	"github.com/prankyman/wyo/internal/settings"
 	"github.com/prankyman/wyo/internal/store"
+	"github.com/prankyman/wyo/internal/zone"
 )
 
 // Services are the parts of the wyo server that work on the database: what the server itself and the commands that run
@@ -25,6 +26,8 @@ type Services struct {
 	Settings *settings.Service
 	Auth     *auth.Service
 	Backups  *backup.Service
+	// Zones holds the time zone the owner chose (Plan 12, section J), read by the engine and the API.
+	Zones *zone.Holder
 }
 
 // OpenServices opens the database of the data folder dir. A released wyo server refuses a folder that `wyo init` has not
@@ -50,7 +53,8 @@ func openServices(ctx context.Context, dir string, clk clock.Clock, hasher auth.
 		return nil, fmt.Errorf("open the database: %w", err)
 	}
 
-	prefs := settings.NewService(st, clk)
+	zones := zone.NewHolder()
+	prefs := settings.NewService(st, clk, zones)
 
 	signIn, err := auth.New(auth.Config{Store: st, Clock: clk, Idle: prefs, Hasher: hasher})
 	if err != nil {
@@ -59,7 +63,7 @@ func openServices(ctx context.Context, dir string, clk clock.Clock, hasher auth.
 		return nil, err
 	}
 
-	return &Services{Layout: layout, Store: st, Settings: prefs, Auth: signIn, Backups: backup.New(layout, st, clk)}, nil
+	return &Services{Layout: layout, Store: st, Settings: prefs, Auth: signIn, Backups: backup.New(layout, st, clk), Zones: zones}, nil
 }
 
 // Close closes the database.

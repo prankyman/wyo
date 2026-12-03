@@ -38,6 +38,9 @@ func do(t *testing.T, h http.Handler, method, target string) httpkit.Answer {
 	return httpkit.Do(t, h, method, target, "")
 }
 
+// moscowUnchosen is the zone of a wyo server whose owner chose none (Plan 12, section J).
+var moscowUnchosen = gen.TimeZone{Name: "Europe/Moscow", Chosen: false}
+
 func TestMeta(t *testing.T) {
 	t.Parallel()
 
@@ -46,13 +49,13 @@ func TestMeta(t *testing.T) {
 		info httpapi.Info
 		want gen.Meta
 	}{
-		{name: "a release", info: httpapi.Info{Version: "1.4.2", Mode: config.ModeRelease}, want: gen.Meta{Name: "wyo", Version: "1.4.2", Mode: gen.Release}},
-		{name: "an unstamped build for development", info: httpapi.Info{Version: "dev", Mode: config.ModeDevelopment}, want: gen.Meta{Name: "wyo", Version: "dev", Mode: gen.Development}},
-		{name: "a build for tests", info: httpapi.Info{Version: "dev", Mode: config.ModeTest}, want: gen.Meta{Name: "wyo", Version: "dev", Mode: gen.Test}},
+		{name: "a release", info: httpapi.Info{Version: "1.4.2", Mode: config.ModeRelease}, want: gen.Meta{Name: "wyo", Version: "1.4.2", Mode: gen.Release, TimeZone: moscowUnchosen}},
+		{name: "an unstamped build for development", info: httpapi.Info{Version: "dev", Mode: config.ModeDevelopment}, want: gen.Meta{Name: "wyo", Version: "dev", Mode: gen.Development, TimeZone: moscowUnchosen}},
+		{name: "a build for tests", info: httpapi.Info{Version: "dev", Mode: config.ModeTest}, want: gen.Meta{Name: "wyo", Version: "dev", Mode: gen.Test, TimeZone: moscowUnchosen}},
 		{
 			name: "a build for tests with the connection to a fulfilment centre switched on",
 			info: httpapi.Info{Version: "dev", Mode: config.ModeTest, FulfilmentCentre: true},
-			want: gen.Meta{Name: "wyo", Version: "dev", Mode: gen.Test, FulfilmentCentre: true},
+			want: gen.Meta{Name: "wyo", Version: "dev", Mode: gen.Test, FulfilmentCentre: true, TimeZone: moscowUnchosen},
 		},
 	}
 

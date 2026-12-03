@@ -51,6 +51,13 @@ describe('chargeWords', () => {
         expect(chargeWords('43', [SECOND_MARKETPLACE_CODE], 'ru', names).label).toBe('43');
     });
 
+    it('words a kind of the wyo server’s own — the billed spend of an advertising account — with its own text', () => {
+        const words = chargeWords('advertising_account', [SECOND_MARKETPLACE_CODE], 'ru');
+
+        expect(words.label).toBe('Списания рекламного кабинета');
+        expect(words.help).toContain('вычитает из прибыли здесь — один раз');
+    });
+
     it('shows a kind no text knows as the marketplace wrote it, with the general explanation', () => {
         const words = chargeWords('Комиссия', [SECOND_MARKETPLACE_CODE], 'ru');
 

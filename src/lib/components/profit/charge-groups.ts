@@ -9,6 +9,7 @@ export const CHARGE_GROUPS: readonly TChargeGroup[] = [
     'fines',
     'loyalty',
     'deductions',
+    'advertising',
     'other'
 ];
 

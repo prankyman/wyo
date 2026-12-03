@@ -138,26 +138,29 @@ func (q *Queries) GetMoneyDocumentByNumber(ctx context.Context, arg GetMoneyDocu
 
 const insertCharge = `-- name: InsertCharge :exec
 INSERT INTO charges (document_id, account_id, sale_id, role, kind, charge_group, amount, day, order_number, product, card, size, barcode,
-                     article, currency)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                     article, currency, bonus, campaign, campaign_name)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `
 
 type InsertChargeParams struct {
-	DocumentID  int64
-	AccountID   int64
-	SaleID      sql.NullInt64
-	Role        string
-	Kind        string
-	ChargeGroup string
-	Amount      int64
-	Day         string
-	OrderNumber string
-	Product     string
-	Card        string
-	Size        string
-	Barcode     string
-	Article     string
-	Currency    string
+	DocumentID   int64
+	AccountID    int64
+	SaleID       sql.NullInt64
+	Role         string
+	Kind         string
+	ChargeGroup  string
+	Amount       int64
+	Day          string
+	OrderNumber  string
+	Product      string
+	Card         string
+	Size         string
+	Barcode      string
+	Article      string
+	Currency     string
+	Bonus        int64
+	Campaign     string
+	CampaignName string
 }
 
 func (q *Queries) InsertCharge(ctx context.Context, arg InsertChargeParams) error {
@@ -177,12 +180,15 @@ func (q *Queries) InsertCharge(ctx context.Context, arg InsertChargeParams) erro
 		arg.Barcode,
 		arg.Article,
 		arg.Currency,
+		arg.Bonus,
+		arg.Campaign,
+		arg.CampaignName,
 	)
 	return err
 }
 
 const listBeyondChargesOfDays = `-- name: ListBeyondChargesOfDays :many
-SELECT id, document_id, account_id, sale_id, role, kind, charge_group, amount, day, order_number, product, card, size, barcode, article, currency FROM charges WHERE role = 'beyond' AND day >= ?1 AND day <= ?2 ORDER BY account_id, day, id
+SELECT id, document_id, account_id, sale_id, role, kind, charge_group, amount, day, order_number, product, card, size, barcode, article, currency, bonus, campaign, campaign_name FROM charges WHERE role = 'beyond' AND day >= ?1 AND day <= ?2 ORDER BY account_id, day, id
 `
 
 type ListBeyondChargesOfDaysParams struct {
@@ -216,6 +222,9 @@ func (q *Queries) ListBeyondChargesOfDays(ctx context.Context, arg ListBeyondCha
 			&i.Barcode,
 			&i.Article,
 			&i.Currency,
+			&i.Bonus,
+			&i.Campaign,
+			&i.CampaignName,
 		); err != nil {
 			return nil, err
 		}
@@ -231,7 +240,7 @@ func (q *Queries) ListBeyondChargesOfDays(ctx context.Context, arg ListBeyondCha
 }
 
 const listChargesOfSales = `-- name: ListChargesOfSales :many
-SELECT id, document_id, account_id, sale_id, role, kind, charge_group, amount, day, order_number, product, card, size, barcode, article, currency FROM charges WHERE sale_id IN (/*SLICE:sale_ids*/?) ORDER BY sale_id, id
+SELECT id, document_id, account_id, sale_id, role, kind, charge_group, amount, day, order_number, product, card, size, barcode, article, currency, bonus, campaign, campaign_name FROM charges WHERE sale_id IN (/*SLICE:sale_ids*/?) ORDER BY sale_id, id
 `
 
 func (q *Queries) ListChargesOfSales(ctx context.Context, saleIds []sql.NullInt64) ([]Charge, error) {
@@ -270,6 +279,9 @@ func (q *Queries) ListChargesOfSales(ctx context.Context, saleIds []sql.NullInt6
 			&i.Barcode,
 			&i.Article,
 			&i.Currency,
+			&i.Bonus,
+			&i.Campaign,
+			&i.CampaignName,
 		); err != nil {
 			return nil, err
 		}
@@ -435,7 +447,7 @@ func (q *Queries) ListMoneyDocumentsOfDays(ctx context.Context, arg ListMoneyDoc
 }
 
 const listSalesOfOrderAndKind = `-- name: ListSalesOfOrderAndKind :many
-SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind FROM sales WHERE account_id = ? AND order_number = ? AND kind = ? AND row_kind = '' ORDER BY id
+SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind, day_only FROM sales WHERE account_id = ? AND order_number = ? AND kind = ? AND row_kind = '' ORDER BY id
 `
 
 type ListSalesOfOrderAndKindParams struct {
@@ -480,6 +492,7 @@ func (q *Queries) ListSalesOfOrderAndKind(ctx context.Context, arg ListSalesOfOr
 			&i.ReadAt,
 			&i.DocumentID,
 			&i.RowKind,
+			&i.DayOnly,
 		); err != nil {
 			return nil, err
 		}
@@ -519,14 +532,15 @@ func (q *Queries) RecountWorkedOutPayouts(ctx context.Context, accountID int64) 
 
 const setSaleMoney = `-- name: SetSaleMoney :exec
 UPDATE sales SET revenue = ?1, payout = ?2, payout_worked_out = ?3,
-    at = ?4, day = ?5, units = ?6, final = 1, document_id = ?7,
-    product = CASE WHEN product = '' THEN ?8 ELSE product END,
-    card = CASE WHEN card = '' THEN ?9 ELSE card END,
-    size = CASE WHEN size = '' THEN ?10 ELSE size END,
-    barcode = CASE WHEN barcode = '' THEN ?11 ELSE barcode END,
-    article = CASE WHEN article = '' THEN ?12 ELSE article END,
-    read_at = ?13
-WHERE id = ?14
+    at = ?4, day = ?5, day_only = ?6, units = ?7, final = 1,
+    document_id = ?8,
+    product = CASE WHEN product = '' THEN ?9 ELSE product END,
+    card = CASE WHEN card = '' THEN ?10 ELSE card END,
+    size = CASE WHEN size = '' THEN ?11 ELSE size END,
+    barcode = CASE WHEN barcode = '' THEN ?12 ELSE barcode END,
+    article = CASE WHEN article = '' THEN ?13 ELSE article END,
+    read_at = ?14
+WHERE id = ?15
 `
 
 type SetSaleMoneyParams struct {
@@ -535,6 +549,7 @@ type SetSaleMoneyParams struct {
 	PayoutWorkedOut int64
 	At              int64
 	Day             string
+	DayOnly         int64
 	Units           int64
 	DocumentID      sql.NullInt64
 	Product         string
@@ -553,6 +568,7 @@ func (q *Queries) SetSaleMoney(ctx context.Context, arg SetSaleMoneyParams) erro
 		arg.PayoutWorkedOut,
 		arg.At,
 		arg.Day,
+		arg.DayOnly,
 		arg.Units,
 		arg.DocumentID,
 		arg.Product,

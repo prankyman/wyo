@@ -7,11 +7,15 @@ import {
     MARKETPLACE_NAME,
     moneyReadingOf,
     SECOND_MARKETPLACE,
-    SECOND_MARKETPLACE_CODE
+    SECOND_MARKETPLACE_CODE,
+    SECOND_MARKETPLACE_NAME
 } from '$test/support/marketplaces';
 import { renderPageWith } from '$test/support/render-page';
-import { resetPage, setPageUrl } from '$test/support/page-state.svelte';
+import { page, resetPage, setPageUrl } from '$test/support/page-state.svelte';
 import {
+    advertisingReadingOf,
+    campaignListOf,
+    campaignOf,
     costProductOf,
     moneyDocumentListOf,
     profitAnswerOf,
@@ -22,6 +26,7 @@ import {
     uncountedOf
 } from '$test/support/profit';
 import type {
+    TAdvertisingCampaignList,
     TMoneyDocumentList,
     TProfitAnswer,
     TProfitProduct,
@@ -36,8 +41,16 @@ vi.mock('$app/state', async () => {
     return { page: state.page, navigating: state.navigating };
 });
 vi.mock('$app/navigation', async () => (await import('$test/support/navigation')).navigationModule);
+// The page reads the API itself only for the campaigns of a product a press opened; every other call is the load's.
+vi.mock('$lib/api/api', async (original) => {
+    const actual = await original<typeof import('$lib/api/api')>();
+    return { ...actual, api: { ...actual.api, get: vi.fn() } };
+});
 
+import { api } from '$lib/api/api';
 import Page from './+page.svelte';
+
+const get = vi.mocked(api.get);
 
 const spaced = (text: string | null) => (text ?? '').replace(/\s/g, ' ').trim();
 
@@ -48,6 +61,7 @@ function pageData(
         filter?: Partial<TProfitFilter>;
         profit?: TProfitAnswer | null;
         documents?: TMoneyDocumentList | null;
+        campaigns?: TAdvertisingCampaignList | null;
         accounts?: ReturnType<typeof accountOf>[];
         products?: TProfitProductList | null;
         sales?: TSaleList | null;
@@ -60,6 +74,7 @@ function pageData(
         filter: { from: '', to: '', q: '', filter: '', kind: '', ...change.filter },
         profit: change.profit === undefined ? profitAnswerOf() : change.profit,
         documents: change.documents === undefined ? moneyDocumentListOf() : change.documents,
+        campaigns: change.campaigns === undefined ? campaignListOf() : change.campaigns,
         accounts: change.accounts ?? [accountOf()],
         marketplaces: [MARKETPLACE, SECOND_MARKETPLACE],
         products: change.products ?? null,
@@ -86,6 +101,7 @@ beforeEach(() => {
 afterEach(() => {
     vi.useRealTimers();
     resetPage();
+    get.mockReset();
 });
 
 describe('«Прибыль»', () => {
@@ -129,9 +145,10 @@ describe('«Прибыль»', () => {
         );
     });
 
-    it('draws «Отчёты маркетплейса» under the cards of «По маркетплейсам» and on no other tab', () => {
+    it('draws «Рекламные кампании» and «Отчёты маркетплейса» under the cards of «По маркетплейсам»', () => {
         renderPageWith(Page, pageData());
 
+        expect(screen.getByTestId('profit-campaigns-heading')).toHaveTextContent('Рекламные кампании');
         expect(screen.getByTestId('profit-documents')).not.toHaveAttribute('open');
         expect(screen.getByTestId('profit-documents-7-name')).toHaveTextContent(`${MARKETPLACE_NAME} · Магазин одежды`);
     });
@@ -327,6 +344,59 @@ describe('«Прибыль»', () => {
         expect(screen.queryByTestId('profit-note-moneyNotRead-7')).toBeNull();
     });
 
+    it('says what the key lacks for the advertising in the card’s words, in the same note, when the account reads advertising', () => {
+        renderPageWith(
+            Page,
+            pageData({
+                accounts: [accountOf({ missingCategories: ['promotion'] })],
+                profit: profitAnswerOf({ readings: [readingOf()], advertisingReadings: [advertisingReadingOf()] })
+            })
+        );
+
+        expect(screen.getByTestId('profit-note-missing-7')).toHaveTextContent('Без категории «Продвижение»');
+    });
+
+    it('says, for an account whose advertising waits for its second key, where to add it, and nothing for one that reads it', () => {
+        renderPageWith(
+            Page,
+            pageData({
+                profit: profitAnswerOf({
+                    advertisingReadings: [
+                        advertisingReadingOf({
+                            accountId: 8,
+                            accountName: 'Магазин платьев',
+                            marketplace: SECOND_MARKETPLACE_CODE,
+                            needsSecondKey: true
+                        }),
+                        advertisingReadingOf()
+                    ]
+                })
+            })
+        );
+
+        // The marketplace's own words, after the account's name.
+        const note = screen.getByTestId('profit-note-needsSecondKey-8');
+        expect(note).toHaveTextContent('Аккаунт «Магазин платьев».');
+        expect(note).toHaveTextContent(
+            `Чтобы видеть рекламу ${SECOND_MARKETPLACE_NAME} по товарам, добавьте ключ рекламного кабинета`
+        );
+        expect(screen.getByTestId('profit-note-needsSecondKey-8-link')).toHaveAttribute('href', '/marketplaces');
+        expect(screen.queryByTestId('profit-note-needsSecondKey-7')).toBeNull();
+    });
+
+    it('says it in the shared words for a marketplace that has none of its own', () => {
+        renderPageWith(
+            Page,
+            pageData({
+                profit: profitAnswerOf({ advertisingReadings: [advertisingReadingOf({ needsSecondKey: true })] })
+            })
+        );
+
+        expect(screen.getByTestId('profit-note-needsSecondKey-7')).toHaveTextContent(
+            'Аккаунт «Магазин одежды». Чтобы видеть рекламу по товарам, добавьте ключ рекламного кабинета на карточке аккаунта'
+        );
+    });
+
     it('words the wyo server’s refusal and offers to try again', () => {
         renderPageWith(Page, pageData({ refusal: 'internal', profit: null }));
 
@@ -371,6 +441,31 @@ describe('«Прибыль»', () => {
             expect(screen.queryByTestId('profit-pagination')).toBeNull();
         });
 
+        it('reads the campaigns of a product a press opened, for the period, because a press does not load the page again', async () => {
+            get.mockResolvedValue({
+                ok: true,
+                data: campaignListOf({ campaigns: [campaignOf({ name: 'Осенние платья', attributed: 20010 })] })
+            });
+            renderPageWith(
+                Page,
+                pageData({
+                    tab: 'products',
+                    filter: { from: '2026-11-01', to: '2026-11-18' },
+                    products: PRODUCTS([RED]),
+                    campaigns: null
+                })
+            );
+
+            page.state = { details: { param: 'row', id: RED.product.id, value: RED } };
+
+            const list = await screen.findByTestId('profit-details-product-campaigns-table');
+            expect(list).toHaveTextContent('Осенние платья');
+            expect(get).toHaveBeenCalledTimes(1);
+            expect(get).toHaveBeenCalledWith(
+                `/api/v1/advertising/campaigns?from=2026-11-01&to=2026-11-18&product=${encodeURIComponent(RED.product.id)}`
+            );
+        });
+
         it('opens the details of the product the address names: its numbers, the cost-price form and the earlier prices', () => {
             setPageUrl('/profit?tab=products&row=b%3A2040000000017');
             renderPageWith(Page, pageData({ tab: 'products', products: PRODUCTS([RED]), opened: RED }));
@@ -379,6 +474,7 @@ describe('«Прибыль»', () => {
             expect(screen.getByTestId('profit-details-panel')).toBeInTheDocument();
             expect(panel.getByTestId('profit-details-product-cost')).toBeInTheDocument();
             expect(panel.getByTestId('profit-details-product-history')).toBeInTheDocument();
+            expect(panel.getByTestId('profit-details-product-campaigns')).toBeInTheDocument();
         });
     });
 

@@ -15,6 +15,15 @@ import { defineConfig } from 'vitest/config';
  * file that mocks `$lib/i18n/i18n` silently wins for whichever file runs after it in the same worker.
  */
 
+/**
+ * Every test runs in Moscow's time zone, whatever the machine's own. The interface writes a moment in the zone the owner chose, and
+ * in Moscow's until one is chosen (Plan 12, section J); the made-up answers of `src/test/support` and many tests write a moment
+ * without a zone, which JavaScript reads in the machine's zone. Without this line a test that shows «12:00» passes on a machine
+ * in Moscow and shows «20:00» on one in New York. The tests of another zone set it themselves (`setDisplayZone`). Set here, before
+ * any worker starts, so that every worker inherits it.
+ */
+process.env.TZ = 'Europe/Moscow';
+
 const alias = {
     $lib: path.resolve(import.meta.dirname, './src/lib'),
     // Shared test fixtures. Import through this alias so `vi.mock` factories can use a stable specifier regardless of how deep

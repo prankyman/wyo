@@ -46,7 +46,11 @@ func (e *Engine) CheckNewKey(ctx context.Context, code string, accountID int64, 
 	}
 
 	packed := marketplace.PackKey(adapter.Describe().KeyFields, key)
-	conn := e.opts.Caller.Conn(Target{Adapter: adapter, AccountID: accountID, Test: facts.Test, Job: keyCheckJob, Key: logging.Secret(packed)})
+	// The check draws from the budget of the seller the key says it belongs to, when it says so, like every reading of an
+	// account of that seller (budgetKey).
+	conn := e.opts.Caller.Conn(Target{
+		Adapter: adapter, AccountID: accountID, Test: facts.Test, Job: keyCheckJob, Key: logging.Secret(packed), Profile: facts.ProfileID,
+	})
 
 	checked, err := checker.CheckKey(ctx, conn, facts)
 	if err != nil {
@@ -141,7 +145,9 @@ func (e *Engine) checkStored(ctx context.Context, row store.Account, adapter mar
 		return marketplace.CheckedKey{}, err
 	}
 
-	conn := e.opts.Caller.Conn(Target{Adapter: adapter, AccountID: row.ID, Test: facts.Test, Job: keyCheckJob, SecretName: row.SecretName})
+	conn := e.opts.Caller.Conn(Target{
+		Adapter: adapter, AccountID: row.ID, Test: facts.Test, Job: keyCheckJob, SecretName: row.SecretName, Profile: row.SellerProfileID,
+	})
 
 	return checker.CheckKey(ctx, conn, facts)
 }
