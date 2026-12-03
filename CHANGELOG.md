@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.0.18](https://github.com/prankyman/wyo/compare/v0.0.17...v0.0.18) (2026-12-03)
+
+### Features
+
+* advertising spend, the Ozon advertising cabinet key and the owner's time zone (Plan 12) ([4832ecd](https://github.com/prankyman/wyo/commit/4832ecd66038ba71460aac99123e83c0834f7b19))
+
 ## [0.0.17](https://github.com/prankyman/wyo/compare/v0.0.16...v0.0.17) (2026-12-02)
 
 ### Features
