@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.0.19](https://github.com/prankyman/wyo/compare/v0.0.18...v0.0.19) (2026-12-03)
+
+### Features
+
+* the purchasing page, the purchase list file and advertising statistics (Plan 13) ([5989410](https://github.com/prankyman/wyo/commit/5989410f904b921c1763e1bf2ededbfb4c58a389))
+
 ## [0.0.18](https://github.com/prankyman/wyo/compare/v0.0.17...v0.0.18) (2026-12-03)
 
 ### Features
