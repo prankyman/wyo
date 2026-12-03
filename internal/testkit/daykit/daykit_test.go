@@ -76,3 +76,87 @@ func TestAWaitEndsWithItsContext(t *testing.T) {
 		t.Fatalf("no wait, but the context ended: %v", err)
 	}
 }
+
+// TestAPartyWaitingForALockHeldByAWaitingOneCountsAsWaiting: of two parties, one holds a lock of the day while it waits for a
+// minute, and the other waits for that lock. The one blocked on the lock counts as waiting, so the clock moves on, the holder goes
+// on and lets the lock go, and the blocked one takes it at that very moment: the holder's next wait of 30 minutes, made at once,
+// does not move the clock past it, because the lock is handed over as it is let go. Both then wait past the day's end.
+func TestAPartyWaitingForALockHeldByAWaitingOneCountsAsWaiting(t *testing.T) {
+	t.Parallel()
+
+	start := time.Date(2026, 11, 18, 12, 0, 0, 0, moscow)
+	clk := clock.NewFixed(start)
+	day := daykit.New(clk, 2, start.Add(time.Hour))
+	lock := day.NewLock()
+
+	var (
+		group sync.WaitGroup
+		took  time.Time
+	)
+
+	lock.Lock()
+
+	held := make(chan struct{})
+
+	group.Go(func() {
+		close(held)
+
+		if err := day.Wait(t.Context(), time.Minute); err != nil {
+			t.Errorf("the holder's wait: %v", err)
+		}
+
+		lock.Unlock()
+
+		if err := day.Wait(t.Context(), 30*time.Minute); err != nil {
+			t.Errorf("the holder's next wait: %v", err)
+		}
+
+		if err := day.Wait(t.Context(), 2*time.Hour); !errors.Is(err, daykit.ErrDayOver) {
+			t.Errorf("the holder's wait past the day's end: %v, want ErrDayOver", err)
+		}
+	})
+
+	group.Go(func() {
+		<-held
+		lock.Lock()
+		took = clk.Now()
+		lock.Unlock()
+
+		if err := day.Wait(t.Context(), 2*time.Hour); !errors.Is(err, daykit.ErrDayOver) {
+			t.Errorf("a wait past the day's end: %v, want ErrDayOver", err)
+		}
+	})
+
+	done := make(chan struct{})
+
+	go func() {
+		group.Wait()
+		close(done)
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the day never moved: the party blocked on the lock was not counted as waiting")
+	}
+
+	if want := start.Add(time.Minute); !took.Equal(want) {
+		t.Fatalf("the blocked party took the lock at %v, want %v, the moment the holder let it go", took, want)
+	}
+}
+
+// TestALockOfTheDayLetGoUnheldPanics: as with a sync.Mutex, letting go a lock nobody holds is a mistake of the caller.
+func TestALockOfTheDayLetGoUnheldPanics(t *testing.T) {
+	t.Parallel()
+
+	start := time.Date(2026, 11, 18, 12, 0, 0, 0, moscow)
+	lock := daykit.New(clock.NewFixed(start), 1, start.Add(time.Hour)).NewLock()
+
+	defer func() {
+		if recover() == nil {
+			t.Fatal("Unlock of a lock nobody holds did not panic")
+		}
+	}()
+
+	lock.Unlock()
+}

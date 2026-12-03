@@ -7,7 +7,7 @@ export type TProfitMarketplace = components['schemas']['ProfitMarketplace'];
 export type TProfitAccount = components['schemas']['ProfitAccount'];
 /** An amount in the marketplace's own words: the kind it names and the kopecks. */
 export type TWordedAmount = components['schemas']['MoneyAmount'];
-/** The wyo server's kind of a charge: commission, delivery, storage, acceptance, fines, loyalty, deductions, other. */
+/** The wyo server's kind of a charge: commission, delivery, storage, acceptance, fines, loyalty, deductions, advertising, other. */
 export type TChargeGroup = components['schemas']['ChargeGroup'];
 /** The marketplace's own name and description of a kind of charge its documents name only by a number. */
 export type TChargeName = components['schemas']['ChargeName'];
@@ -15,6 +15,11 @@ export type TChargeName = components['schemas']['ChargeName'];
 export type TSalesReading = components['schemas']['SalesReading'];
 /** How far an account's money documents have been read (`ProfitAnswer.moneyReadings`). */
 export type { TMoneyReading } from '$lib/components/marketplaces/types';
+/** How far an account's advertising has been read, and whether it waits for its second key (`ProfitAnswer.advertisingReadings`). */
+export type TAdvertisingReading = components['schemas']['AdvertisingReading'];
+/** The advertising campaigns of a period (`GET /api/v1/advertising/campaigns`), and one of them with its spend. */
+export type TAdvertisingCampaignList = components['schemas']['AdvertisingCampaignList'];
+export type TAdvertisingCampaign = components['schemas']['AdvertisingCampaignRow'];
 /** The money documents a marketplace gave and the periods its balance covers (`GET /api/v1/money/documents`). */
 export type TMoneyDocumentList = components['schemas']['MoneyDocumentList'];
 export type TMoneyAccountDocuments = components['schemas']['MoneyAccountDocuments'];

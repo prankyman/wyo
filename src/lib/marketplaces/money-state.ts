@@ -1,4 +1,5 @@
 import type { TAccount } from '$lib/components/marketplaces/types';
+import { categoriesLacked } from './key-categories';
 
 /**
  * The categories and levels of access of a key without which wyo does not read all the money documents of an account (the
@@ -32,5 +33,5 @@ export function moneyStateOf(account: TAccount): TMoneyState {
 
 /** The categories of money documents the account's key lacks (`MONEY_CATEGORIES`), in the order the wyo server lists them. */
 export function moneyCategoriesLacked(account: Pick<TAccount, 'missingCategories'>): string[] {
-    return account.missingCategories.filter((category) => MONEY_CATEGORIES.includes(category));
+    return categoriesLacked(account, MONEY_CATEGORIES);
 }

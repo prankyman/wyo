@@ -17,7 +17,7 @@ import (
 func adapters(testBase string, clk clock.Clock, wait schedule.Waiter) (*marketplace.Registry, error) {
 	return registryOf(
 		wildberries.New(wildberries.Options{TestBase: testBase}),
-		ozon.New(ozon.Options{TestBase: testBase, Clock: clk}),
+		ozon.New(ozon.Options{TestBase: testBase, Clock: clk, Wait: wait}),
 		yandex.New(yandex.Options{TestBase: testBase, Clock: clk, Wait: wait}),
 	)
 }

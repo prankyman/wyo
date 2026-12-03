@@ -9,6 +9,50 @@ export interface ISelectOption<T extends string | number = string> {
     disabled?: boolean;
 }
 
+/** One choice of `Combobox`: the value it posts, its words, and optional more words searched with the label. */
+export interface IComboboxItem {
+    value: string;
+    label: string;
+    sublabel?: string;
+    /** More words the search finds the item by, never drawn: a zone's name in the list's own spelling (`Europe/Berlin`). */
+    keywords?: string;
+}
+
+export interface IComboboxProps {
+    items: IComboboxItem[];
+    value: string;
+    /** The name the chosen value is posted under (a hidden box); without it nothing is posted. */
+    name?: string;
+    id?: string;
+    placeholder?: string;
+    /** The words in the search box of the sheet a touch screen opens; «Поиск» when left out. */
+    searchPlaceholder?: string;
+    /** What is said when nothing matches the typed text. */
+    emptyText?: string;
+    disabled?: boolean;
+    /** The box holds a refused value: a red border and `aria-invalid`. */
+    invalid?: boolean;
+    'data-test'?: string;
+    ariaLabel?: string;
+    /**
+     * When provided, `items` is treated as results supplied by the caller and rendered as they are: the built-in client-side
+     * filter is skipped. Called with the raw input text on every keystroke; the caller owns debouncing and updating `items`.
+     */
+    onSearch?: (query: string) => void;
+    /** Open the suggestion list as soon as the person starts typing. Default false. */
+    openAsYouType?: boolean;
+    /** Called when the person commits an option (pointer or keyboard). */
+    onSelect?: (value: string, label: string) => void;
+    /** Called on Enter when no option has been committed, passing the raw input text. */
+    onEnter?: (query: string) => void;
+    /** Additional classes for the visible input field. */
+    inputClass?: string;
+    /** Render the right-hand caret trigger. Default true. */
+    showCaret?: boolean;
+    /** A search is under way: a bar runs along the top of the open list. Default false. */
+    loading?: boolean;
+}
+
 /** A link under the paragraphs of a «?» popup; it opens in a new tab (`HelpTooltip`'s `links`). */
 export interface IHelpLink {
     label: string;

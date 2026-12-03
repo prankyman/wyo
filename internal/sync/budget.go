@@ -12,8 +12,11 @@ import (
 // maxDoublings keeps a long run of 429 answers from growing the wait without end (2^10 times the header's seconds).
 const maxDoublings = 10
 
-// BudgetKey names one budget: an account (0 for a key checked before it is saved), a limit group and a host.
+// BudgetKey names one budget: a seller (the marketplace's code and the seller profile the key was found to belong to: every
+// account of one seller draws from one budget, Plan 12, section K) or, for a key whose seller is not known yet, an account (0 for a
+// key checked before it is saved); a limit group and a host.
 type BudgetKey struct {
+	Seller    string
 	AccountID int64
 	Group     string
 	Host      string

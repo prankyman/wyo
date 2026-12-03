@@ -70,10 +70,10 @@ func TestTheMarketplacesAreListedFromTheirAdapters(t *testing.T) {
 	got := signedIn(t).call(t, http.MethodGet, "/api/v1/marketplaces", "")
 
 	// The memory adapter confirms an order (it does not claim to pack it) and declares no hand-over steps, so it needs all six.
-	want := `{"marketplaces":[{"capabilities":["key.check","warehouses.read","orders.new","orders.states","orders.feed"],` +
+	want := `{"marketplaces":[{"advertisingInMoneyDocument":false,"capabilities":["key.check","warehouses.read","orders.new","orders.states","orders.feed"],` +
 		`"code":"memory","exchangeFlow":"confirm","givesDeadline":false,"handoverSettings":[],` +
 		`"handoverSteps":["batch","move","boxes","shipping","close","documents"],"keyFields":[{"name":"token","secret":true}],"mark":"ink",` +
-		`"receivesNotifications":false}]}`
+		`"receivesNotifications":false,"secondKeyFields":[]}]}`
 	if got.Status != http.StatusOK || got.Body != want {
 		t.Fatalf("status %d\n got  %s\n want %s", got.Status, got.Body, want)
 	}
@@ -90,7 +90,8 @@ func TestAnAddedAccountIsAnsweredWithItsKeysLastFourCharactersOnly(t *testing.T)
 	}
 
 	noon := apikit.Noon().UTC().Format(time.RFC3339)
-	want := fmt.Sprintf(`{"createdAt":%q,"deadlineHours":48,"failuresInRow":0,"hasOrders":false,"id":1,"keyLast4":"7788",`+
+	want := fmt.Sprintf(`{"advertising":{"accountId":1,"accountName":"Основной","historyBegun":false,"historyDone":false,`+
+		`"marketplace":"memory","needsSecondKey":false,"reads":false},"createdAt":%q,"deadlineHours":48,"failuresInRow":0,"hasOrders":false,"id":1,"keyLast4":"7788",`+
 		`"keyType":"personal","lastCheckAt":%q,"lastSuccessAt":%q,"marketplace":"memory","missingCategories":[],`+
 		`"money":{"accountId":1,"accountName":"Основной","historyBegun":false,"historyDone":false,"historyLeft":0,"marketplace":"memory","reads":false},`+
 		`"name":"Основной",`+

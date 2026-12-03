@@ -10,6 +10,8 @@
 #                                                      copy written by tools/specfix into a temporary folder: Ozon's file
 #                                                      departs from OpenAPI where the generator refuses it, and the
 #                                                      committed file is never edited (api/ozon/README.md)
+#   internal/marketplace/ozon/performance/performanceapi/  from api/ozon/performance-api.json (oapi-codegen), Ozon's
+#                                                      advertising cabinet, through a corrected copy the same way
 #   internal/marketplace/yandex/yandexapi/             from api/yandex/ (oapi-codegen), through one joined copy written by
 #                                                      tools/specfix join into a temporary folder: the generator stops on
 #                                                      the tree of files as published (api/yandex/README.md)
@@ -42,15 +44,19 @@ GENERATED=(
     internal/marketplace/wildberries/wbapi/reports/reports.gen.go
     internal/marketplace/wildberries/wbapi/analytics/analytics.gen.go
     internal/marketplace/wildberries/wbapi/finances/finances.gen.go
+    internal/marketplace/wildberries/wbapi/promotion/promotion.gen.go
     internal/marketplace/ozon/ozonapi/ozonapi.gen.go
+    internal/marketplace/ozon/performance/performanceapi/performanceapi.gen.go
     internal/marketplace/yandex/yandexapi/yandexapi.gen.go
     src/lib/api/wyo-api.d.ts
     internal/store/db/accounts.sql.go
+    internal/store/db/advertising.sql.go
     internal/store/db/db.go
     internal/store/db/exchange.sql.go
     internal/store/db/journal.sql.go
     internal/store/db/models.go
     internal/store/db/migrations.sql.go
+    internal/store/db/money.sql.go
     internal/store/db/notifications.sql.go
     internal/store/db/orders.sql.go
     internal/store/db/people.sql.go
@@ -77,6 +83,7 @@ generate_into() {
     local copies
     copies="$(mktemp -d)"
     go run ./tools/specfix "$root/api/ozon/seller-api.json" "$copies/seller-api.json" >/dev/null
+    go run ./tools/specfix "$root/api/ozon/performance-api.json" "$copies/performance-api.json" >/dev/null
     # So does the joined copy of Яндекс Маркет's tree (the rule «join» of internal/specfix).
     go run ./tools/specfix join "$root/api/yandex/openapi.yaml" "$copies/yandex.yaml" >/dev/null
 
@@ -90,7 +97,9 @@ generate_into() {
         oapi-codegen -config "$root/api/codegen/wildberries-reports.cfg.yaml" "$root/api/wildberries/12-reports.yaml"
         oapi-codegen -config "$root/api/codegen/wildberries-analytics.cfg.yaml" "$root/api/wildberries/11-analytics.yaml"
         oapi-codegen -config "$root/api/codegen/wildberries-finances.cfg.yaml" "$root/api/wildberries/13-finances.yaml"
+        oapi-codegen -config "$root/api/codegen/wildberries-promotion.cfg.yaml" "$root/api/wildberries/08-promotion.yaml"
         oapi-codegen -config "$root/api/codegen/ozon.cfg.yaml" "$copies/seller-api.json"
+        oapi-codegen -config "$root/api/codegen/ozon-performance.cfg.yaml" "$copies/performance-api.json"
         oapi-codegen -config "$root/api/codegen/yandex.cfg.yaml" "$copies/yandex.yaml"
     )
     rm -rf "$copies"

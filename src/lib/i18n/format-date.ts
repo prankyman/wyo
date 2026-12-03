@@ -5,7 +5,35 @@
  *
  * Presets name the option shapes in use. Pass `{}` to get Intl's own numeric default, which is what a bare
  * `toLocaleDateString(locale)` produces.
+ *
+ * EVERY MOMENT IS WRITTEN IN THE ZONE THE OWNER CHOSE on «Настройки» (the wyo server tells it in `GET /api/v1/meta`, the meta store
+ * hands it to `setDisplayZone`): until one is chosen it is Moscow's. A caller's own `timeZone` in its options wins (`formatIsoDay`
+ * keeps `UTC`: a calendar day stays the day it is).
  */
+
+/** The zone wyo writes and counts in until the owner chooses one. */
+export const DEFAULT_ZONE = 'Europe/Moscow';
+
+let zone = DEFAULT_ZONE;
+
+/** The zone every moment is written in now (an IANA name such as `Asia/Novosibirsk`). */
+export function displayZone(): string {
+    return zone;
+}
+
+/**
+ * Chooses the zone every moment is written in. A name no zone has is ignored, so a wrong answer can never stop a page from
+ * drawing: the zone stays as it was.
+ */
+export function setDisplayZone(name: string): void {
+    try {
+        new Intl.DateTimeFormat('en', { timeZone: name });
+    } catch {
+        return;
+    }
+    zone = name;
+}
+
 export const DATE_FORMAT: Intl.DateTimeFormatOptions = { day: '2-digit', month: 'short', year: 'numeric' };
 export const DATE_TIME_FORMAT: Intl.DateTimeFormatOptions = { ...DATE_FORMAT, hour: '2-digit', minute: '2-digit' };
 /** `Sep 7, 2026`. */
@@ -18,12 +46,27 @@ export const DATE_TIME_FORMAT_NATURAL: Intl.DateTimeFormatOptions = {
 /** `7 September 2026`. */
 export const DATE_FORMAT_LONG: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'long', day: 'numeric' };
 
+/**
+ * The year, the month (1 to 12) and the day of the month that `moment` has in the chosen zone. The digits are read in a language
+ * of their own choosing, so the result never depends on the page's language: it is a count, not a text.
+ */
+export function zoneCalendarDay(moment: Date): { year: number; month: number; day: number } {
+    const parts = new Intl.DateTimeFormat('en', {
+        timeZone: zone,
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric'
+    }).formatToParts(moment);
+    const part = (type: string) => Number(parts.find((candidate) => candidate.type === type)?.value);
+    return { year: part('year'), month: part('month'), day: part('day') };
+}
+
 export function formatDate(
     value: string | Date,
     locale: string,
     options: Intl.DateTimeFormatOptions = DATE_FORMAT
 ): string {
-    return new Date(value).toLocaleDateString(locale, options);
+    return new Date(value).toLocaleDateString(locale, { timeZone: zone, ...options });
 }
 
 export function formatDateTime(
@@ -31,7 +74,7 @@ export function formatDateTime(
     locale: string,
     options: Intl.DateTimeFormatOptions = DATE_TIME_FORMAT
 ): string {
-    return new Date(value).toLocaleString(locale, options);
+    return new Date(value).toLocaleString(locale, { timeZone: zone, ...options });
 }
 
 /**
@@ -43,7 +86,7 @@ export function formatDateParts(
     locale: string,
     options: Intl.DateTimeFormatOptions
 ): Intl.DateTimeFormatPart[] {
-    return new Intl.DateTimeFormat(locale, options).formatToParts(new Date(value));
+    return new Intl.DateTimeFormat(locale, { timeZone: zone, ...options }).formatToParts(new Date(value));
 }
 
 /**

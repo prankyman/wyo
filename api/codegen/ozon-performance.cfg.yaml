@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oapi-codegen/oapi-codegen/v2.8.2/configuration-schema.json
+# Ozon's description file of its advertising cabinet, api/ozon/performance-api.json, limited to the seven methods Plan 12 uses
+# (.agents/research/ozon-performance-advertising-check-2026-12-02.md, sections 4 to 6): the list of campaigns, the spend of the
+# campaigns per day, the spend of the products of pay-per-click campaigns per day, the two reports of pay-per-order spend per
+# order, a report's state and its file. Every one only reads: the types and a client. No method that creates, changes or stops a
+# campaign or sets a bid. The request for a token is described in the file only as text, so it is no method here; it is written by
+# hand in internal/marketplace/ozon/performance (constitution, principle VI).
+package: performanceapi
+output: internal/marketplace/ozon/performance/performanceapi/performanceapi.gen.go
+generate:
+    models: true
+    client: true
+output-options:
+    resolve-type-name-collisions: true
+    include-operation-ids:
+        - ListCampaigns
+        - GetCampaignExpense
+        - SearchPromoProductsSKUStatistics2
+        - SearchPromoOrdersReportSubmitRequest
+        - GenerateAllSkuPromoOrdersReport
+        - StatisticsCheck
+        - DownloadStatistics

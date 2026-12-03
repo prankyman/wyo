@@ -123,13 +123,7 @@ func (rows *reportRows) dayOf(r *reportRow) string {
 }
 
 // reportCurrency is the currency of a row's amounts: the rouble when the row names none or names RUB.
-func reportCurrency(r *reportRow) string {
-	if r.Currency == "" || r.Currency == "RUB" {
-		return marketplace.Rouble
-	}
-
-	return r.Currency
-}
+func reportCurrency(r *reportRow) string { return currencyNamed(r.Currency) }
 
 // add reads one row: each of its charge columns, and the sale it makes when it makes one.
 func (rows *reportRows) add(r reportRow) error {

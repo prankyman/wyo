@@ -85,6 +85,15 @@ func currencyOf(code *int) string {
 	return strconv.Itoa(*code)
 }
 
+// currencyNamed is the currency a row of a money list names: the rouble when it names none or names RUB, else the code as written.
+func currencyNamed(code string) string {
+	if code == "" || code == "RUB" {
+		return marketplace.Rouble
+	}
+
+	return code
+}
+
 // withPrices gives a line its prices and the currency they are in, when one of the prices is given.
 func withPrices(line marketplace.Line, buyer, seller *int64, currency string) marketplace.Line {
 	if buyer == nil && seller == nil {

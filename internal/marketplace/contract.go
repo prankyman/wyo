@@ -55,6 +55,9 @@ const (
 
 	// Plan 11: the marketplaces' money documents (financial reports), only read.
 	MoneyRead Capability = "money.read"
+
+	// Plan 12: what a marketplace charged for advertising, per campaign and day and per product, only read.
+	AdvertisingRead Capability = "advertising.read"
 )
 
 // supportedNow are the parts the engine can drive today. An adapter that claims another part fails the contract suite.
@@ -62,7 +65,7 @@ var supportedNow = []Capability{
 	KeyCheck, WarehousesRead, OrdersNew, OrdersStates, OrdersFeed,
 	OrdersConfirm, LabelsFetch, CodesReport, CodesVerdict, HandoverGroup, HandoverClose, HandoverDocuments, OrdersPack,
 	OrdersChanges, OrdersNamed, NotificationsReceive, OrdersReady, OrdersCourierCode, ProductsRead, StockRead,
-	SalesRead, SalesNamed, MoneyRead,
+	SalesRead, SalesNamed, MoneyRead, AdvertisingRead,
 }
 
 // AllCapabilities lists every part of the contract, the supported ones first.
@@ -167,6 +170,9 @@ type Description struct {
 	// MoneyByDays says a money document replaces every row of the account's earlier documents in its days, not only its own
 	// earlier rows: the marketplace gives the same days anew in each document (Яндекс Маркет's report for a span of days).
 	MoneyByDays bool
+	// Advertising is how advertising.read is read (Plan 12): its windows, its history, the recent days read again, whether the money
+	// document already holds the billed spend, the money document's kinds of advertising and the second key.
+	Advertising AdvertisingOf
 }
 
 // MessageKey is the family of the adapter's texts in messages/: <family>.name, <family>.help, <family>.key.<field>.*.
@@ -191,7 +197,11 @@ func (d Description) NeedsStep(step string) bool {
 // it is 0). RemainingHeader names the header by which the marketplace tells how many calls remain, and RetryHeader the one
 // by which it tells, with the limit's status, how long to wait: a number of seconds, or, when RetryIsDate, the date until
 // which the limit holds (RFC 822); empty when it tells none.
+//
+// Global says the group's limit is one for every account of the wyo server together, not one per seller (Plan 12: a limit whose
+// owner the marketplace does not document is counted as one for all, so that no reading of it can go over).
 type LimitGroup struct {
+	Global          bool
 	Name            string
 	Interval        time.Duration
 	Burst           int
@@ -221,6 +231,10 @@ func (l LimitGroup) MetBy(status int) bool {
 // name for one host, or *.domain for any host under that domain (never the bare domain, never another domain that merely
 // ends with the same letters). NoKey says the caller sends no key and no key header on this route: the request goes to a
 // file link that carries its own token, and the journal names its path as a link to a file, never the link.
+//
+// Key names the key of the account the route needs (Plan 12): KeyAccount, the account's own key, or KeySecond, the account's second
+// key, of which the caller puts into the request only what the adapter's AuthorizeSecond puts — never the account's own key.
+// KeyBody says the route carries the second key itself, in the body the adapter's SecondKeyBody makes (the request for a token).
 type Route struct {
 	Method   string
 	Template string
@@ -229,6 +243,8 @@ type Route struct {
 	Write    bool
 	Host     string
 	NoKey    bool
+	Key      string
+	KeyBody  bool
 }
 
 // Doer sends one request; the engine's caller is the only Doer an adapter is ever given.
@@ -239,13 +255,16 @@ type Doer interface {
 // Conn is what an adapter is given to reach its marketplace for one account and one job: the caller, which adds the
 // key, keeps the budget and writes the journal, whether the account's key is a test key, the categories (the
 // adapter's own codes) its key was found to lack at its last check, so that the part needing one is not asked, and the
-// seller profile the account's key was found to belong to (empty for a key checked before it is saved). OnRefused, set by
-// the caller, journals a request the adapter refused before it left (Refused).
+// seller profile the account's key was found to belong to (empty for a key checked before it is saved). Second is the field
+// of the account's second key that is not secret (Plan 12; a client's number that names the key), empty when the account has no
+// second key: an adapter keeps what the key gives under it. OnRefused, set by the caller, journals a request the adapter refused
+// before it left (Refused).
 type Conn struct {
 	Doer      Doer
 	Test      bool
 	Missing   []string
 	Profile   string
+	Second    string
 	OnRefused func(ctx context.Context, method, host string)
 }
 

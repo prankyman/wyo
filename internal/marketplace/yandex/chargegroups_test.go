@@ -31,7 +31,7 @@ func TestEveryKindOfFeeOfTheStatsHasItsGroup(t *testing.T) {
 		yandexapi.FULFILLMENTWITHDRAW:       marketplace.GroupDelivery,
 		yandexapi.RETURNEDORDERSSTORAGE:     marketplace.GroupStorage,
 		yandexapi.LOYALTYPARTICIPATIONFEE:   marketplace.GroupLoyalty,
-		yandexapi.AUCTIONPROMOTION:          marketplace.GroupOther,
+		yandexapi.AUCTIONPROMOTION:          marketplace.GroupAdvertising,
 		yandexapi.INSTALLMENT:               marketplace.GroupOther,
 		yandexapi.ITEMBOOKING:               marketplace.GroupOther,
 	}

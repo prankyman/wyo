@@ -66,6 +66,14 @@ describe('«Журнал запросов»', () => {
         expect(rows[1]).toHaveTextContent('service_unavailable');
     });
 
+    it('names a request for a file by its link as a file, never by the placeholder the wyo server writes for its address', () => {
+        renderPageWith(Page, pageData({ entries: [journalEntryOf({ path: '{label file}' })] }));
+
+        const row = within(screen.getByTestId('journal-list-table')).getByTestId('journal-list-row');
+        expect(row).toHaveTextContent('GET файл по ссылке маркетплейса');
+        expect(row).not.toHaveTextContent('{label file}');
+    });
+
     it('says the journal is empty and why, when nothing was asked yet', () => {
         renderPageWith(Page, pageData({ entries: [] }));
 

@@ -59,6 +59,8 @@ import (
 //	POST /__control/money/correct       (settle), one more row of its product (correct), what the next reports are (report), the
 //	POST /__control/money/report        cabinet without the subscription «Медиум» (old; answers earliest, the first day it may ask
 //	POST /__control/money/old           for), and GET /__control/report-files, the requests for the reports' files
+//	POST /__control/money/advertise     a delivered order's advertising (Plan 12): a «boost» row of its product and a «shelf» row of the
+//	                                    campaign named (campaign_id, campaign_name), part of it paid with bonuses
 //
 // Every change of an order moves its updateDate to the clock's now.
 func (s *Server) controlRoutes(mux *http.ServeMux) {

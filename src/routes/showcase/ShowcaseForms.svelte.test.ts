@@ -33,6 +33,11 @@ describe('ShowcaseForms', () => {
         expect(screen.getByTestId('showcase-forms-form')).toContainElement(screen.getByTestId('real-form'));
         expect(screen.getByTestId('showcase-text-disabled')).toBeDisabled();
         expect(screen.getByTestId('showcase-text-disabled')).toHaveClass('disabled:opacity-50');
+        expect((screen.getByTestId('showcase-combobox-normal-trigger') as HTMLInputElement).value).toBe(
+            text('showcase.forms.option.second')
+        );
+        expect(screen.getByTestId('showcase-combobox-invalid-trigger')).toHaveAttribute('aria-invalid', 'true');
+        expect(screen.getByTestId('showcase-combobox-disabled-trigger')).toBeDisabled();
         expect(screen.getByTestId('showcase-button-disabled')).toBeDisabled();
         expect(screen.getByTestId('showcase-button-busy')).toHaveAttribute('aria-busy', 'true');
         expect(screen.getByTestId('showcase-once')).toHaveTextContent(text('showcase.forms.secret.note'));

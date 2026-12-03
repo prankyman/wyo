@@ -2,6 +2,7 @@ package settings_test
 
 import (
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/prankyman/wyo/internal/settings"
 	"github.com/prankyman/wyo/internal/store"
 	"github.com/prankyman/wyo/internal/testkit/storekit"
+	"github.com/prankyman/wyo/internal/zone"
 )
 
 var moscow = time.FixedZone("MSK", 3*60*60)
@@ -21,10 +23,10 @@ func newService(t *testing.T) (*settings.Service, *store.Store) {
 
 	st := storekit.Open(t)
 
-	return settings.NewService(st, clock.NewFixed(noon())), st
+	return settings.NewService(st, clock.NewFixed(noon()), nil), st
 }
 
-func TestTheRegistryHoldsItsSettingsInThreeGroups(t *testing.T) {
+func TestTheRegistryHoldsItsSettingsInFourGroups(t *testing.T) {
 	t.Parallel()
 
 	svc, _ := newService(t)
@@ -34,8 +36,15 @@ func TestTheRegistryHoldsItsSettingsInThreeGroups(t *testing.T) {
 		t.Fatalf("Groups: %v", err)
 	}
 
-	if len(groups) != 3 || groups[0].ID != "updates" || groups[1].ID != "security" || groups[2].ID != "tax" {
+	if len(groups) != 4 || groups[0].ID != "updates" || groups[1].ID != "security" || groups[2].ID != "tax" || groups[3].ID != "time" {
 		t.Fatalf("groups %+v", groups)
+	}
+
+	// The time zone (Plan 12, section J): a choice among the zones offered, Moscow's until one is saved.
+	tz := groups[3].Settings[0]
+	if len(groups[3].Settings) != 1 || tz.Key != "time.zone" || tz.Kind != settings.KindChoice || tz.Value != "Europe/Moscow" ||
+		tz.Default != "Europe/Moscow" || !slices.Equal(tz.Choices, zone.Offered()) {
+		t.Fatalf("the time zone: %+v", groups[3].Settings)
 	}
 
 	// The tax (Plan 10): the rate in hundredths of a percent, 0 to 100 %, 0 when no tax is counted, and what it is counted of.
@@ -276,7 +285,7 @@ func TestTheUpdatesChoiceOfInitIsWrittenOnlyIntoANewDatabase(t *testing.T) {
 		t.Fatal("an existing database is not created again")
 	}
 
-	reopened := settings.NewService(again, clock.NewFixed(noon()))
+	reopened := settings.NewService(again, clock.NewFixed(noon()), nil)
 	must(t, reopened.SeedUpdates(t.Context(), true))
 
 	if auto, _ := reopened.AutoUpdates(t.Context()); auto {

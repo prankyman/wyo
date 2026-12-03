@@ -13,7 +13,6 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/prankyman/wyo/internal/accounts"
 	"github.com/prankyman/wyo/internal/auth"
@@ -30,6 +29,7 @@ import (
 	"github.com/prankyman/wyo/internal/settings"
 	"github.com/prankyman/wyo/internal/store"
 	"github.com/prankyman/wyo/internal/sync"
+	"github.com/prankyman/wyo/internal/zone"
 )
 
 const (
@@ -76,8 +76,9 @@ type Deps struct {
 	// which ends with the answer.
 	Refresher Refresher
 	Lifetime  context.Context
-	// Location is the installation's time zone: the dates of a filter are its days.
-	Location *time.Location
+	// Zone holds the time zone the owner chose (Plan 12, section J): the dates of a filter, «today» and every day the API counts
+	// are its days; nil is Moscow's.
+	Zone *zone.Holder
 	// Clock gives the moment the overview counts the orders past their deadline at.
 	Clock clock.Clock
 
@@ -103,6 +104,8 @@ type Refresher interface {
 	SalesHistory(ctx context.Context, accountID int64) (sync.SalesHistoryState, error)
 	// MoneyHistory says how far an account's money documents have been read (Plan 11).
 	MoneyHistory(ctx context.Context, accountID int64) (sync.MoneyHistoryState, error)
+	// AdvertisingOf says how far an account's advertising has been read (Plan 12).
+	AdvertisingOf(ctx context.Context, accountID int64) (sync.AdvertisingState, error)
 }
 
 // api implements the generated interface.
@@ -133,10 +136,6 @@ func New(deps Deps) (http.Handler, error) {
 
 	if deps.Lifetime == nil {
 		deps.Lifetime = context.Background()
-	}
-
-	if deps.Location == nil {
-		deps.Location = time.UTC
 	}
 
 	if deps.Clock == nil {
@@ -255,7 +254,9 @@ func sessionOf(r *http.Request) auth.Session {
 
 // GetMeta answers GET /api/v1/meta.
 func (a *api) GetMeta(w http.ResponseWriter, _ *http.Request) {
+	z := a.deps.Zone.Current()
 	writeJSON(w, http.StatusOK, gen.Meta{
 		Name: "wyo", Version: a.deps.Info.Version, Mode: gen.MetaMode(a.deps.Info.Mode), FulfilmentCentre: a.deps.Info.FulfilmentCentre,
+		TimeZone: gen.TimeZone{Name: z.Name, Chosen: z.Chosen},
 	})
 }

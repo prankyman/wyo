@@ -24,7 +24,10 @@
     const locale = $derived(getLocale(lang));
 </script>
 
-<dl class="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]" data-test={dataTest}>
+<dl
+    class="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-[minmax(0,14rem)_minmax(min-content,1fr)]"
+    data-test={dataTest}
+>
     {#each items as item (item.key)}
         <dt class={['flex items-center gap-1 text-xs text-ink-600 sm:text-sm', item.breakdown && 'sm:col-span-2']}>
             {item.label}

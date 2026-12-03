@@ -16,6 +16,7 @@ import (
 	"github.com/prankyman/wyo/internal/marketplace"
 	"github.com/prankyman/wyo/internal/marketplace/contracttest"
 	"github.com/prankyman/wyo/internal/marketplace/ozon"
+	"github.com/prankyman/wyo/internal/marketplace/ozon/performance"
 	"github.com/prankyman/wyo/internal/testkit/synckit"
 )
 
@@ -80,6 +81,7 @@ func TestTheAdapterKeepsTheContractAgainstTheFake(t *testing.T) {
 				"posting_number": number, "status": "cancelled", "cancellation_type": "customer",
 			})
 		},
+		Advertising: advertisingFixture(r),
 		Stock: contracttest.StockFixture{
 			PageSize: smallPage,
 			NewProduct: func(t *testing.T, key map[string]string, p marketplace.Product) string {
@@ -194,6 +196,10 @@ func TestEveryRouteIsAMethodOfOzonsOwnDescriptionFileAndOfTheFake(t *testing.T) 
 			continue // the file of a label: not a method of Ozon's API, and the fake serves it under the file host
 		}
 
+		if route.Host == performance.Host {
+			continue // the advertising cabinet's methods are of its own file and fake (TestEveryRouteOfTheCabinet...)
+		}
+
 		if _, ok := file.Paths[route.Template][strings.ToLower(route.Method)]; !ok {
 			t.Errorf("%s %s is not a method of Ozon's description file", route.Method, route.Template)
 		}
@@ -246,8 +252,12 @@ func TestTheRoutesSayWhichCallsWriteAndWhichOneIsTheLabelFileWithoutAKey(t *test
 			t.Errorf("%s writes: %v, want %v", route.Template, route.Write, writes[route.Template])
 		}
 
+		if route.Host == performance.Host {
+			continue // the advertising cabinet's methods (TestEveryRouteOfTheCabinet...)
+		}
+
 		if route.Host != "" {
-			t.Errorf("%s is pinned to %q: only the file's route is", route.Template, route.Host)
+			t.Errorf("%s is pinned to %q: only the file's route and the cabinet's are", route.Template, route.Host)
 		}
 	}
 
@@ -255,7 +265,7 @@ func TestTheRoutesSayWhichCallsWriteAndWhichOneIsTheLabelFileWithoutAKey(t *test
 		t.Errorf("%d routes go without a key, want the one of the label file", files)
 	}
 
-	if hosts := adapter.Hosts(); !slices.Equal(hosts, []string{"api-seller.ozon.ru", "*.ozone.ru"}) {
+	if hosts := adapter.Hosts(); !slices.Equal(hosts, []string{"api-seller.ozon.ru", "*.ozone.ru", "api-performance.ozon.ru"}) {
 		t.Errorf("the hosts are %v", hosts)
 	}
 

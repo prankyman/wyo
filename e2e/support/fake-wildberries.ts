@@ -17,26 +17,33 @@ export const FAKE_SELLER = { id: '00000000-0000-0000-0000-000000000001', name: '
 export const TOKEN_TYPE = { base: 1, test: 2, personal: 3, service: 4 } as const;
 
 /**
- * The bits of the field `s` the connector reads: the categories «Контент», «Аналитика», «Маркетплейс», «Статистика» and «Финансы»
- * (the weekly realization reports, Plan 11), and «только на чтение» (`internal/fakes/wildberries/token.go`).
+ * The bits of the field `s` the connector reads: the categories «Контент», «Аналитика», «Маркетплейс», «Статистика», «Продвижение»
+ * (the advertising, Plan 12) and «Финансы» (the weekly realization reports, Plan 11), and «только на чтение»
+ * (`internal/fakes/wildberries/token.go`).
  */
 export const CATEGORY = {
     content: 1 << 1,
     analytics: 1 << 2,
     marketplace: 1 << 4,
     statistics: 1 << 5,
+    promotion: 1 << 6,
     finance: 1 << 13
 } as const;
 const READ_ONLY_BIT = 1 << 30;
 const ALL_CATEGORIES =
-    CATEGORY.content | CATEGORY.analytics | CATEGORY.marketplace | CATEGORY.statistics | CATEGORY.finance;
+    CATEGORY.content |
+    CATEGORY.analytics |
+    CATEGORY.marketplace |
+    CATEGORY.statistics |
+    CATEGORY.promotion |
+    CATEGORY.finance;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface ITokenClaims {
     /** The token's type; a Personal token when left out. */
     type?: (typeof TOKEN_TYPE)[keyof typeof TOKEN_TYPE];
-    /** The categories it opens; all five of `CATEGORY` when left out. */
+    /** The categories it opens; all six of `CATEGORY` when left out. */
     categories?: number;
     /** When it stops working; 180 days from now when left out. */
     expiresAt?: Date;
@@ -177,6 +184,8 @@ export async function sellFakeProduct(
         article: string;
         barcode: string;
         tech_size?: string;
+        /** The card's number (`nmId`), which ties the sale to the card's advertising; none when left out. */
+        nm_id?: number;
         price_with_disc?: number;
         finished_price?: number;
         for_pay?: number;
@@ -184,6 +193,18 @@ export async function sellFakeProduct(
 ): Promise<string> {
     const answer = (await control(token, 'sales', sale)) as { sale_id: string };
     return answer.sale_id;
+}
+
+/**
+ * A campaign of the token's seller that advertised the card `nm_id` on `day` (`/__control/advertising/run`, Plan 12): Wildberries
+ * charged 300 ₽ from the balance and 100 ₽ from the bonuses for it, and its statistics tie 200,10 ₽ of it to the card (150,10 ₽ in
+ * the search, 50,00 ₽ in the recommendations); the rest is the campaign's, no product's.
+ */
+export async function runFakeAdvertising(
+    token: string,
+    run: { day: string; name: string; nm_id: number }
+): Promise<void> {
+    await control(token, 'advertising/run', run);
 }
 
 /** The buyer returns the unit of the sale `saleId`: a row `R…` of the same product is added, carrying the sale's amounts. Returns its number. */

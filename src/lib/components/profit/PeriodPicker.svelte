@@ -19,7 +19,7 @@
      * The choice of the period of «Прибыль»: «Вчера», «7 дней», «30 дней», «Этот месяц», «Прошлый месяц», each one press, and «Свой
      * период», which opens two days to type. The period lives in the page's address (`from`, `to`), so a page can be opened again
      * by its link and the back button returns to the period before; a new period starts the lists on their first page and closes the
-     * opened row. The ready periods are counted from `today` as the browser knows it. A period of its own needs both days, the last
+     * opened row. The ready periods are counted from `today`, the page's own (`zoneToday()` of `src/lib/profit/period.ts`: the calendar day in the zone the owner chose). A period of its own needs both days, the last
      * not before the first; the form checks it before it moves the address and says what is wrong under the day.
      */
     interface IProps {
@@ -29,7 +29,7 @@
         /** The period shown now, as the wyo server answered it: `YYYY-MM-DD`. */
         from: string;
         to: string;
-        /** Today in the browser: the ready periods are counted from it. */
+        /** Today in the chosen zone (`zoneToday()`): the ready periods are counted from it. */
         today: Date;
         /** The strip is `<dataTest>`, a choice `<dataTest>-tab-<id>`, the form `<dataTest>-form`, its days `<dataTest>-from` and `-to`. */
         dataTest?: string;

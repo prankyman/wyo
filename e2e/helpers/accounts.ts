@@ -80,6 +80,15 @@ export async function readMoneyNow(context: BrowserContext, server: IWyoServer):
     expect(response.status(), 'the test build read the money documents').toBe(204);
 }
 
+/**
+ * Reads the advertising of every account at once (`POST /__test/advertising/run`, which only a test build answers, without the day the
+ * job waits between two readings): a spec reads again what it changed in a fake marketplace's advertising.
+ */
+export async function readAdvertisingNow(context: BrowserContext, server: IWyoServer): Promise<void> {
+    const response = await context.request.post(`${server.origin}/__test/advertising/run`);
+    expect(response.status(), 'the test build read the advertising').toBe(204);
+}
+
 /** The number of orders the wyo server holds (`GET /api/v1/orders`). */
 async function orderTotal(context: BrowserContext, server: IWyoServer): Promise<number> {
     const response = await context.request.get(`${server.origin}/api/v1/orders`);

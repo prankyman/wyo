@@ -36,6 +36,8 @@ const (
 	hostAnalytics          = "seller-analytics-api.wildberries.ru"
 	// hostFinance is the host of the realization reports (13-finances.yaml), which has no sandbox.
 	hostFinance = "finance-api.wildberries.ru"
+	// hostPromotion is the host of the advertising methods (08-promotion.yaml), which has no sandbox.
+	hostPromotion = "advert-api.wildberries.ru"
 )
 
 // The token categories the adapter needs (WBT §2.2), by their codes in the connector's data.
@@ -46,6 +48,8 @@ const (
 	categoryAnalytics   = "analytics"
 	// categoryFinance is «Финансы» (bit 13 of the token's mask): «Баланс, Финансовые отчёты».
 	categoryFinance = "finance"
+	// categoryPromotion is «Продвижение» (bit 6): «Для доступа к методам используйте токен для категории Продвижение» (08-promotion.yaml).
+	categoryPromotion = "promotion"
 )
 
 // The limit groups (WBC §2). A group is counted per host by the engine.
@@ -61,6 +65,11 @@ const (
 	groupOwnStock = "analytics_stock"
 	// groupFinance is the list of the realization reports and their details, which share one budget.
 	groupFinance = "finance"
+	// The three methods of advertising, each with a limit of its own (08-promotion.yaml): the list of campaigns, the list of what was
+	// billed, and the statistics.
+	groupPromotionCount     = "promotion_count"
+	groupPromotionUpd       = "promotion_upd"
+	groupPromotionFullstats = "promotion_fullstats"
 )
 
 // The paths of the routes, as the description files write them.
@@ -78,6 +87,10 @@ const (
 	// The realization reports: the list, and the rows of one report.
 	pathReports      = "/api/finance/v1/sales-reports/list"
 	pathReportDetail = "/api/finance/v1/sales-reports/detailed/{reportId}"
+	// The advertising: the campaigns grouped by type and status, what each was billed, the statistics per product and day.
+	pathPromotionCount = "/adv/v1/promotion/count"
+	pathPromotionUpd   = "/adv/v1/upd"
+	pathFullstats      = "/api/advert/v4/fullstats"
 )
 
 // Options builds the adapter.
@@ -121,7 +134,7 @@ func (a *Adapter) Describe() marketplace.Description {
 			marketplace.KeyCheck, marketplace.WarehousesRead, marketplace.OrdersNew, marketplace.OrdersStates, marketplace.OrdersFeed,
 			marketplace.OrdersConfirm, marketplace.LabelsFetch, marketplace.CodesReport, marketplace.CodesVerdict,
 			marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments, marketplace.ProductsRead, marketplace.StockRead, marketplace.SalesRead,
-			marketplace.MoneyRead,
+			marketplace.MoneyRead, marketplace.AdvertisingRead,
 		},
 		HandoverSettings: handoverSettings(),
 		// A supply takes the orders put into it, is given its boxes and its shipping, is closed and then has its documents:
@@ -136,6 +149,10 @@ func (a *Adapter) Describe() marketplace.Description {
 		// The realization reports: «Данные доступны с 29 января 2024 года», so a year is listed once; one report is read in a
 		// reading, because the finance methods allow one request a minute (the list takes one, so does each report's page).
 		MoneyHistory: moneyHistory, MoneyPerReading: 1,
+		// The advertising: a window of at most 31 days («Минимальный интервал 1 день, максимальный 31», «Максимальный период в запросе —
+		// 31 день»), a year back like the money, the last week read again; the weekly report holds no advertising (WSM F), so the
+		// billed spend is the one of the advertising's own list of charges and no money document holds it.
+		Advertising: marketplace.AdvertisingOf{WindowDays: advertWindowDays, History: moneyHistory, RecentDays: advertRecentDays},
 	}
 }
 
@@ -159,6 +176,10 @@ func (a *Adapter) Routes() []marketplace.Route {
 		// share one budget.
 		{Method: http.MethodPost, Template: pathReports, Group: groupFinance, Category: categoryFinance},
 		{Method: http.MethodPost, Template: pathReportDetail, Group: groupFinance, Category: categoryFinance},
+		// The advertising is only read (x-readonly-method: true in 08-promotion.yaml), on its own host.
+		{Method: http.MethodGet, Template: pathPromotionCount, Group: groupPromotionCount, Category: categoryPromotion},
+		{Method: http.MethodGet, Template: pathPromotionUpd, Group: groupPromotionUpd, Category: categoryPromotion},
+		{Method: http.MethodGet, Template: pathFullstats, Group: groupPromotionFullstats, Category: categoryPromotion},
 	}, writingRoutes()...)
 }
 
@@ -181,6 +202,12 @@ var limits = map[string]marketplace.LimitGroup{
 	// «1 мин | 1 запрос | 1 мин | 1 запрос»: the list of the realization reports and a report's details, one budget for both
 	// (13-finances.yaml); the file says nothing of a 4xx counting more, so one is counted.
 	groupFinance: withHeaders(marketplace.LimitGroup{Name: groupFinance, Interval: time.Minute, Burst: 1, ErrorCost: 1}),
+	// The advertising, a Personal token (08-promotion.yaml): the list of campaigns «1 сек | 5 запросов | 200 мс | 5 запросов», the list of
+	// charges «1 сек | 1 запрос | 1 сек | 5 запросов», the statistics «1 мин | 3 запроса | 20 сек | 1 запрос»; the file says nothing of a
+	// 4xx counting more, so one is counted.
+	groupPromotionCount:     withHeaders(marketplace.LimitGroup{Name: groupPromotionCount, Interval: 200 * time.Millisecond, Burst: 5, ErrorCost: 1}),
+	groupPromotionUpd:       withHeaders(marketplace.LimitGroup{Name: groupPromotionUpd, Interval: time.Second, Burst: 5, ErrorCost: 1}),
+	groupPromotionFullstats: withHeaders(marketplace.LimitGroup{Name: groupPromotionFullstats, Interval: 20 * time.Second, Burst: 1, ErrorCost: 1}),
 }
 
 // The headers by which Wildberries tells its budget (WBC §5): X-Ratelimit-Remaining on every answer but 429;
@@ -221,12 +248,13 @@ func (a *Adapter) Limit(group string, test bool) (marketplace.LimitGroup, bool) 
 
 // sandboxLacks are the parts a test token cannot do. The sandbox has no orders feed, no shipping-point method and no
 // shipping-method method (WBC §2, column S is "–" for them), and the sales list has none («Тестовый токен работает только с
-// песочницей», 01-general.yaml; WSM H), nor have the realization reports (13-finances.yaml has no sandbox host). A supply is not closed without its shipping («Specify
+// песочницей», 01-general.yaml; WSM H), nor have the realization reports (13-finances.yaml has no sandbox host), nor has the advertising (08-promotion.yaml names no sandbox host;
+// WSM E, «No sandbox»). A supply is not closed without its shipping («Specify
 // shipping point, type and date to close the supply»), so a test token cannot close one, and its code and its boxes'
 // stickers exist only for a closed supply: handover.group, handover.close and handover.documents are out with them.
 var sandboxLacks = []marketplace.Capability{
 	marketplace.OrdersFeed, marketplace.HandoverGroup, marketplace.HandoverClose, marketplace.HandoverDocuments, marketplace.SalesRead,
-	marketplace.MoneyRead,
+	marketplace.MoneyRead, marketplace.AdvertisingRead,
 }
 
 // Capable implements marketplace.Adapter: a test token talks only to the sandbox, which lacks the parts of sandboxLacks.
@@ -246,7 +274,7 @@ func (a *Adapter) Authorize(h http.Header, key marketplace.Key) {
 // Hosts implements marketplace.Adapter: every host the adapter calls; the outbound gate lists them.
 func (a *Adapter) Hosts() []string {
 	return []string{
-		hostMarketplace, hostMarketplaceSandbox, hostCommon, hostStatistics, hostContent, hostContentSandbox, hostAnalytics, hostFinance,
+		hostMarketplace, hostMarketplaceSandbox, hostCommon, hostStatistics, hostContent, hostContentSandbox, hostAnalytics, hostFinance, hostPromotion,
 	}
 }
 

@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { PERIOD_PRESETS, dayText, periodOf, presetOf } from './period';
+import { afterEach, describe, expect, it } from 'vitest';
+import { DEFAULT_ZONE, setDisplayZone } from '$lib/i18n/format-date';
+import { PERIOD_PRESETS, dayText, periodOf, presetOf, zoneToday } from './period';
 
 /** 18 November 2026, midday, local time: a Wednesday in the middle of a month. */
 const TODAY = new Date('2026-11-18T12:00:00');
@@ -46,5 +47,39 @@ describe('presetOf', () => {
 
     it('lists the presets in the order the picker draws them', () => {
         expect(PERIOD_PRESETS).toEqual(['yesterday', 'week', 'month30', 'thisMonth', 'lastMonth']);
+    });
+});
+
+describe('zoneToday', () => {
+    afterEach(() => setDisplayZone(DEFAULT_ZONE));
+
+    // 18 November 2026, 20:30 UTC: 23:30 on the 18th in Moscow (UTC+3), 22:30 on the 18th in Kaliningrad (UTC+2), but 03:30 on the
+    // 19th in Novosibirsk (UTC+7) and 06:30 on the 19th in Vladivostok (UTC+10).
+    const LATE = new Date('2026-11-18T20:30:00.000Z');
+
+    it.each([
+        ['Europe/Moscow', '2026-11-18'],
+        ['Europe/Kaliningrad', '2026-11-18'],
+        ['Asia/Novosibirsk', '2026-11-19'],
+        ['Asia/Vladivostok', '2026-11-19']
+    ])('is the calendar day of the zone %s at the same moment: %s', (zone, day) => {
+        setDisplayZone(zone);
+        expect(dayText(zoneToday(LATE))).toBe(day);
+    });
+
+    it("is Moscow's day until a zone is chosen, and returns midday so the presets count from it as from any day", () => {
+        const today = zoneToday(LATE);
+
+        expect(today.getHours()).toBe(12);
+        expect(periodOf('week', today)).toEqual({ from: '2026-11-12', to: '2026-11-18' });
+
+        setDisplayZone('Asia/Novosibirsk');
+        expect(periodOf('week', zoneToday(LATE))).toEqual({ from: '2026-11-13', to: '2026-11-19' });
+        expect(presetOf('2026-11-19', '2026-11-19', zoneToday(LATE))).toBe('custom');
+        expect(presetOf('2026-11-18', '2026-11-18', zoneToday(LATE))).toBe('yesterday');
+    });
+
+    it('counts from the present moment when it is given none', () => {
+        expect(dayText(zoneToday())).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     });
 });

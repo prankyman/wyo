@@ -13,7 +13,7 @@ import (
 // The control calls of this fake, besides the ones of fakekit.
 //
 //	POST /__control/setup                        seller, warehouses, offices, shipping_points, denied (areas the token may not
-//	                                             use: marketplace, statistics, common, content, analytics, finance), shipping_required, token_refused
+//	                                             use: marketplace, statistics, common, content, analytics, finance, promotion), shipping_required, token_refused
 //	                                             ("expired" or "invalid": every call answers 401; "" lifts it)
 //	POST /__control/orders                       a new assembly order (article, nm_id, chrt_id, skus, required_meta,
 //	                                             optional_meta, cargo_type, and the buyer's address and comment, which
@@ -39,6 +39,9 @@ import (
 //	POST /__control/finance…                    the realization reports of the money: a report, its rows, a total that does not
 //	                                            agree, a sale settled into the week's report, corrected, its payout left out
 //	                                            (finance_control.go)
+//	POST /__control/advertising…                the advertising of the seller: campaigns, what they were billed, their statistics per
+//	                                            product and day, a campaign that runs on a day, and the day before which the windows are
+//	                                            refused (advertising_control.go)
 //	POST /__control/wb-stock                     a row of the report of Wildberries' own warehouses: a size in a warehouse
 //	                                             with its number and name (chrt_id, warehouse_id, warehouse_name, region_name,
 //	                                             quantity, in_way_to_client, in_way_from_client)
@@ -58,6 +61,7 @@ func (s *Server) controlRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /__control/wb-stock", s.controlOwnStock)
 	s.salesControlRoutes(mux)
 	s.financeControlRoutes(mux)
+	s.advertisingControlRoutes(mux)
 }
 
 func (s *Server) use(r *http.Request, fn func(st *state)) { s.kit.Use(s.kit.KeyOf(r), fn) }
@@ -79,8 +83,8 @@ func (s *Server) controlSetup(w http.ResponseWriter, r *http.Request) {
 
 	if in.Denied != nil {
 		for _, area := range *in.Denied {
-			if !slices.Contains([]string{areaMarketplace, areaStatistics, areaCommon, areaContent, areaAnalytics, areaFinance}, area) {
-				fakekit.ControlError(w, http.StatusBadRequest, "denied names marketplace, statistics, common, content, analytics or finance")
+			if !slices.Contains([]string{areaMarketplace, areaStatistics, areaCommon, areaContent, areaAnalytics, areaFinance, areaPromotion}, area) {
+				fakekit.ControlError(w, http.StatusBadRequest, "denied names marketplace, statistics, common, content, analytics, finance or promotion")
 
 				return
 			}

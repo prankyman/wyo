@@ -7,6 +7,7 @@ import (
 
 	"github.com/prankyman/wyo/internal/httpapi/gen"
 	"github.com/prankyman/wyo/internal/testkit/apikit"
+	"github.com/prankyman/wyo/internal/zone"
 )
 
 func TestTheSettingsAreListedByGroupWithTheirLimits(t *testing.T) {
@@ -23,13 +24,15 @@ func TestTheSettingsAreListedByGroupWithTheirLimits(t *testing.T) {
 		`{"id":"updates","settings":[{"defaultValue":true,"key":"updates.auto","kind":"boolean","value":true}]},` +
 		`{"id":"security","settings":[{"defaultValue":60,"key":"security.idleMinutes","kind":"integer","max":720,"min":5,"value":60}]},` +
 		`{"id":"tax","settings":[{"defaultValue":0,"key":"tax.rate","kind":"integer","max":10000,"min":0,"value":0},` +
-		`{"choices":["revenue","profit"],"defaultValue":"revenue","key":"tax.base","kind":"choice","value":"revenue"}]}]}`
+		`{"choices":["revenue","profit"],"defaultValue":"revenue","key":"tax.base","kind":"choice","value":"revenue"}]},` +
+		`{"id":"time","settings":[{"choices":` + zones(t) + `,"defaultValue":"Europe/Moscow","key":"time.zone","kind":"choice",` +
+		`"value":"Europe/Moscow"}]}]}`
 	if got.Body != want {
 		t.Fatalf("got  %s\nwant %s", got.Body, want)
 	}
 
 	var list gen.SettingsList
-	if err := json.Unmarshal([]byte(got.Body), &list); err != nil || len(list.Groups) != 3 {
+	if err := json.Unmarshal([]byte(got.Body), &list); err != nil || len(list.Groups) != 4 {
 		t.Fatalf("not a SettingsList of api/wyo.yaml: %v", err)
 	}
 }
@@ -120,4 +123,16 @@ func TestASettingsCallThatCannotBeUnderstood(t *testing.T) {
 			}
 		})
 	}
+}
+
+// zones is the list of zones the owner may choose, as the answer writes it: the list itself is the zone package's.
+func zones(t *testing.T) string {
+	t.Helper()
+
+	raw, err := json.Marshal(zone.Offered())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return string(raw)
 }

@@ -2,7 +2,8 @@
 // scheduler's jobs — the scheduler's own between runs, and the waits a job makes inside its run, such as a request
 // budget's — goes to Day.Wait. When every one of the parties (the goroutines that wait: one per job) waits, the clock
 // moves to the earliest moment one of them waits for, and that one goes on. When that moment is past the day's end, every
-// wait ends with ErrDayOver and the scheduler stops.
+// wait ends with ErrDayOver and the scheduler stops. A party that waits for a lock of the day (Day.NewLock) another one holds —
+// an account's lock, held by a reading that waits for its budget — counts as waiting.
 package daykit
 
 import (
@@ -25,8 +26,10 @@ type Day struct {
 
 	mu       gosync.Mutex
 	sleepers []*sleeper
-	over     bool
-	done     chan struct{}
+	// blocked counts the parties waiting for a lock of the day: each counts as waiting, without a moment of its own.
+	blocked int
+	over    bool
+	done    chan struct{}
 }
 
 type sleeper struct {
@@ -85,9 +88,65 @@ func (d *Day) Wait(ctx context.Context, dur time.Duration) error {
 	}
 }
 
-// step moves the time on when every party waits: the earliest sleeper wakes, or, past the end, every one ends.
+// Lock is a lock of the made-up day (a sync.Locker): a party that waits for it while another holds it counts as waiting, and
+// the lock passes to the party that waited longest the moment it is let go, so the clock never moves on while a party that
+// has got the lock has not gone on yet.
+type Lock struct {
+	day     *Day
+	held    bool
+	waiting []chan struct{}
+}
+
+// NewLock returns a lock of the day, let go.
+func (d *Day) NewLock() *Lock { return &Lock{day: d} }
+
+// Lock takes the lock, waiting while another party holds it.
+func (l *Lock) Lock() {
+	d := l.day
+	d.mu.Lock()
+
+	if !l.held {
+		l.held = true
+		d.mu.Unlock()
+
+		return
+	}
+
+	next := make(chan struct{})
+	l.waiting = append(l.waiting, next)
+	d.blocked++
+	d.step()
+	d.mu.Unlock()
+
+	<-next
+}
+
+// Unlock lets the lock go, to the party that waited longest for it if one waits.
+func (l *Lock) Unlock() {
+	d := l.day
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	if !l.held {
+		panic("daykit: Unlock of a lock nobody holds")
+	}
+
+	if len(l.waiting) == 0 {
+		l.held = false
+
+		return
+	}
+
+	next := l.waiting[0]
+	l.waiting = l.waiting[1:]
+	d.blocked--
+	close(next)
+}
+
+// step moves the time on when every party waits, for a moment or for a lock: the earliest sleeper wakes, or, past the end,
+// every one ends.
 func (d *Day) step() {
-	if len(d.sleepers) < d.parties {
+	if len(d.sleepers) == 0 || len(d.sleepers)+d.blocked < d.parties {
 		return
 	}
 

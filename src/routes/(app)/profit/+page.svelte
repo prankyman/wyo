@@ -1,17 +1,24 @@
 <script lang="ts">
     import { goto, invalidateAll } from '$app/navigation';
     import { page } from '$app/state';
+    import { api } from '$lib/api/api';
     import { refusalKey } from '$lib/api/refusal-key';
     import RefreshButton from '$lib/components/orders/RefreshButton.svelte';
     import CostPriceFile from '$lib/components/profit/CostPriceFile.svelte';
     import PeriodPicker from '$lib/components/profit/PeriodPicker.svelte';
+    import AdvertisingCampaignList from '$lib/components/profit/AdvertisingCampaignList.svelte';
     import MoneyDocumentList from '$lib/components/profit/MoneyDocumentList.svelte';
     import ProfitProductDetails from '$lib/components/profit/ProfitProductDetails.svelte';
     import ProfitProductTable from '$lib/components/profit/ProfitProductTable.svelte';
     import ProfitTotals from '$lib/components/profit/ProfitTotals.svelte';
     import SaleDetails from '$lib/components/profit/SaleDetails.svelte';
     import SalesTable from '$lib/components/profit/SalesTable.svelte';
-    import type { TCostPriceProduct, TProfitProduct, TSale } from '$lib/components/profit/types';
+    import type {
+        TAdvertisingCampaignList,
+        TCostPriceProduct,
+        TProfitProduct,
+        TSale
+    } from '$lib/components/profit/types';
     import Button from '$lib/components/ui/Button.svelte';
     import EmptyState from '$lib/components/ui/EmptyState.svelte';
     import Field from '$lib/components/ui/Field.svelte';
@@ -19,8 +26,9 @@
     import FormButtons from '$lib/components/ui/FormButtons.svelte';
     import GuardedForm from '$lib/components/ui/GuardedForm.svelte';
     import NoteBox from '$lib/components/ui/NoteBox.svelte';
+    import { advertisingCategoriesLacked } from '$lib/marketplaces/advertising-state';
     import { moneyCategoriesLacked } from '$lib/marketplaces/money-state';
-    import { missingCategoryText } from '$lib/marketplaces/refusals';
+    import { accountTextKey, missingCategoryText } from '$lib/marketplaces/refusals';
     import { historyMonthOf, salesCategoriesLacked } from '$lib/marketplaces/sales-state';
     import PageHeading from '$lib/components/ui/PageHeading.svelte';
     import Pagination from '$lib/components/ui/Pagination.svelte';
@@ -34,16 +42,16 @@
     import { getLocale, localizePath, t } from '$lib/i18n/i18n';
     import { tPlural } from '$lib/i18n/plural';
     import { filtersInWords } from '$lib/lists/filter-words';
-    import { addressWith, filterChips } from '$lib/lists/list-address';
+    import { addressWith, apiListPath, filterChips } from '$lib/lists/list-address';
     import { accountsToRefresh, rereadAfterRefresh } from '$lib/orders/refresh';
-    import { dayText } from '$lib/profit/period';
+    import { dayText, zoneToday } from '$lib/profit/period';
     import {
         PROFIT_FILTER_ID,
         PROFIT_PRODUCT_FILTERS,
         profitFilterSchema,
         SALE_KINDS
     } from '$lib/validation/list-filters';
-    import { onDestroy } from 'svelte';
+    import { onDestroy, untrack } from 'svelte';
     import type { PageData } from './$types';
 
     /**
@@ -58,7 +66,7 @@
      * sales, a key that lacks a category of sales or of money documents (in the words of the account's card, in place of «not
      * read yet», which no reading would end) — and the same for the money documents (financial reports) stands as notes under the
      * period; above the cards stands a line when every amount of the period is final or only some of them are,
-     * and below them «Отчёты маркетплейса» (`MoneyDocumentList`), and a page with no account, with nothing read yet, or with no sale in the period
+     * and below them «Рекламные кампании» (`AdvertisingCampaignList`, Plan 12) and «Отчёты маркетплейса» (`MoneyDocumentList`), and a page with no account, with nothing read yet, or with no sale in the period
      * says what is the matter and what to do.
      */
     let { data }: { data: PageData } = $props();
@@ -70,8 +78,8 @@
     const profit = $derived(data.profit);
     const markOf = (code: string) => data.marketplaces.find((marketplace) => marketplace.code === code)?.mark;
     const canRefresh = $derived(accountsToRefresh(data.accounts));
-    /** The browser's today: the day a new cost price starts on, and the periods the picker counts. */
-    const now = new Date();
+    /** Today in the chosen zone (Moscow's until one is chosen): the day a new cost price starts on, and the periods the picker counts. */
+    const now = zoneToday();
     const today = dayText(now);
 
     const productsHref = $derived(
@@ -101,6 +109,12 @@
     const moneyLackedOf = (id: number): string[] => {
         const account = data.accounts.find((candidate) => candidate.id === id);
         return account && moneyOf(id)?.reads ? moneyCategoriesLacked(account) : [];
+    };
+    /** The categories the key of the account `id` lacks for the advertising; none when wyo does not read it (Plan 12). */
+    const advertisingLackedOf = (id: number): string[] => {
+        const account = data.accounts.find((candidate) => candidate.id === id);
+        const reads = profit?.advertisingReadings.some((reading) => reading.accountId === id && reading.reads);
+        return account && reads ? advertisingCategoriesLacked(account) : [];
     };
     const nothingRead = $derived(
         readings.some((reading) => reading.reads) && readings.every((reading) => !reading.read)
@@ -155,6 +169,44 @@
     }
     const openedProduct = (id: string): TProfitProduct | undefined =>
         data.products?.products.find((item) => item.product.id === id) ?? (kept?.product.id === id ? kept : undefined);
+
+    /**
+     * The campaigns of the product open in the details («Реклама этого товара», Plan 12). The load reads them when the address
+     * names the product (a reload, a copied link). A press on a row opens the details without loading the page again
+     * (`RowDetailsPanel`), so the page's data has none for it: they are read here, once for each product and period pressed.
+     * While they are read the section is not drawn.
+     */
+    let pressedCampaigns = $state<{ key: string; list: TAdvertisingCampaignList | null } | null>(null);
+    const pressedProduct = $derived(
+        data.tab === 'products' && page.state.details?.param === 'row' ? page.state.details.id : null
+    );
+    const campaignsKey = (id: string) => `${id} ${data.filter.from} ${data.filter.to}`;
+    /** The product the address opened on «По товарам», whose campaigns the load read; null for a sale or nothing opened. */
+    const openedProductId = $derived(data.opened && 'product' in data.opened ? data.opened.product.id : null);
+
+    $effect(() => {
+        const id = pressedProduct;
+        if (id === null || openedProductId === id) return;
+        const key = campaignsKey(id);
+        if (untrack(() => pressedCampaigns?.key) === key) return;
+        pressedCampaigns = null;
+        void api
+            .get<TAdvertisingCampaignList>(
+                apiListPath('/api/v1/advertising/campaigns', {
+                    from: data.filter.from,
+                    to: data.filter.to,
+                    product: id
+                })
+            )
+            .then((answer) => {
+                if (pressedProduct === id) pressedCampaigns = { key, list: answer.ok ? answer.data : null };
+            });
+    });
+
+    function campaignsOfProduct(id: string): TAdvertisingCampaignList | null | undefined {
+        if (openedProductId === id) return data.campaigns;
+        return pressedCampaigns?.key === campaignsKey(id) ? pressedCampaigns.list : undefined;
+    }
 
     const listed = $derived(data.tab === 'products' ? data.products : data.tab === 'sales' ? data.sales : null);
     const rowCount = $derived(
@@ -308,7 +360,11 @@
             {#each readings as reading (reading.accountId)}
                 {@const lacked = reading.reads ? lackedOf(reading.accountId) : []}
                 {@const money = moneyOf(reading.accountId)}
-                {@const missing = [...lacked, ...moneyLackedOf(reading.accountId)]}
+                {@const missing = [
+                    ...lacked,
+                    ...moneyLackedOf(reading.accountId),
+                    ...advertisingLackedOf(reading.accountId)
+                ]}
                 {#if missing.length > 0}
                     <NoteBox tone="warning" dataTest="profit-note-missing-{reading.accountId}">
                         {t('profit.note.missing', lang, {
@@ -363,6 +419,25 @@
                     </NoteBox>
                 {/if}
             {/each}
+            {#each profit.advertisingReadings.filter((reading) => reading.needsSecondKey) as reading (reading.accountId)}
+                <NoteBox tone="info" dataTest="profit-note-needsSecondKey-{reading.accountId}">
+                    {t('profit.note.needsSecondKey', lang, {
+                        account: reading.accountName,
+                        note: t(
+                            accountTextKey('note', 'second_key.missing', reading.marketplace, lang) ??
+                                'accounts.note.second_key.missing',
+                            lang
+                        )
+                    })}
+                    <a
+                        href={localizePath('/marketplaces', lang)}
+                        class="underline underline-offset-2"
+                        data-test="profit-note-needsSecondKey-{reading.accountId}-link"
+                    >
+                        {t('profit.note.needsSecondKey.link', lang)}
+                    </a>
+                </NoteBox>
+            {/each}
 
             <Tabs
                 {tabs}
@@ -410,6 +485,7 @@
                         {/each}
                     </div>
                 {/if}
+                <AdvertisingCampaignList {lang} list={data.campaigns} />
                 <MoneyDocumentList {lang} list={data.documents} />
             {:else if data.tab === 'products'}
                 <CostPriceFile {lang} {today} onImported={() => void invalidateAll()} />
@@ -469,6 +545,7 @@
                         taxRate={profit.taxRate}
                         chargeNames={data.products?.chargeNames ?? []}
                         {today}
+                        campaigns={campaignsOfProduct(item.product.id)}
                         onSaved={(product) => keepProduct(item, product)}
                         dataTest="profit-details-product"
                     />

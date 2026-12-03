@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { accountOf, MARKETPLACE } from '$test/support/marketplaces';
-import { costProductOf, moneyDocumentListOf, profitAnswerOf, profitProductOf, saleOf } from '$test/support/profit';
+import {
+    campaignListOf,
+    costProductOf,
+    moneyDocumentListOf,
+    profitAnswerOf,
+    profitProductOf,
+    saleOf
+} from '$test/support/profit';
 
 vi.mock('$lib/api/api', async (original) => ({
     ...(await original<typeof import('$lib/api/api')>()),
@@ -19,6 +26,7 @@ const PRODUCTS = {
     pageSize: 50
 };
 const DOCUMENTS = moneyDocumentListOf();
+const CAMPAIGNS = campaignListOf();
 const SALES = { sales: [saleOf(), saleOf({ id: 42, number: 'S9002' })], total: 2, page: 1, pageSize: 50 };
 
 /** The wyo server's answer to each call of the page's load; a call listed in `refused` is refused with its code. */
@@ -27,6 +35,7 @@ function answers(refused: Record<string, { status: number; code: string }> = {})
         const refusal = Object.entries(refused).find(([start]) => path.startsWith(start));
         if (refusal) return { ok: false, status: refusal[1].status, refusal: { code: refusal[1].code } } as never;
         if (path.startsWith('/api/v1/money/documents')) return { ok: true, data: DOCUMENTS } as never;
+        if (path.startsWith('/api/v1/advertising/campaigns')) return { ok: true, data: CAMPAIGNS } as never;
         if (path.startsWith('/api/v1/profit/products')) return { ok: true, data: PRODUCTS } as never;
         if (path.startsWith('/api/v1/profit')) return { ok: true, data: PROFIT } as never;
         if (path.startsWith('/api/v1/sales')) return { ok: true, data: SALES } as never;
@@ -43,19 +52,21 @@ const loadAt = (address: string) =>
 afterEach(() => get.mockReset());
 
 describe('the load of «Прибыль»', () => {
-    it('reads the period’s numbers, the money documents, the accounts and the adapters for the tab «По маркетплейсам», and no list', async () => {
+    it('reads the period’s numbers, the money documents, the campaigns, the accounts and the adapters for the tab «По маркетплейсам», and no list', async () => {
         answers();
 
         const data = await loadAt('/profit');
 
-        expect(get).toHaveBeenCalledTimes(4);
+        expect(get).toHaveBeenCalledTimes(5);
         expect(get).toHaveBeenCalledWith('/api/v1/profit');
         expect(get).toHaveBeenCalledWith('/api/v1/money/documents');
+        expect(get).toHaveBeenCalledWith('/api/v1/advertising/campaigns');
         expect(data).toEqual({
             tab: 'marketplaces',
             filter: { from: '', to: '', q: '', filter: '', kind: '' },
             profit: PROFIT,
             documents: DOCUMENTS,
+            campaigns: CAMPAIGNS,
             accounts: [accountOf()],
             marketplaces: [MARKETPLACE],
             products: null,
@@ -86,6 +97,9 @@ describe('the load of «Прибыль»', () => {
         expect(data).toMatchObject({ tab: 'products', products: PRODUCTS, sales: null, documents: null });
         expect(get).not.toHaveBeenCalledWith(expect.stringContaining('/api/v1/money/documents'));
         expect(data.opened).toEqual(PRODUCTS.products[1]);
+        // The campaigns of the product the address opens, of the period.
+        expect(get).toHaveBeenCalledWith('/api/v1/advertising/campaigns?product=a%3AHAT');
+        expect(data.campaigns).toEqual(CAMPAIGNS);
     });
 
     it('reads the page of records for «Продажи и возвраты» with the kind and the search, and opens the record the address names', async () => {

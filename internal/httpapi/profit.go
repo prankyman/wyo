@@ -26,8 +26,9 @@ const periodDays = 30
 // days turns a period's dates into its first and last day (YYYY-MM-DD) of the installation's time zone: the last 30
 // days, today included, by default.
 func (a *api) days(from, to *openapi_types.Date) (string, string) {
-	today := a.deps.Clock.Now().In(a.deps.Location)
-	last := time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, a.deps.Location)
+	loc := a.deps.Zone.Location()
+	today := a.deps.Clock.Now().In(loc)
+	last := time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, loc)
 
 	if to != nil {
 		last = to.Time
@@ -64,12 +65,24 @@ func (a *api) counted(ctx context.Context, from, to string) (sales.Data, sales.C
 		return sales.Data{}, sales.Counted{}, err
 	}
 
-	d, err := sales.Read(ctx, a.deps.Store.Read(), from, to, tax)
+	d, err := sales.Read(ctx, a.deps.Store.Read(), from, to, tax, a.advertisingRules())
 	if err != nil {
 		return d, sales.Counted{}, err
 	}
 
 	return d, sales.Count(d), nil
+}
+
+// advertisingRules are the marketplaces' rules of advertising, from their adapters' descriptions (Plan 12).
+func (a *api) advertisingRules() map[string]sales.AdvertisingRule {
+	rules := map[string]sales.AdvertisingRule{}
+
+	for _, adapter := range a.deps.Marketplaces.All() {
+		d := adapter.Describe()
+		rules[d.Code] = sales.AdvertisingRule{InMoneyDocument: d.Advertising.InMoneyDocument, Kinds: d.Advertising.Kinds}
+	}
+
+	return rules
 }
 
 func totalsBody(t profit.Totals) gen.ProfitTotals {
@@ -78,7 +91,7 @@ func totalsBody(t profit.Totals) gen.ProfitTotals {
 		Cost: t.Cost, WithoutCost: t.WithoutCost, Different: t.Different, NoRevenue: t.NoRevenue, NoPayout: t.NoPayout, NoSale: t.NoSale,
 		OtherCurrency: []gen.CurrencyCount{}, Profit: t.Profit, Tax: t.Tax, AfterTax: t.AfterTax, Preliminary: t.Preliminary,
 		PayoutWorkedOut: t.PayoutWorkedOut, Final: t.Final, Beyond: amountsBody(t.Beyond), BeyondTotal: t.BeyondTotal,
-		WithoutProduct: t.WithoutProduct,
+		WithoutProduct: t.WithoutProduct, Advertising: advertisingBody(t.Advertising),
 	}
 
 	for c, n := range t.OtherCurrency {
@@ -187,7 +200,7 @@ func (a *api) GetProfit(w http.ResponseWriter, r *http.Request, params gen.GetPr
 	body := gen.ProfitAnswer{
 		From: dateOf(from), To: dateOf(to), Business: totalsBody(c.Result.Business), Marketplaces: []gen.ProfitMarketplace{},
 		TaxRate: rate, TaxBase: gen.TaxBase(base), Readings: []gen.SalesReading{}, Refresh: refreshBody(a.deps.Refresher.SalesRefreshState()),
-		MoneyReadings: []gen.MoneyReading{},
+		MoneyReadings: []gen.MoneyReading{}, AdvertisingReadings: []gen.AdvertisingReading{},
 	}
 
 	if body.ChargeNames, err = a.chargeNames(ctx, d.Accounts); err != nil {
@@ -226,6 +239,15 @@ func (a *api) GetProfit(w http.ResponseWriter, r *http.Request, params gen.GetPr
 		}
 
 		body.MoneyReadings = append(body.MoneyReadings, money)
+
+		advertising, err := a.advertisingReading(ctx, acc)
+		if err != nil {
+			a.fail(w, r, err)
+
+			return
+		}
+
+		body.AdvertisingReadings = append(body.AdvertisingReadings, advertising)
 	}
 
 	writeJSON(w, http.StatusOK, body)

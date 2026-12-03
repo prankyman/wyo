@@ -12,11 +12,11 @@ import (
 	"github.com/prankyman/wyo/internal/store"
 )
 
-// period turns a filter's dates — days of the installation's time zone, both included — into the first moment and the
+// period turns a filter's dates — days of the time zone the owner chose, both included — into the first moment and the
 // moment after the last; an absent date does not narrow.
 func (a *api) period(from, to *openapi_types.Date) (time.Time, time.Time) {
 	day := func(d openapi_types.Date, after int) time.Time {
-		return time.Date(d.Year(), d.Month(), d.Day()+after, 0, 0, 0, 0, a.deps.Location)
+		return time.Date(d.Year(), d.Month(), d.Day()+after, 0, 0, 0, 0, a.deps.Zone.Location())
 	}
 
 	var first, after time.Time

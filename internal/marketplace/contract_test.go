@@ -39,7 +39,7 @@ func TestEveryPartOfTheContractIsNamedAndOnlyThisStagesPartsAreSupported(t *test
 		marketplace.HandoverDocuments: true, marketplace.OrdersChanges: true, marketplace.OrdersNamed: true,
 		marketplace.NotificationsReceive: true, marketplace.OrdersReady: true, marketplace.OrdersCourierCode: true,
 		marketplace.ProductsRead: true, marketplace.StockRead: true, marketplace.SalesRead: true, marketplace.SalesNamed: true,
-		marketplace.MoneyRead: true,
+		marketplace.MoneyRead: true, marketplace.AdvertisingRead: true,
 	}
 
 	if !reflect.DeepEqual(supported, want) {

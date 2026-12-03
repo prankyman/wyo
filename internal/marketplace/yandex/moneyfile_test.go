@@ -94,6 +94,37 @@ func TestTheRowsOfASheetAreReadByTheNamesOfTheirColumnsInEitherSpelling(t *testi
 	}
 }
 
+func TestARowOfASheetOfAdvertisingKeepsItsCampaignAndThePartPaidWithBonuses(t *testing.T) {
+	t.Parallel()
+
+	file := zipOf(t,
+		[2]string{"shelf.json", `[{"CAMPAIGN_ID": 9001, "CAMPAIGN_NAME": "Полка осени", "SERVICE_DATE": "2026-11-05", "BONUS_PAID": "40.00",
+			"SERVICE_PRICE": "250.00"}]`},
+		[2]string{"boost.json", `[{"ORDER_ID": 77, "SHOP_SKU": "A1", "SERVICE_DATE": "2026-11-06", "BONUS_PAID": 0, "SERVICE_PRICE": 30}]`},
+	)
+
+	doc, err := yandex.DocumentOf(file, span)
+
+	// The sheets are read in the order of their names.
+	want := []marketplace.MoneyCharge{
+		{
+			Kind: "boost", Group: marketplace.GroupAdvertising, Kopecks: 3000, Day: "2026-11-06", Order: "77", Product: "A1", Article: "A1",
+			Currency: marketplace.Rouble,
+		},
+		{
+			Kind: "shelf", Group: marketplace.GroupAdvertising, Kopecks: 25000, Bonus: 4000, Day: "2026-11-05", Campaign: "9001",
+			CampaignName: "Полка осени", Currency: marketplace.Rouble,
+		},
+	}
+	if err != nil || !reflect.DeepEqual(doc.Charges, want) {
+		t.Fatalf("the charges %+v, %v\nwant %+v", doc.Charges, err, want)
+	}
+
+	if _, err := yandex.DocumentOf(zipOf(t, [2]string{"shelf.json", `[{"SERVICE_PRICE": 1, "BONUS_PAID": "много"}]`}), span); err == nil {
+		t.Fatal("a sheet whose bonuses are no amount was read")
+	}
+}
+
 func TestASaleIsMadeOnlyOfTheSheetsOfTheCommissionOnceForOneOrderAndProduct(t *testing.T) {
 	t.Parallel()
 
@@ -188,7 +219,14 @@ func TestEverySheetOfTheReportHasItsGroup(t *testing.T) {
 		"delivery": marketplace.GroupDelivery, "crossregional_delivery": marketplace.GroupDelivery, "order_processing": marketplace.GroupDelivery,
 		"storage_of_returns": marketplace.GroupStorage, "paid_storage_before_01-09-26": marketplace.GroupStorage,
 		"goods_acceptance": marketplace.GroupAcceptance, "loyalty_and_reviews": marketplace.GroupLoyalty,
-		"business_subscription": marketplace.GroupOther, "boost": marketplace.GroupOther, "a_sheet_of_tomorrow": marketplace.GroupOther,
+		"business_subscription": marketplace.GroupOther, "a_sheet_of_tomorrow": marketplace.GroupOther,
+	}
+
+	// The sheets of advertising (Plan 12, section D; YSM B1): the boost paid for by sales, and the campaigns.
+	for _, sheet := range []string{
+		"boost", "shelf", "cpm-boost", "product-banners", "banners", "pushes", "popups", "mailing", "web", "tv", "yandex-market", "pads",
+	} {
+		cases[sheet] = marketplace.GroupAdvertising
 	}
 
 	for sheet, want := range cases {
@@ -204,6 +242,21 @@ func TestTheWaitBeforeALookAtAReportIsWhatItSaysItTakesWithinTwoSecondsAndAMinut
 	for ms, want := range map[int64]time.Duration{0: 2 * time.Second, 5000: 5 * time.Second, 3_600_000: time.Minute, -4: 2 * time.Second} {
 		if got := yandex.PollWait(ms); got != want {
 			t.Errorf("a report that says %d ms is waited %v, want %v", ms, got, want)
+		}
+	}
+}
+
+func TestTheDescriptionNamesEveryKindOfAdvertisingItsMoneyDocumentHolds(t *testing.T) {
+	t.Parallel()
+
+	ads := yandex.New(yandex.Options{}).Describe().Advertising
+	if !ads.InMoneyDocument || len(ads.Kinds) != 13 || ads.Second.Has() {
+		t.Fatalf("the advertising of the description %+v: twelve sheets and the boost of a sale, in the money document", ads)
+	}
+
+	for _, kind := range ads.Kinds {
+		if yandex.SheetGroup(kind) != marketplace.GroupAdvertising && yandex.CommissionGroup(kind) != marketplace.GroupAdvertising {
+			t.Errorf("the kind %s is named as advertising, yet read under another group", kind)
 		}
 	}
 }

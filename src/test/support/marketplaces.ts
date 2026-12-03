@@ -1,5 +1,11 @@
 import type { TJournalEntry } from '$lib/components/journal/types';
-import type { TAccount, TMarketplace, TMoneyReading, TSalesReading } from '$lib/components/marketplaces/types';
+import type {
+    TAccount,
+    TMarketplace,
+    TMoneyReading,
+    TSalesReading,
+    TSecondKey
+} from '$lib/components/marketplaces/types';
 import type { TOrder, TOrderDetails, TOrderLine } from '$lib/components/orders/types';
 
 /**
@@ -44,7 +50,9 @@ export const MARKETPLACE: TMarketplace = {
     givesDeadline: false,
     exchangeFlow: 'confirm',
     handoverSteps: ['batch', 'move', 'boxes', 'shipping', 'close', 'documents'],
-    receivesNotifications: false
+    receivesNotifications: false,
+    secondKeyFields: [],
+    advertisingInMoneyDocument: false
 };
 
 /**
@@ -63,7 +71,22 @@ export const SECOND_MARKETPLACE: TMarketplace = {
     givesDeadline: true,
     exchangeFlow: 'confirm',
     handoverSteps: ['batch', 'move', 'boxes', 'shipping', 'close', 'documents'],
-    receivesNotifications: false
+    receivesNotifications: false,
+    secondKeyFields: [],
+    advertisingInMoneyDocument: false
+};
+
+/**
+ * The second adapter with an optional second key of two fields, the first not secret and the second secret, whose money
+ * documents already hold its advertising: its card draws the section of the second key (`SecondKeySection`).
+ */
+export const SECOND_KEY_MARKETPLACE: TMarketplace = {
+    ...SECOND_MARKETPLACE,
+    secondKeyFields: [
+        { name: 'client_id', secret: false },
+        { name: 'client_secret', secret: true }
+    ],
+    advertisingInMoneyDocument: true
 };
 
 /** A third adapter: its key is one secret value, it gives each order its own deadline and it sends notifications. */
@@ -80,7 +103,9 @@ export const THIRD_MARKETPLACE: TMarketplace = {
     givesDeadline: true,
     exchangeFlow: 'confirm',
     handoverSteps: ['batch', 'move', 'boxes', 'shipping', 'close', 'documents'],
-    receivesNotifications: true
+    receivesNotifications: true,
+    secondKeyFields: [],
+    advertisingInMoneyDocument: true
 };
 
 /**
@@ -127,6 +152,21 @@ export function accountOf(overrides: Partial<TAccount> = {}): TAccount {
         failuresInRow: 0,
         hasOrders: true,
         createdAt: '2026-11-17T12:00:00',
+        ...overrides
+    };
+}
+
+/** The field of the second key that is not secret, as the second adapter's account shows it in full. */
+export const SECOND_KEY_SHOWN = '123456@advertising.performance.ozon.ru';
+
+/** An account's second key as the wyo server shows it: the field that is not secret in full, the last four characters of the secret, accepted at midday on the 18th of November. */
+export function secondKeyOf(overrides: Partial<TSecondKey> = {}): TSecondKey {
+    return {
+        shown: SECOND_KEY_SHOWN,
+        last4: 'k9z2',
+        state: 'checked',
+        lastCheckAt: '2026-11-18T12:00:00',
+        savedAt: '2026-11-17T12:00:00',
         ...overrides
     };
 }

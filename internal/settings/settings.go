@@ -16,6 +16,7 @@ import (
 	"github.com/prankyman/wyo/internal/clock"
 	"github.com/prankyman/wyo/internal/issue"
 	"github.com/prankyman/wyo/internal/store"
+	"github.com/prankyman/wyo/internal/zone"
 )
 
 // Kind is what a setting holds.
@@ -35,7 +36,12 @@ const (
 	KeyIdleMinutes = "security.idleMinutes"
 	KeyTaxRate     = "tax.rate"
 	KeyTaxBase     = "tax.base"
+	KeyTimeZone    = "time.zone"
 )
+
+// keyDaysZone keeps the zone the records' days were last cut in (Plan 12, section J): when it is not the zone held, the days are
+// cut again. It is no setting of the registry: the owner never sees it.
+const keyDaysZone = "time.daysZone"
 
 var (
 	// ErrUnknownGroup is a group the registry does not have.
@@ -68,6 +74,8 @@ var registry = []Definition{
 	// whether it is counted of the business's revenue or of its profit.
 	{Key: KeyTaxRate, Group: "tax", Kind: KindInteger, Default: 0, Min: limit(0), Max: limit(10000)},
 	{Key: KeyTaxBase, Group: "tax", Kind: KindChoice, Default: "revenue", Choices: []string{"revenue", "profit"}},
+	// The time zone the owner chose (Plan 12, section J): every date and time follows it; until it is saved, Moscow's.
+	{Key: KeyTimeZone, Group: "time", Kind: KindChoice, Default: zone.Default, Choices: zone.Offered()},
 }
 
 // Registry returns the list of settings.
@@ -198,11 +206,17 @@ type Group struct {
 type Service struct {
 	store *store.Store
 	clock clock.Clock
+	zone  *zone.Holder
 }
 
-// NewService returns the settings of st; saved values carry the time from clk.
-func NewService(st *store.Store, clk clock.Clock) *Service {
-	return &Service{store: st, clock: clk}
+// NewService returns the settings of st; saved values carry the time from clk. The zone the owner chose is held by zones, which
+// the engine and the API read; nil holds it for the service alone.
+func NewService(st *store.Store, clk clock.Clock, zones *zone.Holder) *Service {
+	if zones == nil {
+		zones = zone.NewHolder()
+	}
+
+	return &Service{store: st, clock: clk, zone: zones}
 }
 
 // Groups lists every group with the current value of each setting.
@@ -289,6 +303,32 @@ func (s *Service) Save(ctx context.Context, id string, values map[string]any) (G
 		return Group{}, &issue.Error{Issues: issues}
 	}
 
+	if err := s.put(ctx, rows); err != nil {
+		return Group{}, fmt.Errorf("save the settings: %w", err)
+	}
+
+	return s.Group(ctx, id)
+}
+
+// put keeps the rows in one transaction. A new time zone is held before the transaction, so that a record written meanwhile is
+// cut in it, and the records' days are cut again in it inside the same transaction; when the transaction fails, the zone held
+// before is held again.
+func (s *Service) put(ctx context.Context, rows []store.Setting) error {
+	before := s.zone.Current()
+	chosen := ""
+
+	for _, row := range rows {
+		if row.Key == KeyTimeZone {
+			chosen = row.Value
+		}
+	}
+
+	if chosen != "" {
+		if err := s.zone.Set(chosen, true); err != nil {
+			return err
+		}
+	}
+
 	err := s.store.Do(ctx, func(q *store.Queries) error {
 		for _, row := range rows {
 			if err := q.PutSetting(ctx, row); err != nil {
@@ -296,14 +336,59 @@ func (s *Service) Save(ctx context.Context, id string, values map[string]any) (G
 			}
 		}
 
-		return nil
+		if chosen == "" {
+			return nil
+		}
+
+		return s.recut(ctx, q, chosen)
 	})
-	if err != nil {
-		return Group{}, fmt.Errorf("save the settings: %w", err)
+	if err != nil && chosen != "" {
+		_ = s.zone.Set(before.Name, before.Chosen) // a name the holder held before, so it is known
 	}
 
-	return s.Group(ctx, id)
+	return err
 }
+
+// recut cuts the records' days again in the zone held and keeps which zone they were cut in.
+func (s *Service) recut(ctx context.Context, q *store.Queries, name string) error {
+	if _, err := q.RecutDays(ctx, s.zone.Location()); err != nil {
+		return err
+	}
+
+	return q.PutSetting(ctx, store.Setting{Key: keyDaysZone, Value: name, ChangedAt: s.clock.Now()})
+}
+
+// LoadZone holds the time zone the owner saved, or Moscow's when none was saved, and, at the first start after an upgrade or
+// whenever the records' days were cut in another zone, cuts them again in it. The wyo server calls it once, before the engine
+// starts.
+func (s *Service) LoadZone(ctx context.Context) error {
+	saved, err := s.saved(ctx)
+	if err != nil {
+		return err
+	}
+
+	name, chosen := zone.Default, false
+	if text, ok := saved[KeyTimeZone]; ok && slices.Contains(zone.Offered(), text) {
+		name, chosen = text, true
+	}
+
+	if err := s.zone.Set(name, chosen); err != nil {
+		return err
+	}
+
+	if saved[keyDaysZone] == name {
+		return nil
+	}
+
+	if err := s.store.Do(ctx, func(q *store.Queries) error { return s.recut(ctx, q, name) }); err != nil {
+		return fmt.Errorf("cut the records' days in %s: %w", name, err)
+	}
+
+	return nil
+}
+
+// Zone is the time zone held now: the one the owner chose, or Moscow's, not chosen.
+func (s *Service) Zone() zone.Zone { return s.zone.Current() }
 
 // IdleMinutes is how long a session may stay without its owner's own action.
 func (s *Service) IdleMinutes(ctx context.Context) (int, error) {

@@ -12,7 +12,8 @@ import type { IProfitFact, TChargeName, TProfitTotals } from './types';
  * `marketplaces` are the adapters whose texts word them, `chargeNames` the names a marketplace gave its numbered kinds), or, when it names
  * none, the price minus the payout, marked as worked out by wyo — left out while some record has no payout yet, because that
  * record's price would be counted as kept. What the money documents charge beyond the payout (delivery, storage, fines…) is a
- * second figure after the payout, because the profit is the payout less those charges less the cost. Profit, tax and profit after tax are listed only when the profit is counted: where it is
+ * second figure after the payout, because the profit is the payout less those charges less the cost. The advertising follows them
+ * (`advertisingFacts`, Plan 12). Profit, tax and profit after tax are listed only when the profit is counted: where it is
  * not, `ProfitNotCounted` says why. `taxRate` of 0 means no rate is set: the tax is then a sentence saying where to set it.
  */
 export function totalsFacts(
@@ -105,6 +106,7 @@ export function totalsFacts(
             workedOut: totals.payoutWorkedOut
         },
         ...beyond,
+        ...advertisingFacts(totals.advertising, lang),
         {
             key: 'cost',
             label: t('profit.totals.cost', lang),
@@ -138,4 +140,23 @@ export function totalsFacts(
             amount: totals.afterTax
         }
     ];
+}
+
+/**
+ * The advertising of a group (Plan 12), each figure only when it is not zero: «Реклама», what the profit counts — once, from the
+ * money documents wherever they hold it, else from the advertising account's own list of charges (it is already among the charges
+ * above, and is not subtracted again); the part of it no product's; the part the marketplaces paid with their bonuses; and the
+ * spend of an advertising cabinet whose money the money documents already hold, shown beside and never subtracted.
+ */
+function advertisingFacts(advertising: TProfitTotals['advertising'], lang: TLocale): IProfitFact[] {
+    const figures: [string, string, number][] = [
+        ['advertising', 'profit.totals.advertising', advertising.spent],
+        ['advertisingWithoutProduct', 'profit.totals.advertising.withoutProduct', advertising.withoutProduct],
+        ['advertisingBonus', 'profit.totals.advertising.bonus', advertising.bonus],
+        ['advertisingCabinet', 'profit.totals.advertising.cabinet', advertising.cabinet]
+    ];
+
+    return figures
+        .filter(([, , amount]) => amount !== 0)
+        .map(([key, text, amount]) => ({ key, label: t(text, lang), help: t(`${text}.help`, lang), amount }));
 }

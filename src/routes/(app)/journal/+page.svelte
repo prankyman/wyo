@@ -74,7 +74,13 @@
 
     const jobText = (job: string) => (hasMessage(`journal.job.${job}`, lang) ? t(`journal.job.${job}`, lang) : job);
     const statusText = (status: number) => (status === 0 ? t('journal.status.none', lang) : String(status));
-    const requestText = (entry: TJournalEntry) => `${entry.method} ${entry.path}`;
+    /**
+     * The path the wyo server writes for a request to a file a marketplace gives by a link (a report, a label): the link holds the
+     * file's access key, so its address is never written (`fileLinkPath`, `internal/sync/caller.go`). The page words it.
+     */
+    const FILE_LINK_PATH = '{label file}';
+    const requestText = (entry: TJournalEntry) =>
+        `${entry.method} ${entry.path === FILE_LINK_PATH ? t('journal.request.fileLink', lang) : entry.path}`;
 
     const rows = $derived<IEntryRow[]>(
         (data.list?.entries ?? []).map((entry) => ({

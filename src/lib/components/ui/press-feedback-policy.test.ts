@@ -51,6 +51,10 @@ const ALLOWLIST: IException[] = [
         reason: 'An icon with a hover tooltip drawn inside the button; carries PRESS_FEEDBACK and FOCUS_RING from press.ts.'
     },
     {
+        path: 'src/lib/components/ui/Combobox.svelte',
+        reason: 'On a touch screen the field is a button that looks like a text box and its choices are list rows in the sheet; both carry PRESS_FEEDBACK and FOCUS_RING from press.ts.'
+    },
+    {
         path: 'src/lib/components/ui/Tabs.svelte',
         reason: 'A tab strip with its own underline look; pressed and focus states in its scoped CSS.'
     },

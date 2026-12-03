@@ -53,9 +53,11 @@ func TestASavedKeyIsCheckedAgainItsFactsRewrittenAndItsWarehousesRead(t *testing
 	ctx := t.Context()
 	a := r.account(t, func(c *fakewb.TokenClaims) { c.Categories = fakewb.CategoryMarketplace })
 
+	// The token gives only «Маркетплейс»: every other category a part of the account needs is missing, «Продвижение» of the
+	// advertising (Plan 12) among them.
 	checked, err := r.engine.CheckAccount(ctx, a.ID)
 	if err != nil || checked.State != "working" || checked.SellerName != "Test seller" || checked.LastCheckOutcome != "done" ||
-		!slices.Equal(checked.MissingCategories, []string{"statistics", "content", "analytics", "finance"}) {
+		!slices.Equal(checked.MissingCategories, []string{"statistics", "content", "analytics", "finance", "promotion"}) {
 		t.Fatalf("CheckAccount = %+v, %v", checked, err)
 	}
 

@@ -52,7 +52,7 @@ func runAMadeUpDay(t *testing.T, tc dayCase) *madeUpDay {
 	var day *daykit.Day
 
 	app := openApp(t, server.Options{
-		Clock: clk, Gate: gate, Random: synckit.Middle{}, Location: synckit.Noon().Location(),
+		Clock: clk, Gate: gate, Random: synckit.Middle{}, Location: synckit.Noon().Location(), NewLock: locksOf(&day),
 		Wait: func(ctx context.Context, d time.Duration) error {
 			if day == nil { // before the day: the reading of the new accounts' warehouses, which moves the clock itself
 				clk.Advance(d)
@@ -67,11 +67,15 @@ func runAMadeUpDay(t *testing.T, tc dayCase) *madeUpDay {
 	left := &madeUpDay{app: app, fakeURL: fake.URL, accounts: map[string][]int64{}, controls: map[string][]*fakekit.Control{}}
 
 	for i := range tc.wildberries {
-		name := []string{"north", "south"}[i]
-		text := token(t.Name()+name, clk.Now())
+		// Each account is of a seller of its own. Two accounts of one seller share the seller's budget (Plan 12, section K; the
+		// caller's test TestTwoAccountsOfOneSellerShareTheSellersBudget): each reading of one then waits for the other's, every
+		// job's next run comes later, and the day holds fewer readings than its 30 minutes give — fewer by how the two happen to
+		// take turns. The exact counts below are those of accounts that read on budgets of their own.
+		name, seller := []string{"north", "south"}[i], []string{fakeSeller, anotherSeller}[i]
+		text := tokenOf(t.Name()+name, seller, clk.Now())
 		control := fakekit.NewControl(fake.URL, text, fake.Client())
 
-		left.accounts["wildberries"] = append(left.accounts["wildberries"], addAccount(t, app, name, text, clk.Now()))
+		left.accounts["wildberries"] = append(left.accounts["wildberries"], addAccountOf(t, app, name, text, seller, clk.Now()))
 		left.controls["wildberries"] = append(left.controls["wildberries"], control)
 		seedWildberriesStock(t, control)
 		seedWildberriesSales(t, control)
@@ -179,7 +183,7 @@ func TestAMadeUpDayReachesOnlyTheMarketplacesOfTheAccounts(t *testing.T) {
 
 	cases := []dayCase{
 		{name: "no account"},
-		{name: "two Wildberries accounts", wildberries: 2},
+		{name: "two Wildberries accounts of two sellers", wildberries: 2},
 		{name: "a Wildberries and an Ozon account", wildberries: 1, ozon: 1},
 		{name: "a Wildberries, an Ozon and a Яндекс Маркет account", wildberries: 1, ozon: 1, yandex: 1},
 	}
@@ -248,7 +252,8 @@ func TestAMadeUpDayReachesOnlyTheMarketplacesOfTheAccounts(t *testing.T) {
 					for _, r := range readings[code] {
 						got := answered(calls, r.path)
 						if (r.times == 0 && got == 0) || (r.times > 0 && got != r.times) {
-							t.Errorf("the day's calls of a %s account asked %s %d times, want %d (0: at least once)", code, r.path, got, r.times)
+							t.Errorf("the day's calls of a %s account asked %s %d times, want %d (0: at least once); the fake's answers %v, "+
+								"the journal's outcomes %v", code, r.path, got, r.times, statusesOf(calls, r.path), outcomesOf(rows, r.path))
 						}
 					}
 
@@ -274,6 +279,32 @@ func TestAMadeUpDayReachesOnlyTheMarketplacesOfTheAccounts(t *testing.T) {
 }
 
 // answered counts the calls of a fake's log that ended with an answer of 200 at a method, given as the end of its path.
+// statusesOf counts the fake's answers to the calls of a path by their status, for a failure's message.
+func statusesOf(calls []fakekit.Call, path string) map[int]int {
+	got := map[int]int{}
+
+	for _, c := range calls {
+		if strings.HasSuffix(c.Path, path) {
+			got[c.Status]++
+		}
+	}
+
+	return got
+}
+
+// outcomesOf counts the journal's rows of a path by their outcome, for a failure's message.
+func outcomesOf(rows []store.JournalEntry, path string) map[string]int {
+	got := map[string]int{}
+
+	for _, row := range rows {
+		if strings.HasSuffix(row.Path, path) || strings.Contains(row.Path, strings.TrimPrefix(path, "/")) {
+			got[row.Outcome]++
+		}
+	}
+
+	return got
+}
+
 func answered(calls []fakekit.Call, path string) int {
 	n := 0
 

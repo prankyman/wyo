@@ -10,7 +10,9 @@
 //   - the marking codes of an order and the verdicts a test chooses for them (meta.go);
 //   - the refusals of closing a supply (supplies.go);
 //   - the weekly realization reports of the money: their list with its sums and «Итого к оплате», and their rows page by page until
-//     the 204 that ends a report (finance.go).
+//     the 204 that ends a report (finance.go);
+//   - the advertising of the seller (advertising.go, host advert-api.wildberries.ru): the list of campaigns grouped by type and
+//     status, the list of what each campaign was billed, and the flat statistics per product and day with their three limits.
 //
 // The real API lives on several hosts. The fake serves every path on one listener; a test points a generated client at it
 // with the fake's address as the server, or, to give each client the host it would really call, with the fake's address
@@ -62,6 +64,7 @@ const (
 	areaContent     = "content"
 	areaAnalytics   = "analytics"
 	areaFinance     = "finance"
+	areaPromotion   = "promotion"
 	areaCommon      = "common"
 	areaOther       = "other"
 )
@@ -124,6 +127,8 @@ func withHost(next http.Handler) http.Handler {
 			area = areaAnalytics
 		case strings.HasPrefix(first, "finance-api"):
 			area = areaFinance
+		case strings.HasPrefix(first, "advert-api"):
+			area = areaPromotion
 		}
 
 		moved := r.Clone(context.WithValue(r.Context(), areaKey{}, area))
@@ -151,6 +156,8 @@ func areaOf(r *http.Request) string {
 		return areaAnalytics
 	case strings.HasPrefix(r.URL.Path, "/api/finance/"):
 		return areaFinance
+	case strings.HasPrefix(r.URL.Path, "/adv/"), strings.HasPrefix(r.URL.Path, "/api/advert/"):
+		return areaPromotion
 	}
 
 	return areaMarketplace

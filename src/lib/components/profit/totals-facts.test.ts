@@ -101,4 +101,35 @@ describe('totalsFacts', () => {
         expect(facts.find((fact) => fact.key === 'tax')?.text).toContain('Ставка налога не задана');
         expect(facts.find((fact) => fact.key === 'payout')?.workedOut).toBe(true);
     });
+
+    it('lists the advertising after the charges beyond the payout: what is counted, the parts of no product and paid by bonuses, and a cabinet shown beside', () => {
+        const facts = totalsFacts(
+            totalsOf({ advertising: { spent: 12000, withoutProduct: 5000, bonus: 2000, cabinet: 20000 } }),
+            'ru',
+            { marketplaces: [], taxRate: 0 }
+        );
+
+        expect(keysOf(facts).slice(4, 9)).toEqual([
+            'payout',
+            'advertising',
+            'advertisingWithoutProduct',
+            'advertisingBonus',
+            'advertisingCabinet'
+        ]);
+        expect(facts.find((fact) => fact.key === 'advertising')).toMatchObject({ label: 'Реклама', amount: 12000 });
+        expect(facts.find((fact) => fact.key === 'advertisingWithoutProduct')?.amount).toBe(5000);
+        expect(facts.find((fact) => fact.key === 'advertisingBonus')?.amount).toBe(2000);
+        expect(facts.find((fact) => fact.key === 'advertisingCabinet')?.amount).toBe(20000);
+    });
+
+    it('lists no advertising when none was spent, and only a cabinet shown beside when the money documents hold all of it', () => {
+        expect(keysOf(totalsFacts(totalsOf(), 'ru', { marketplaces: [], taxRate: 0 }))).not.toContain('advertising');
+
+        const beside = totalsFacts(
+            totalsOf({ advertising: { spent: 0, withoutProduct: 0, bonus: 0, cabinet: 20000 } }),
+            'ru',
+            { marketplaces: [], taxRate: 0 }
+        );
+        expect(keysOf(beside).filter((key) => key.startsWith('advertising'))).toEqual(['advertisingCabinet']);
+    });
 });

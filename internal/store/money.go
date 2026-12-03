@@ -55,6 +55,10 @@ type Charge struct {
 	Barcode    string
 	Article    string
 	Currency   string
+	Bonus      int64
+	// Campaign and CampaignName are the advertising campaign the charge paid for, where the document names one (Plan 12).
+	Campaign     string
+	CampaignName string
 }
 
 // MoneySale is the money of one record in a money document. ByOrder says the document names the order and not the record's
@@ -263,7 +267,7 @@ func (q *Queries) putMoneySale(ctx context.Context, s MoneySale, last time.Time,
 			s.At = last
 		}
 
-		s.Day = s.At.In(loc).Format(DayLayout)
+		s.Day = dayOf(s.At, s.DayOnly, loc)
 
 		id, err := q.q.InsertSale(ctx, insertSaleParams(s.Sale))
 		if err != nil {
@@ -273,14 +277,16 @@ func (q *Queries) putMoneySale(ctx context.Context, s MoneySale, last time.Time,
 		return id, q.insertSaleCharges(ctx, s.Sale, id)
 	}
 
-	at := s.At
+	at, dayOnly := s.At, s.DayOnly
 	if at.IsZero() {
-		at = moment(row.At)
+		at, dayOnly = moment(row.At), row.DayOnly == 1
 	}
+
+	day := dayOf(at, dayOnly, loc)
 
 	err = q.q.SetSaleMoney(ctx, db.SetSaleMoneyParams{
 		Revenue: nullNumber(s.Revenue), Payout: nullNumber(s.Payout), PayoutWorkedOut: boolInt(s.PayoutWorkedOut), At: seconds(at),
-		Day: at.In(loc).Format(DayLayout), Units: int64(s.Units), DocumentID: nullID(s.DocumentID), Product: s.Product, Card: s.Card,
+		Day: day, DayOnly: boolInt(dayOnly), Units: int64(s.Units), DocumentID: nullID(s.DocumentID), Product: s.Product, Card: s.Card,
 		Size: s.Size, Barcode: s.Barcode, Article: s.Article, ReadAt: seconds(s.ReadAt), ID: row.ID,
 	})
 	if err != nil {
@@ -301,7 +307,7 @@ func (q *Queries) putMoneySale(ctx context.Context, s MoneySale, last time.Time,
 		}
 	}
 
-	s.Day = at.In(loc).Format(DayLayout)
+	s.Day = day
 
 	return row.ID, q.insertSaleCharges(ctx, s.Sale, row.ID)
 }
@@ -361,7 +367,7 @@ func (q *Queries) insertCharge(ctx context.Context, c Charge, role string, saleI
 	return kind(q.q.InsertCharge(ctx, db.InsertChargeParams{
 		DocumentID: c.DocumentID, AccountID: c.AccountID, SaleID: nullID(saleID), Role: role, Kind: c.Kind, ChargeGroup: c.Group,
 		Amount: c.Amount, Day: c.Day, OrderNumber: c.Order, Product: c.Product, Card: c.Card, Size: c.Size, Barcode: c.Barcode,
-		Article: c.Article, Currency: c.Currency,
+		Article: c.Article, Currency: c.Currency, Bonus: c.Bonus, Campaign: c.Campaign, CampaignName: c.CampaignName,
 	}))
 }
 
@@ -388,6 +394,7 @@ func (q *Queries) ChargesOfDays(ctx context.Context, from, to string) ([]Charge,
 		out = append(out, Charge{
 			ID: r.ID, DocumentID: r.DocumentID, AccountID: r.AccountID, Kind: r.Kind, Group: r.ChargeGroup, Amount: r.Amount, Day: r.Day,
 			Order: r.OrderNumber, Product: r.Product, Card: r.Card, Size: r.Size, Barcode: r.Barcode, Article: r.Article, Currency: r.Currency,
+			Bonus: r.Bonus, Campaign: r.Campaign, CampaignName: r.CampaignName,
 		})
 	}
 

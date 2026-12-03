@@ -33,7 +33,13 @@ func TestTheAdapterKeepsTheContractAgainstTheFake(t *testing.T) {
 		Adapter: r.adapter,
 		Now:     synckit.Noon(),
 		Key:     func(t *testing.T) map[string]string { return fields(r.token(t)) },
-		Conn:    func(t *testing.T, key map[string]string) marketplace.Conn { return r.connEveryMinute(t, key["token"]) },
+		Conn: func(t *testing.T, key map[string]string) marketplace.Conn {
+			if lacking := key["lacking"]; lacking != "" {
+				return r.connLacking(t, key["token"], false, lacking)
+			}
+
+			return r.connEveryMinute(t, key["token"])
+		},
 		NewOrder: func(t *testing.T, key map[string]string) string {
 			return r.newOrder(t, key["token"], map[string]any{})
 		},
@@ -60,6 +66,7 @@ func TestTheAdapterKeepsTheContractAgainstTheFake(t *testing.T) {
 		Stock:            stockFixture(r),
 		Sales:            salesFixture(r),
 		Money:            moneyFixture(r),
+		Advertising:      advertisingFixture(r),
 	})
 }
 
@@ -106,7 +113,7 @@ func stockFixture(r *rig) contracttest.StockFixture {
 func TestEveryRouteIsAMethodOfWildberriesOwnDescriptionFiles(t *testing.T) {
 	t.Parallel()
 
-	files := []string{"01-general.yaml", "02-items.yaml", "03-orders-fbs.yaml", "11-analytics.yaml", "12-reports.yaml", "13-finances.yaml"}
+	files := []string{"01-general.yaml", "02-items.yaml", "03-orders-fbs.yaml", "11-analytics.yaml", "08-promotion.yaml", "12-reports.yaml", "13-finances.yaml"}
 	docs := make([]*openapi3.T, 0, len(files))
 
 	for _, file := range files {
@@ -225,7 +232,7 @@ func TestTheHostsIncludeTheCatalogueTheAnalyticsAndTheFinance(t *testing.T) {
 
 	hosts := wildberries.New(wildberries.Options{}).Hosts()
 
-	for _, want := range []string{"content-api.wildberries.ru", "content-api-sandbox.wildberries.ru", "seller-analytics-api.wildberries.ru", "finance-api.wildberries.ru"} {
+	for _, want := range []string{"content-api.wildberries.ru", "content-api-sandbox.wildberries.ru", "seller-analytics-api.wildberries.ru", "finance-api.wildberries.ru", "advert-api.wildberries.ru"} {
 		if !slices.Contains(hosts, want) {
 			t.Errorf("the hosts %v lack %s", hosts, want)
 		}

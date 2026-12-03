@@ -24,8 +24,10 @@ const (
 	CategoryAnalytics   uint64 = 1 << 2
 	CategoryMarketplace uint64 = 1 << 4
 	CategoryStatistics  uint64 = 1 << 5
-	CategoryFinance     uint64 = 1 << 13
-	readOnlyBit         uint64 = 1 << 30
+	// CategoryPromotion is «Продвижение» (bit 6): the advertising methods of advert-api.wildberries.ru.
+	CategoryPromotion uint64 = 1 << 6
+	CategoryFinance   uint64 = 1 << 13
+	readOnlyBit       uint64 = 1 << 30
 )
 
 // TokenClaims are the fields of a made-up token.

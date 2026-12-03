@@ -40,12 +40,14 @@ type Amount struct {
 // number (marketplace.Product.Card), Size, Barcode, Article and Name — each empty when not given.
 //
 // At is the moment of the record; zero when the marketplace gives none, and the moment the wyo server first read the
-// record stands for it. Revenue is the price of the units as the marketplace gives it to the seller («выручка»), Payout
-// what the marketplace says it will pay for them («выплата»), Charges what it keeps, each kind in its words, all three
-// for the record's units and each given only when the marketplace gives it, never worked out from the others — except a
-// payout the adapter works out (PayoutWorkedOut), which the screens mark as the wyo server's. BuyerPrice is what the buyer
-// paid for the units when the marketplace gives it. Shown are further amounts the marketplace gives (a return's refunded
-// sum), shown in its words and counted nowhere.
+// record stands for it. DayOnly says the marketplace gave only the record's day, and At is midday UTC of that day, a moment
+// the adapter made of it: the record keeps that day in every time zone the owner chooses (Plan 12, section J). Revenue is
+// the price of the units as the marketplace gives it to the seller («выручка»), Payout what the marketplace says it will
+// pay for them («выплата»), Charges what it keeps, each kind in its words, all three for the record's units and each
+// given only when the marketplace gives it, never worked out from the others — except a payout the adapter works out
+// (PayoutWorkedOut), which the screens mark as the wyo server's. BuyerPrice is what the buyer paid for the units when the
+// marketplace gives it. Shown are further amounts the marketplace gives (a return's refunded sum), shown in its words and
+// counted nowhere.
 //
 // The amounts of a return are what it takes back, as positive numbers; a return without its own Revenue or Payout takes
 // back its units at the amounts of its sale. Waiting marks a record the marketplace has not finished (a return whose money
@@ -74,6 +76,7 @@ type Sale struct {
 	PayoutWorkedOut bool
 	BuyerPrice      *int64
 	Shown           []Amount
+	DayOnly         bool
 }
 
 // SalesPage is one reading of an account's sales: the records, and the mark the next reading goes on from. Done says the

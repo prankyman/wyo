@@ -36,7 +36,8 @@ type Charge struct {
 // Beyond is a charge of a money document beyond every payout (Plan 11): delivery, storage, acceptance, a fine, a
 // subscription. Product is the matched product it belongs to, empty for a charge without a product, which counts in its
 // account's, its marketplace's and the business's profit and in no product's. Amount is positive for what the marketplace
-// keeps and negative for what it adds.
+// keeps and negative for what it adds; Bonus the part of it the marketplace paid with its bonuses, where it says so. A charge
+// of the group AdvertisingGroup is advertising too (Plan 12).
 type Beyond struct {
 	Account     int64
 	Marketplace string
@@ -44,7 +45,51 @@ type Beyond struct {
 	Kind        string
 	Group       string
 	Amount      int64
+	Bonus       int64
 	Currency    string
+}
+
+// AdvertisingGroup is the wyo server's kind of a charge that is advertising («Реклама», Plan 12).
+const AdvertisingGroup = "advertising"
+
+// AdvertisingAccountKind is the kind, in the wyo server's own words, of the billed spend of an advertising account counted as a
+// charge of the group advertising: the interface words it (`profit.charge.own.advertising_account`).
+const AdvertisingAccountKind = "advertising_account"
+
+// The roles of an amount of advertising spend (Plan 12).
+const (
+	// Billed is what a marketplace charged for a campaign on a day: the money.
+	Billed = "billed"
+	// Attributed is the part of it the marketplace ties to one product: it says which product's profit carries the money.
+	Attributed = "attributed"
+)
+
+// Advertising is one amount of advertising spend read apart from the money documents (Plan 12): its account, marketplace and
+// matched product (empty when the marketplace ties it to none), its role, the amount and its bonus part in kopecks, and the
+// currency. Counted says the money of the account's advertising is counted from these rows, because its marketplace's money
+// documents do not hold it; false says the money document already holds it, so a billed amount is only shown beside
+// (Totals.Advertising.Cabinet).
+type Advertising struct {
+	Account     int64
+	Marketplace string
+	Product     string
+	Role        string
+	Counted     bool
+	Amount      int64
+	Bonus       int64
+	Currency    string
+}
+
+// AdvertisingTotals are a group's advertising (Plan 12): Spent is what its profit counts — the billed spend counted, the
+// charges of the group advertising (those kept inside a payout, as Яндекс Маркет's boost of a sale, too: the payout has taken
+// them already), and for a product the spend tied to it; WithoutProduct the part of Spent no product's;
+// Bonus the part of Spent the marketplaces paid with their bonuses; Cabinet the billed spend of an advertising cabinet whose
+// money the money documents already hold, shown beside and never counted again.
+type AdvertisingTotals struct {
+	Spent          int64
+	WithoutProduct int64
+	Bonus          int64
+	Cabinet        int64
 }
 
 // Record is one record of a marketplace's sales: Product is the matched product it belongs to (Plan 9's one rule), Day
@@ -91,11 +136,12 @@ type Tax struct {
 // carries no amounts takes back its sale's), the charges beyond the payouts of its days (Beyond), the cost prices by matched
 // product and the tax.
 type Input struct {
-	Records []Record
-	Sales   []Record
-	Beyond  []Beyond
-	Prices  map[string]CostPrice
-	Tax     Tax
+	Records     []Record
+	Sales       []Record
+	Beyond      []Beyond
+	Advertising []Advertising
+	Prices      map[string]CostPrice
+	Tax         Tax
 }
 
 // Totals are the numbers of a group: units sold, returned and refused; revenue, payout and the charges by kind; the cost;
@@ -104,7 +150,8 @@ type Input struct {
 // returns whose sale was not read (NoSale); the records in another currency by currency; profit, the tax's share and
 // profit after tax — nil when not counted; Preliminary when any amount is a quick one, Final when any amount is a money
 // document's, PayoutWorkedOut when a payout was worked out by the wyo server. Beyond are the charges beyond the payouts by
-// kind, BeyondTotal their sum and WithoutProduct the part of it no product's (Plan 11).
+// kind, BeyondTotal their sum and WithoutProduct the part of it no product's (Plan 11). Advertising is the group's
+// advertising (Plan 12), counted inside Beyond and BeyondTotal, the cabinet's shown beside them.
 type Totals struct {
 	Sold, Returned, Refused int
 	Revenue, Payout         int64
@@ -121,6 +168,7 @@ type Totals struct {
 	Preliminary             bool
 	Final                   bool
 	PayoutWorkedOut         bool
+	Advertising             AdvertisingTotals
 }
 
 // Result is a period counted: the whole business, each marketplace by its code, each account, each matched product and
@@ -174,6 +222,17 @@ func Count(in Input) Result {
 		}
 
 		addBeyond(groups, b)
+	}
+
+	for _, a := range in.Advertising {
+		account := []*group{business, of(markets, a.Marketplace), of(accounts, a.Account)}
+
+		var product []*group
+		if a.Product != "" {
+			product = []*group{of(products, a.Product), of(places, productAt{a.Product, a.Marketplace})}
+		}
+
+		addAdvertising(account, product, a)
 	}
 
 	result := Result{
@@ -319,6 +378,10 @@ func addAmounts(g *group, r Record, a amounts) {
 
 	for _, c := range a.charges {
 		g.t.Charges = addCharge(g.t.Charges, c)
+
+		if c.Group == AdvertisingGroup {
+			g.t.Advertising.Spent += c.Amount
+		}
 	}
 
 	g.products[r.Product] = true
@@ -347,6 +410,69 @@ func addBeyond(groups []*group, b Beyond) {
 
 		if b.Product == "" {
 			g.t.WithoutProduct += b.Amount
+		}
+
+		if b.Group == AdvertisingGroup {
+			g.t.Advertising.Spent += b.Amount
+			g.t.Advertising.Bonus += b.Bonus
+
+			if b.Product == "" {
+				g.t.Advertising.WithoutProduct += b.Amount
+			}
+		}
+	}
+}
+
+// addAdvertising adds an amount of advertising spend by the one rule against counting it twice (Plan 12, section E): the
+// money of advertising is counted from the money documents wherever they hold it, else from the billed spend. So a billed
+// amount counted is a charge of the group advertising of its account's groups — none of a product's — and the part of it
+// no product's until the attributed amounts take theirs; a billed amount not counted is only shown beside (Cabinet); and an
+// attributed amount is a charge of its product's groups only, never adding money to its account's, and takes its part out of
+// what is no product's when its account's billed spend is counted.
+func addAdvertising(account, product []*group, a Advertising) {
+	if a.Currency != Rouble {
+		for _, g := range append(account, product...) {
+			if g.t.OtherCurrency == nil {
+				g.t.OtherCurrency = map[string]int{}
+			}
+
+			g.t.OtherCurrency[a.Currency]++
+		}
+
+		return
+	}
+
+	charge := Charge{Kind: AdvertisingAccountKind, Group: AdvertisingGroup, Amount: a.Amount}
+
+	switch {
+	case a.Role == Billed && a.Counted:
+		for _, g := range account {
+			g.t.Final = true
+			g.t.Beyond = addCharge(g.t.Beyond, charge)
+			g.t.BeyondTotal += a.Amount
+			g.t.WithoutProduct += a.Amount
+			g.t.Advertising.Spent += a.Amount
+			g.t.Advertising.WithoutProduct += a.Amount
+			g.t.Advertising.Bonus += a.Bonus
+		}
+	case a.Role == Billed:
+		for _, g := range account {
+			g.t.Advertising.Cabinet += a.Amount
+		}
+	case a.Role == Attributed && len(product) > 0:
+		for _, g := range product {
+			g.t.Final = true
+			g.t.Beyond = addCharge(g.t.Beyond, charge)
+			g.t.BeyondTotal += a.Amount
+			g.t.Advertising.Spent += a.Amount
+			g.t.Advertising.Bonus += a.Bonus
+		}
+
+		if a.Counted {
+			for _, g := range account {
+				g.t.WithoutProduct -= a.Amount
+				g.t.Advertising.WithoutProduct -= a.Amount
+			}
 		}
 	}
 }

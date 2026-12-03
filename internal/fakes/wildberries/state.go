@@ -173,6 +173,7 @@ type state struct {
 	feed           []*feedRow
 	sales          []*saleRow
 	reports        []*financeReport
+	advertising    advertisingState
 	cards          []*card
 	sellerStock    map[int64]map[uint64]int // seller warehouse -> size -> the number the seller set
 	ownRows        []*ownRow

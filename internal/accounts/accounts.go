@@ -70,6 +70,9 @@ type View struct {
 	// shops of an account whose marketplace keeps several in one account.
 	Express int
 	Shops   []store.Shop
+	// SecondKey is the account's optional second key (Plan 12), nil when none was saved: what is kept of it outside the
+	// secret store, its secret field only by its last four characters.
+	SecondKey *store.SecondKeyRow
 }
 
 // Change is what the owner may change of an account; a nil field stays as it is.
@@ -127,7 +130,17 @@ func (s *Service) view(ctx context.Context, row store.Account) (View, error) {
 		return View{}, fmt.Errorf("read the account's shops: %w", err)
 	}
 
-	return View{Account: row, HasOrders: n > 0, SellerDelivers: delivers, Express: express, Shops: shops}, nil
+	second, found, err := s.opts.Store.Read().SecondKey(ctx, row.ID)
+	if err != nil {
+		return View{}, fmt.Errorf("read the account's second key: %w", err)
+	}
+
+	v := View{Account: row, HasOrders: n > 0, SellerDelivers: delivers, Express: express, Shops: shops}
+	if found {
+		v.SecondKey = &second
+	}
+
+	return v, nil
 }
 
 // Get finds one account; store.ErrNotFound when there is none.
@@ -430,6 +443,12 @@ func (s *Service) Delete(ctx context.Context, id int64) error {
 
 	if err := s.opts.Keys.Delete(ctx, view.SecretName); err != nil {
 		return fmt.Errorf("delete the account's key: %w", err)
+	}
+
+	if view.SecondKey != nil {
+		if err := s.opts.Keys.Delete(ctx, view.SecondKey.SecretName); err != nil {
+			return fmt.Errorf("delete the account's second key: %w", err)
+		}
 	}
 
 	return nil

@@ -53,7 +53,8 @@ func TestAReleasedServerWithAStoredExternalApiStartsNoExchangeAndListsNoFulfilme
 
 	app := openApp(t, server.Options{
 		Clock: clk, Gate: gate, Random: synckit.Middle{}, Location: synckit.Noon().Location(),
-		Wait: func(ctx context.Context, d time.Duration) error { return day.Wait(ctx, d) },
+		Wait:    func(ctx context.Context, d time.Duration) error { return day.Wait(ctx, d) },
+		NewLock: locksOf(&day),
 	})
 
 	storeFilledExternalAPIAndNewOrders(t, app, fc.URL, clk.Now())

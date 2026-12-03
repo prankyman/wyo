@@ -8,6 +8,7 @@ vi.mock('$lib/api/api', async (original) => ({
 
 import { api } from '$lib/api/api';
 import type { TInstallation } from '$lib/overview/installation-cards';
+import { meta } from '$lib/stores/meta.svelte';
 import Page from './+page.svelte';
 
 const get = vi.mocked(api.get);
@@ -40,6 +41,7 @@ function answer(installation: TInstallation = INSTALLATION) {
 }
 
 afterEach(() => {
+    meta.reset();
     get.mockReset();
     post.mockReset();
 });
@@ -133,5 +135,33 @@ describe('«Настройки»', () => {
         expect(screen.getByTestId('settings-tax-heading')).toHaveTextContent('Налог');
         expect((screen.getByTestId('setting-rate') as HTMLInputElement).value).toBe('6,5');
         expect((screen.getByTestId('setting-base') as HTMLSelectElement).value).toBe('profit');
+    });
+
+    it('draws the group «time» of the registry as the section «Часовой пояс»', async () => {
+        const time = {
+            id: 'time',
+            settings: [
+                {
+                    key: 'time.zone',
+                    kind: 'choice',
+                    value: 'Europe/Moscow',
+                    defaultValue: 'Europe/Moscow',
+                    choices: ['Europe/Moscow', 'Asia/Omsk']
+                }
+            ]
+        };
+        get.mockImplementation(async (path: string) => {
+            if (path === '/api/v1/settings') return { ok: true, data: { groups: [...SETTINGS.groups, time] } };
+            if (path === '/api/v1/installation') return { ok: true, data: INSTALLATION };
+            return { ok: true, data: BACKUPS };
+        });
+
+        meta.setTimeZone('Europe/Moscow', false);
+        render(Page);
+        await screen.findByTestId('settings-sections');
+
+        expect(screen.getByTestId('settings-time-heading')).toHaveTextContent('Часовой пояс');
+        expect(screen.getByTestId('settings-time-not-chosen')).toBeInTheDocument();
+        expect((screen.getByTestId('setting-zone') as HTMLSelectElement).value).toBe('Europe/Moscow');
     });
 });

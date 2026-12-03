@@ -74,4 +74,30 @@ describe('AppShell', () => {
         expect(screen.queryByTestId('nav-version')).toBeNull();
         expect(screen.queryByTestId('language-switcher')).toBeNull();
     });
+
+    it('draws the line of the time zone under the top bar, outside it, from what the meta store holds', () => {
+        meta.setTimeZone('Asia/Omsk');
+        render(AppShell, { props: props() });
+
+        const line = screen.getByTestId('zone-clock');
+        expect(line).toHaveAttribute('data-zone', 'Asia/Omsk');
+        expect(line).toHaveTextContent('Омск, UTC+6');
+        expect(screen.queryByTestId('zone-clock-choose')).toBeNull();
+        expect(screen.getByTestId('app-header')).not.toContainElement(line);
+        expect(screen.getByTestId('app-header').nextElementSibling).toContainElement(line);
+    });
+
+    it("draws no line before the wyo server has said which zone is chosen, so that it never claims Moscow's wrongly", () => {
+        render(AppShell, { props: props() });
+
+        expect(screen.queryByTestId('zone-clock')).toBeNull();
+    });
+
+    it('says so on the line while no zone was chosen', () => {
+        meta.setTimeZone('Europe/Moscow', false);
+        render(AppShell, { props: props() });
+
+        expect(screen.getByTestId('zone-clock')).toHaveAttribute('data-zone', 'Europe/Moscow');
+        expect(screen.getByTestId('zone-clock-choose')).toBeInTheDocument();
+    });
 });

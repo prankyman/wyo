@@ -33,22 +33,30 @@ type operation struct {
 func TestNoWritingMethodOfMoneyIsGeneratedInThisRepository(t *testing.T) {
 	t.Parallel()
 
-	raw, err := os.ReadFile(moduleRoot + "/api/wildberries/13-finances.yaml")
+	onlyRead(t, "13-finances.yaml", wildberriesFinanceMethods)
+}
+
+// onlyRead fails for each method of a Wildberries description file that lacks the file's own mark of a method that only reads
+// (x-readonly-method: true).
+func onlyRead(t *testing.T, file string, methods []string) {
+	t.Helper()
+
+	raw, err := os.ReadFile(moduleRoot + "/api/wildberries/" + file) //nolint:gosec // the file names are the test's own constants
 	if err != nil {
-		t.Fatalf("read Wildberries' finance file: %v", err)
+		t.Fatalf("read Wildberries' file %s: %v", file, err)
 	}
 
-	var file struct {
+	var doc struct {
 		Paths map[string]map[string]yaml.Node `yaml:"paths"`
 	}
 
-	if err := yaml.Unmarshal(raw, &file); err != nil {
-		t.Fatalf("read Wildberries' finance file as YAML: %v", err)
+	if err := yaml.Unmarshal(raw, &doc); err != nil {
+		t.Fatalf("read Wildberries' file %s as YAML: %v", file, err)
 	}
 
 	reading := map[string]bool{}
 
-	for _, item := range file.Paths {
+	for _, item := range doc.Paths {
 		for _, node := range item {
 			var op operation
 			if node.Kind == yaml.MappingNode && node.Decode(&op) == nil {
@@ -57,9 +65,9 @@ func TestNoWritingMethodOfMoneyIsGeneratedInThisRepository(t *testing.T) {
 		}
 	}
 
-	for _, op := range wildberriesFinanceMethods {
+	for _, op := range methods {
 		if !reading[op] {
-			t.Errorf("%s is generated from Wildberries' finance file without the file's mark of a method that only reads", op)
+			t.Errorf("%s is generated from Wildberries' file %s without the file's mark of a method that only reads", op, file)
 		}
 	}
 }

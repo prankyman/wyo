@@ -1,4 +1,7 @@
 import type {
+    TAdvertisingCampaign,
+    TAdvertisingCampaignList,
+    TAdvertisingReading,
     TControlMark,
     TCostPriceProduct,
     TMoneyAccountDocuments,
@@ -46,6 +49,7 @@ export function totalsOf(overrides: Partial<TProfitTotals> = {}): TProfitTotals 
         beyond: [],
         beyondTotal: 0,
         withoutProduct: 0,
+        advertising: { spent: 0, withoutProduct: 0, bonus: 0, cabinet: 0 },
         ...overrides
     };
 }
@@ -158,9 +162,48 @@ export function profitAnswerOf(overrides: Partial<TProfitAnswer> = {}): TProfitA
         readings: [readingOf()],
         refresh: {},
         moneyReadings: [],
+        advertisingReadings: [],
         chargeNames: [],
         ...overrides
     };
+}
+
+/** How far the advertising of the account «Магазин одежды» has been read: read today, its history begun. */
+export function advertisingReadingOf(overrides: Partial<TAdvertisingReading> = {}): TAdvertisingReading {
+    return {
+        accountId: 7,
+        accountName: 'Магазин одежды',
+        marketplace: MARKETPLACE_CODE,
+        reads: true,
+        needsSecondKey: false,
+        readAt: '2026-11-18T09:00:00Z',
+        historyBegun: true,
+        historyDone: false,
+        ...overrides
+    };
+}
+
+/** A campaign of «Магазин одежды»: «Осень», billed 150,00 ₽, 20,00 ₽ of it with bonuses, 90,00 ₽ of it tied to products. */
+export function campaignOf(overrides: Partial<TAdvertisingCampaign> = {}): TAdvertisingCampaign {
+    return {
+        accountId: 7,
+        accountName: 'Магазин одежды',
+        marketplace: MARKETPLACE_CODE,
+        number: '501',
+        name: 'Осень',
+        kind: '9',
+        currency: 'RUB',
+        beside: false,
+        billed: 15000,
+        bonus: 2000,
+        attributed: 9000,
+        ...overrides
+    };
+}
+
+/** The answer of `GET /api/v1/advertising/campaigns` for the 30 days up to the 18th of November: one campaign. */
+export function campaignListOf(overrides: Partial<TAdvertisingCampaignList> = {}): TAdvertisingCampaignList {
+    return { from: '2026-10-20', to: '2026-11-18', campaigns: [campaignOf()], ...overrides };
 }
 
 /** The wyo server's sum against the marketplace's control total: it agrees. */

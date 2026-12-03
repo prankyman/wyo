@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { request } from '@playwright/test';
+import { fakeControl } from './fake-control.js';
 import { FAKE_MARKETPLACES_ADDRESS } from './fakes.js';
 
 /**
@@ -179,25 +180,9 @@ export function hoursFromNow(hours: number): string {
     return new Date(Date.now() + hours * HOUR_MS).toISOString();
 }
 
-/**
- * One control call of the fake Ozon for the state of `apiKey`, sent from the test's own process (never from the page, so the
- * page's requests stay the wyo server's only); throws with the fake's answer when it refuses.
- */
+/** One control call of the fake Ozon for the state of `apiKey` (`fakeControl`). */
 async function control(apiKey: string, path: string, body?: unknown): Promise<void> {
-    const fake = await request.newContext({ baseURL: `http://${FAKE_MARKETPLACES_ADDRESS}` });
-    try {
-        const response = await fake.post(`/${FAKE_OZON_HOST}/__control/${path}`, {
-            headers: { Authorization: apiKey },
-            data: body
-        });
-        if (!response.ok()) {
-            throw new Error(
-                `the fake Ozon refused /__control/${path} with ${response.status()}: ${JSON.stringify(await response.json())}`
-            );
-        }
-    } finally {
-        await fake.dispose();
-    }
+    await fakeControl('the fake Ozon', FAKE_OZON_HOST, apiKey, path, body);
 }
 
 /** Sets the key up (`/__control/setup`). */

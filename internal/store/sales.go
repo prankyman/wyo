@@ -43,6 +43,7 @@ type Sale struct {
 	ReadAt          time.Time
 	DocumentID      int64
 	RowKind         string
+	DayOnly         bool
 	Charges         []SaleAmount
 	Shown           []SaleAmount
 }
@@ -68,6 +69,16 @@ type CostPrice struct {
 
 // DayLayout writes a day as the sales and the cost prices keep it.
 const DayLayout = "2006-01-02"
+
+// dayOf is the day a record is counted on: its moment's day in loc, the time zone the owner chose; a record whose marketplace
+// gave only its day (DayOnly, its moment midday UTC of that day) keeps that day in every zone (Plan 12, section J).
+func dayOf(at time.Time, dayOnly bool, loc *time.Location) string {
+	if dayOnly {
+		return at.UTC().Format(DayLayout)
+	}
+
+	return at.In(loc).Format(DayLayout)
+}
 
 // maxInList is how many numbers one query's list holds, well inside SQLite's limit of variables.
 const maxInList = 500
@@ -97,7 +108,7 @@ func (q *Queries) PutSales(ctx context.Context, accountID int64, list []Sale, re
 				s.At = readAt
 			}
 
-			s.Day = s.At.In(loc).Format(DayLayout)
+			s.Day = dayOf(s.At, s.DayOnly, loc)
 			if err := q.insertSale(ctx, s); err != nil {
 				return written, err
 			}
@@ -113,7 +124,7 @@ func (q *Queries) PutSales(ctx context.Context, accountID int64, list []Sale, re
 				s.At = kept[0].At
 			}
 
-			s.ID, s.Day, s.Final = row.ID, s.At.In(loc).Format(DayLayout), kept[0].Final
+			s.ID, s.Day, s.Final = row.ID, dayOf(s.At, s.DayOnly, loc), kept[0].Final
 			if s.Final {
 				s = finalKept(kept[0], s)
 			}
@@ -172,7 +183,7 @@ func sameProduct(a, b Sale) bool {
 // finalKept is a record read of a final one: what the money document gave stays, the rest is the reading's.
 func finalKept(kept, read Sale) Sale {
 	read.Revenue, read.Payout, read.PayoutWorkedOut = kept.Revenue, kept.Payout, kept.PayoutWorkedOut
-	read.At, read.Day, read.Units, read.Charges, read.Shown = kept.At, kept.Day, kept.Units, kept.Charges, kept.Shown
+	read.At, read.Day, read.DayOnly, read.Units, read.Charges, read.Shown = kept.At, kept.Day, kept.DayOnly, kept.Units, kept.Charges, kept.Shown
 	read.DocumentID, read.RowKind = kept.DocumentID, kept.RowKind
 
 	for _, f := range []struct{ kept, read *string }{
@@ -227,6 +238,7 @@ func insertSaleParams(s Sale) db.InsertSaleParams {
 		Revenue: nullNumber(s.Revenue), Payout: nullNumber(s.Payout), PayoutWorkedOut: boolInt(s.PayoutWorkedOut),
 		BuyerPrice: nullNumber(s.BuyerPrice), Currency: s.Currency, Status: s.Status, Final: boolInt(s.Final),
 		Waiting: boolInt(s.Waiting), Test: boolInt(s.Test), ReadAt: seconds(s.ReadAt), DocumentID: nullID(s.DocumentID), RowKind: s.RowKind,
+		DayOnly: boolInt(s.DayOnly),
 	}
 }
 
@@ -235,7 +247,7 @@ func (q *Queries) updateSale(ctx context.Context, s Sale) error {
 		Kind: s.Kind, OrderNumber: s.Order, Product: s.Product, Card: s.Card, Size: s.Size, Barcode: s.Barcode, Article: s.Article,
 		Name: s.Name, Units: int64(s.Units), At: seconds(s.At), Day: s.Day, Revenue: nullNumber(s.Revenue), Payout: nullNumber(s.Payout),
 		PayoutWorkedOut: boolInt(s.PayoutWorkedOut), BuyerPrice: nullNumber(s.BuyerPrice), Currency: s.Currency, Status: s.Status,
-		Waiting: boolInt(s.Waiting), Test: boolInt(s.Test), ReadAt: seconds(s.ReadAt), ID: s.ID,
+		Waiting: boolInt(s.Waiting), Test: boolInt(s.Test), ReadAt: seconds(s.ReadAt), DayOnly: boolInt(s.DayOnly), ID: s.ID,
 	})
 	if err != nil {
 		return kind(err)
@@ -334,7 +346,7 @@ func saleOf(r db.Sale) Sale {
 		Size: r.Size, Barcode: r.Barcode, Article: r.Article, Name: r.Name, Units: int(r.Units), At: moment(r.At), Day: r.Day,
 		Revenue: pointer(r.Revenue), Payout: pointer(r.Payout), PayoutWorkedOut: r.PayoutWorkedOut == 1, BuyerPrice: pointer(r.BuyerPrice),
 		Currency: r.Currency, Status: r.Status, Final: r.Final == 1, Waiting: r.Waiting == 1, Test: r.Test == 1, ReadAt: moment(r.ReadAt),
-		DocumentID: r.DocumentID.Int64, RowKind: r.RowKind,
+		DocumentID: r.DocumentID.Int64, RowKind: r.RowKind, DayOnly: r.DayOnly == 1,
 	}
 }
 

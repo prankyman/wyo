@@ -1,9 +1,11 @@
 package ozon_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"strings"
+	stdsync "sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -11,6 +13,7 @@ import (
 	"github.com/prankyman/wyo/internal/clock"
 	"github.com/prankyman/wyo/internal/fakes/fakekit"
 	fakeozon "github.com/prankyman/wyo/internal/fakes/ozon"
+	"github.com/prankyman/wyo/internal/fakes/ozonperformance"
 	"github.com/prankyman/wyo/internal/marketplace"
 	"github.com/prankyman/wyo/internal/marketplace/ozon"
 	"github.com/prankyman/wyo/internal/sync"
@@ -30,16 +33,38 @@ type rig struct {
 	adapter  *ozon.Adapter
 	keys     atomic.Int64
 	accounts atomic.Int64
+
+	// cabinets are the seller keys' advertising cabinets at the fake (advertising_test.go), by the seller's Client ID.
+	cabinetsMu stdsync.Mutex
+	cabinets   map[string]marketplace.Key
 }
 
 func newRig(t *testing.T) *rig {
 	t.Helper()
 
 	kit := synckit.NewFor(t, func(clk *clock.Fixed) http.Handler {
-		return fakeozon.New(fakeozon.Options{Clock: clk, Delay: fakekit.ClockDelayer{Clock: clk}}).Handler()
+		// The fake Ozon answers its own host; the fake advertising cabinet answers its own, on the same address.
+		cabinet := ozonperformance.New(ozonperformance.Options{Clock: clk, Delay: fakekit.ClockDelayer{Clock: clk}})
+
+		return fakekit.HostRouter(fakeozon.New(fakeozon.Options{Clock: clk, Delay: fakekit.ClockDelayer{Clock: clk}}).Handler(), cabinet)
 	})
 
-	return &rig{kit: kit, adapter: ozon.New(ozon.Options{TestBase: kit.URL, Clock: kit.Clock})}
+	r := &rig{kit: kit, cabinets: map[string]marketplace.Key{}}
+	r.adapter = ozon.New(ozon.Options{TestBase: kit.URL, Clock: kit.Clock, Wait: r.wait})
+
+	return r
+}
+
+// wait is the wait between two looks at a report of the cabinet: it moves the kit's clock by it and waits for nothing, so that no
+// test waits for real.
+func (r *rig) wait(ctx context.Context, d time.Duration) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+
+	r.kit.Clock.Advance(d)
+
+	return nil
 }
 
 // setup is what a key is set up with at the fake.

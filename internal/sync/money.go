@@ -182,7 +182,7 @@ func (e *Engine) moneyDocument(
 	rows := storedMoney(doc, a.adapter.Describe().MoneyByDays)
 	now := e.opts.Clock.Now()
 	changes := []change{func(ctx context.Context, q *store.Queries) error {
-		return q.PutMoneyDocument(ctx, a.row.ID, rows, now, e.opts.Location)
+		return q.PutMoneyDocument(ctx, a.row.ID, rows, now, e.opts.Zone.Location())
 	}}
 
 	for feed, mark := range marks {
@@ -315,7 +315,8 @@ func storedMoney(doc marketplace.MoneyDocument, byDays bool) store.MoneyRows {
 	for _, c := range doc.Charges {
 		rows.Charges = append(rows.Charges, store.Charge{
 			Kind: c.Kind, Group: string(c.Group), Amount: c.Kopecks, Day: c.Day, Order: c.Order, Product: c.Product, Card: c.Card,
-			Size: c.Size, Barcode: c.Barcode, Article: c.Article, Currency: c.Currency,
+			Size: c.Size, Barcode: c.Barcode, Article: c.Article, Currency: c.Currency, Bonus: c.Bonus, Campaign: c.Campaign,
+			CampaignName: c.CampaignName,
 		})
 	}
 

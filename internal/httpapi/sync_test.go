@@ -75,6 +75,10 @@ func (failingRefresher) SalesHistory(context.Context, int64) (sync.SalesHistoryS
 	return sync.SalesHistoryState{}, nil
 }
 
+func (failingRefresher) AdvertisingOf(context.Context, int64) (sync.AdvertisingState, error) {
+	return sync.AdvertisingState{}, nil
+}
+
 func (failingRefresher) MoneyHistory(context.Context, int64) (sync.MoneyHistoryState, error) {
 	return sync.MoneyHistoryState{}, nil
 }

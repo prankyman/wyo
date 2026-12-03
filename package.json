@@ -65,6 +65,7 @@
         "vitest": "^5.0.1"
     },
     "dependencies": {
+        "bits-ui": "2.19.2",
         "read-excel-file": "9.3.10",
         "sveltekit-superforms": "^2.30.1",
         "write-excel-file": "4.1.1",

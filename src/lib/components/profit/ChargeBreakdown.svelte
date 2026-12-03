@@ -11,7 +11,7 @@
 
     /**
      * One set of charges by kind — a marketplace's card, a product at a marketplace, one sale. The charges stand in groups, in the
-     * order «Комиссия», «Доставка», «Хранение», «Приёмка», «Штрафы», «Программа лояльности», «Удержания», «Прочее» (an amount the
+     * order «Комиссия», «Доставка», «Хранение», «Приёмка», «Штрафы», «Программа лояльности», «Удержания», «Реклама», «Прочее» (an amount the
      * wyo server gave no group is «Прочее», so no money is left out of a sum); each group shows its sum and its «?», and opens onto
      * the kinds in the marketplace's own words (`chargeWords`: a kind a marketplace names by a number is worded with the name and
      * the description it gave). `side` says which side of the payout the charges stand on, in a sentence above them: `inside` were

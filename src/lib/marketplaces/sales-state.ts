@@ -2,6 +2,7 @@ import type { TAccount } from '$lib/components/marketplaces/types';
 import { getLocale } from '$lib/i18n/i18n';
 import type { TLocale } from '$lib/i18n/types';
 import { accountTextKey } from './refusals';
+import { categoriesLacked } from './key-categories';
 
 /**
  * The categories and levels of access of a key without which wyo does not read all the sales and returns of an account
@@ -54,5 +55,5 @@ export function historyMonthOf(readBackTo: string, lang?: TLocale): { month: str
 
 /** The categories of sales the account's key lacks (`SALES_CATEGORIES`), in the order the wyo server lists them. */
 export function salesCategoriesLacked(account: Pick<TAccount, 'missingCategories'>): string[] {
-    return account.missingCategories.filter((category) => SALES_CATEGORIES.includes(category));
+    return categoriesLacked(account, SALES_CATEGORIES);
 }

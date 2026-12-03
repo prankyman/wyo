@@ -303,3 +303,31 @@ func TestOneAddressServesTheFakeWildberriesTheFakeOzonAndTheFakeYandexMarket(t *
 	s.stop()
 	<-s.done
 }
+
+func TestTheFakeOzonAdvertisingCabinetAnswersOnTheSameAddressUnderItsOwnHost(t *testing.T) {
+	t.Parallel()
+
+	s := start(t, []string{"--marketplaces", "127.0.0.1:18797", "--fulfilment", "127.0.0.1:18798"}, nil)
+	s.waitForTwoAddresses(t)
+
+	addr := s.addr("127.0.0.1:18797")
+
+	// Its control calls answer under its host, and a call without a token is refused in its own error body, {"error": "<words>"}:
+	// the fake Ozon's seller API would refuse it as an invalid key.
+	if got := httpkit.Get(t, addr, "/api-performance.ozon.ru/__control/health"); got.Status != http.StatusOK || got.Body != `{"status":"ok"}` {
+		t.Fatalf("GET /api-performance.ozon.ru/__control/health answered %d %s", got.Status, got.Body)
+	}
+
+	if got := httpkit.Get(t, addr, "/api-performance.ozon.ru/api/client/campaign"); got.Status != http.StatusUnauthorized || !strings.Contains(got.Body, `"error"`) ||
+		strings.Contains(got.Body, "Invalid Api-Key") {
+		t.Fatalf("GET /api-performance.ozon.ru/api/client/campaign answered %d %s, want the cabinet's 401 in its own body", got.Status, got.Body)
+	}
+
+	// The seller API on the same address is still the seller API.
+	if got := httpkit.Get(t, addr, "/api-seller.ozon.ru/v1/roles"); got.Status != http.StatusUnauthorized || !strings.Contains(got.Body, "Invalid Api-Key") {
+		t.Fatalf("GET /api-seller.ozon.ru/v1/roles answered %d %s, want the fake Ozon's own 401", got.Status, got.Body)
+	}
+
+	s.stop()
+	<-s.done
+}

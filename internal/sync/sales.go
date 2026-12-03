@@ -194,9 +194,9 @@ func (e *Engine) historyWindow(ctx context.Context, a account, reader marketplac
 		return err
 	}
 
-	to := time.Unix(h.To, 0).In(e.opts.Location)
+	to := time.Unix(h.To, 0).In(e.opts.Zone.Location())
 	last := to.Add(-time.Nanosecond)
-	from := time.Date(last.Year(), last.Month(), 1, 0, 0, 0, 0, e.opts.Location)
+	from := time.Date(last.Year(), last.Month(), 1, 0, 0, 0, 0, e.opts.Zone.Location())
 	from = later(from, time.Unix(h.Floor, 0))
 
 	page, err := reader.SalesWindow(ctx, conn, from, to)
@@ -257,7 +257,7 @@ func (e *Engine) keepSales(ctx context.Context, accountID int64, page marketplac
 	if len(page.Sales) > 0 {
 		list := storedSales(page.Sales)
 		changes = append(changes, func(ctx context.Context, q *store.Queries) error {
-			_, err := q.PutSales(ctx, accountID, list, now, e.opts.Location)
+			_, err := q.PutSales(ctx, accountID, list, now, e.opts.Zone.Location())
 
 			return err
 		})
@@ -279,7 +279,7 @@ func storedSales(list []marketplace.Sale) []store.Sale {
 			Number: s.Number, Kind: string(s.Kind), Order: s.Order, Product: s.Product, Card: s.Card, Size: s.Size, Barcode: s.Barcode,
 			Article: s.Article, Name: s.Name, Units: s.Units, At: s.At, Revenue: s.Revenue, Payout: s.Payout,
 			PayoutWorkedOut: s.PayoutWorkedOut, BuyerPrice: s.BuyerPrice, Currency: s.Currency, Status: s.Status, Waiting: s.Waiting,
-			Test: s.Test, Charges: storedAmounts(s.Charges), Shown: storedAmounts(s.Shown),
+			Test: s.Test, Charges: storedAmounts(s.Charges), Shown: storedAmounts(s.Shown), DayOnly: s.DayOnly,
 		})
 	}
 
@@ -327,7 +327,7 @@ func (e *Engine) namedSales(ctx context.Context, a account, unread []store.Notif
 	stored, now := storedSales(list), e.opts.Clock.Now()
 
 	return []change{func(ctx context.Context, q *store.Queries) error {
-		_, err := q.PutSales(ctx, a.row.ID, stored, now, e.opts.Location)
+		_, err := q.PutSales(ctx, a.row.ID, stored, now, e.opts.Zone.Location())
 
 		return err
 	}}, nil
