@@ -221,6 +221,11 @@ var methodFiles = map[string]string{
 	// The two methods of Plan 11: the report «Отчет по стоимости услуг» and the state of a report.
 	"/v2/reports/united-marketplace-services/generate": "v2_reports_united-marketplace-services_generate.yaml",
 	pathInfo + "report-1":                              "v2_reports_info_reportId.yaml",
+
+	// The three statistics reports of Plan 13 (section I).
+	"/v2/reports/shows-boost/generate":        "v2_reports_shows-boost_generate.yaml",
+	"/v2/reports/boost-consolidated/generate": "v2_reports_boost-consolidated_generate.yaml",
+	"/v2/reports/shelf-statistics/generate":   "v2_reports_shelf-statistics_generate.yaml",
 }
 
 func TestTheAccessLevelsOfEveryMethodAreThoseOfYandexMarketsDescriptionFile(t *testing.T) {

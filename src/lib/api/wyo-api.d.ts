@@ -471,6 +471,210 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stock/real-warehouses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The real warehouses (Plan 13): each physical warehouse of the seller that several marketplaces list as a warehouse of their own, joined by the owner into one with a name. Its units of a product are counted once, by the largest number its places give, in «Доступно всего», the record of stock and «Закупка». */
+        get: operations["listRealWarehouses"];
+        put?: never;
+        /** Joins seller's warehouses of the accounts into one real warehouse. A place that is in another real warehouse is refused with `exists`; a place no account lists, an empty name or fewer than two places with an issue. */
+        post: operations["addRealWarehouse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/real-warehouses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Renames a real warehouse and gives it its places anew, refused as a new one is. */
+        put: operations["saveRealWarehouse"];
+        post?: never;
+        /** «Разъединить» - the places are counted as plain places again. */
+        delete: operations["deleteRealWarehouse"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** «Закупка» (Plan 13): every matched product counted by wyo - its speed of sales over the period, what the seller has and has ordered, how many days it lasts, by which day to order and how many units to buy - with the count of each state among the products that answer the supplier and the search. Without a state, every state but «Не закупаю» is listed. 50 a page; without a page, every row (the purchase list the browser writes as a file). Counted from what the wyo server read and the owner's own numbers: nothing is ordered from a supplier or written to a marketplace. */
+        get: operations["listPurchase"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The matched product's id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** One product of «Закупка» with every number and how it was counted, its places, its settings and the owner's numbers. */
+        get: operations["getPurchaseProduct"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase/products/{id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Keeps the product's purchase settings against every key of it; a value left out is «по умолчанию». A value outside its limits is refused with an issue whose path is its field. */
+        put: operations["savePurchaseSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase/products/{id}/my-stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** «На моём складе» of the product, typed today; without units it is removed. */
+        put: operations["saveMyStock"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase/products/{id}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** «Заказал» - one entry of «Заказано у поставщика» of the product. */
+        post: operations["addSupplierOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** «Отметить всё как заказанное» - one entry of «Заказано у поставщика» for each product given, at once; a product that is not found refuses the whole list. */
+        post: operations["addSupplierOrders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** «Удалить» - the entry is deleted. */
+        delete: operations["deleteSupplierOrder"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase/orders/{id}/arrived": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** «Пришло» - the entry stops counting as ordered; with `addToMine` its units are added to «На моём складе». An entry that is not open is refused with `not_found`. */
+        post: operations["markSupplierOrderArrived"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The rows of the file of purchase values as the browser read them: each row's product found as a cost-price row finds it; an empty cell leaves the value as it is, «-» clears it. Answered as the cost-price file is. */
+        post: operations["importPurchaseFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profit": {
         parameters: {
             query?: never;
@@ -651,6 +855,23 @@ export interface paths {
         };
         /** The card «Продажи за 30 дней» of «Обзор» - units sold, revenue and profit of the last 30 days. */
         get: operations["getOverviewSales"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/overview/purchase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The card «Закупка» of «Обзор» - the products it is time to order and soon, the nearest day to order by, the sum of «Купить» at the cost prices and the entries ordered from a supplier past their day. */
+        get: operations["getOverviewPurchase"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1073,7 +1294,7 @@ export interface components {
             /** @description The marketplace's own words. */
             refusalText?: string;
         };
-        /** @description How far an account's advertising has been read (Plan 12): whether it reads advertising at all (`reads`), whether it waits for its second key (`needsSecondKey`), when the recent days were last read (`readAt`, once a day), and the history of 12 months - begun, done, or stopped by the marketplace's refusal in its own words. */
+        /** @description How far an account's advertising has been read (Plan 12): whether it reads advertising at all (`reads`), whether it waits for its second key (`needsSecondKey`), the categories of the account's key without which no advertising is read (`categories`, Plan 13), when the recent days were last read (`readAt`, once a day), and the history - begun, done, or stopped by the marketplace's refusal in its own words. */
         AdvertisingReading: {
             /** Format: int64 */
             accountId: number;
@@ -1081,6 +1302,7 @@ export interface components {
             marketplace: string;
             reads: boolean;
             needsSecondKey: boolean;
+            categories: string[];
             /** Format: date-time */
             readAt?: string;
             historyBegun: boolean;
@@ -1129,6 +1351,21 @@ export interface components {
              * @description The part of it the marketplace tied to products (to the product asked, when one is).
              */
             attributed: number;
+            stats: components["schemas"]["AdvertisingStats"];
+        };
+        /** @description A campaign's advertising statistics in the period (Plan 13), the product's when one is asked, as the marketplace gave them: shows, clicks, additions to the cart, orders from advertising and their sum in kopecks, each absent when the marketplace gives no such number, never worked out. `wholeCard` says a number of one product is its card's, of all its sizes, which the marketplace does not split. The sum of the orders is revenue, never a cost. */
+        AdvertisingStats: {
+            /** Format: int64 */
+            shows?: number;
+            /** Format: int64 */
+            clicks?: number;
+            /** Format: int64 */
+            toCart?: number;
+            /** Format: int64 */
+            orders?: number;
+            /** Format: int64 */
+            orderSum?: number;
+            wholeCard: boolean;
         };
         AdvertisingCampaignList: {
             /** Format: date */
@@ -1340,6 +1577,12 @@ export interface components {
             sellerDelivers: boolean;
             /** @description The group of warehouses that shares one stock */
             groupName?: string;
+            /**
+             * Format: int64
+             * @description The real warehouse it is part of (Plan 13), when it is in one.
+             */
+            realId?: number;
+            realName?: string;
             /** @description The numbers this place gives, in their order. */
             columns: components["schemas"]["StockColumn"][];
             /** @description How many products have a number here. */
@@ -1394,15 +1637,345 @@ export interface components {
             places: components["schemas"]["StockPlacedNumbers"][];
             /**
              * Format: int64
-             * @description The units available in every place together.
+             * @description The units available in every place together, a real warehouse and a group of warehouses once.
              */
             available?: number;
+            /** @description The product's units in each real warehouse. */
+            reals?: components["schemas"]["StockRealNumbers"][];
         };
         StockProductList: {
             products: components["schemas"]["StockMatchedProduct"][];
             total: number;
             page: number;
             pageSize: number;
+        };
+        StockRealNumbers: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /**
+             * Format: int64
+             * @description The largest «Доступно» its places give; absent when none does.
+             */
+            available?: number;
+            /** @description Its places name different numbers. */
+            different: boolean;
+        };
+        RealWarehousePlace: {
+            /** Format: int64 */
+            accountId: number;
+            /** @description The marketplace's number of the seller's warehouse. */
+            warehouse: string;
+        };
+        RealWarehouse: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            places: components["schemas"]["RealWarehousePlace"][];
+        };
+        RealWarehouseInput: {
+            name: string;
+            places: components["schemas"]["RealWarehousePlace"][];
+        };
+        RealWarehouseList: {
+            warehouses: components["schemas"]["RealWarehouse"][];
+        };
+        /** @enum {string} */
+        PurchaseState: "due" | "soon" | "enough" | "noSales" | "notBought";
+        PurchasePeriod: {
+            /** Format: date */
+            from: string;
+            /**
+             * Format: date
+             * @description Yesterday - today is not over.
+             */
+            to: string;
+            days: number;
+        };
+        /** @description The speed of sales over the period: units ÷ counted a day - the units ordered less the cancelled ones, over the period's days less the days without stock. */
+        PurchaseSales: {
+            days: number;
+            /** @description The period's days without stock. */
+            noStock: number;
+            /** Format: int64 */
+            ordered: number;
+            /** Format: int64 */
+            cancelled: number;
+            /** Format: int64 */
+            units: number;
+            /** Format: int64 */
+            counted: number;
+            /**
+             * @description Why the speed is empty; absent when it is counted.
+             * @enum {string}
+             */
+            why?: "noSales" | "noStock";
+        };
+        PurchaseEarliest: {
+            name: string;
+            /** Format: int64 */
+            lasts: number;
+        };
+        PurchaseRow: {
+            id: string;
+            article: string;
+            name: string;
+            barcodes: string[];
+            state: components["schemas"]["PurchaseState"];
+            /** @description Red «Пора заказать»: the stock runs out before a delivery ordered today arrives. */
+            urgent: boolean;
+            sales: components["schemas"]["PurchaseSales"];
+            /**
+             * Format: int64
+             * @description «Доступно» at the marketplaces; absent when no place gives it.
+             */
+            marketplaces?: number;
+            /**
+             * Format: int64
+             * @description «На моём складе»; absent when the owner typed none.
+             */
+            mine?: number;
+            /**
+             * Format: int64
+             * @description «Есть сейчас».
+             */
+            have: number;
+            /**
+             * Format: int64
+             * @description «В пути» - 0 until a later plan reads it.
+             */
+            onTheWay: number;
+            /**
+             * Format: int64
+             * @description The open entries of «Заказано у поставщика».
+             */
+            ordered: number;
+            /**
+             * Format: int64
+             * @description «Всего с заказанным».
+             */
+            total: number;
+            /**
+             * Format: int64
+             * @description «Хватит на», whole days; absent without a speed.
+             */
+            lasts?: number;
+            /**
+             * Format: date
+             * @description «Заказать до»; absent without a speed or when not bought.
+             */
+            orderBy?: string;
+            /**
+             * Format: int64
+             * @description «Купить»
+             */
+            buy: number;
+            /**
+             * Format: int64
+             * @description The cost price of one unit today, kopecks; absent without one.
+             */
+            price?: number;
+            /**
+             * Format: int64
+             * @description «Сумма» - «Купить» at the cost price, kopecks; absent without one.
+             */
+            sum?: number;
+            earliest?: components["schemas"]["PurchaseEarliest"];
+            supplier: string;
+            /** @enum {string} */
+            notBoughtBy?: "owner" | "archived";
+            /**
+             * Format: int64
+             * @description The product's «Срок поставки».
+             */
+            leadDays: number;
+            /** @description The open entries past their expected day. */
+            late: number;
+        };
+        PurchaseCounts: {
+            due: number;
+            soon: number;
+            enough: number;
+            noSales: number;
+            notBought: number;
+        };
+        PurchaseList: {
+            products: components["schemas"]["PurchaseRow"][];
+            counts: components["schemas"]["PurchaseCounts"];
+            suppliers: string[];
+            total: number;
+            page: number;
+            pageSize: number;
+            period: components["schemas"]["PurchasePeriod"];
+            /** @description How many marketplace accounts are connected. */
+            accounts: number;
+            /**
+             * Format: date
+             * @description The first day of the record of stock; absent before one.
+             */
+            since?: string;
+            /**
+             * Format: date-time
+             * @description The last reading of stock; absent before one.
+             */
+            readAt?: string;
+        };
+        PurchasePlace: {
+            id: string;
+            name: string;
+            accountName?: string;
+            marketplace?: string;
+            own: boolean;
+            /**
+             * Format: int64
+             * @description A real warehouse: its places counted once.
+             */
+            realId?: number;
+            /** Format: int64 */
+            available?: number;
+            sales: components["schemas"]["PurchaseSales"];
+            /** Format: int64 */
+            lasts?: number;
+        };
+        PurchaseRealPlace: {
+            /** Format: int64 */
+            realId: number;
+            accountName: string;
+            marketplace: string;
+            warehouseName: string;
+            /** Format: int64 */
+            available?: number;
+        };
+        PurchaseSettingValue: {
+            /** Format: int64 */
+            value: number;
+            /** @description The product's own value; false: the default of «Настройки». */
+            own: boolean;
+        };
+        PurchaseSettingsView: {
+            leadDays: components["schemas"]["PurchaseSettingValue"];
+            coverDays: components["schemas"]["PurchaseSettingValue"];
+            safetyDays: components["schemas"]["PurchaseSettingValue"];
+            pack: components["schemas"]["PurchaseSettingValue"];
+            supplier: string;
+            notBought: boolean;
+            /** @description The owner said it; false: it follows the marketplaces' archive. */
+            notBoughtOwn: boolean;
+        };
+        MyStock: {
+            /** Format: int64 */
+            units: number;
+            /** Format: date */
+            setOn: string;
+            /** @enum {string} */
+            source: "typed" | "file";
+        };
+        SupplierOrder: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            units: number;
+            /** Format: date */
+            expectedOn: string;
+            note: string;
+            /** @enum {string} */
+            state: "open" | "arrived";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            closedAt?: string;
+        };
+        PurchaseDetails: {
+            product: components["schemas"]["PurchaseRow"];
+            period: components["schemas"]["PurchasePeriod"];
+            /**
+             * Format: date
+             * @description The first day of the record of stock; absent before one.
+             */
+            since?: string;
+            places: components["schemas"]["PurchasePlace"][];
+            unplaced: components["schemas"]["PurchaseSales"];
+            /** @description The numbers each place of a real warehouse gives. */
+            realPlaces: components["schemas"]["PurchaseRealPlace"][];
+            settings: components["schemas"]["PurchaseSettingsView"];
+            mine?: components["schemas"]["MyStock"];
+            orders: components["schemas"]["SupplierOrder"][];
+            /** @description The product has a barcode or an article: the owner's numbers can be kept for it. */
+            hasKeys: boolean;
+        };
+        PurchaseSettingsInput: {
+            /** Format: int64 */
+            leadDays?: number;
+            /** Format: int64 */
+            coverDays?: number;
+            /** Format: int64 */
+            safetyDays?: number;
+            /** Format: int64 */
+            pack?: number;
+            supplier?: string;
+            /** @description Left out: it follows the marketplaces' archive. */
+            notBought?: boolean;
+        };
+        MyStockInput: {
+            /**
+             * Format: int64
+             * @description Left out: «На моём складе» is removed.
+             */
+            units?: number;
+        };
+        SupplierOrderInput: {
+            /** Format: int64 */
+            units: number;
+            /** Format: date */
+            expectedOn: string;
+            note?: string;
+        };
+        SupplierOrdersEntry: {
+            productId: string;
+            /** Format: int64 */
+            units: number;
+            /** Format: date */
+            expectedOn: string;
+            note?: string;
+        };
+        SupplierOrdersInput: {
+            entries: components["schemas"]["SupplierOrdersEntry"][];
+        };
+        SupplierOrdersAnswer: {
+            added: number;
+        };
+        ArrivedInput: {
+            addToMine: boolean;
+        };
+        PurchaseFileRow: {
+            line: number;
+            barcodes?: string[];
+            article?: string;
+            leadDays?: string;
+            coverDays?: string;
+            safetyDays?: string;
+            pack?: string;
+            supplier?: string;
+            myStock?: string;
+            notBought?: string;
+        };
+        PurchaseFileImport: {
+            rows: components["schemas"]["PurchaseFileRow"][];
+        };
+        PurchaseOverview: {
+            due: number;
+            urgent: number;
+            soon: number;
+            /** Format: date */
+            nearest?: string;
+            /**
+             * Format: int64
+             * @description The sum of «Купить» at the cost prices, kopecks.
+             */
+            sum: number;
+            /** @description The products to buy without a cost price. */
+            withoutPrice: number;
+            late: number;
         };
         /**
          * @description A sale, a return after receipt, or a refusal before receipt; the text is `sales.kind.<kind>`.
@@ -2245,7 +2818,7 @@ export interface components {
             /** @description Stable while the cause lasts. */
             id: string;
             /** @enum {string} */
-            source: "updates" | "certificate" | "backups" | "accounts" | "external_api";
+            source: "updates" | "certificate" | "backups" | "accounts" | "external_api" | "purchase";
             /** @description The text is `notices.<code>`. */
             code: string;
             /** @enum {string} */
@@ -3063,6 +3636,327 @@ export interface operations {
             default: components["responses"]["Refusal"];
         };
     };
+    listRealWarehouses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The real warehouses. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RealWarehouseList"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    addRealWarehouse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RealWarehouseInput"];
+            };
+        };
+        responses: {
+            /** @description The real warehouse. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RealWarehouse"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    saveRealWarehouse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RealWarehouseInput"];
+            };
+        };
+        responses: {
+            /** @description The real warehouse. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RealWarehouse"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    deleteRealWarehouse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    listPurchase: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["PurchaseState"];
+                supplier?: string;
+                q?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The products. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseList"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    getPurchaseProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The matched product's id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The product. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseDetails"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    savePurchaseSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseSettingsInput"];
+            };
+        };
+        responses: {
+            /** @description The product. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseDetails"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    saveMyStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MyStockInput"];
+            };
+        };
+        responses: {
+            /** @description The product. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseDetails"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    addSupplierOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierOrderInput"];
+            };
+        };
+        responses: {
+            /** @description The product. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseDetails"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    addSupplierOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierOrdersInput"];
+            };
+        };
+        responses: {
+            /** @description How many entries were added. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierOrdersAnswer"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    deleteSupplierOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    markSupplierOrderArrived: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrivedInput"];
+            };
+        };
+        responses: {
+            /** @description Arrived. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    importPurchaseFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseFileImport"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostPriceImportAnswer"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
     getProfit: {
         parameters: {
             query?: {
@@ -3357,6 +4251,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SalesOverview"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    getOverviewPurchase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The card. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOverview"];
                 };
             };
             default: components["responses"]["Refusal"];

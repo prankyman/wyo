@@ -80,13 +80,14 @@ func TestANewDatabaseGetsTheFirstMigration(t *testing.T) {
 	}
 
 	want := []string{
-		"account_second_keys", "advertising_campaigns", "advertising_spend", "charges", "cost_prices", "exchange_courier_checks", "exchange_history", "exchange_orders", "exchange_parcels", "fc_connection", "fc_events",
+		"account_second_keys", "advertising_campaigns", "advertising_spend", "advertising_stats", "charges", "cost_prices", "exchange_courier_checks", "exchange_history", "exchange_orders", "exchange_parcels", "fc_connection", "fc_events",
 		"fc_label_sizes", "fc_marketplace_map", "fc_warehouse_map",
 		"handover_orders", "handover_steps", "handovers", "marketplace_accounts", "marketplace_names", "marketplace_notifications",
 		"marketplace_own_warehouses", "marketplace_products", "marketplace_shops", "marketplace_stock", "marketplace_stock_reads",
-		"marketplace_supplies", "marketplace_warehouses", "money_controls", "money_documents",
-		"order_codes", "order_events", "order_lines", "orders", "people", "request_journal", "sale_charges", "sales",
-		"schema_migrations", "secrets", "sessions", "settings",
+		"marketplace_supplies", "marketplace_warehouses", "money_controls", "money_documents", "my_stock",
+		"order_codes", "order_events", "order_lines", "orders", "people", "purchase_settings", "real_warehouse_places",
+		"real_warehouses", "request_journal", "sale_charges", "sales",
+		"schema_migrations", "secrets", "sessions", "settings", "stock_days", "supplier_orders",
 		"sync_marks",
 	}
 	if got := tablesOf(t, path); strings.Join(got, ",") != strings.Join(want, ",") {

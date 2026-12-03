@@ -113,3 +113,59 @@ func TestTheStockOfAGroupOfWarehousesIsCountedOnceInAProductsUnitsAvailableEvery
 		t.Fatalf("the group's one stock of 6 counted once beside the 4 of the other warehouse, every place listed: %+v", matched)
 	}
 }
+
+// TestARealWarehouseIsCountedOnceByItsLargestNumber: the seller's one warehouse that three marketplaces list counts its units
+// once — the largest number any of them gives, a group of warehouses inside it once — in «Доступно всего» of a product and in
+// the one count of a product's units; the panel's real warehouse says that its places name different numbers; a place of no
+// real warehouse counts as before.
+func TestARealWarehouseIsCountedOnceByItsLargestNumber(t *testing.T) {
+	t.Parallel()
+
+	in := stock.Data{
+		Accounts: []store.Account{
+			{ID: 1, Name: "Мой WB", Marketplace: "wb"}, {ID: 2, Name: "Мой Ozon", Marketplace: "ozon"}, {ID: 3, Name: "Маркет", Marketplace: "ym"},
+		},
+		Warehouses: map[int64][]store.Warehouse{
+			1: {{Number: "W1", Name: "Склад"}},
+			2: {{Number: "O1", Name: "Склад"}},
+			3: {{Number: "Y1", Name: "Север", Group: "77", GroupName: "Москва"}, {Number: "Y2", Name: "Юг", Group: "77", GroupName: "Москва"}},
+		},
+		Own: []store.OwnWarehouse{{AccountID: 1, Number: "507", Name: "Коледино"}},
+		Products: []store.Product{
+			{AccountID: 1, Number: "a", Article: "SHIRT", Barcodes: []string{"4601"}},
+			{AccountID: 2, Number: "b", Article: "SHIRT", Barcodes: []string{"4601"}},
+			{AccountID: 3, Number: "c", Article: "SHIRT", Barcodes: []string{"4601"}},
+		},
+		Stock: []store.StockRow{
+			{AccountID: 1, Warehouse: "W1", Product: "a", Available: n(10)},
+			{AccountID: 1, Own: true, Warehouse: "507", Product: "a", Available: n(5)},
+			{AccountID: 2, Warehouse: "O1", Product: "b", Available: n(8)},
+			{AccountID: 3, Warehouse: "Y1", Product: "c", Available: n(10)},
+			{AccountID: 3, Warehouse: "Y2", Product: "c", Available: n(10)},
+		},
+		Reals: []store.RealWarehouse{{ID: 7, Name: "Склад на Лесной", Places: []store.RealPlace{
+			{AccountID: 1, Warehouse: "W1"}, {AccountID: 2, Warehouse: "O1"}, {AccountID: 3, Warehouse: "Y1"}, {AccountID: 3, Warehouse: "Y2"},
+		}}},
+	}
+
+	matched := stock.Products(in, "")
+	if len(matched) != 1 || !reflect.DeepEqual(matched[0].Available, n(15)) || len(matched[0].Places) != 5 {
+		t.Fatalf("10 at the real warehouse (not 10 + 8 + 10) and 5 at Коледино: %+v", matched)
+	}
+
+	want := []stock.RealNumbers{{ID: 7, Name: "Склад на Лесной", Available: n(10), Different: true}}
+	if !reflect.DeepEqual(matched[0].Reals, want) {
+		t.Fatalf("the real warehouse of the panel: %+v, want %+v", matched[0].Reals, want)
+	}
+
+	if got := stock.Available(matched[0].Places); !reflect.DeepEqual(got, n(15)) {
+		t.Fatalf("the one count of a product's units: %v, want 15", got)
+	}
+
+	for _, p := range stock.Places(in) {
+		inReal := !p.Own
+		if (p.RealID == 7) != inReal || (inReal && p.RealName != "Склад на Лесной") {
+			t.Fatalf("a place of the real warehouse names it, another does not: %+v", p)
+		}
+	}
+}

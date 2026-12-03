@@ -90,7 +90,7 @@ func TestAnAddedAccountIsAnsweredWithItsKeysLastFourCharactersOnly(t *testing.T)
 	}
 
 	noon := apikit.Noon().UTC().Format(time.RFC3339)
-	want := fmt.Sprintf(`{"advertising":{"accountId":1,"accountName":"Основной","historyBegun":false,"historyDone":false,`+
+	want := fmt.Sprintf(`{"advertising":{"accountId":1,"accountName":"Основной","categories":[],"historyBegun":false,"historyDone":false,`+
 		`"marketplace":"memory","needsSecondKey":false,"reads":false},"createdAt":%q,"deadlineHours":48,"failuresInRow":0,"hasOrders":false,"id":1,"keyLast4":"7788",`+
 		`"keyType":"personal","lastCheckAt":%q,"lastSuccessAt":%q,"marketplace":"memory","missingCategories":[],`+
 		`"money":{"accountId":1,"accountName":"Основной","historyBegun":false,"historyDone":false,"historyLeft":0,"marketplace":"memory","reads":false},`+

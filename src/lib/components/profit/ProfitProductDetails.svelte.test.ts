@@ -114,4 +114,21 @@ describe('ProfitProductDetails', () => {
         render(ProfitProductDetails, { props: { ...PROPS, item: profitProductOf() } });
         expect(screen.queryByTestId('details-campaigns')).toBeNull();
     });
+
+    it('gives the campaigns the product’s advertising spend and revenue, so its advertising share of the revenue is listed', () => {
+        render(ProfitProductDetails, {
+            props: {
+                ...PROPS,
+                item: profitProductOf({
+                    totals: totalsOf({
+                        revenue: 100000,
+                        advertising: { spent: 20000, withoutProduct: 0, bonus: 0, cabinet: 0 }
+                    })
+                }),
+                campaigns: campaignListOf()
+            }
+        });
+
+        expect(spaced(screen.getByTestId('details-campaigns-stats-share').textContent)).toBe('20,0 % · посчитано wyo');
+    });
 });

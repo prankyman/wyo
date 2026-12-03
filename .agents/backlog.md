@@ -12,6 +12,19 @@ This file exists because a request the maintainer makes while testing one plan m
 
 ## Open
 
+### 58. The marketplaces' own days of stock beside wyo's (2026-12-03)
+
+Left out of Plan 13 (`.agents/plans/wyo-purchasing-page-sales-speed-days-of-stock-what-to-buy-and-when-the-purchase-list-file-and-advertising-statistics.md`,
+«Not in this plan»): Ozon counts its own days of stock (`idc` of `/v1/analytics/stocks` and `/v1/analytics/turnover/stocks`) and Яндекс
+Маркет its `turnoverDays`; wyo counts its own from the orders and the daily record of stock. Not asked; a later plan may show the
+marketplaces' numbers beside wyo's on «Закупка» for comparison. Open until a plan shows them or the maintainer drops it.
+
+### 57. A forecast of sales with seasons or a trend (2026-12-03)
+
+Left out of Plan 13 («Not in this plan»): «Продаж в день» is the average of the chosen period (7, 14, 30 or 60 days), and the «?» of the
+period says how a short period follows a change faster. A forecast that knows seasons or a rising or falling trend was not asked. Open
+until a plan builds one or the maintainer drops it.
+
 ### 56. The checks of Plan 14 on the first real accounts (2026-12-03)
 
 Plan 14 (`.agents/plans/wyo-goods-on-the-way-to-the-marketplaces-warehouses-read-from-wildberries-ozon-and-yandex-market-for-the-purchase-list.md`) is
@@ -42,18 +55,6 @@ Left out of Plan 12 (`.agents/plans/wyo-advertising-spend-read-from-the-three-ma
 advertising charges Plan 12 reads (`/adv/v1/upd`) is not documented, so reading it could take the same money off profit twice. The
 maintainer, 2026-12-03, asked whether to read them: «Leave them out, keep in register for next plans». Open until a later plan reads them,
 after the first real account shows whether `upd` holds them (item 48).
-
-### 53. Advertising statistics: shows, clicks, orders from advertising (2026-12-03)
-
-Left out of Plan 12 (`.agents/plans/wyo-advertising-spend-read-from-the-three-marketplaces-with-the-optional-ozon-advertising-key.md`, «Not in this plan»): the readings of advertising spend also bring each campaign's shows, clicks and orders
-from advertising (Wildberries' `fullstats`, Ozon's `products/sku`), and the share of advertising in revenue could be counted from them;
-nothing of it is kept or shown. The maintainer, 2026-12-03: «Leave them out, keep in register for next plans». Open until a later plan
-shows them.
-
-**2026-12-03 — taken into Plan 13** (`.agents/plans/wyo-purchasing-page-sales-speed-days-of-stock-what-to-buy-and-when-the-purchase-list-file-and-advertising-statistics.md`,
-section I; the maintainer, asked whether it goes into Plan 13: «include»): the shows, clicks, additions to the cart and orders of
-Wildberries' `fullstats` and Ozon's `products/sku` are kept, Яндекс Маркет's three statistics reports are read, and «Прибыль» shows them
-with CTR, ДРР and the share of advertising in revenue. Closes at Plan 13's merge.
 
 ### 50. The marketplaces' other money documents (2026-12-02)
 
@@ -574,6 +575,13 @@ or loaded — «yes, and don't forget to explain it to the user»; the settings 
 after the plan 12». Research: `.agents/research/marketplaces-supplies-on-the-way-official-documents-check-2026-12-03.md`. The checks on
 real accounts are items 55 and 56. Stage 4 closes when Plan 14 is merged.
 
+**2026-12-03 — Plan 13 merged** (pull request #24): the page «Закупка» — the speed of sales over the days with stock (a daily
+record of stock kept 61 days), the days the stock lasts, the day to order by and the units to buy rounded up to the pack, with every
+number explained; the owner's numbers (purchase settings, «На моём складе», «Заказано у поставщика») typed or loaded from a file;
+«Список закупки» as CSV or Excel; one physical warehouse of several marketplaces counted once on «Остатки»; the card on «Обзор» and
+the bell; the advertising statistics (item 53, closed). «В пути» stays «—» until Plan 14. Left out: a forecast with seasons (item
+57), the marketplaces' own days of stock (item 58); the checks on real accounts are item 55. Stage 4 closes when Plan 14 is merged.
+
 **2026-11-29:** «the fulfilment centre's charges where its API gives them» is dropped with the connection (item 44); Stage 4's planning
 — what to buy and when — is the replenishment the maintainer named that day («helping to see the sales picture, and necessity to
 replenish the stock»).
@@ -585,6 +593,24 @@ before it is released. Left out on purpose (other products do them, each adds a 
 advertising bid management, automatic answers to reviews, competitor tracking.
 
 ## Closed
+
+### 53. Advertising statistics: shows, clicks, orders from advertising (2026-12-03)
+
+Left out of Plan 12 (`.agents/plans/wyo-advertising-spend-read-from-the-three-marketplaces-with-the-optional-ozon-advertising-key.md`, «Not in this plan»): the readings of advertising spend also bring each campaign's shows, clicks and orders
+from advertising (Wildberries' `fullstats`, Ozon's `products/sku`), and the share of advertising in revenue could be counted from them;
+nothing of it is kept or shown. The maintainer, 2026-12-03: «Leave them out, keep in register for next plans». Open until a later plan
+shows them.
+
+**2026-12-03 — taken into Plan 13** (`.agents/plans/wyo-purchasing-page-sales-speed-days-of-stock-what-to-buy-and-when-the-purchase-list-file-and-advertising-statistics.md`,
+section I; the maintainer, asked whether it goes into Plan 13: «include»): the shows, clicks, additions to the cart and orders of
+Wildberries' `fullstats` and Ozon's `products/sku` are kept, Яндекс Маркет's three statistics reports are read, and «Прибыль» shows them
+with CTR, ДРР and the share of advertising in revenue. Closes at Plan 13's merge.
+
+**Closed 2026-12-03 by Plan 13** (pull request #24): the readings of advertising keep each campaign's shows, clicks, additions to
+the cart, orders and their sum as the marketplaces give them (Wildberries' `fullstats`, Ozon's `products/sku`, Яндекс Маркет's three
+statistics reports, one generation in 2 minutes); «Прибыль» shows them in «Рекламные кампании» and «Реклама этого товара» with CTR,
+ДРР and the share of advertising in revenue counted by wyo, and «маркетплейс не даёт этих данных» where a marketplace gives none; a
+card of several sizes is counted whole and says so.
 
 ### 52. «Прибыль» counts its periods in the browser's day; the documents and sales carry Moscow's days (2026-12-02)
 

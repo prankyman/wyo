@@ -174,6 +174,9 @@ type state struct {
 
 	// money is what the key keeps of the services report (money.go).
 	money moneyState
+
+	// stats is what the key keeps of the statistics reports of the advertising (advertising.go).
+	stats statsState
 }
 
 // The numbering of what the fake numbers itself. The first order of a key is 1000000001, and the first shipment 4000001.

@@ -51,12 +51,16 @@ type expenseRow struct {
 	bonus      int64
 }
 
-// clickRow is the spend of a pay-per-click campaign on a product on a day, in kopecks (OPA 4.3).
+// clickRow is the spend and the statistics of a pay-per-click campaign on a product on a day, in kopecks (OPA 4.3).
 type clickRow struct {
 	campaign string
 	day      string
 	sku      string
 	kopecks  int64
+
+	// The statistics of the row (OPA 4.3): shows, clicks, additions to the cart, orders and the sum of the orders in kopecks. A row
+	// whose control call named none has the fake's own (defaultViews and the others).
+	views, clicks, toCart, orders, sales int64
 }
 
 // orderRow is the spend of a pay-per-order campaign on an order, in kopecks (OPA 4.6): the report it is in (selected products,

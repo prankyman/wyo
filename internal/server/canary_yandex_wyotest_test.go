@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -72,6 +73,18 @@ func TestAYandexMarketKeyStaysInTheApiKeyHeaderItsNotificationsBringOrdersAndThe
 	})
 
 	seedYandexStock(t, control)
+
+	// The statistics of the advertising (Plan 13, section I) are read from three reports, so the canary covers them too: a row in
+	// each report's sheet, on yesterday, so that the window of the recent days asks for the campaigns' and the products' sheets.
+	yesterday := clk.Now().AddDate(0, 0, -1).Format(time.DateOnly)
+	for _, row := range []map[string]any{
+		{"report": "shows_boost", "day": yesterday, "campaign": "9001", "name": "Буст", "shows": 100, "clicks": 5, "orders": 1, "order_sum": 10000},
+		{"report": "shows_boost", "day": yesterday, "offer": "SHIRT", "shows": 100, "clicks": 5, "to_cart": 2},
+		{"report": "boost_sales", "day": yesterday, "offer": "SHIRT", "shows": 100, "clicks": 5},
+		{"report": "shelves", "day": yesterday, "campaign": "S1", "name": "Полка", "shows": 100, "clicks": 5, "to_cart": 2, "orders": 1},
+	} {
+		do("/__control/advertising/stats", row)
+	}
 
 	if err := app.Auth.CreateOwner(ctx, "anna", "a long enough password"); err != nil {
 		t.Fatalf("CreateOwner: %v", err)
@@ -265,4 +278,22 @@ func TestAYandexMarketKeyStaysInTheApiKeyHeaderItsNotificationsBringOrdersAndThe
 
 	onlyInTheApiKeyHeader(t, control, canary)
 	theReportFilesWereFetchedWithoutAKey(t, control)
+	theStatisticsReportsWereAsked(t, control)
+}
+
+// theStatisticsReportsWereAsked says the three reports of the advertising statistics were each generated at the fake, so that the
+// canary above proves its words of them: the key reached them in the header only, and their files were fetched without it.
+func theStatisticsReportsWereAsked(t *testing.T, control *fakekit.Control) {
+	t.Helper()
+
+	calls, err := control.Calls(t.Context())
+	if err != nil {
+		t.Fatalf("Calls: %v", err)
+	}
+
+	for _, path := range yandexStatisticsRoutes {
+		if !slices.ContainsFunc(calls, func(c fakekit.Call) bool { return c.Method == http.MethodPost && strings.HasSuffix(c.Path, path) }) {
+			t.Errorf("%s was never asked at the fake, so the canary proves nothing of the statistics reports", path)
+		}
+	}
 }

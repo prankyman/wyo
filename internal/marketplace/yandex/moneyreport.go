@@ -38,9 +38,40 @@ const (
 	reportOlderWords = "older than"
 )
 
-// reportFile gives the file of the report of the days from to to (both in it): its bytes, or nil when Яндекс Маркет has no data for
-// them (the sub-status NO_DATA).
+// reportStart is what Яндекс Маркет answered to the request that starts a report: the status and the body, and the answer decoded.
+type reportStart struct {
+	status int
+	body   []byte
+	made   *yandexapi.GenerateReportResponse
+}
+
+// startReport asks for one report: the call of the generated client of one method, for the business the key's account belongs to.
+// Every report of the adapter is made through reportOf, so that one report machinery — the request, the looks at its state, the
+// file from the declared host — serves the services report of the money and the statistics reports of the advertising alike, and the
+// one budget (the group «report») counts them all.
+type startReport func(ctx context.Context, client *yandexapi.ClientWithResponses, business int64) (reportStart, error)
+
+// reportFile gives the file of the report «Отчет по стоимости услуг» of the days from to to (both in it): its bytes, or nil when
+// Яндекс Маркет has no data for them (the sub-status NO_DATA).
 func (a *Adapter) reportFile(ctx context.Context, conn marketplace.Conn, from, to time.Time) ([]byte, error) {
+	format, first, last := yandexapi.JSON, dayOf(from), dayOf(to)
+
+	return a.reportOf(ctx, conn, "generateUnitedMarketplaceServicesReport",
+		func(ctx context.Context, client *yandexapi.ClientWithResponses, business int64) (reportStart, error) {
+			asked, err := client.GenerateUnitedMarketplaceServicesReportWithResponse(ctx,
+				&yandexapi.GenerateUnitedMarketplaceServicesReportParams{Format: &format},
+				yandexapi.GenerateUnitedMarketplaceServicesReportRequest{BusinessId: business, DateFrom: &first, DateTo: &last})
+			if err != nil {
+				return reportStart{}, err
+			}
+
+			return reportStart{status: asked.StatusCode(), body: asked.Body, made: asked.JSON200}, nil
+		})
+}
+
+// reportOf makes one report: it is started by start (the method's name is the one named in a refusal that says the answer cannot be
+// read), looked at until it is done, and its file is fetched. It gives the file's bytes, or nil when Яндекс Маркет has no data.
+func (a *Adapter) reportOf(ctx context.Context, conn marketplace.Conn, method string, start startReport) ([]byte, error) {
 	business, err := a.business(ctx, conn)
 	if err != nil {
 		return nil, err
@@ -51,24 +82,20 @@ func (a *Adapter) reportFile(ctx context.Context, conn marketplace.Conn, from, t
 		return nil, err
 	}
 
-	format, first, last := yandexapi.JSON, dayOf(from), dayOf(to)
-
-	asked, err := client.GenerateUnitedMarketplaceServicesReportWithResponse(ctx,
-		&yandexapi.GenerateUnitedMarketplaceServicesReportParams{Format: &format},
-		yandexapi.GenerateUnitedMarketplaceServicesReportRequest{BusinessId: business, DateFrom: &first, DateTo: &last})
+	asked, err := start(ctx, client, business)
 	if err != nil {
 		return nil, err
 	}
 
-	if asked.StatusCode() != http.StatusOK {
-		return nil, refusalOf(asked.StatusCode(), asked.Body, categoryFinance)
+	if asked.status != http.StatusOK {
+		return nil, refusalOf(asked.status, asked.body, categoryFinance)
 	}
 
-	if asked.JSON200 == nil || asked.JSON200.Result == nil || asked.JSON200.Result.ReportId == "" {
-		return nil, ownRefusal(codeAnswerUnreadable, map[string]any{"method": "generateUnitedMarketplaceServicesReport"})
+	if asked.made == nil || asked.made.Result == nil || asked.made.Result.ReportId == "" {
+		return nil, ownRefusal(codeAnswerUnreadable, map[string]any{"method": method})
 	}
 
-	link, err := a.finished(ctx, client, asked.JSON200.Result.ReportId, asked.JSON200.Result.EstimatedGenerationTime)
+	link, err := a.finished(ctx, client, asked.made.Result.ReportId, asked.made.Result.EstimatedGenerationTime)
 	if err != nil || link == "" {
 		return nil, err
 	}

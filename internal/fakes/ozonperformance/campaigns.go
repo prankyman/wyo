@@ -141,7 +141,9 @@ func (c *call) productsSKU() {
 		}
 
 		rows = append(rows, map[string]any{
-			"campaignId": k.campaign, "date": k.day, "sku": k.sku, "expense": rubles(k.kopecks), "clicks": "10", "views": "100",
+			"campaignId": k.campaign, "date": k.day, "sku": k.sku, "expense": rubles(k.kopecks), "views": strconv.FormatInt(k.views, 10),
+			"clicks": strconv.FormatInt(k.clicks, 10), "toCart": strconv.FormatInt(k.toCart, 10), "orders": strconv.FormatInt(k.orders, 10),
+			"sales": rubles(k.sales),
 		})
 	}
 

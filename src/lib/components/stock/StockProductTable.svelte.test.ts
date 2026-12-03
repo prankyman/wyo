@@ -7,7 +7,7 @@ import {
     SECOND_MARKETPLACE_CODE,
     SECOND_MARKETPLACE_NAME
 } from '$test/support/marketplaces';
-import { matchedOf, numbersOf, placeOf, stockProductOf } from '$test/support/stock';
+import { matchedOf, numbersOf, placeOf, realNumbersOf, stockProductOf } from '$test/support/stock';
 import StockProductTable from './StockProductTable.svelte';
 
 const TWO_PLACES = matchedOf({
@@ -101,5 +101,24 @@ describe('StockProductTable', () => {
         render(StockProductTable, { props: { ...PROPS, products: [], emptyKey: 'stock.empty.noProductsAnywhere' } });
 
         expect(screen.getByTestId('products-empty')).toHaveTextContent('Товаров пока нет');
+    });
+
+    it('shows each real warehouse the product is in under its places, with the number wyo counts once for it, and the note when its places name different numbers', () => {
+        render(StockProductTable, {
+            props: {
+                ...PROPS,
+                products: [{ ...TWO_PLACES, available: 7, reals: [realNumbersOf({ available: 7, different: true })] }]
+            }
+        });
+
+        const real = within(screen.getAllByTestId('products-row')[0]).getByTestId('products-real');
+        expect(real).toHaveTextContent('Один склад «Склад на Ленина»: доступно 7');
+        expect(within(real).getByTestId('products-real-different')).toHaveTextContent('wyo берёт наибольшее, 7');
+    });
+
+    it('shows no real warehouse for a product that is in none', () => {
+        render(StockProductTable, { props: { ...PROPS, products: [TWO_PLACES] } });
+
+        expect(screen.queryByTestId('products-real')).toBeNull();
     });
 });

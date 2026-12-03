@@ -4,6 +4,8 @@
     import { refusalKey } from '$lib/api/refusal-key';
     import ProductCell from '$lib/components/orders/ProductCell.svelte';
     import RefreshButton from '$lib/components/orders/RefreshButton.svelte';
+    import RealWarehouseSection from '$lib/components/stock/RealWarehouseSection.svelte';
+    import { realWarehousesShown } from '$lib/components/stock/real-warehouses';
     import StockNumbers from '$lib/components/stock/StockNumbers.svelte';
     import StockPlaceCard from '$lib/components/stock/StockPlaceCard.svelte';
     import StockPlaceList from '$lib/components/stock/StockPlaceList.svelte';
@@ -42,7 +44,9 @@
      * `RowDetailsPanel`) and «По товарам» (`?view=products`, one row for a product however many marketplaces hold it,
      * `StockProductTable`). The search by article, name or barcode lives in the address, so a found list can be opened again by
      * its link; «Обновить» reads the stock at once, at most once in 5 minutes (`RefreshButton`), and the page reads its list
-     * again a few seconds later. A place not read yet, a place the wyo server does not know and an account-less installation each
+     * again a few seconds later. Under the list of places stands «Один склад у нескольких маркетплейсов» (`RealWarehouseSection`), where
+     * the owner joins seller's warehouses of several marketplaces that are one physical warehouse, so «Доступно всего» of «По
+     * товарам» counts its units once. A place not read yet, a place the wyo server does not know and an account-less installation each
      * say what is the matter and what to do.
      */
     let { data }: { data: PageData } = $props();
@@ -235,6 +239,16 @@
                 hrefOf={placeHref}
                 dataTest="stock-places"
             />
+            {#if realWarehousesShown(data.places, data.realWarehouses)}
+                <RealWarehouseSection
+                    {lang}
+                    places={data.places}
+                    marketplaces={data.marketplaces}
+                    warehouses={data.realWarehouses}
+                    dataTest="stock-real"
+                    onChanged={() => void invalidateAll()}
+                />
+            {/if}
         {/if}
     {/if}
 

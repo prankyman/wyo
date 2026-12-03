@@ -201,6 +201,14 @@ describe('message bundles', () => {
             [
                 'accounts.refusal',
                 'the family of the texts of the accounts’ refusals (`src/lib/marketplaces/refusals.ts`); `refusalKey` adds the code'
+            ],
+            [
+                'purchase.due',
+                'the code of the wyo server’s notice «Пора заказать» (`src/lib/notifications/notice-lines.ts`); its texts are `notices.purchase.due.<form>`'
+            ],
+            [
+                'purchase.late',
+                'the code of the wyo server’s notice «Срок поставки прошёл» (`src/lib/notifications/notice-lines.ts`); its texts are `notices.purchase.late.<form>`'
             ]
         ]);
         const names = new Set([...(russian?.keys ?? [])].map((key) => key.split('.')[0]));

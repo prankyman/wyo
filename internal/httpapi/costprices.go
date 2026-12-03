@@ -162,14 +162,7 @@ func (a *api) ImportCostPrices(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	body := gen.CostPriceImportAnswer{Saved: answer.Saved, Changed: answer.Changed, Refused: []gen.CostPriceRefusedRow{}}
-	for _, refused := range answer.Refused {
-		body.Refused = append(body.Refused, gen.CostPriceRefusedRow{
-			Line: refused.Line, Code: refused.Code, Barcode: text(refused.Barcode), Article: text(refused.Article),
-		})
-	}
-
-	writeJSON(w, http.StatusOK, body)
+	writeJSON(w, http.StatusOK, importAnswerBody(answer))
 }
 
 // ListSales answers GET /api/v1/sales: the records of a period, newest first.

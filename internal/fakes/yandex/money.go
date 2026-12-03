@@ -104,6 +104,7 @@ func (p reportPlan) processing() int {
 // report is one report the key asked for.
 type report struct {
 	id        string
+	kind      string // "" for the services report; else the statistics report (advertising.go)
 	from, to  string
 	requested time.Time
 	reads     int
@@ -138,14 +139,20 @@ type fileFetch struct {
 }
 
 type generateRequest struct {
-	BusinessID *int64  `json:"businessId"`
-	DateFrom   *string `json:"dateFrom"`
-	DateTo     *string `json:"dateTo"`
+	BusinessID      *int64  `json:"businessId"`
+	DateFrom        *string `json:"dateFrom"`
+	DateTo          *string `json:"dateTo"`
+	AttributionType *string `json:"attributionType"`
 }
 
 // generateReport is generateUnitedMarketplaceServicesReport: the report is asked for; the answer names it and says how long it
 // takes. The format must be JSON (the fake gives no other).
-func (c *call) generateReport() {
+func (c *call) generateReport() { c.makeReport("", false) }
+
+// makeReport is every method that generates a report: the services report (kind "") and the statistics reports of the advertising
+// (advertising.go). They share the format, the business, the period, the age of the data and the report's number; the two that
+// are asked with an attribution type (needsAttribution) refuse a request without one.
+func (c *call) makeReport(kind string, needsAttribution bool) {
 	var req generateRequest
 	if !c.requireBody(&req) {
 		return
@@ -168,6 +175,10 @@ func (c *call) generateReport() {
 		return
 	case req.DateFrom == nil || req.DateTo == nil:
 		badRequest(c.w, "dateFrom and dateTo are required: the fake gives the report by the date of the service only")
+
+		return
+	case needsAttribution && (req.AttributionType == nil || (*req.AttributionType != "CLICKS" && *req.AttributionType != "SHOWS")):
+		badRequest(c.w, "attributionType is required and is CLICKS or SHOWS")
 
 		return
 	}
@@ -197,7 +208,7 @@ func (c *call) generateReport() {
 
 	c.st.money.nextReport++
 	rep := &report{
-		id: fmt.Sprintf("report-%d", c.st.money.nextReport), from: span.from, to: span.to, requested: c.st.now(), plan: c.st.money.plan,
+		id: fmt.Sprintf("report-%d", c.st.money.nextReport), kind: kind, from: span.from, to: span.to, requested: c.st.now(), plan: c.st.money.plan,
 	}
 
 	if c.st.money.reports == nil {
@@ -319,6 +330,10 @@ func (st *state) reportFile(rep *report) []byte {
 		return []byte("this is not a ZIP file")
 	}
 
+	if rep.kind != "" {
+		return zipOfSheets(st.statsSheets(rep), rep.plan)
+	}
+
 	sheets := map[string][]map[string]any{}
 
 	for _, row := range st.money.rows {
@@ -335,6 +350,11 @@ func (st *state) reportFile(rep *report) []byte {
 		sheets[newSheetName] = append(sheets[newSheetName], map[string]any{"serviceDate": rep.to, "servicePrice": json.Number("1.00")})
 	}
 
+	return zipOfSheets(sheets, rep.plan)
+}
+
+// zipOfSheets is the ZIP of a report: one JSON file for each sheet, each an array of rows, written as the plan wants them.
+func zipOfSheets(sheets map[string][]map[string]any, plan reportPlan) []byte {
 	names := make([]string, 0, len(sheets))
 	for name := range sheets {
 		names = append(names, name)
@@ -352,7 +372,7 @@ func (st *state) reportFile(rep *report) []byte {
 			continue
 		}
 
-		_ = json.NewEncoder(w).Encode(rep.plan.shaped(sheets[name]))
+		_ = json.NewEncoder(w).Encode(plan.shaped(sheets[name]))
 	}
 
 	_ = archive.Close()

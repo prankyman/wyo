@@ -152,7 +152,9 @@ func (a *Adapter) Describe() marketplace.Description {
 		// The advertising: a window of at most 31 days («Минимальный интервал 1 день, максимальный 31», «Максимальный период в запросе —
 		// 31 день»), a year back like the money, the last week read again; the weekly report holds no advertising (WSM F), so the
 		// billed spend is the one of the advertising's own list of charges and no money document holds it.
-		Advertising: marketplace.AdvertisingOf{WindowDays: advertWindowDays, History: moneyHistory, RecentDays: advertRecentDays},
+		Advertising: marketplace.AdvertisingOf{
+			WindowDays: advertWindowDays, History: moneyHistory, RecentDays: advertRecentDays, Categories: []string{categoryPromotion},
+		},
 	}
 }
 

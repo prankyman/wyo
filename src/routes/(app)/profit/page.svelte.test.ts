@@ -356,6 +356,23 @@ describe('«Прибыль»', () => {
         expect(screen.getByTestId('profit-note-missing-7')).toHaveTextContent('Без категории «Продвижение»');
     });
 
+    it('names a category the money documents and the advertising both need once, in the one note', () => {
+        renderPageWith(
+            Page,
+            pageData({
+                accounts: [accountOf({ missingCategories: ['finance'] })],
+                profit: profitAnswerOf({
+                    readings: [readingOf()],
+                    moneyReadings: [moneyReadingOf()],
+                    advertisingReadings: [advertisingReadingOf({ categories: ['finance'] })]
+                })
+            })
+        );
+
+        const text = screen.getByTestId('profit-note-missing-7').textContent ?? '';
+        expect(text.split('Без категории «Финансы»')).toHaveLength(2);
+    });
+
     it('says, for an account whose advertising waits for its second key, where to add it, and nothing for one that reads it', () => {
         renderPageWith(
             Page,

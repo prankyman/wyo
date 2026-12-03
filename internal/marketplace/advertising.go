@@ -79,14 +79,84 @@ type SpendSpan struct {
 	Part string
 }
 
+// Stat is one row of advertising statistics (Plan 13, section I): what the marketplace says an advertising campaign — or, where it
+// gives the numbers per product, a product — did on a day: its shows, clicks, additions to the cart, orders and the sum of those
+// orders (in kopecks), each exactly as the marketplace gives it and nil where the marketplace does not give it: a number is never
+// worked out, never taken from another reading and never guessed. Part is the reading of the marketplace it comes from (the adapter's
+// own word, which a StatSpan names too), Campaign the campaign's number (empty when the row is not of one campaign), Day the
+// marketplace's own day (YYYY-MM-DD) and DayTo the last day of the period where the marketplace gives only a period for the row
+// (empty for a row of one day), Product, Card, Size, Barcode and Article the product's numbers as the marketplace gives them (each
+// empty when not given), and Currency the currency of the sum. The money of a row is never counted as money: Spend is the one
+// source of what advertising cost.
+type Stat struct {
+	Part     string
+	Campaign string
+	Day      string
+	DayTo    string
+	Product  string
+	Card     string
+	Size     string
+	Barcode  string
+	Article  string
+	Shows    *int64
+	Clicks   *int64
+	ToCart   *int64
+	Orders   *int64
+	OrderSum *int64
+	Currency string
+}
+
+// Empty says the row gives no number above nothing: every number it has is nil or zero. A row that tells nothing is not kept.
+func (s Stat) Empty() bool {
+	for _, n := range []*int64{s.Shows, s.Clicks, s.ToCart, s.Orders, s.OrderSum} {
+		if n != nil && *n > 0 {
+			return false
+		}
+	}
+
+	return true
+}
+
+// StatSpan is a span of days whose statistics of one reading (Part) a window gives whole, as SpendSpan is for spend.
+type StatSpan struct {
+	DaySpan
+
+	Part string
+}
+
+// Gap is a number a report should hold by the description of its marketplace but whose column the report lacks: the number stays
+// empty (nil) and the gap is written in the journal, once for each sheet and column of a reading, so that a report whose structure
+// changed without notice is seen and not guessed at. Path is the template of the route that made the report.
+type Gap struct {
+	Path   string
+	Sheet  string
+	Column string
+}
+
 // AdvertisingWindow is what one reading of an account's advertising gives: the campaigns it names, the spend, and the spans of
 // days whose rows of a role and a reading it gives whole — the rows kept of those days, that role and that reading are replaced
 // by the window's, and every other row is kept. A marketplace that gives one reading for fewer days than the window (a product's
-// spend only for yesterday) says so in that reading's span.
+// spend only for yesterday) says so in that reading's span. Its statistics (Stats) are given the same way: the statistics kept of a
+// reading and the days of one of its StatSpans are replaced by the window's. Gaps are the columns of the reports it was made of
+// that the reports lacked.
 type AdvertisingWindow struct {
 	Campaigns []Campaign
 	Spend     []Spend
 	Spans     []SpendSpan
+	Stats     []Stat
+	StatSpans []StatSpan
+	Gaps      []Gap
+}
+
+// CoversStat says whether the window gives whole the statistics of a reading on a day.
+func (w AdvertisingWindow) CoversStat(part, day string) bool {
+	for _, s := range w.StatSpans {
+		if s.Part == part && !s.Empty() && day >= s.From && day <= s.To {
+			return true
+		}
+	}
+
+	return false
 }
 
 // Covers says whether the window gives whole the rows of a role and a reading on a day.
@@ -135,7 +205,9 @@ type SecondKeyUser interface {
 // document's money and never counted again. Kinds are the marketplace's own words (MoneyCharge.Kind, Amount.Kind) of the charges
 // of its money documents that are advertising: the profit counts them under the group advertising, whatever group they were read
 // under. Second is the second key, when the readings need one. DailyAfter is the moment of Moscow's day before which the daily
-// reading of the recent days waits, for a marketplace whose figures of a day are read only later (0: any moment).
+// reading of the recent days waits, for a marketplace whose figures of a day are read only later (0: any moment). Categories are
+// the categories of the account's key (KeyFacts.MissingCategories) without which no advertising is read: the interface says the
+// advertising is not read when the key lacks one of them.
 type AdvertisingOf struct {
 	WindowDays      int
 	History         time.Duration
@@ -144,4 +216,5 @@ type AdvertisingOf struct {
 	Kinds           []string
 	Second          SecondKey
 	DailyAfter      time.Duration
+	Categories      []string
 }

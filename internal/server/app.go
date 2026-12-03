@@ -29,6 +29,7 @@ import (
 	"github.com/prankyman/wyo/internal/notices"
 	"github.com/prankyman/wyo/internal/notify"
 	"github.com/prankyman/wyo/internal/outbound"
+	"github.com/prankyman/wyo/internal/purchase"
 	"github.com/prankyman/wyo/internal/schedule"
 	"github.com/prankyman/wyo/internal/secretbox"
 	"github.com/prankyman/wyo/internal/sync"
@@ -62,6 +63,9 @@ type Options struct {
 	Location *time.Location
 	// NewLock makes an account's lock in the engine (sync.EngineOptions.NewLock): a made-up day of tests gives its own.
 	NewLock func() stdsync.Locker
+	// Fork counts the goroutines a job of the engine starts for its accounts (sync.EngineOptions.Fork): a made-up day of tests
+	// counts each as a party of its own.
+	Fork func(n int) func()
 }
 
 // App is the wyo server's parts, joined: it holds the data folder's lock for as long as it is open.
@@ -173,7 +177,11 @@ func (a *App) assemble(ctx context.Context, opts Options) error {
 		certificates = defaultCertificate(cfg)
 	}
 
-	sources := []notices.Source{updatestate.Source{Dir: a.Layout.Dir}, a.Backups, a.Accounts}
+	sources := []notices.Source{
+		updatestate.Source{Dir: a.Layout.Dir},
+		a.Backups, a.Accounts,
+		purchase.Service{Store: a.Store, Settings: a.Settings, Zone: a.Zones, Clock: a.clock},
+	}
 	if a.fulfilmentCentre {
 		sources = append(sources, a.Exchange)
 	}
@@ -249,6 +257,7 @@ func (a *App) assembleMarketplaces(opts Options) (*marketplace.Registry, error) 
 		Zone:       a.Zones,
 		ExchangeOn: func() bool { return a.fulfilmentCentre && a.Exchange != nil && a.Exchange.Filled() },
 		NewLock:    opts.NewLock,
+		Fork:       opts.Fork,
 	})
 	a.notified = notify.NewKicker()
 	a.Notifications = notify.NewMarketplace(notify.Options{

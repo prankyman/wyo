@@ -8,6 +8,7 @@
     import { formatCount } from '$lib/i18n/format-number';
     import type { TLocale } from '$lib/i18n/types';
     import StockNumbers from './StockNumbers.svelte';
+    import StockRealNumbers from './StockRealNumbers.svelte';
     import { stockPlaceName, stockProductLine } from './stock-numbers';
     import type { TStockMatchedProduct } from './types';
 
@@ -17,6 +18,9 @@
      * (`ProductCell`: the first marketplace product and how many more the rule joined), every place that holds it — its marketplace,
      * account and place with the numbers the marketplace gave there (`StockNumbers`) — and the units «Доступно» in all places together (a
      * dash when no place gives that number). The product column's «?» says how the products of different marketplaces become one.
+     * A real warehouse the product is in — seller's warehouses of several marketplaces that the owner joined into one — is shown
+     * under the places with the number wyo counts once for it (`StockRealNumbers`); the units «Доступно всего» count it, and a
+     * group of warehouses that shares one stock, once.
      */
     interface IProps {
         lang: TLocale;
@@ -100,6 +104,9 @@
                             />
                         </Stack>
                     </div>
+                {/each}
+                {#each row.matched.reals ?? [] as real (real.id)}
+                    <StockRealNumbers {lang} {real} dataTest="{dataTest}-real" />
                 {/each}
             </Stack>
         {/if}

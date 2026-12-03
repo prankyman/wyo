@@ -29,6 +29,9 @@ type AdvertisingFixture struct {
 	// RefuseOld makes the marketplace refuse the windows before the day it gives; nil for a marketplace that refuses none of the
 	// history.
 	RefuseOld func(t *testing.T, key map[string]string) time.Time
+	// StatsOnly says the marketplace's advertising reading gives statistics and no spend (Яндекс Маркет: its money is in its money
+	// document, Plan 13 section I): Advertise then makes a campaign that has statistics on the day and no spend is expected.
+	StatsOnly bool
 }
 
 // The case of the part of Plan 12.
@@ -58,7 +61,7 @@ func advertisingRead(t *testing.T, f Fixture) {
 		expect(t, a.Second != nil && a.Conn != nil && a.RefuseSecond != nil, "the fixture gives no second key of a seller")
 
 		window, err := r.Advertising(t.Context(), conn, dayOf(f.Now, -7), dayOf(f.Now, -1))
-		expect(t, err == nil && len(window.Spend) == 0 && len(window.Spans) == 0,
+		expect(t, err == nil && len(window.Spend) == 0 && len(window.Spans) == 0 && len(window.Stats) == 0 && len(window.StatSpans) == 0,
 			"an account without the second key reads an empty window and no error: %v, %+v", err, window)
 
 		second := a.Second(t, key)
@@ -70,7 +73,8 @@ func advertisingRead(t *testing.T, f Fixture) {
 	if a.Lacking != nil {
 		lacking := a.Lacking(t)
 		window, err := r.Advertising(t.Context(), f.Conn(t, lacking), dayOf(f.Now, -7), dayOf(f.Now, -1))
-		expect(t, err == nil && len(window.Spend) == 0, "a key that lacks what the readings need reads an empty window: %v, %+v", err, window)
+		expect(t, err == nil && len(window.Spend) == 0 && len(window.Stats) == 0,
+			"a key that lacks what the readings need reads an empty window: %v, %+v", err, window)
 	}
 
 	day := dayOf(f.Now, -1)
@@ -79,8 +83,15 @@ func advertisingRead(t *testing.T, f Fixture) {
 
 	window, err := r.Advertising(t.Context(), conn, from, day)
 	expect(t, err == nil, "the window %s to %s is read: %v", from, day, err)
-	checkWindow(t, window, from, day)
-	checkCampaignSpend(t, window, campaign, day)
+
+	if a.StatsOnly {
+		expect(t, len(window.Spend) == 0 && len(window.Spans) == 0, "a reading of statistics only gives no spend: %+v", window)
+	} else {
+		checkWindow(t, window, from, day)
+		checkCampaignSpend(t, window, campaign, day)
+	}
+
+	checkStats(t, window, campaign, from, day)
 
 	again, err := r.Advertising(t.Context(), conn, from, day)
 	expect(t, err == nil && reflect.DeepEqual(again, window), "the window read twice is read the same: %v\n%+v\n%+v", err, window, again)
@@ -88,9 +99,19 @@ func advertisingRead(t *testing.T, f Fixture) {
 	advertisingTooOld(t, f, r, conn, key)
 }
 
-// checkSecondKeyRoutes says the routes of the second key are routes of an adapter that has one, and none writes.
+// checkSecondKeyRoutes says the routes of the second key are routes of an adapter that has one, and none writes, and that each
+// category of the key the advertising needs (AdvertisingOf.Categories) is the category of one of the adapter's routes.
 func checkSecondKeyRoutes(t *testing.T, adapter marketplace.Adapter, second marketplace.SecondKey) {
 	t.Helper()
+
+	categories := map[string]bool{}
+	for _, route := range adapter.Routes() {
+		categories[route.Category] = true
+	}
+
+	for _, c := range adapter.Describe().Advertising.Categories {
+		expect(t, c != "" && categories[c], "the advertising needs the key's category %q, which no route of the adapter has", c)
+	}
 
 	_, user := adapter.(marketplace.SecondKeyUser)
 	expect(t, second.Has() == user, "an adapter has a second key exactly when it can use one: %v, %v", second.Has(), user)
@@ -154,6 +175,41 @@ func checkWindow(t *testing.T, w marketplace.AdvertisingWindow, from, to string)
 		expect(t, w.Covers(s.Role, s.Part, s.Day) && s.Currency != "" && s.Kopecks >= 0 && s.Bonus >= 0 && s.Bonus <= s.Kopecks,
 			"an amount of advertising lies in a span of its role and reading, has a currency and a bonus part within it: %+v", s)
 	}
+}
+
+// checkStats checks the window's statistics (Plan 13, section I): every row lies in a span of its reading that the window gives whole,
+// holds a day or a period inside the window, gives no number below nothing and a currency with its sum, and the campaign that ran on
+// the day has a row of that day with at least one number given. Every number the marketplace does not give is nil.
+func checkStats(t *testing.T, w marketplace.AdvertisingWindow, campaign, from, to string) {
+	t.Helper()
+
+	for _, s := range w.StatSpans {
+		expect(t, !s.Empty() && s.From >= from && s.To <= to, "a statistics span lies inside %s to %s: %+v", from, to, s)
+	}
+
+	found := false
+
+	for _, s := range w.Stats {
+		last := s.DayTo
+		if last == "" {
+			last = s.Day
+		}
+
+		expect(t, s.Day >= from && last <= to && s.Day <= last && w.CoversStat(s.Part, s.Day) && w.CoversStat(s.Part, last),
+			"a row of statistics lies in a span of its reading and inside the window: %+v", s)
+
+		for _, n := range []*int64{s.Shows, s.Clicks, s.ToCart, s.Orders, s.OrderSum} {
+			expect(t, n == nil || *n >= 0, "a number of statistics is not below nothing: %+v", s)
+		}
+
+		expect(t, s.OrderSum == nil || s.Currency != "", "a sum of orders has its currency: %+v", s)
+
+		if s.Campaign == campaign && s.Day == to {
+			found = found || s.Shows != nil || s.Clicks != nil || s.ToCart != nil || s.Orders != nil || s.OrderSum != nil
+		}
+	}
+
+	expect(t, found, "the window has statistics of the campaign %s on %s: %+v", campaign, to, w.Stats)
 }
 
 // checkCampaignSpend checks the campaign's spend of the day: billed, named among the window's campaigns, and the part of it tied

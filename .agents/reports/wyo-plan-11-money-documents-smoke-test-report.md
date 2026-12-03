@@ -90,6 +90,8 @@ What the main agent did with each finding, in the plan's commit:
   cost-price entry and file loading (Plan 10's steps).
 - Screenshots: `/tmp/claude-1000/-home-igor-projects-wyo/14db91c4-993b-4d80-a325-7cfcd09d1972/scratchpad/smoke-plan11/shots/`
   (`plan11-<390|1280>-<screen>.png`), not in the repository as the brief says.
+- Added on 2026-12-03, while Plan 13 was implemented: these screenshots were not kept — the clean-up at the end of Plan 11 deleted
+  the scratchpad folder that held them.
 
 ## Cleanup
 

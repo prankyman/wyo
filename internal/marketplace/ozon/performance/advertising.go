@@ -1,6 +1,7 @@
 package performance
 
 import (
+	"cmp"
 	"context"
 	"slices"
 	"strings"
@@ -59,10 +60,12 @@ func (c *Cabinet) Advertising(ctx context.Context, conn marketplace.Conn, from, 
 			return marketplace.AdvertisingWindow{}, err
 		}
 
-		out.Spend = append(out.Spend, clicks...)
-		out.Spans = append(out.Spans, marketplace.SpendSpan{
-			DaySpan: marketplace.DaySpan{From: yesterday, To: yesterday}, Role: marketplace.SpendAttributed, Part: partClick,
-		})
+		span := marketplace.DaySpan{From: yesterday, To: yesterday}
+
+		out.Spend = append(out.Spend, clicks.spend...)
+		out.Spans = append(out.Spans, marketplace.SpendSpan{DaySpan: span, Role: marketplace.SpendAttributed, Part: partClick})
+		out.Stats = append(out.Stats, clicks.stats...)
+		out.StatSpans = append(out.StatSpans, marketplace.StatSpan{DaySpan: span, Part: partClick})
 	}
 
 	orders, err := c.orders(ctx, conn, api, window)
@@ -70,8 +73,10 @@ func (c *Cabinet) Advertising(ctx context.Context, conn marketplace.Conn, from, 
 		return marketplace.AdvertisingWindow{}, err
 	}
 
-	out.Spend = append(out.Spend, orders...)
+	out.Spend = append(out.Spend, orders.spend...)
 	out.Spans = append(out.Spans, marketplace.SpendSpan{DaySpan: window, Role: marketplace.SpendAttributed, Part: partOrder})
+	out.Stats = append(out.Stats, orders.stats...)
+	out.StatSpans = append(out.StatSpans, marketplace.StatSpan{DaySpan: window, Part: partOrder})
 
 	return out, nil
 }
@@ -155,10 +160,18 @@ func (c *Cabinet) billed(ctx context.Context, conn marketplace.Conn, api *perfor
 	return spend, nil
 }
 
-// clicks reads the spend of the products of the pay-per-click campaigns for one day, ten campaigns a request (OPA 4.3).
+// reading is what one reading of the cabinet gives: the spend of its rows and their statistics (Plan 13, section I).
+type reading struct {
+	spend []marketplace.Spend
+	stats []marketplace.Stat
+}
+
+// clicks reads the spend and the statistics of the products of the pay-per-click campaigns for one day, ten campaigns a request
+// (OPA 4.3). The statistics are the products' own numbers of the same rows: the shows, the clicks, the additions to the cart, the
+// orders and the sum of the orders («sales»); a number a row does not carry is nil, and a row with no number gives no statistics.
 func (c *Cabinet) clicks(ctx context.Context, conn marketplace.Conn, api *performanceapi.ClientWithResponses, campaigns []marketplace.Campaign,
 	day string,
-) ([]marketplace.Spend, error) {
+) (reading, error) {
 	var ids []string
 
 	for _, camp := range campaigns {
@@ -167,7 +180,7 @@ func (c *Cabinet) clicks(ctx context.Context, conn marketplace.Conn, api *perfor
 		}
 	}
 
-	var spend []marketplace.Spend
+	var got reading
 
 	err := adapterkit.EachPart(ids, clickCampaigns, func(part []string) error {
 		body, err := c.ask(ctx, conn, pathProducts, func() (answer, error) {
@@ -199,20 +212,25 @@ func (c *Cabinet) clicks(ctx context.Context, conn marketplace.Conn, api *perfor
 				return badCell(pathProducts, 0, adapterkit.Value(row.Expense))
 			}
 
+			campaign, card := adapterkit.Value(row.CampaignId), strings.TrimSpace(adapterkit.Value(row.Sku))
+
+			if stat := productStat(row, campaign, card, day); stat != nil {
+				got.stats = append(got.stats, *stat)
+			}
+
 			if kopecks == 0 {
 				continue
 			}
 
-			spend = append(spend, marketplace.Spend{
-				Role: marketplace.SpendAttributed, Part: partClick, Campaign: adapterkit.Value(row.CampaignId), Day: day,
-				Card: strings.TrimSpace(adapterkit.Value(row.Sku)), Kopecks: kopecks, Currency: currency,
+			got.spend = append(got.spend, marketplace.Spend{
+				Role: marketplace.SpendAttributed, Part: partClick, Campaign: campaign, Day: day, Card: card, Kopecks: kopecks, Currency: currency,
 			})
 		}
 
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return reading{}, err
 	}
 
 	order := map[string]int{}
@@ -220,7 +238,7 @@ func (c *Cabinet) clicks(ctx context.Context, conn marketplace.Conn, api *perfor
 		order[camp.Number] = i
 	}
 
-	slices.SortStableFunc(spend, func(a, b marketplace.Spend) int {
+	slices.SortStableFunc(got.spend, func(a, b marketplace.Spend) int {
 		if d := order[a.Campaign] - order[b.Campaign]; d != 0 {
 			return d
 		}
@@ -228,20 +246,51 @@ func (c *Cabinet) clicks(ctx context.Context, conn marketplace.Conn, api *perfor
 		return strings.Compare(a.Card, b.Card)
 	})
 
-	return spend, nil
+	slices.SortStableFunc(got.stats, func(a, b marketplace.Stat) int {
+		if d := order[a.Campaign] - order[b.Campaign]; d != 0 {
+			return d
+		}
+
+		return strings.Compare(a.Card, b.Card)
+	})
+
+	return got, nil
+}
+
+// productStat is the statistics of a product's row for a day: each number as the row writes it, nil where the row writes none or
+// writes what is no whole number (or, for the sum, no amount of money), nil as a whole when the row gives no number above nothing.
+func productStat(row performanceapi.SearchPromoProductsSKUStatisticsResponseRow, campaign, card, day string) *marketplace.Stat {
+	stat := marketplace.Stat{
+		Part: partClick, Campaign: campaign, Day: day, Card: card, Currency: currency,
+		Shows: adapterkit.Count(adapterkit.Value(row.Views)), Clicks: adapterkit.Count(adapterkit.Value(row.Clicks)),
+		ToCart: adapterkit.Count(adapterkit.Value(row.ToCart)), Orders: adapterkit.Count(adapterkit.Value(row.Orders)),
+	}
+
+	if kopecks, err := adapterkit.Kopecks(adapterkit.Value(row.Sales)); err == nil {
+		stat.OrderSum = &kopecks
+	}
+
+	if stat.Empty() {
+		return nil
+	}
+
+	return &stat
 }
 
 // orders reads the spend per order of the two pay-per-order reports, the one of the products the owner chose and the one of all
 // products. An order and product the two both tell is counted once, as the first (the chosen products') tells it.
-func (c *Cabinet) orders(ctx context.Context, conn marketplace.Conn, api *performanceapi.ClientWithResponses, window marketplace.DaySpan) ([]marketplace.Spend, error) {
+func (c *Cabinet) orders(ctx context.Context, conn marketplace.Conn, api *performanceapi.ClientWithResponses, window marketplace.DaySpan) (reading, error) {
 	var spend []marketplace.Spend
 
 	told := map[[3]string]bool{}
+	counted := map[[2]string]*marketplace.Stat{}
+
+	var stats []*marketplace.Stat
 
 	for _, kind := range []reportKind{reportSelected, reportAll} {
 		lines, err := c.report(ctx, conn, api, kind, window)
 		if err != nil {
-			return nil, err
+			return reading{}, err
 		}
 
 		for _, l := range lines {
@@ -256,6 +305,18 @@ func (c *Cabinet) orders(ctx context.Context, conn marketplace.Conn, api *perfor
 				Role: marketplace.SpendAttributed, Part: partOrder, Day: l.day, Order: l.order, Card: l.sku, Article: l.article,
 				Kopecks: l.kopecks, Currency: currency,
 			})
+
+			// Every order the reports tell is one order from advertising of the product advertised on its day (OPA 4.6): the reports
+			// give no shows, clicks or additions to the cart, and the sum of an order is not read, so those stay nil.
+			stat := counted[[2]string{l.day, l.sku}]
+			if stat == nil {
+				stat = &marketplace.Stat{Part: partOrder, Day: l.day, Card: l.sku, Article: l.article, Orders: new(int64)}
+				counted[[2]string{l.day, l.sku}] = stat
+				stats = append(stats, stat)
+			}
+
+			stat.Article = cmp.Or(stat.Article, l.article)
+			*stat.Orders++
 		}
 	}
 
@@ -263,5 +324,14 @@ func (c *Cabinet) orders(ctx context.Context, conn marketplace.Conn, api *perfor
 		return strings.Compare(a.Day+"\x00"+a.Order+"\x00"+a.Card, b.Day+"\x00"+b.Order+"\x00"+b.Card)
 	})
 
-	return spend, nil
+	slices.SortStableFunc(stats, func(a, b *marketplace.Stat) int {
+		return strings.Compare(a.Day+"\x00"+a.Card, b.Day+"\x00"+b.Card)
+	})
+
+	got := reading{spend: spend}
+	for _, stat := range stats {
+		got.stats = append(got.stats, *stat)
+	}
+
+	return got, nil
 }

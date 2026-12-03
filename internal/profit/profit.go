@@ -494,7 +494,7 @@ func addCharge(list []Charge, c Charge) []Charge {
 // not read.
 func recordAmounts(r Record, in Input) (amounts, bool) {
 	if r.Kind == Sold {
-		return amounts{revenue: r.Revenue, payout: r.Payout, charges: r.Charges, cost: costOf(in.Prices[r.Product], r.Day, r.Units)}, true
+		return amounts{revenue: r.Revenue, payout: r.Payout, charges: r.Charges, cost: CostOf(in.Prices[r.Product], r.Day, r.Units)}, true
 	}
 
 	sold, found := saleOf(r, in)
@@ -504,7 +504,7 @@ func recordAmounts(r Record, in Input) (amounts, bool) {
 		day = sold.Day
 	}
 
-	a := amounts{revenue: r.Revenue, payout: r.Payout, charges: r.Charges, cost: costOf(in.Prices[r.Product], day, r.Units)}
+	a := amounts{revenue: r.Revenue, payout: r.Payout, charges: r.Charges, cost: CostOf(in.Prices[r.Product], day, r.Units)}
 
 	if r.Revenue == nil && r.Payout == nil {
 		if !found || sold.Units == 0 {
@@ -570,9 +570,9 @@ func negative(a amounts) amounts {
 	return a
 }
 
-// costOf is the cost of units on a day: the price that starts on or before the day, or the first price for a day before
+// CostOf is the cost of units on a day: the price that starts on or before the day, or the first price for a day before
 // every price; nil when the product has no one price.
-func costOf(c CostPrice, day string, units int) *int64 {
+func CostOf(c CostPrice, day string, units int) *int64 {
 	if len(c.Different) > 0 || len(c.Prices) == 0 {
 		return nil
 	}

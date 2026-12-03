@@ -1,6 +1,7 @@
 // Package daykit runs a scheduler (internal/schedule) through a made-up stretch of time in no time. Every wait of the
 // scheduler's jobs — the scheduler's own between runs, and the waits a job makes inside its run, such as a request
-// budget's — goes to Day.Wait. When every one of the parties (the goroutines that wait: one per job) waits, the clock
+// budget's — goes to Day.Wait. When every one of the parties (the goroutines that wait: one per job, and one per account a job
+// reads at the same time as its others, Day.Fork) waits, the clock
 // moves to the earliest moment one of them waits for, and that one goes on. When that moment is past the day's end, every
 // wait ends with ErrDayOver and the scheduler stops. A party that waits for a lock of the day (Day.NewLock) another one holds —
 // an account's lock, held by a reading that waits for its budget — counts as waiting.
@@ -85,6 +86,36 @@ func (d *Day) Wait(ctx context.Context, dur time.Duration) error {
 		d.mu.Unlock()
 
 		return ctx.Err()
+	}
+}
+
+// Fork counts n parties that one party starts at the same time — a job reading its accounts, each in a goroutine of its own
+// (sync.EngineOptions.Fork) — and gives the function each of them calls when it ends. The party that forked waits for them and
+// counts as waiting until the last one ends; the clock moves only when every one of them waits too.
+func (d *Day) Fork(n int) func() {
+	if n <= 0 {
+		return func() {}
+	}
+
+	d.mu.Lock()
+	d.parties += n
+	d.blocked++
+	d.mu.Unlock()
+
+	left := n
+
+	return func() {
+		d.mu.Lock()
+		defer d.mu.Unlock()
+
+		d.parties--
+
+		left--
+		if left == 0 {
+			d.blocked--
+		}
+
+		d.step()
 	}
 }
 

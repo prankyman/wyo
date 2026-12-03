@@ -295,7 +295,7 @@ func (q *Queries) CountOrdersOfAccount(ctx context.Context, id int64) (int64, er
 	return n, kind(err)
 }
 
-// ReplaceWarehouses keeps exactly the given warehouses for an account.
+// ReplaceWarehouses keeps exactly the given warehouses for an account; a place of a real warehouse it no longer lists leaves it.
 func (q *Queries) ReplaceWarehouses(ctx context.Context, accountID int64, list []Warehouse, at time.Time) error {
 	if err := q.q.DeleteWarehousesOfAccount(ctx, accountID); err != nil {
 		return kind(err)
@@ -311,7 +311,8 @@ func (q *Queries) ReplaceWarehouses(ctx context.Context, accountID int64, list [
 		}
 	}
 
-	return nil
+	// A place of a real warehouse (Plan 13) that the account no longer lists leaves the real warehouse by itself.
+	return kind(q.q.DeleteRealPlacesNotListed(ctx, accountID))
 }
 
 // Warehouses lists an account's warehouses by name.

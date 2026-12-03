@@ -9,6 +9,18 @@ describe('advertisingStateOf', () => {
         ['an account that reads no advertising', { reads: false }, {}, 'none'],
         ['an account that waits for its second key', { needsSecondKey: true }, {}, 'needsKey'],
         ['an account whose key lacks the category of the promotion', {}, { missingCategories: ['promotion'] }, 'lacks'],
+        [
+            'an account whose advertising needs the financial level its key lacks',
+            { categories: ['finance'] },
+            { missingCategories: ['finance'] },
+            'lacks'
+        ],
+        [
+            'an account whose key lacks a category its advertising does not need',
+            { categories: ['finance'], historyBegun: true, historyDone: true },
+            { missingCategories: ['promotion'] },
+            'read'
+        ],
         ['an account whose advertising was not read yet', { readAt: undefined, historyBegun: false }, {}, 'notRead'],
         ['an account whose history is still being read', { historyBegun: true, historyDone: false }, {}, 'history'],
         [
@@ -33,11 +45,24 @@ describe('advertisingStateOf', () => {
 });
 
 describe('advertisingCategoriesLacked', () => {
-    it('names the category of advertising the key lacks, and nothing when the key has it', () => {
-        expect(advertisingCategoriesLacked(accountOf({ missingCategories: ['finance', 'promotion'] }))).toEqual([
-            'promotion'
-        ]);
-        expect(advertisingCategoriesLacked(accountOf({ missingCategories: ['finance'] }))).toEqual([]);
+    it('names the categories the account’s advertising needs and the key lacks, and nothing when the key has them', () => {
+        const advertising = advertisingReadingOf();
+        expect(
+            advertisingCategoriesLacked(accountOf({ missingCategories: ['finance', 'promotion'], advertising }))
+        ).toEqual(['promotion']);
+        expect(advertisingCategoriesLacked(accountOf({ missingCategories: ['finance'], advertising }))).toEqual([]);
+        expect(
+            advertisingCategoriesLacked(
+                accountOf({
+                    missingCategories: ['finance', 'promotion'],
+                    advertising: advertisingReadingOf({ categories: ['finance'] })
+                })
+            )
+        ).toEqual(['finance']);
+    });
+
+    it('names nothing for an account whose answer carries no reading of its advertising', () => {
+        expect(advertisingCategoriesLacked(accountOf({ missingCategories: ['promotion'] }))).toEqual([]);
     });
 });
 

@@ -338,6 +338,9 @@ var yandexMethods = []string{
 	"getOrdersStats", "getReturns", "getReturn",
 	// Plan 11: the report «Отчет по стоимости услуг» generated and its state read, only reading.
 	"generateUnitedMarketplaceServicesReport", "getReportInfo",
+	// Plan 13: the three reports of the advertising statistics — the boost of shows, the boost of sales and the shelves —, generated
+	// and read through the same report machinery, only reading.
+	"generateShowsBoostReport", "generateBoostConsolidatedReport", "generateShelfsStatisticsReport",
 }
 
 // yandexStatus are the fragments of the names of the generated method that changes an order's status, which can cancel an order

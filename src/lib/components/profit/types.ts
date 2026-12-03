@@ -20,6 +20,8 @@ export type TAdvertisingReading = components['schemas']['AdvertisingReading'];
 /** The advertising campaigns of a period (`GET /api/v1/advertising/campaigns`), and one of them with its spend. */
 export type TAdvertisingCampaignList = components['schemas']['AdvertisingCampaignList'];
 export type TAdvertisingCampaign = components['schemas']['AdvertisingCampaignRow'];
+/** A campaign's or a product's advertising statistics as the marketplace gave them: each number absent when it gives none. */
+export type TAdvertisingStats = components['schemas']['AdvertisingStats'];
 /** The money documents a marketplace gave and the periods its balance covers (`GET /api/v1/money/documents`). */
 export type TMoneyDocumentList = components['schemas']['MoneyDocumentList'];
 export type TMoneyAccountDocuments = components['schemas']['MoneyAccountDocuments'];

@@ -18,8 +18,10 @@ import (
 //	/__control/campaigns      id, title, adv_object_type (SKU, BANNER, SEARCH_PROMO, VIDEO_BANNER), payment_type (CPC, CPM, CPO),
 //	                          state: adds a campaign
 //	/__control/advertise      day, campaign (made when empty), kopecks (what was billed, 10000), bonus (the part paid by bonuses,
-//	                          2000), clicked (the part tied to a product, 3000), sku (that product, 2001): makes a campaign run on
-//	                          a day and answers its number; with clicked 0 no part is tied to a product
+//	                          2000), clicked (the part tied to a product, 3000), sku (that product, 2001), views (100), clicks (10),
+//	                          to_cart (4), orders (2), sales (the sum of the orders, kopecks, 150000): makes a campaign run on a
+//	                          day and answers its number; with clicked 0 no part is tied to a product (and it has no statistics of
+//	                          one)
 //	/__control/order-spend    day, order, sku, article, kopecks, report (selected, all or both): spend of a pay-per-order campaign
 //	                          on an order, which the report or the reports named list
 //	/__control/refuse-secret  makes the cabinet refuse the client's secret from now on, as a key that was deleted would be
@@ -33,6 +35,13 @@ const (
 	defaultBonus   = 2000
 	defaultClicked = 3000
 	defaultSKU     = "2001"
+
+	// The statistics of a product a campaign made run has (OPA 4.3): the fake's choice, not Ozon's.
+	defaultViews  = 100
+	defaultClicks = 10
+	defaultToCart = 4
+	defaultOrders = 2
+	defaultSales  = 150000
 )
 
 func (s *Server) controlRoutes(mux *http.ServeMux) {
@@ -132,6 +141,11 @@ type advertiseRequest struct {
 	Bonus    *int64 `json:"bonus"`
 	Clicked  *int64 `json:"clicked"`
 	SKU      string `json:"sku"`
+	Views    *int64 `json:"views"`
+	Clicks   *int64 `json:"clicks"`
+	ToCart   *int64 `json:"to_cart"`
+	Orders   *int64 `json:"orders"`
+	Sales    *int64 `json:"sales"`
 }
 
 // advertise makes a campaign run on a day: billed for kopecks, bonus of it paid by the bonuses, the rest from the subscriber account,
@@ -165,6 +179,15 @@ func (st *state) advertise(in advertiseRequest) (any, error) {
 		return nil, errors.New("the bonus and the clicked part are not below zero and not above what was billed")
 	}
 
+	stats := clickRow{
+		views: valueOr(in.Views, defaultViews), clicks: valueOr(in.Clicks, defaultClicks), toCart: valueOr(in.ToCart, defaultToCart),
+		orders: valueOr(in.Orders, defaultOrders), sales: valueOr(in.Sales, defaultSales),
+	}
+
+	if stats.views < 0 || stats.clicks < 0 || stats.toCart < 0 || stats.orders < 0 || stats.sales < 0 {
+		return nil, errors.New("views, clicks, to_cart, orders and sales are not below zero")
+	}
+
 	st.expenses = append(st.expenses, expenseRow{campaign: id, day: in.Day, kopecks: billed, subscriber: billed - bonus, bonus: bonus})
 
 	if clicked > 0 {
@@ -173,7 +196,8 @@ func (st *state) advertise(in advertiseRequest) (any, error) {
 			sku = defaultSKU
 		}
 
-		st.clicks = append(st.clicks, clickRow{campaign: id, day: in.Day, sku: sku, kopecks: clicked})
+		stats.campaign, stats.day, stats.sku, stats.kopecks = id, in.Day, sku, clicked
+		st.clicks = append(st.clicks, stats)
 	}
 
 	return map[string]string{"campaign": id}, nil

@@ -97,3 +97,36 @@ func leftPad(n int64) string {
 
 	return strings.Repeat("0", 2-len(text)) + text
 }
+
+func TestCountReadsAWholeNumberAndGivesNilForAnythingElse(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		text string
+		want int64
+		none bool
+	}{
+		{text: "0", want: 0},
+		{text: "12", want: 12},
+		{text: " 7 ", want: 7},
+		{text: "12.0", want: 12},
+		{text: "12.000", want: 12},
+		{text: "9223372036854775807", want: 9223372036854775807},
+		{text: "", none: true},
+		{text: "12.5", none: true},
+		{text: "-3", none: true},
+		{text: "1e3", none: true},
+		{text: "1,5", none: true},
+		{text: "twelve", none: true},
+		{text: "9223372036854775808", none: true},
+	} {
+		got := adapterkit.Count(tc.text)
+
+		switch {
+		case tc.none && got != nil:
+			t.Errorf("Count(%q) = %d, want nil", tc.text, *got)
+		case !tc.none && (got == nil || *got != tc.want):
+			t.Errorf("Count(%q) = %v, want %d", tc.text, got, tc.want)
+		}
+	}
+}

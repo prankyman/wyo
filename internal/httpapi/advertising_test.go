@@ -2,6 +2,7 @@ package httpapi_test
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -89,6 +90,7 @@ func TestTheCampaignsOfAPeriodAndTheProfitsAdvertisingAreAnswered(t *testing.T) 
 
 	o, account := advertisingOwner(t, false)
 	ctx := t.Context()
+	shows, clicks, orders, orderSum := int64(1000), int64(40), int64(3), int64(450000)
 
 	// The card 100 is a product of the account's catalogue, of one size: the spend the marketplace ties to the card is that
 	// product's.
@@ -103,6 +105,12 @@ func TestTheCampaignsOfAPeriodAndTheProfitsAdvertisingAreAnswered(t *testing.T) 
 				{Role: "billed", Source: store.SpendOfAccount, Campaign: "501", Day: "2026-11-10", Amount: 12000, Bonus: 2000, Currency: "RUB"},
 				{Role: "attributed", Source: store.SpendOfAccount, Campaign: "501", Day: "2026-11-10", Card: "100", Amount: 7000, Currency: "RUB"},
 			},
+			// The statistics of the card (Plan 13): shows, clicks and orders as the marketplace gives them, no additions to the cart.
+			Stats: []store.AdvertisingStat{{
+				Part: "stats", Source: store.SpendOfAccount, Campaign: "501", Day: "2026-11-10", Card: "100", Shows: &shows, Clicks: &clicks,
+				Orders: &orders, OrderSum: &orderSum, Currency: "RUB",
+			}},
+			StatSpans: []store.StatSpan{{Part: "stats", From: "2026-11-10", To: "2026-11-10"}},
 		}, apikit.Noon())
 	})
 	if err != nil {
@@ -111,7 +119,8 @@ func TestTheCampaignsOfAPeriodAndTheProfitsAdvertisingAreAnswered(t *testing.T) 
 
 	got := o.call(t, http.MethodGet, "/api/v1/advertising/campaigns?from=2026-11-01&to=2026-11-17", "")
 	want := `{"campaigns":[{"accountId":1,"accountName":"Основной","attributed":7000,"beside":false,"billed":12000,"bonus":2000,` +
-		`"currency":"RUB","kind":"auction","marketplace":"memory","name":"Осень","number":"501"}],"from":"2026-11-01","to":"2026-11-17"}`
+		`"currency":"RUB","kind":"auction","marketplace":"memory","name":"Осень","number":"501",` +
+		`"stats":{"clicks":40,"orderSum":450000,"orders":3,"shows":1000,"wholeCard":false}}],"from":"2026-11-01","to":"2026-11-17"}`
 	if got.Status != http.StatusOK || got.Body != want {
 		t.Fatalf("status %d\n got  %s\n want %s", got.Status, got.Body, want)
 	}
@@ -127,8 +136,9 @@ func TestTheCampaignsOfAPeriodAndTheProfitsAdvertisingAreAnswered(t *testing.T) 
 		t.Fatalf("the business's advertising %+v", a)
 	}
 
-	if len(profit.AdvertisingReadings) != 1 || !profit.AdvertisingReadings[0].Reads || profit.AdvertisingReadings[0].NeedsSecondKey {
-		t.Fatalf("the readings of advertising %+v", profit.AdvertisingReadings)
+	if len(profit.AdvertisingReadings) != 1 || !profit.AdvertisingReadings[0].Reads || profit.AdvertisingReadings[0].NeedsSecondKey ||
+		!slices.Equal(profit.AdvertisingReadings[0].Categories, []string{"promotion"}) {
+		t.Fatalf("the readings of advertising, with the categories of the key they need: %+v", profit.AdvertisingReadings)
 	}
 }
 

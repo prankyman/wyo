@@ -102,8 +102,11 @@ internal/journal/             the journal of every request sent to a marketplace
 internal/stock/               the one matching rule of products across marketplaces and the views of «Остатки» (Plan 9)
 internal/sales/               the catalogue of matched products, the cost prices and their file's rows, a period's records (Plan 10)
 internal/profit/              the one profit function and the tax (Plan 10)
+internal/purchase/            the one speed and purchase functions, the list of «Закупка», the owner's numbers and their file, the
+                              daily record of stock (Plan 13; docs/purchase.md)
 internal/accounts/            the seller's marketplace accounts and their notices behind the bell
-internal/testkit/             test helpers: apikit (the API), storekit (a database), synckit (the caller), daykit (a made-up day),
+internal/testkit/             test helpers: apikit (the API), storekit (a database), synckit (the caller), daykit (a made-up day,
+                              each job and each account a job reads at the same time a party of its own),
                               memadapter (an adapter in memory), httpkit
 internal/outbound/            the one gate of every outgoing call, by purpose (the only maker of HTTP clients)
 internal/release/             the release keys (keys/*.pem), the checking order, the updater

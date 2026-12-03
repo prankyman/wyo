@@ -205,6 +205,10 @@ func (s *Server) routes(mux *http.ServeMux) {
 		table[pattern] = rt
 	}
 
+	for pattern, rt := range statisticsTable() {
+		table[pattern] = rt
+	}
+
 	for pattern, rt := range table {
 		mux.HandleFunc(pattern, s.serve(rt))
 	}

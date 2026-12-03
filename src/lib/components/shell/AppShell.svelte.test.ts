@@ -40,13 +40,13 @@ describe('AppShell', () => {
     });
 
     it('draws the menu twice from one list, as a column and as a strip, both marking the open page and showing the version', () => {
-        render(AppShell, { props: props({ currentPath: '/settings' }) });
+        render(AppShell, { props: props({ currentPath: '/purchase' }) });
 
-        expect(within(screen.getByTestId('app-sidebar')).getByTestId('nav-settings')).toHaveAttribute(
+        expect(within(screen.getByTestId('app-sidebar')).getByTestId('nav-purchase')).toHaveAttribute(
             'aria-current',
             'page'
         );
-        expect(within(screen.getByTestId('app-tabstrip')).getByTestId('nav-settings-tab')).toHaveAttribute(
+        expect(within(screen.getByTestId('app-tabstrip')).getByTestId('nav-purchase-tab')).toHaveAttribute(
             'aria-current',
             'page'
         );

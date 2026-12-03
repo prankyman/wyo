@@ -69,11 +69,13 @@ type SpendSpan struct {
 }
 
 // AdvertisingRows is one window of an account's advertising read whole: its campaigns, its spend and the spans of days it gives
-// whole.
+// whole, and its statistics (Plan 13) with the spans of days whose statistics of a reading it gives whole.
 type AdvertisingRows struct {
 	Campaigns []AdvertisingCampaign
 	Spend     []AdvertisingSpend
 	Spans     []SpendSpan
+	Stats     []AdvertisingStat
+	StatSpans []StatSpan
 }
 
 // PutAdvertising keeps one window of an account's advertising: its campaigns replace the names kept of them, and its spend
@@ -106,7 +108,7 @@ func (q *Queries) PutAdvertising(ctx context.Context, accountID int64, rows Adve
 		}
 	}
 
-	return nil
+	return q.putAdvertisingStats(ctx, accountID, rows, readAt)
 }
 
 // AdvertisingCampaigns lists every account's campaigns, by account and number.

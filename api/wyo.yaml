@@ -357,7 +357,12 @@ paths:
                 - { name: from, in: query, schema: { type: string, format: date } }
                 - { name: to, in: query, schema: { type: string, format: date } }
                 - { name: q, in: query, schema: { type: string } }
-                - { name: attention, in: query, schema: { type: boolean }, description: Only the orders that need the owner. }
+                - {
+                      name: attention,
+                      in: query,
+                      schema: { type: boolean },
+                      description: Only the orders that need the owner.
+                  }
                 - name: test
                   in: query
                   schema: { type: string, enum: [only, none] }
@@ -469,6 +474,200 @@ paths:
                         content: { application/json: { schema: { $ref: '#/components/schemas/RefreshState' } } }
                     }
                 default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/stock/real-warehouses:
+        get:
+            operationId: listRealWarehouses
+            summary: >-
+                The real warehouses (Plan 13): each physical warehouse of the seller that several marketplaces list as a warehouse
+                of their own, joined by the owner into one with a name. Its units of a product are counted once, by the largest
+                number its places give, in «Доступно всего», the record of stock and «Закупка».
+            responses:
+                '200':
+                    {
+                        description: The real warehouses.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/RealWarehouseList' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
+        post:
+            operationId: addRealWarehouse
+            summary: >-
+                Joins seller's warehouses of the accounts into one real warehouse. A place that is in another real warehouse is
+                refused with `exists`; a place no account lists, an empty name or fewer than two places with an issue.
+            requestBody:
+                required: true
+                content: { application/json: { schema: { $ref: '#/components/schemas/RealWarehouseInput' } } }
+            responses:
+                '201':
+                    {
+                        description: The real warehouse.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/RealWarehouse' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/stock/real-warehouses/{id}:
+        parameters:
+            - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+        put:
+            operationId: saveRealWarehouse
+            summary: Renames a real warehouse and gives it its places anew, refused as a new one is.
+            requestBody:
+                required: true
+                content: { application/json: { schema: { $ref: '#/components/schemas/RealWarehouseInput' } } }
+            responses:
+                '200':
+                    {
+                        description: The real warehouse.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/RealWarehouse' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
+        delete:
+            operationId: deleteRealWarehouse
+            summary: «Разъединить» - the places are counted as plain places again.
+            responses:
+                '204': { description: Deleted. }
+                default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/purchase:
+        get:
+            operationId: listPurchase
+            summary: >-
+                «Закупка» (Plan 13): every matched product counted by wyo - its speed of sales over the period, what the seller has
+                and has ordered, how many days it lasts, by which day to order and how many units to buy - with the count of each
+                state among the products that answer the supplier and the search. Without a state, every state but «Не закупаю»
+                is listed. 50 a page; without a page, every row (the purchase list the browser writes as a file). Counted from what
+                the wyo server read and the owner's own numbers: nothing is ordered from a supplier or written to a marketplace.
+            parameters:
+                - { name: state, in: query, schema: { $ref: '#/components/schemas/PurchaseState' } }
+                - { name: supplier, in: query, schema: { type: string } }
+                - { name: q, in: query, schema: { type: string } }
+                - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+            responses:
+                '200':
+                    {
+                        description: The products.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/PurchaseList' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/purchase/products/{id}:
+        parameters:
+            - { name: id, in: path, required: true, schema: { type: string }, description: The matched product's id. }
+        get:
+            operationId: getPurchaseProduct
+            summary: >-
+                One product of «Закупка» with every number and how it was counted, its places, its settings and the owner's
+                numbers.
+            responses:
+                '200':
+                    {
+                        description: The product.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/PurchaseDetails' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/purchase/products/{id}/settings:
+        parameters:
+            - { name: id, in: path, required: true, schema: { type: string } }
+        put:
+            operationId: savePurchaseSettings
+            summary: >-
+                Keeps the product's purchase settings against every key of it; a value left out is «по умолчанию». A value
+                outside its limits is refused with an issue whose path is its field.
+            requestBody:
+                required: true
+                content: { application/json: { schema: { $ref: '#/components/schemas/PurchaseSettingsInput' } } }
+            responses:
+                '200':
+                    {
+                        description: The product.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/PurchaseDetails' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/purchase/products/{id}/my-stock:
+        parameters:
+            - { name: id, in: path, required: true, schema: { type: string } }
+        put:
+            operationId: saveMyStock
+            summary: «На моём складе» of the product, typed today; without units it is removed.
+            requestBody:
+                required: true
+                content: { application/json: { schema: { $ref: '#/components/schemas/MyStockInput' } } }
+            responses:
+                '200':
+                    {
+                        description: The product.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/PurchaseDetails' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/purchase/products/{id}/orders:
+        parameters:
+            - { name: id, in: path, required: true, schema: { type: string } }
+        post:
+            operationId: addSupplierOrder
+            summary: «Заказал» - one entry of «Заказано у поставщика» of the product.
+            requestBody:
+                required: true
+                content: { application/json: { schema: { $ref: '#/components/schemas/SupplierOrderInput' } } }
+            responses:
+                '201':
+                    {
+                        description: The product.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/PurchaseDetails' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/purchase/orders:
+        post:
+            operationId: addSupplierOrders
+            summary: >-
+                «Отметить всё как заказанное» - one entry of «Заказано у поставщика» for each product given, at once; a product
+                that is not found refuses the whole list.
+            requestBody:
+                required: true
+                content: { application/json: { schema: { $ref: '#/components/schemas/SupplierOrdersInput' } } }
+            responses:
+                '201':
+                    {
+                        description: How many entries were added.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/SupplierOrdersAnswer' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/purchase/orders/{id}:
+        parameters:
+            - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+        delete:
+            operationId: deleteSupplierOrder
+            summary: «Удалить» - the entry is deleted.
+            responses:
+                '204': { description: Deleted. }
+                default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/purchase/orders/{id}/arrived:
+        parameters:
+            - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+        post:
+            operationId: markSupplierOrderArrived
+            summary: >-
+                «Пришло» - the entry stops counting as ordered; with `addToMine` its units are added to «На моём складе». An entry
+                that is not open is refused with `not_found`.
+            requestBody:
+                required: true
+                content: { application/json: { schema: { $ref: '#/components/schemas/ArrivedInput' } } }
+            responses:
+                '204': { description: Arrived. }
+                default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/purchase/file:
+        post:
+            operationId: importPurchaseFile
+            summary: >-
+                The rows of the file of purchase values as the browser read them: each row's product found as a cost-price row
+                finds it; an empty cell leaves the value as it is, «-» clears it. Answered as the cost-price file is.
+            requestBody:
+                required: true
+                content: { application/json: { schema: { $ref: '#/components/schemas/PurchaseFileImport' } } }
+            responses:
+                '200':
+                    {
+                        description: Saved,
+                        changed and refused rows.,
+                        content:
+                            { application/json: { schema: { $ref: '#/components/schemas/CostPriceImportAnswer' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
     /api/v1/profit:
         get:
             operationId: getProfit
@@ -479,8 +678,18 @@ paths:
                 the tax; how far each account's sales have been read; and when «Обновить» may be pressed. Only read: the wyo
                 server never writes a sale, a return or a price to a marketplace.
             parameters:
-                - { name: from, in: query, schema: { type: string, format: date }, description: The first day; 30 days back by default. }
-                - { name: to, in: query, schema: { type: string, format: date }, description: The last day; today by default. }
+                - {
+                      name: from,
+                      in: query,
+                      schema: { type: string, format: date },
+                      description: The first day; 30 days back by default.
+                  }
+                - {
+                      name: to,
+                      in: query,
+                      schema: { type: string, format: date },
+                      description: The last day; today by default.
+                  }
             responses:
                 '200':
                     {
@@ -549,8 +758,18 @@ paths:
                 wyo server's own sum and the mark that compares them; and the control totals a marketplace gives for periods
                 (Ozon's balance of a month) with the same mark. Only read: nothing is ever written to a marketplace.
             parameters:
-                - { name: from, in: query, schema: { type: string, format: date }, description: The first day; 30 days back by default. }
-                - { name: to, in: query, schema: { type: string, format: date }, description: The last day; today by default. }
+                - {
+                      name: from,
+                      in: query,
+                      schema: { type: string, format: date },
+                      description: The first day; 30 days back by default.
+                  }
+                - {
+                      name: to,
+                      in: query,
+                      schema: { type: string, format: date },
+                      description: The last day; today by default.
+                  }
             responses:
                 '200':
                     {
@@ -568,15 +787,36 @@ paths:
                 cabinet whose money is already in the marketplace's money documents is marked `beside`: it is shown beside
                 them. Only read: no campaign is ever created, changed or stopped.
             parameters:
-                - { name: from, in: query, schema: { type: string, format: date }, description: The first day; 30 days back by default. }
-                - { name: to, in: query, schema: { type: string, format: date }, description: The last day; today by default. }
-                - { name: account, in: query, schema: { type: integer, format: int64 }, description: Only this account's campaigns. }
-                - { name: product, in: query, schema: { type: string }, description: Only the campaigns tied to this matched product. }
+                - {
+                      name: from,
+                      in: query,
+                      schema: { type: string, format: date },
+                      description: The first day; 30 days back by default.
+                  }
+                - {
+                      name: to,
+                      in: query,
+                      schema: { type: string, format: date },
+                      description: The last day; today by default.
+                  }
+                - {
+                      name: account,
+                      in: query,
+                      schema: { type: integer, format: int64 },
+                      description: Only this account's campaigns.
+                  }
+                - {
+                      name: product,
+                      in: query,
+                      schema: { type: string },
+                      description: Only the campaigns tied to this matched product.
+                  }
             responses:
                 '200':
                     {
                         description: The campaigns.,
-                        content: { application/json: { schema: { $ref: '#/components/schemas/AdvertisingCampaignList' } } }
+                        content:
+                            { application/json: { schema: { $ref: '#/components/schemas/AdvertisingCampaignList' } } }
                     }
                 default: { $ref: '#/components/responses/Refusal' }
     /api/v1/cost-prices:
@@ -622,7 +862,8 @@ paths:
                 '200':
                     {
                         description: What was saved and refused.,
-                        content: { application/json: { schema: { $ref: '#/components/schemas/CostPriceImportAnswer' } } }
+                        content:
+                            { application/json: { schema: { $ref: '#/components/schemas/CostPriceImportAnswer' } } }
                     }
                 default: { $ref: '#/components/responses/Refusal' }
     /api/v1/journal:
@@ -638,7 +879,7 @@ paths:
                       name: target,
                       in: query,
                       schema: { type: string },
-                      description: 'Where a request went - a marketplace''s code, or `fulfilment` for the fulfilment centre.'
+                      description: "Where a request went - a marketplace's code, or `fulfilment` for the fulfilment centre."
                   }
                 - { name: from, in: query, schema: { type: string, format: date } }
                 - { name: to, in: query, schema: { type: string, format: date } }
@@ -670,6 +911,19 @@ paths:
                     {
                         description: The card.,
                         content: { application/json: { schema: { $ref: '#/components/schemas/SalesOverview' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/overview/purchase:
+        get:
+            operationId: getOverviewPurchase
+            summary: >-
+                The card «Закупка» of «Обзор» - the products it is time to order and soon, the nearest day to order by, the sum of
+                «Купить» at the cost prices and the entries ordered from a supplier past their day.
+            responses:
+                '200':
+                    {
+                        description: The card.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/PurchaseOverview' } } }
                     }
                 default: { $ref: '#/components/responses/Refusal' }
     /api/v1/external-api:
@@ -1197,7 +1451,12 @@ components:
             properties:
                 shown: { type: string }
                 last4: { type: string }
-                state: { type: string, enum: [checked, refused], description: 'The texts are `accounts.secondKey.state.<state>`.' }
+                state:
+                    {
+                        type: string,
+                        enum: [checked, refused],
+                        description: 'The texts are `accounts.secondKey.state.<state>`.'
+                    }
                 lastCheckAt: { type: string, format: date-time }
                 savedAt: { type: string, format: date-time }
                 refusalCode: { type: string }
@@ -1206,17 +1465,20 @@ components:
         AdvertisingReading:
             type: object
             additionalProperties: false
-            required: [accountId, accountName, marketplace, reads, needsSecondKey, historyBegun, historyDone]
+            required:
+                [accountId, accountName, marketplace, reads, needsSecondKey, categories, historyBegun, historyDone]
             description: >-
                 How far an account's advertising has been read (Plan 12): whether it reads advertising at all (`reads`), whether
-                it waits for its second key (`needsSecondKey`), when the recent days were last read (`readAt`, once a day), and
-                the history of 12 months - begun, done, or stopped by the marketplace's refusal in its own words.
+                it waits for its second key (`needsSecondKey`), the categories of the account's key without which no advertising
+                is read (`categories`, Plan 13), when the recent days were last read (`readAt`, once a day), and the history -
+                begun, done, or stopped by the marketplace's refusal in its own words.
             properties:
                 accountId: { type: integer, format: int64 }
                 accountName: { type: string }
                 marketplace: { type: string }
                 reads: { type: boolean }
                 needsSecondKey: { type: boolean }
+                categories: { type: array, items: { type: string } }
                 readAt: { type: string, format: date-time }
                 historyBegun: { type: boolean }
                 historyDone: { type: boolean }
@@ -1240,13 +1502,35 @@ components:
         AdvertisingCampaignRow:
             type: object
             additionalProperties: false
-            required: [accountId, accountName, marketplace, number, name, kind, currency, beside, billed, bonus, attributed]
+            required:
+                [
+                    accountId,
+                    accountName,
+                    marketplace,
+                    number,
+                    name,
+                    kind,
+                    currency,
+                    beside,
+                    billed,
+                    bonus,
+                    attributed,
+                    stats
+                ]
             properties:
                 accountId: { type: integer, format: int64 }
                 accountName: { type: string }
                 marketplace: { type: string }
-                number: { type: string, description: "The marketplace's own number of the campaign; empty for spend it ties to no campaign." }
-                name: { type: string, description: "The campaign's name in the marketplace's words; empty when not given." }
+                number:
+                    {
+                        type: string,
+                        description: "The marketplace's own number of the campaign; empty for spend it ties to no campaign."
+                    }
+                name:
+                    {
+                        type: string,
+                        description: "The campaign's name in the marketplace's words; empty when not given."
+                    }
                 kind: { type: string, description: "The campaign's kind in the marketplace's words." }
                 currency: { type: string, description: 'The currency of the amounts, e.g. `RUB`.' }
                 beside:
@@ -1254,12 +1538,34 @@ components:
                     description: >-
                         Its money is already in the marketplace's money documents (an advertising cabinet's spend): shown beside
                         them and never counted again.
-                billed: { type: integer, format: int64, description: What the marketplace billed for the campaign in the period. }
+                billed:
+                    {
+                        type: integer,
+                        format: int64,
+                        description: What the marketplace billed for the campaign in the period.
+                    }
                 bonus: { type: integer, format: int64, description: The part of it paid by the marketplace's bonuses. }
                 attributed:
                     type: integer
                     format: int64
                     description: The part of it the marketplace tied to products (to the product asked, when one is).
+                stats: { $ref: '#/components/schemas/AdvertisingStats' }
+        AdvertisingStats:
+            type: object
+            additionalProperties: false
+            required: [wholeCard]
+            description: >-
+                A campaign's advertising statistics in the period (Plan 13), the product's when one is asked, as the marketplace
+                gave them: shows, clicks, additions to the cart, orders from advertising and their sum in kopecks, each absent when
+                the marketplace gives no such number, never worked out. `wholeCard` says a number of one product is its card's,
+                of all its sizes, which the marketplace does not split. The sum of the orders is revenue, never a cost.
+            properties:
+                shows: { type: integer, format: int64 }
+                clicks: { type: integer, format: int64 }
+                toCart: { type: integer, format: int64 }
+                orders: { type: integer, format: int64 }
+                orderSum: { type: integer, format: int64 }
+                wholeCard: { type: boolean }
         AdvertisingCampaignList:
             type: object
             additionalProperties: false
@@ -1336,7 +1642,20 @@ components:
         Order:
             type: object
             additionalProperties: false
-            required: [id, accountId, accountName, marketplace, scheme, number, lines, createdAt, state, marketplaceStatus, test]
+            required:
+                [
+                    id,
+                    accountId,
+                    accountName,
+                    marketplace,
+                    scheme,
+                    number,
+                    lines,
+                    createdAt,
+                    state,
+                    marketplaceStatus,
+                    test
+                ]
             properties:
                 id: { type: integer, format: int64 }
                 accountId: { type: integer, format: int64 }
@@ -1409,7 +1728,7 @@ components:
                     type: integer
                     format: int64
                     description: «Ваша цена» of one unit in kopecks, absent when the marketplace does not give it.
-                currency: { type: string, description: 'The prices'' currency (ISO 4217), empty when not given.' }
+                currency: { type: string, description: "The prices' currency (ISO 4217), empty when not given." }
         OrderEvent:
             type: object
             additionalProperties: false
@@ -1447,10 +1766,16 @@ components:
             required: [currency, preliminary, workedOut, waiting]
             description: «Вам перечислят» - the payout of the order's sales minus its returns, once a sale of it is read (Plan 10).
             properties:
-                amount: { type: integer, format: int64, description: Absent while the marketplace has not given the payout. }
+                amount:
+                    {
+                        type: integer,
+                        format: int64,
+                        description: Absent while the marketplace has not given the payout.
+                    }
                 currency: { type: string }
                 preliminary: { type: boolean }
-                workedOut: { type: boolean, description: The wyo server worked the payout out from the price and the charges. }
+                workedOut:
+                    { type: boolean, description: The wyo server worked the payout out from the price and the charges. }
                 waiting: { type: boolean, description: A sale of the order has no payout yet. }
         OrderList:
             type: object
@@ -1502,7 +1827,19 @@ components:
         StockPlace:
             type: object
             additionalProperties: false
-            required: [id, accountId, accountName, marketplace, own, warehouse, warehouseName, sellerDelivers, columns, products]
+            required:
+                [
+                    id,
+                    accountId,
+                    accountName,
+                    marketplace,
+                    own,
+                    warehouse,
+                    warehouseName,
+                    sellerDelivers,
+                    columns,
+                    products
+                ]
             properties:
                 id: { type: string }
                 accountId: { type: integer, format: int64 }
@@ -1511,14 +1848,28 @@ components:
                 own: { type: boolean, description: The marketplace runs the warehouse itself. }
                 warehouse: { type: string, description: The marketplace's number of the warehouse. }
                 warehouseName: { type: string }
-                sellerDelivers: { type: boolean, description: The seller delivers this warehouse's orders to the buyer. }
-                groupName: { type: string, description: The group of warehouses that shares one stock, when it is in one. }
+                sellerDelivers:
+                    { type: boolean, description: The seller delivers this warehouse's orders to the buyer. }
+                groupName:
+                    { type: string, description: The group of warehouses that shares one stock, when it is in one. }
+                realId:
+                    {
+                        type: integer,
+                        format: int64,
+                        description: 'The real warehouse it is part of (Plan 13), when it is in one.'
+                    }
+                realName: { type: string }
                 columns:
                     type: array
                     items: { $ref: '#/components/schemas/StockColumn' }
                     description: The numbers this place gives, in their order.
                 products: { type: integer, description: How many products have a number here. }
-                available: { type: integer, format: int64, description: The units available in all; absent when none is given. }
+                available:
+                    {
+                        type: integer,
+                        format: int64,
+                        description: The units available in all; absent when none is given.
+                    }
                 readAt: { type: string, format: date-time, description: Absent when the place was not read yet. }
         StockPlaceList:
             type: object
@@ -1583,7 +1934,16 @@ components:
                 places:
                     type: array
                     items: { $ref: '#/components/schemas/StockPlacedNumbers' }
-                available: { type: integer, format: int64, description: The units available in every place together. }
+                available:
+                    {
+                        type: integer,
+                        format: int64,
+                        description: 'The units available in every place together, a real warehouse and a group of warehouses once.'
+                    }
+                reals:
+                    type: array
+                    items: { $ref: '#/components/schemas/StockRealNumbers' }
+                    description: The product's units in each real warehouse.
         StockProductList:
             type: object
             additionalProperties: false
@@ -1595,6 +1955,386 @@ components:
                 total: { type: integer }
                 page: { type: integer }
                 pageSize: { type: integer }
+        StockRealNumbers:
+            type: object
+            additionalProperties: false
+            required: [id, name, different]
+            properties:
+                id: { type: integer, format: int64 }
+                name: { type: string }
+                available:
+                    {
+                        type: integer,
+                        format: int64,
+                        description: 'The largest «Доступно» its places give; absent when none does.'
+                    }
+                different: { type: boolean, description: Its places name different numbers. }
+        RealWarehousePlace:
+            type: object
+            additionalProperties: false
+            required: [accountId, warehouse]
+            properties:
+                accountId: { type: integer, format: int64 }
+                warehouse: { type: string, description: The marketplace's number of the seller's warehouse. }
+        RealWarehouse:
+            type: object
+            additionalProperties: false
+            required: [id, name, places]
+            properties:
+                id: { type: integer, format: int64 }
+                name: { type: string }
+                places:
+                    type: array
+                    items: { $ref: '#/components/schemas/RealWarehousePlace' }
+        RealWarehouseInput:
+            type: object
+            additionalProperties: false
+            required: [name, places]
+            properties:
+                name: { type: string, maxLength: 100 }
+                places:
+                    type: array
+                    maxItems: 100
+                    items: { $ref: '#/components/schemas/RealWarehousePlace' }
+        RealWarehouseList:
+            type: object
+            additionalProperties: false
+            required: [warehouses]
+            properties:
+                warehouses:
+                    type: array
+                    items: { $ref: '#/components/schemas/RealWarehouse' }
+        PurchaseState:
+            type: string
+            enum: [due, soon, enough, noSales, notBought]
+        PurchasePeriod:
+            type: object
+            additionalProperties: false
+            required: [from, to, days]
+            properties:
+                from: { type: string, format: date }
+                to: { type: string, format: date, description: Yesterday - today is not over. }
+                days: { type: integer }
+        PurchaseSales:
+            type: object
+            additionalProperties: false
+            required: [days, noStock, ordered, cancelled, units, counted]
+            description: >-
+                The speed of sales over the period: units ÷ counted a day - the units ordered less the cancelled ones, over the
+                period's days less the days without stock.
+            properties:
+                days: { type: integer }
+                noStock: { type: integer, description: The period's days without stock. }
+                ordered: { type: integer, format: int64 }
+                cancelled: { type: integer, format: int64 }
+                units: { type: integer, format: int64 }
+                counted: { type: integer, format: int64 }
+                why:
+                    {
+                        type: string,
+                        enum: [noSales, noStock],
+                        description: 'Why the speed is empty; absent when it is counted.'
+                    }
+        PurchaseEarliest:
+            type: object
+            additionalProperties: false
+            required: [name, lasts]
+            properties:
+                name: { type: string }
+                lasts: { type: integer, format: int64 }
+        PurchaseRow:
+            type: object
+            additionalProperties: false
+            required:
+                [
+                    id,
+                    article,
+                    name,
+                    barcodes,
+                    state,
+                    urgent,
+                    sales,
+                    have,
+                    onTheWay,
+                    ordered,
+                    total,
+                    buy,
+                    supplier,
+                    leadDays,
+                    late
+                ]
+            properties:
+                id: { type: string }
+                article: { type: string }
+                name: { type: string }
+                barcodes:
+                    type: array
+                    items: { type: string }
+                state: { $ref: '#/components/schemas/PurchaseState' }
+                urgent:
+                    {
+                        type: boolean,
+                        description: 'Red «Пора заказать»: the stock runs out before a delivery ordered today arrives.'
+                    }
+                sales: { $ref: '#/components/schemas/PurchaseSales' }
+                marketplaces:
+                    {
+                        type: integer,
+                        format: int64,
+                        description: '«Доступно» at the marketplaces; absent when no place gives it.'
+                    }
+                mine:
+                    { type: integer, format: int64, description: '«На моём складе»; absent when the owner typed none.' }
+                have: { type: integer, format: int64, description: «Есть сейчас». }
+                onTheWay: { type: integer, format: int64, description: «В пути» - 0 until a later plan reads it. }
+                ordered: { type: integer, format: int64, description: The open entries of «Заказано у поставщика». }
+                total: { type: integer, format: int64, description: «Всего с заказанным». }
+                lasts: { type: integer, format: int64, description: '«Хватит на», whole days; absent without a speed.' }
+                orderBy:
+                    {
+                        type: string,
+                        format: date,
+                        description: '«Заказать до»; absent without a speed or when not bought.'
+                    }
+                buy: { type: integer, format: int64, description: «Купить», units. }
+                price:
+                    {
+                        type: integer,
+                        format: int64,
+                        description: 'The cost price of one unit today, kopecks; absent without one.'
+                    }
+                sum:
+                    {
+                        type: integer,
+                        format: int64,
+                        description: '«Сумма» - «Купить» at the cost price, kopecks; absent without one.'
+                    }
+                earliest: { $ref: '#/components/schemas/PurchaseEarliest' }
+                supplier: { type: string }
+                notBoughtBy: { type: string, enum: [owner, archived] }
+                leadDays: { type: integer, format: int64, description: The product's «Срок поставки». }
+                late: { type: integer, description: The open entries past their expected day. }
+        PurchaseCounts:
+            type: object
+            additionalProperties: false
+            required: [due, soon, enough, noSales, notBought]
+            properties:
+                due: { type: integer }
+                soon: { type: integer }
+                enough: { type: integer }
+                noSales: { type: integer }
+                notBought: { type: integer }
+        PurchaseList:
+            type: object
+            additionalProperties: false
+            required: [products, counts, suppliers, total, page, pageSize, period, accounts]
+            properties:
+                products:
+                    type: array
+                    items: { $ref: '#/components/schemas/PurchaseRow' }
+                counts: { $ref: '#/components/schemas/PurchaseCounts' }
+                suppliers:
+                    type: array
+                    items: { type: string }
+                total: { type: integer }
+                page: { type: integer }
+                pageSize: { type: integer }
+                period: { $ref: '#/components/schemas/PurchasePeriod' }
+                accounts: { type: integer, description: How many marketplace accounts are connected. }
+                since:
+                    {
+                        type: string,
+                        format: date,
+                        description: 'The first day of the record of stock; absent before one.'
+                    }
+                readAt:
+                    { type: string, format: date-time, description: 'The last reading of stock; absent before one.' }
+        PurchasePlace:
+            type: object
+            additionalProperties: false
+            required: [id, name, own, sales]
+            properties:
+                id: { type: string }
+                name: { type: string }
+                accountName: { type: string }
+                marketplace: { type: string }
+                own: { type: boolean }
+                realId: { type: integer, format: int64, description: 'A real warehouse: its places counted once.' }
+                available: { type: integer, format: int64 }
+                sales: { $ref: '#/components/schemas/PurchaseSales' }
+                lasts: { type: integer, format: int64 }
+        PurchaseRealPlace:
+            type: object
+            additionalProperties: false
+            required: [realId, accountName, marketplace, warehouseName]
+            properties:
+                realId: { type: integer, format: int64 }
+                accountName: { type: string }
+                marketplace: { type: string }
+                warehouseName: { type: string }
+                available: { type: integer, format: int64 }
+        PurchaseSettingValue:
+            type: object
+            additionalProperties: false
+            required: [value, own]
+            properties:
+                value: { type: integer, format: int64 }
+                own: { type: boolean, description: "The product's own value; false: the default of «Настройки»." }
+        PurchaseSettingsView:
+            type: object
+            additionalProperties: false
+            required: [leadDays, coverDays, safetyDays, pack, supplier, notBought, notBoughtOwn]
+            properties:
+                leadDays: { $ref: '#/components/schemas/PurchaseSettingValue' }
+                coverDays: { $ref: '#/components/schemas/PurchaseSettingValue' }
+                safetyDays: { $ref: '#/components/schemas/PurchaseSettingValue' }
+                pack: { $ref: '#/components/schemas/PurchaseSettingValue' }
+                supplier: { type: string }
+                notBought: { type: boolean }
+                notBoughtOwn:
+                    { type: boolean, description: "The owner said it; false: it follows the marketplaces' archive." }
+        MyStock:
+            type: object
+            additionalProperties: false
+            required: [units, setOn, source]
+            properties:
+                units: { type: integer, format: int64 }
+                setOn: { type: string, format: date }
+                source: { type: string, enum: [typed, file] }
+        SupplierOrder:
+            type: object
+            additionalProperties: false
+            required: [id, units, expectedOn, note, state, createdAt]
+            properties:
+                id: { type: integer, format: int64 }
+                units: { type: integer, format: int64 }
+                expectedOn: { type: string, format: date }
+                note: { type: string }
+                state: { type: string, enum: [open, arrived] }
+                createdAt: { type: string, format: date-time }
+                closedAt: { type: string, format: date-time }
+        PurchaseDetails:
+            type: object
+            additionalProperties: false
+            required: [product, period, places, unplaced, realPlaces, settings, orders, hasKeys]
+            properties:
+                product: { $ref: '#/components/schemas/PurchaseRow' }
+                period: { $ref: '#/components/schemas/PurchasePeriod' }
+                since:
+                    {
+                        type: string,
+                        format: date,
+                        description: 'The first day of the record of stock; absent before one.'
+                    }
+                places:
+                    type: array
+                    items: { $ref: '#/components/schemas/PurchasePlace' }
+                unplaced: { $ref: '#/components/schemas/PurchaseSales' }
+                realPlaces:
+                    type: array
+                    items: { $ref: '#/components/schemas/PurchaseRealPlace' }
+                    description: The numbers each place of a real warehouse gives.
+                settings: { $ref: '#/components/schemas/PurchaseSettingsView' }
+                mine: { $ref: '#/components/schemas/MyStock' }
+                orders:
+                    type: array
+                    items: { $ref: '#/components/schemas/SupplierOrder' }
+                hasKeys:
+                    {
+                        type: boolean,
+                        description: "The product has a barcode or an article: the owner's numbers can be kept for it."
+                    }
+        PurchaseSettingsInput:
+            type: object
+            additionalProperties: false
+            properties:
+                leadDays: { type: integer, format: int64 }
+                coverDays: { type: integer, format: int64 }
+                safetyDays: { type: integer, format: int64 }
+                pack: { type: integer, format: int64 }
+                supplier: { type: string }
+                notBought: { type: boolean, description: "Left out: it follows the marketplaces' archive." }
+        MyStockInput:
+            type: object
+            additionalProperties: false
+            properties:
+                units: { type: integer, format: int64, description: 'Left out: «На моём складе» is removed.' }
+        SupplierOrderInput:
+            type: object
+            additionalProperties: false
+            required: [units, expectedOn]
+            properties:
+                units: { type: integer, format: int64 }
+                expectedOn: { type: string, format: date }
+                note: { type: string }
+        SupplierOrdersEntry:
+            type: object
+            additionalProperties: false
+            required: [productId, units, expectedOn]
+            properties:
+                productId: { type: string }
+                units: { type: integer, format: int64 }
+                expectedOn: { type: string, format: date }
+                note: { type: string }
+        SupplierOrdersInput:
+            type: object
+            additionalProperties: false
+            required: [entries]
+            properties:
+                entries:
+                    type: array
+                    maxItems: 10000
+                    items: { $ref: '#/components/schemas/SupplierOrdersEntry' }
+        SupplierOrdersAnswer:
+            type: object
+            additionalProperties: false
+            required: [added]
+            properties:
+                added: { type: integer }
+        ArrivedInput:
+            type: object
+            additionalProperties: false
+            required: [addToMine]
+            properties:
+                addToMine: { type: boolean }
+        PurchaseFileRow:
+            type: object
+            additionalProperties: false
+            required: [line]
+            properties:
+                line: { type: integer }
+                barcodes:
+                    type: array
+                    items: { type: string }
+                article: { type: string }
+                leadDays: { type: string }
+                coverDays: { type: string }
+                safetyDays: { type: string }
+                pack: { type: string }
+                supplier: { type: string }
+                myStock: { type: string }
+                notBought: { type: string }
+        PurchaseFileImport:
+            type: object
+            additionalProperties: false
+            required: [rows]
+            properties:
+                rows:
+                    type: array
+                    maxItems: 10000
+                    items: { $ref: '#/components/schemas/PurchaseFileRow' }
+        PurchaseOverview:
+            type: object
+            additionalProperties: false
+            required: [due, urgent, soon, sum, withoutPrice, late]
+            properties:
+                due: { type: integer }
+                urgent: { type: integer }
+                soon: { type: integer }
+                nearest: { type: string, format: date }
+                sum: { type: integer, format: int64, description: 'The sum of «Купить» at the cost prices, kopecks.' }
+                withoutPrice: { type: integer, description: The products to buy without a cost price. }
+                late: { type: integer }
         SaleKind:
             type: string
             enum: [sale, return, refusal]
@@ -1757,7 +2497,19 @@ components:
             type: object
             additionalProperties: false
             required:
-                [from, to, business, marketplaces, taxRate, taxBase, readings, refresh, moneyReadings, advertisingReadings, chargeNames]
+                [
+                    from,
+                    to,
+                    business,
+                    marketplaces,
+                    taxRate,
+                    taxBase,
+                    readings,
+                    refresh,
+                    moneyReadings,
+                    advertisingReadings,
+                    chargeNames
+                ]
             properties:
                 from: { type: string, format: date }
                 to: { type: string, format: date }
@@ -1765,7 +2517,7 @@ components:
                 marketplaces:
                     type: array
                     items: { $ref: '#/components/schemas/ProfitMarketplace' }
-                taxRate: { type: integer, description: 'The tax''s rate in hundredths of a percent; 0 is no tax.' }
+                taxRate: { type: integer, description: "The tax's rate in hundredths of a percent; 0 is no tax." }
                 taxBase: { $ref: '#/components/schemas/TaxBase' }
                 readings:
                     type: array
@@ -1797,7 +2549,11 @@ components:
                 prices, those prices (`different`). `canKeep` is false for a product named only by a marketplace's own
                 number, which has neither a barcode nor an article to keep a price by.
             properties:
-                id: { type: string, description: 'The product''s id: `b:` and its smallest barcode, or `a:` and its article.' }
+                id:
+                    {
+                        type: string,
+                        description: "The product's id: `b:` and its smallest barcode, or `a:` and its article."
+                    }
                 article: { type: string }
                 name: { type: string }
                 barcodes:
@@ -1857,7 +2613,7 @@ components:
             required: [line, code]
             properties:
                 line: { type: integer }
-                code: { type: string, description: 'The reason; the text is the code''s message key.' }
+                code: { type: string, description: "The reason; the text is the code's message key." }
                 barcode: { type: string }
                 article: { type: string }
         CostPriceImportAnswer:
@@ -1941,7 +2697,8 @@ components:
                 number: { type: string, description: The marketplace's own number of the record. }
                 kind: { $ref: '#/components/schemas/SaleKind' }
                 order: { type: string, description: The order's number as the marketplace's record gives it. }
-                orderId: { type: integer, format: int64, description: The order on «Заказы», when the wyo server keeps it. }
+                orderId:
+                    { type: integer, format: int64, description: The order on «Заказы», when the wyo server keeps it. }
                 productId: { type: string, description: The matched product's id. }
                 article: { type: string }
                 name: { type: string }
@@ -2018,7 +2775,12 @@ components:
                 from: { type: string, format: date }
                 to: { type: string, format: date }
                 readAt: { type: string, format: date-time }
-                control: { type: integer, format: int64, description: "The marketplace's control total, e.g. «Итого к оплате»." }
+                control:
+                    {
+                        type: integer,
+                        format: int64,
+                        description: "The marketplace's control total, e.g. «Итого к оплате»."
+                    }
                 total: { type: integer, format: int64, description: "The wyo server's own sum of the document." }
                 mark: { $ref: '#/components/schemas/ControlMark' }
         MoneyPeriodRow:
@@ -2031,7 +2793,8 @@ components:
                 readAt: { type: string, format: date-time }
                 control: { type: integer, format: int64 }
                 total: { type: integer, format: int64 }
-                documents: { type: integer, format: int64, description: How many documents of the period's days were read. }
+                documents:
+                    { type: integer, format: int64, description: How many documents of the period's days were read. }
                 mark: { $ref: '#/components/schemas/ControlMark' }
         MoneyAccountDocuments:
             type: object
@@ -2114,17 +2877,7 @@ components:
         ExternalApiState:
             type: string
             enum:
-                [
-                    empty,
-                    working,
-                    key_refused,
-                    read_only_key,
-                    api_off,
-                    forbidden,
-                    unavailable,
-                    no_connection,
-                    unreadable
-                ]
+                [empty, working, key_refused, read_only_key, api_off, forbidden, unavailable, no_connection, unreadable]
             description: >-
                 The state of «Внешний API» after its last check or call; the text is `externalApi.state.<state>`. `empty`
                 - not filled; the exchange works only in `working`.
@@ -2141,8 +2894,9 @@ components:
             required: [state, eventsMode]
             properties:
                 state: { $ref: '#/components/schemas/ExternalApiState' }
-                address: { type: string, description: 'The address of the fulfilment centre''s API, `https://…`.' }
-                keyLast4: { type: string, description: The last four characters of the key; the key itself is never sent. }
+                address: { type: string, description: "The address of the fulfilment centre's API, `https://…`." }
+                keyLast4:
+                    { type: string, description: The last four characters of the key; the key itself is never sent. }
                 sellerName: { type: string, description: The name the fulfilment centre gives this seller. }
                 marketplaces:
                     type: array
@@ -2188,7 +2942,8 @@ components:
                 accountId: { type: integer, format: int64 }
                 accountName: { type: string }
                 marketplace: { type: string }
-                warehouseNumber: { type: string, description: "The marketplace's own number of the seller's warehouse." }
+                warehouseNumber:
+                    { type: string, description: "The marketplace's own number of the seller's warehouse." }
                 warehouseName: { type: string }
                 autoAssembly:
                     type: boolean
@@ -2196,8 +2951,13 @@ components:
                 express:
                     type: boolean
                     description: A courier takes the orders of this warehouse one by one within hours, after a code check.
-                fcMarketplace: { type: string, description: "The account's marketplace in the fulfilment centre's list; absent - not matched." }
-                fcWarehouse: { type: string, description: "The fulfilment centre's warehouse code; absent - not matched." }
+                fcMarketplace:
+                    {
+                        type: string,
+                        description: "The account's marketplace in the fulfilment centre's list; absent - not matched."
+                    }
+                fcWarehouse:
+                    { type: string, description: "The fulfilment centre's warehouse code; absent - not matched." }
         WarehouseMatches:
             type: object
             additionalProperties: false
@@ -2237,7 +2997,8 @@ components:
                 proposed:
                     type: string
                     description: A code of the fulfilment centre's list that equals the adapter's, offered when none is chosen.
-                readOnly: { type: boolean, description: The account's key may only read; the exchange cannot write with it. }
+                readOnly:
+                    { type: boolean, description: The account's key may only read; the exchange cannot write with it. }
                 handoverSettings:
                     type: object
                     description: The adapter's hand-over settings (`Marketplace.handoverSettings`) by name.
@@ -2323,22 +3084,32 @@ components:
                     key_read_only,
                     warehouse_unknown
                 ]
-            description: "Why an order is not sent; the text is `exchange.reason.<reason>`."
+            description: 'Why an order is not sent; the text is `exchange.reason.<reason>`.'
         Attention:
             type: string
             enum:
-                [held, not_reserved_in_time, problem, codes_refused, cancelled_by_warehouse, change_waits, warehouse_unknown]
-            description: "Why an order needs the owner; the text is `exchange.attention.<code>`."
+                [
+                    held,
+                    not_reserved_in_time,
+                    problem,
+                    codes_refused,
+                    cancelled_by_warehouse,
+                    change_waits,
+                    warehouse_unknown
+                ]
+            description: 'Why an order needs the owner; the text is `exchange.attention.<code>`.'
         Problem:
             type: object
             additionalProperties: false
             required: [code, at]
             properties:
-                code: { type: string, description: "The wyo server's code of the problem; the text is `problem.<code>`." }
+                code:
+                    { type: string, description: "The wyo server's code of the problem; the text is `problem.<code>`." }
                 params:
                     type: object
                     additionalProperties: true
-                marketplaceCode: { type: string, description: "The marketplace's own code of its refusal, as received." }
+                marketplaceCode:
+                    { type: string, description: "The marketplace's own code of its refusal, as received." }
                 words:
                     type: string
                     description: "The marketplace's or the fulfilment centre's own words, as received (at most 300 characters)."
@@ -2369,11 +3140,11 @@ components:
             required: [identifier, verdict]
             description: The verdict on one identifier of an order. The code itself is never sent to the browser.
             properties:
-                identifier: { type: string, description: "The text is `exchange.identifier.<identifier>`." }
+                identifier: { type: string, description: 'The text is `exchange.identifier.<identifier>`.' }
                 verdict:
                     type: string
                     enum: [accepted, not_required, pending, unfinished, missing, refused]
-                    description: "The text is `exchange.verdict.<verdict>`."
+                    description: 'The text is `exchange.verdict.<verdict>`.'
                 words: { type: string, description: "The marketplace's own word for the verdict, as received." }
                 units: { type: integer, description: How many units' codes were sent. }
         ExchangeEvent:
@@ -2385,7 +3156,7 @@ components:
                 state: { $ref: '#/components/schemas/ExchangeState' }
                 code:
                     type: string
-                    description: "What happened, e.g. `sent`, `held`, `label_sent`, `codes_refused`; the text is `exchange.event.<code>`."
+                    description: 'What happened, e.g. `sent`, `held`, `label_sent`, `codes_refused`; the text is `exchange.event.<code>`.'
         OrderExchangeDetails:
             type: object
             additionalProperties: false
@@ -2418,7 +3189,12 @@ components:
                     type: string
                     enum: [shipment, courier_code]
                     description: "How the order leaves the fulfilment centre: with the day's batch, or alone to a courier who names a code."
-                readyAt: { type: string, format: date-time, description: When the marketplace was told the order is ready to ship. }
+                readyAt:
+                    {
+                        type: string,
+                        format: date-time,
+                        description: When the marketplace was told the order is ready to ship.
+                    }
                 courierChecks:
                     type: array
                     description: The codes a courier named for the order, oldest first, each with the marketplace's answer; never the code.
@@ -2433,7 +3209,8 @@ components:
                     type: string
                     enum: [accepted, refused, new_code_needed]
                     description: "The marketplace's answer; absent while it is awaited. The text is `exchange.courier.<result>`."
-                attemptsLeft: { type: integer, description: The tries the marketplace still allows, when it names them. }
+                attemptsLeft:
+                    { type: integer, description: The tries the marketplace still allows, when it names them. }
                 words: { type: string, description: "The marketplace's own words, as received." }
                 answeredAt: { type: string, format: date-time }
         OrderParcel:
@@ -2447,17 +3224,25 @@ components:
                     description: >-
                         The marketplace's own number of the part the parcel became: the order's own number when the marketplace
                         does not split an order.
-                labelSent: { type: boolean, description: The parcel's label was attached to the order at the fulfilment centre. }
+                labelSent:
+                    {
+                        type: boolean,
+                        description: The parcel's label was attached to the order at the fulfilment centre.
+                    }
                 labelSentAt: { type: string, format: date-time }
-                box: { type: string, description: "The marketplace's own number of the box the parcel became, when it numbers boxes." }
+                box:
+                    {
+                        type: string,
+                        description: "The marketplace's own number of the box the parcel became, when it numbers boxes."
+                    }
         HandoverState:
             type: string
             enum: [working, waiting, problem, documents_sent, withdrawn, completed]
-            description: "The text is `handovers.state.<state>`."
+            description: 'The text is `handovers.state.<state>`.'
         HandoverStep:
             type: string
             enum: [batch, move, boxes, shipping, close, documents]
-            description: "The text is `handovers.step.<step>`."
+            description: 'The text is `handovers.step.<step>`.'
         Handover:
             type: object
             additionalProperties: false
@@ -2756,7 +3541,7 @@ components:
             required: [id, source, code, tone]
             properties:
                 id: { type: string, description: Stable while the cause lasts. }
-                source: { type: string, enum: [updates, certificate, backups, accounts, external_api] }
+                source: { type: string, enum: [updates, certificate, backups, accounts, external_api, purchase] }
                 code: { type: string, description: 'The text is `notices.<code>`.' }
                 tone: { type: string, enum: [ok, wait, warn, stop, info] }
                 params:

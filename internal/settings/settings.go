@@ -37,6 +37,12 @@ const (
 	KeyTaxRate     = "tax.rate"
 	KeyTaxBase     = "tax.base"
 	KeyTimeZone    = "time.zone"
+	// The defaults of «Закупка» (Plan 13): the period of the speed of sales and a product's purchase settings.
+	KeyPurchaseWindow = "purchase.window"
+	KeyPurchaseLead   = "purchase.leadDays"
+	KeyPurchaseCover  = "purchase.coverDays"
+	KeyPurchaseSafety = "purchase.safetyDays"
+	KeyPurchasePack   = "purchase.pack"
 )
 
 // keyDaysZone keeps the zone the records' days were last cut in (Plan 12, section J): when it is not the zone held, the days are
@@ -76,6 +82,14 @@ var registry = []Definition{
 	{Key: KeyTaxBase, Group: "tax", Kind: KindChoice, Default: "revenue", Choices: []string{"revenue", "profit"}},
 	// The time zone the owner chose (Plan 12, section J): every date and time follows it; until it is saved, Moscow's.
 	{Key: KeyTimeZone, Group: "time", Kind: KindChoice, Default: zone.Default, Choices: zone.Offered()},
+	// «Закупка» (Plan 13, sections B and E): the days the speed of sales is counted over, and what a product's purchase settings
+	// are when the owner set none of its own — the days from ordering to being on sale, the days one purchase covers, the days
+	// kept in reserve, and the units a supplier sells in one pack.
+	{Key: KeyPurchaseWindow, Group: "purchase", Kind: KindChoice, Default: "30", Choices: []string{"7", "14", "30", "60"}},
+	{Key: KeyPurchaseLead, Group: "purchase", Kind: KindInteger, Default: 14, Min: limit(0), Max: limit(365)},
+	{Key: KeyPurchaseCover, Group: "purchase", Kind: KindInteger, Default: 30, Min: limit(1), Max: limit(365)},
+	{Key: KeyPurchaseSafety, Group: "purchase", Kind: KindInteger, Default: 7, Min: limit(0), Max: limit(365)},
+	{Key: KeyPurchasePack, Group: "purchase", Kind: KindInteger, Default: 1, Min: limit(1), Max: limit(100000)},
 }
 
 // Registry returns the list of settings.
@@ -436,6 +450,46 @@ func (s *Service) Tax(ctx context.Context) (int, string, error) {
 	}
 
 	return rate, base, nil
+}
+
+// PurchaseDefaults are the defaults of «Закупка» (Plan 13): the period of the speed of sales in days, and the purchase settings
+// of a product that has none of its own.
+type PurchaseDefaults struct {
+	Window int
+	Lead   int
+	Cover  int
+	Safety int
+	Pack   int
+}
+
+// Purchase reads the defaults of «Закупка».
+func (s *Service) Purchase(ctx context.Context) (PurchaseDefaults, error) {
+	saved, err := s.saved(ctx)
+	if err != nil {
+		return PurchaseDefaults{}, err
+	}
+
+	var d PurchaseDefaults
+
+	for _, def := range registry {
+		v := view(def, saved).Value
+
+		switch def.Key {
+		case KeyPurchaseWindow:
+			text, _ := v.(string)
+			d.Window, _ = strconv.Atoi(text)
+		case KeyPurchaseLead:
+			d.Lead, _ = v.(int)
+		case KeyPurchaseCover:
+			d.Cover, _ = v.(int)
+		case KeyPurchaseSafety:
+			d.Safety, _ = v.(int)
+		case KeyPurchasePack:
+			d.Pack, _ = v.(int)
+		}
+	}
+
+	return d, nil
 }
 
 // SeedUpdates writes the choice of `wyo init --updates=auto|manual` — and only into a database this start made. A

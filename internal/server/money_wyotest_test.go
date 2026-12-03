@@ -15,7 +15,7 @@ import (
 // moneyReadings are the methods the wyo server reads the money documents with (Plan 11, sections B to D), each as its method and
 // path, a part in braces standing for any one part: Wildberries' weekly realization reports, Ozon's accruals of a day with the
 // names of their types and the balance, and Яндекс Маркет's report «Отчет по стоимости услуг» with its file, which the fake
-// serves from its own address.
+// serves from its own address, and, since Plan 13 (section I), the three reports of the advertising statistics, which only read.
 var moneyReadings = []string{
 	"POST /api/finance/v1/sales-reports/list",
 	"POST /api/finance/v1/sales-reports/detailed/{reportId}",
@@ -23,6 +23,9 @@ var moneyReadings = []string{
 	"POST /v1/finance/accrual/types",
 	"POST /v1/finance/balance",
 	"POST /v2/reports/united-marketplace-services/generate",
+	"POST /v2/reports/shows-boost/generate",
+	"POST /v2/reports/boost-consolidated/generate",
+	"POST /v2/reports/shelf-statistics/generate",
 	"GET /v2/reports/info/{reportId}",
 	"GET /report-files/{file}",
 }
@@ -126,6 +129,7 @@ func TestTheReadingsOfMoneyAreToldFromEveryOtherCall(t *testing.T) {
 		{name: "Ozon gives a day's accruals", method: http.MethodPost, path: "/api-seller.ozon.ru/v1/finance/accrual/by-day", area: true, reads: true},
 		{name: "Ozon gives the balance", method: http.MethodPost, path: "/v1/finance/balance", area: true, reads: true},
 		{name: "Яндекс Маркет generates the report", method: http.MethodPost, path: "/v2/reports/united-marketplace-services/generate?format=JSON", area: true, reads: true},
+		{name: "Яндекс Маркет generates a statistics report", method: http.MethodPost, path: "/v2/reports/shows-boost/generate?format=JSON", area: true, reads: true},
 		{name: "Яндекс Маркет gives the report's state", method: http.MethodGet, path: "/v2/reports/info/r-1", area: true, reads: true},
 		{name: "the report's file", method: http.MethodGet, path: "/api.partner.market.yandex.ru/report-files/r-1.zip", area: true, reads: true},
 		{name: "a method of the money that is not read", method: http.MethodPost, path: "/v1/finance/compensation", area: true},

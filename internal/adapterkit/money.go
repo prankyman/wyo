@@ -67,3 +67,27 @@ func Money(n *json.Number) *int64 {
 
 	return &kopecks
 }
+
+// Count reads a number a marketplace gives as a count — shows, clicks, orders — written as digits, or as digits with a decimal
+// part of zeros only («12», «12.0»), into a whole number without a floating-point step. It gives nil for an empty or absent
+// text, for anything that is not such a number and for one too large: a count that cannot be read exactly is not given and is never
+// worked out from the others.
+func Count(text string) *int64 {
+	whole, fraction, _ := strings.Cut(strings.TrimSpace(text), ".")
+
+	if whole == "" || !digits(whole) || strings.Trim(fraction, "0") != "" {
+		return nil
+	}
+
+	var n int64
+
+	for _, d := range whole {
+		if n > (math.MaxInt64-int64(d-'0'))/10 {
+			return nil
+		}
+
+		n = n*10 + int64(d-'0')
+	}
+
+	return &n
+}

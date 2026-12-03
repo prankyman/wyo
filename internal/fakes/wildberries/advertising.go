@@ -75,7 +75,10 @@ type advertStat struct {
 	conversion string
 	kopecks    int64
 	views      int
+	clicks     int
+	toCart     int
 	orders     int
+	orderSum   int64
 }
 
 // advertisingState is the advertising of one key.
@@ -308,7 +311,7 @@ func (c *call) promotionFullstats() {
 func (row *advertStat) json() map[string]any {
 	return map[string]any{
 		"advertId": row.campaign, "nmId": row.nmID, "date": row.day, "placement": row.placement, "conversionType": row.conversion,
-		"currency": "RUB", "views": row.views, "clicks": 0, "ctr": 0, "cpc": 0, "sum": rubles(row.kopecks), "atbs": 0,
-		"orders": row.orders, "cr": 0, "shks": row.orders, "sumPrice": 0, "canceled": 0,
+		"currency": "RUB", "views": row.views, "clicks": row.clicks, "ctr": 0, "cpc": 0, "sum": rubles(row.kopecks), "atbs": row.toCart,
+		"orders": row.orders, "cr": 0, "shks": row.orders, "sumPrice": rubles(row.orderSum), "canceled": 0,
 	}
 }

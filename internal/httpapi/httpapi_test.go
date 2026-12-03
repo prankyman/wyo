@@ -154,10 +154,13 @@ func TestWalkEveryPathWithEveryMethod(t *testing.T) {
 			}
 		}
 
-		// A path with a parameter is walked with a value in it: a settings group, and the account, the order and the
-		// hand-over the fixture holds (an id that names nothing would be answered 404, which the walk refuses), the stock
-		// place of the account's warehouse, and a notification address text nobody made.
-		target := strings.NewReplacer("{group}", "updates", "{id}", "1", "{place}", "1.s.1", "{text}", "nobody-made-this").Replace(path)
+		// A path with a parameter is walked with a value in it: a settings group, and the account, the order, the hand-over,
+		// the real warehouse and the entry ordered from a supplier the fixture holds (an id that names nothing would be answered
+		// 404, which the walk refuses), the product of «Закупка» it holds, the stock place of the account's warehouse, and a
+		// notification address text nobody made.
+		target := strings.NewReplacer(
+			"products/{id}", "products/b:4601", "{group}", "updates", "{id}", "1", "{place}", "1.s.1", "{text}", "nobody-made-this",
+		).Replace(path)
 
 		for _, method := range methods {
 			t.Run(method+" "+path, func(t *testing.T) {
@@ -375,6 +378,20 @@ func withAccountAndOrder(t *testing.T, f *apikit.Fixture) {
 
 	err = f.Store.Do(t.Context(), func(q *store.Queries) error {
 		_, err := q.InsertHandover(t.Context(), store.Handover{FcID: "ho_1", Number: "1", Day: "2026-11-18", RequestedAt: apikit.Noon(), UpdatedAt: apikit.Noon()})
+		if err != nil {
+			return err
+		}
+
+		// Plan 13: a product of «Закупка», an entry ordered from a supplier for it and a real warehouse.
+		if _, err := q.PutProducts(t.Context(), account.ID, []store.Product{{Number: "p1", Article: "SHIRT", Barcodes: []string{"4601"}}}, apikit.Noon()); err != nil {
+			return err
+		}
+
+		if _, err := q.AddSupplierOrder(t.Context(), store.SupplierOrder{KeyKind: "barcode", Key: "4601", Units: 1, ExpectedOn: "2026-11-30"}, apikit.Noon()); err != nil {
+			return err
+		}
+
+		_, err = q.PutRealWarehouse(t.Context(), store.RealWarehouse{Name: "Склад", Places: []store.RealPlace{{AccountID: account.ID, Warehouse: "1"}}}, apikit.Noon())
 
 		return err
 	})

@@ -1,10 +1,16 @@
 import { screen, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { accountOf, MARKETPLACE, SECOND_MARKETPLACE } from '$test/support/marketplaces';
+import { accountOf, MARKETPLACE, SECOND_MARKETPLACE, SECOND_MARKETPLACE_CODE } from '$test/support/marketplaces';
 import { renderPageWith } from '$test/support/render-page';
 import { resetPage, setPageUrl } from '$test/support/page-state.svelte';
 import { matchedOf, numbersOf, placeOf, placeProductsOf, stockProductOf, stockRowOf } from '$test/support/stock';
-import type { TStockPlace, TStockPlaceProducts, TStockPlaceRow, TStockProductList } from '$lib/components/stock/types';
+import type {
+    TRealWarehouse,
+    TStockPlace,
+    TStockPlaceProducts,
+    TStockPlaceRow,
+    TStockProductList
+} from '$lib/components/stock/types';
 import type { TStockFilter } from '$lib/validation/list-filters';
 
 vi.mock('$app/state', async () => {
@@ -26,6 +32,7 @@ function pageData(
         view?: 'places' | 'products';
         filter?: Partial<TStockFilter>;
         places?: TStockPlace[];
+        realWarehouses?: TRealWarehouse[];
         accounts?: ReturnType<typeof accountOf>[];
         placeId?: string;
         placeProducts?: TStockPlaceProducts | null;
@@ -43,6 +50,7 @@ function pageData(
         refresh: {},
         accounts: change.accounts ?? [accountOf()],
         marketplaces: [MARKETPLACE, SECOND_MARKETPLACE],
+        realWarehouses: change.realWarehouses ?? [],
         placeProducts: change.placeProducts ?? null,
         placeMissing: change.placeMissing ?? false,
         products: change.products ?? null,
@@ -72,6 +80,53 @@ describe('«Остатки»', () => {
         );
         expect(screen.queryByTestId('stock-filter')).toBeNull();
         expect(screen.queryByTestId('stock-pagination')).toBeNull();
+    });
+
+    describe('«Один склад у нескольких маркетплейсов»', () => {
+        const AT_TWO = [
+            placeOf({ id: 'seller-1', warehouseName: 'Склад на Ленина' }),
+            placeOf({
+                id: 'seller-2',
+                accountId: 8,
+                marketplace: SECOND_MARKETPLACE_CODE,
+                warehouse: '9',
+                warehouseName: 'Основной'
+            })
+        ];
+        const JOINED: TRealWarehouse = {
+            id: 3,
+            name: 'Склад на Ленина',
+            places: [
+                { accountId: 7, warehouse: '501' },
+                { accountId: 8, warehouse: '9' }
+            ]
+        };
+
+        it('is left out while the seller’s warehouses are at one marketplace only and nothing is joined', () => {
+            renderPageWith(Page, pageData());
+
+            expect(screen.queryByTestId('stock-real')).toBeNull();
+        });
+
+        it('stands under the list of places when the seller’s warehouses are at two marketplaces, with the section’s name and nothing joined yet', () => {
+            renderPageWith(Page, pageData({ places: AT_TWO }));
+
+            expect(screen.getByTestId('stock-real-heading')).toHaveTextContent('Один склад у нескольких маркетплейсов');
+            expect(screen.getByTestId('stock-real')).toContainElement(screen.getByTestId('stock-real-join-open'));
+        });
+
+        it('stays while a real warehouse exists, even when the accounts no longer list two marketplaces', () => {
+            renderPageWith(Page, pageData({ realWarehouses: [JOINED] }));
+
+            expect(screen.getByTestId('stock-real')).toBeInTheDocument();
+        });
+
+        it('is not drawn on a place’s own page', () => {
+            setPageUrl('/stock?place=seller-1');
+            renderPageWith(Page, pageData({ places: AT_TWO, placeId: 'seller-1', realWarehouses: [JOINED] }));
+
+            expect(screen.queryByTestId('stock-real')).toBeNull();
+        });
     });
 
     it('says what to do when no account is added, with the link to «Маркетплейсы», and draws neither the views nor the list', () => {

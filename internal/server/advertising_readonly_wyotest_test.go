@@ -6,6 +6,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -22,16 +23,23 @@ import (
 )
 
 // The hosts of the marketplaces' advertising (Plan 12): Wildberries' category «Продвижение» and Ozon's advertising cabinet. Яндекс
-// Маркет's advertising is read from its money document only, so it has no host of its own.
+// Маркет's advertising money is read from its money document only, so it has no host of its own; the statistics of its advertising
+// (Plan 13, section I) are read from three reports on the host of its Partner API, which are the three routes below.
 const (
 	wildberriesAdvertisingHost = "advert-api.wildberries.ru"
 	ozonAdvertisingHost        = "api-performance.ozon.ru"
 )
 
+// yandexStatisticsRoutes are the three reports of Яндекс Маркет's advertising statistics: «Отчет по бусту показов», «Отчет по бусту
+// продаж» and the statistics of the shelves.
+var yandexStatisticsRoutes = []string{"/v2/reports/shows-boost/generate", "/v2/reports/boost-consolidated/generate", "/v2/reports/shelf-statistics/generate"}
+
 // TestNoCampaignIsChangedOnAnyMarketplace is rule R3's test of Plan 12 (section F): advertising is only read. Every route of
 // advertising the three adapters declare is a reading; and after an account of each marketplace — Ozon's with its second key —
 // has run every job of the wyo server and read its advertising against the fakes, every call the fakes received on an advertising
 // host is a route its adapter declares, and none of them writes: no campaign was created, changed or stopped and no bid was set.
+// Widened by Plan 13 (section I): the three reports of Яндекс Маркет's statistics are routes of advertising too, each declared as a
+// reading, and each was asked at the fake and is a reading.
 func TestNoCampaignIsChangedOnAnyMarketplace(t *testing.T) {
 	t.Parallel()
 
@@ -78,6 +86,18 @@ func TestNoCampaignIsChangedOnAnyMarketplace(t *testing.T) {
 
 	addYandexAccount(t, app, fake.URL, "Реклама ЯМ", now)
 
+	yandexControl := fakekit.NewControl(fake.URL+"/"+yandexHost, "yandex-Реклама ЯМ-"+strings.ReplaceAll(t.Name(), "/", "-"), fake.Client())
+	for _, row := range []map[string]any{
+		{"report": "shows_boost", "day": yesterday, "campaign": "9001", "name": "Буст", "shows": 100, "clicks": 5},
+		{"report": "shows_boost", "day": yesterday, "offer": "SHIRT", "shows": 100, "clicks": 5},
+		{"report": "boost_sales", "day": yesterday, "offer": "SHIRT", "shows": 100, "clicks": 5},
+		{"report": "shelves", "day": yesterday, "campaign": "S1", "name": "Полка", "shows": 100, "clicks": 5},
+	} {
+		if err := yandexControl.Do(ctx, http.MethodPost, "/__control/advertising/stats", row, nil); err != nil {
+			t.Fatalf("advertising statistics at the fake Яндекс Маркет: %v", err)
+		}
+	}
+
 	if err := app.Engine.ReadAdvertisingNow(ctx); err != nil {
 		t.Fatalf("ReadAdvertisingNow: %v", err)
 	}
@@ -96,7 +116,8 @@ func TestNoCampaignIsChangedOnAnyMarketplace(t *testing.T) {
 		for _, route := range adapter.Routes() {
 			// A route of advertising: on an advertising host, of Wildberries' category «Продвижение», or one the second key opens.
 			advertising := route.Host == wildberriesAdvertisingHost || route.Host == ozonAdvertisingHost ||
-				route.Category == "promotion" || route.Key == marketplace.KeySecond
+				route.Category == "promotion" || route.Key == marketplace.KeySecond ||
+				(adapter.Describe().Code == yandex.Code && slices.Contains(yandexStatisticsRoutes, route.Template))
 			if !advertising {
 				continue
 			}
@@ -109,8 +130,8 @@ func TestNoCampaignIsChangedOnAnyMarketplace(t *testing.T) {
 		}
 	}
 
-	if advertisingRoutes < 3+8 {
-		t.Errorf("only %d routes of advertising are declared, want Wildberries' 3 and the cabinet's 8", advertisingRoutes)
+	if advertisingRoutes < 3+8+3 {
+		t.Errorf("only %d routes of advertising are declared, want Wildberries' 3, the cabinet's 8 and Яндекс Маркет's 3", advertisingRoutes)
 	}
 
 	read := 0
@@ -142,6 +163,34 @@ func TestNoCampaignIsChangedOnAnyMarketplace(t *testing.T) {
 
 	if read < 4 {
 		t.Fatalf("only %d calls reached an advertising host, so the test proves less than it says", read)
+	}
+
+	// Яндекс Маркет's three reports were each asked, and each is a route its adapter declares that reads.
+	yandexCalls, err := yandexControl.Calls(ctx)
+	if err != nil {
+		t.Fatalf("Calls at the fake Яндекс Маркет: %v", err)
+	}
+
+	asked := map[string]bool{}
+	routes := yandex.New(yandex.Options{}).Routes()
+
+	for _, c := range yandexCalls {
+		for _, path := range yandexStatisticsRoutes {
+			if !strings.HasSuffix(c.Path, path) {
+				continue
+			}
+
+			route, _, found := marketplace.MatchRoute(routes, c.Method, &url.URL{Path: "/" + yandexHost + c.Path})
+			if !found || route.Write {
+				t.Errorf("%s %s reached the fake Яндекс Маркет and is no route of the adapter that reads", c.Method, c.Path)
+			}
+
+			asked[path] = true
+		}
+	}
+
+	if len(asked) != len(yandexStatisticsRoutes) {
+		t.Fatalf("the reports asked at the fake Яндекс Маркет: %v; want each of %v", asked, yandexStatisticsRoutes)
 	}
 }
 

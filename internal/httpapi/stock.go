@@ -17,35 +17,7 @@ import (
 
 // stockData reads what the page «Остатки» is made of.
 func (a *api) stockData(ctx context.Context) (stock.Data, error) {
-	q := a.deps.Store.Read()
-	d := stock.Data{Warehouses: map[int64][]store.Warehouse{}}
-
-	var err error
-	if d.Accounts, err = q.Accounts(ctx); err != nil {
-		return d, err
-	}
-
-	for _, acc := range d.Accounts {
-		if d.Warehouses[acc.ID], err = q.Warehouses(ctx, acc.ID); err != nil {
-			return d, err
-		}
-	}
-
-	if d.Own, err = q.OwnWarehouses(ctx); err != nil {
-		return d, err
-	}
-
-	if d.Products, err = q.AllProducts(ctx); err != nil {
-		return d, err
-	}
-
-	if d.Stock, err = q.AllStock(ctx); err != nil {
-		return d, err
-	}
-
-	d.Reads, err = q.StockReads(ctx)
-
-	return d, err
+	return stock.Load(ctx, a.deps.Store.Read())
 }
 
 func placeBody(p stock.Place) gen.StockPlace {
@@ -61,6 +33,10 @@ func placeBody(p stock.Place) gen.StockPlace {
 
 	if p.GroupName != "" {
 		body.GroupName = &p.GroupName
+	}
+
+	if p.RealID != 0 {
+		body.RealId, body.RealName = &p.RealID, &p.RealName
 	}
 
 	if !p.ReadAt.IsZero() {
@@ -196,6 +172,15 @@ func (a *api) ListStockProducts(w http.ResponseWriter, r *http.Request, params g
 
 		for _, pl := range m.Places {
 			item.Places = append(item.Places, gen.StockPlacedNumbers{Place: placeBody(pl.Place), Numbers: numbersBody(pl.Numbers)})
+		}
+
+		if len(m.Reals) > 0 {
+			reals := make([]gen.StockRealNumbers, 0, len(m.Reals))
+			for _, rn := range m.Reals {
+				reals = append(reals, gen.StockRealNumbers{Id: rn.ID, Name: rn.Name, Available: rn.Available, Different: rn.Different})
+			}
+
+			item.Reals = &reals
 		}
 
 		body.Products = append(body.Products, item)

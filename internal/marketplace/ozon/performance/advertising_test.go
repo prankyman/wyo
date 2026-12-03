@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -678,5 +679,89 @@ func TestAnOrderReportWithALineShorterThanItsHeaderOrADayThatIsNoneIsRefusedWith
 				t.Fatalf("the refusal is %+v (%v), want report_unreadable at the line 2 with %q", refusal, err, tc.text)
 			}
 		})
+	}
+}
+
+// TestTheProductsOfYesterdayGiveTheirShowsClicksCartsOrdersAndTheirSumAsTheCabinetGivesThemAndANumberItLeavesOutIsNone: Plan 13,
+// section I (OPA 4.3). The statistics are the products' own rows for yesterday, one for each campaign and product; the sum of the
+// orders is Ozon's «sales» to the kopeck; a number the row does not carry is nil and never worked out, and a row with no number at
+// all gives no row. The span is yesterday alone, and a window that does not hold yesterday gives no span of it.
+func TestTheProductsOfYesterdayGiveTheirShowsClicksCartsOrdersAndTheirSumAsTheCabinetGivesThemAndANumberItLeavesOutIsNone(t *testing.T) {
+	t.Parallel()
+
+	products := `{"rows":[` +
+		`{"campaignId":"77","date":"2026-11-17","sku":"7007","expense":"45.50","views":"1200","clicks":"31","toCart":"9","orders":"4","sales":"5120.75"},` +
+		`{"campaignId":"77","date":"2026-11-17","sku":"7008","expense":"0.50","views":"10"},` +
+		`{"campaignId":"77","date":"2026-11-17","sku":"7009","expense":"1.50"},` +
+		`{"campaignId":"77","date":"2026-11-16","sku":"7007","views":"5"}]}`
+
+	window, refusal, err := reading(t, scripted{productsPath: text(http.StatusOK, products)}, weekAgo, yesterday)
+	if err != nil || refusal != nil {
+		t.Fatalf("Advertising: %v, %+v", err, refusal)
+	}
+
+	n := func(v int64) *int64 { return &v }
+
+	want := []marketplace.Stat{
+		{
+			Part: "click", Campaign: "77", Day: yesterday, Card: "7007", Shows: n(1200), Clicks: n(31), ToCart: n(9), Orders: n(4), OrderSum: n(512075),
+			Currency: "RUB",
+		},
+		{Part: "click", Campaign: "77", Day: yesterday, Card: "7008", Shows: n(10), Currency: "RUB"},
+	}
+	if !reflect.DeepEqual(window.Stats, want) {
+		t.Fatalf("the statistics:\n got  %+v\n want %+v", window.Stats, want)
+	}
+
+	if !window.CoversStat("click", yesterday) || window.CoversStat("click", weekAgo) {
+		t.Fatalf("the statistics' spans %+v; want the products' reading for yesterday alone", window.StatSpans)
+	}
+
+	window, refusal, err = reading(t, scripted{productsPath: text(http.StatusOK, products)}, "2026-11-01", "2026-11-10")
+	if err != nil || refusal != nil || len(window.Stats) != 0 || slices.ContainsFunc(window.StatSpans, func(s marketplace.StatSpan) bool { return s.Part == "click" }) {
+		t.Fatalf("a window that holds no yesterday gave %+v, %+v (%v); want no statistics of the products and no span of them", window.Stats, window.StatSpans, err)
+	}
+}
+
+// TestEveryOrderTheTwoOrderReportsTellIsOneOrderFromAdvertisingOfTheProductThatWasAdvertisedOnItsDay: the lines of the pay-per-order
+// reports count as orders from advertising (OPA 4.6) per day and product, one for each order and product the reports tell (the lines
+// of one order and product added up, an order told by both reports once); the reports give no shows, clicks, carts and no sum of the
+// orders that wyo reads, so those are nil. The span is the window.
+func TestEveryOrderTheTwoOrderReportsTellIsOneOrderFromAdvertisingOfTheProductThatWasAdvertisedOnItsDay(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t)
+	key := r.client(t, nil)
+	conn := r.conn(t, key)
+
+	order := func(day, order, sku, article string, kopecks int, report string) {
+		r.control(t, key, http.MethodPost, "order-spend", map[string]any{
+			"day": day, "order": order, "sku": sku, "article": article, "kopecks": kopecks, "report": report,
+		}, nil)
+	}
+
+	order(yesterday, "O-1", "7007", "SHIRT", 1250, "selected")
+	order(yesterday, "O-1", "7007", "SHIRT", 250, "selected") // the same order and product again: one order
+	order(yesterday, "O-4", "7007", "SHIRT", 900, "all")
+	order("2026-11-12", "O-3", "7009", "CAP", 700, "both") // in both reports: one order
+	order("2026-10-01", "O-0", "7000", "OLD", 100, "selected")
+
+	window, err := r.cab.Advertising(t.Context(), conn, weekAgo, yesterday)
+	if err != nil {
+		t.Fatalf("Advertising: %v", err)
+	}
+
+	n := func(v int64) *int64 { return &v }
+
+	want := []marketplace.Stat{
+		{Part: "order", Day: "2026-11-12", Card: "7009", Article: "CAP", Orders: n(1)},
+		{Part: "order", Day: yesterday, Card: "7007", Article: "SHIRT", Orders: n(2)},
+	}
+	if !reflect.DeepEqual(window.Stats, want) {
+		t.Fatalf("the statistics:\n got  %+v\n want %+v", window.Stats, want)
+	}
+
+	if !window.CoversStat("order", weekAgo) || !window.CoversStat("order", yesterday) {
+		t.Fatalf("the statistics' spans %+v; want the orders' reading for the whole window", window.StatSpans)
 	}
 }

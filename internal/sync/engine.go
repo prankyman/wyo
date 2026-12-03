@@ -67,6 +67,9 @@ type EngineOptions struct {
 	// that a reading waiting for its account's lock — held by another reading of the account that waits for its budget —
 	// counts as waiting there.
 	NewLock func() stdsync.Locker
+	// Fork counts the goroutines a job starts for its accounts, n at once, as parties of a made-up day of tests (daykit.Day.Fork)
+	// and gives the function each calls when it ends; nil counts nothing.
+	Fork func(n int) func()
 }
 
 // RefreshState is when «Обновить» was last answered and when it may be again (zero: now).
@@ -144,7 +147,7 @@ func (e *Engine) lockIn(locks map[int64]stdsync.Locker, accountID int64) stdsync
 // their own periods (it wakes every minute), the warehouses and the key check once a day, the catalogue every hour, the
 // stock and the sales every 30 minutes, the money documents every 10 minutes (Plan 11: the recent ones once a day, the history a
 // few at a time), the advertising every 10 minutes (Plan 12: the recent days once a day, the history a window at a time), each
-// shifted by up to Spread, and the journal's nightly prune.
+// shifted by up to Spread, the journal's nightly prune and the nightly prune of the record of stock (Plan 13).
 func (e *Engine) Jobs() []schedule.Job {
 	every := func(name string, period time.Duration, run func(context.Context) error) schedule.Job {
 		return schedule.Job{Name: name, Plan: schedule.Every{Period: period, Spread: Spread}, Run: run}
@@ -161,6 +164,7 @@ func (e *Engine) Jobs() []schedule.Job {
 		every("advertising", advertisingPeriod, e.RunAdvertising),
 		every("key.check", keyCheckPeriod, e.RunKeyChecks),
 		e.opts.Journal.Job(e.opts.Location),
+		{Name: "stock.days.prune", Plan: schedule.Nightly{From: 3 * time.Hour, To: 4 * time.Hour, Loc: e.opts.Location}, Run: e.PruneStockDays},
 	}
 }
 
@@ -465,14 +469,23 @@ func (e *Engine) forEachLockedBy(ctx context.Context, parts []part, due func(acc
 		return err
 	}
 
-	var wg stdsync.WaitGroup
+	var (
+		wg   stdsync.WaitGroup
+		read []account
+	)
 
 	for _, a := range accounts {
-		if due != nil && !due(a) {
-			continue
+		if due == nil || due(a) {
+			read = append(read, a)
 		}
+	}
 
+	done := e.fork(len(read))
+
+	for _, a := range read {
 		wg.Go(func() {
+			defer done()
+
 			lock := lockOf(a.row.ID)
 
 			lock.Lock()
@@ -487,6 +500,15 @@ func (e *Engine) forEachLockedBy(ctx context.Context, parts []part, due func(acc
 	wg.Wait()
 
 	return ctx.Err()
+}
+
+// fork counts the goroutines a job starts for its accounts (EngineOptions.Fork); without it, nothing.
+func (e *Engine) fork(n int) func() {
+	if e.opts.Fork == nil {
+		return func() {}
+	}
+
+	return e.opts.Fork(n)
 }
 
 // newLock makes an account's lock: EngineOptions.NewLock's, or a sync.Mutex.

@@ -46,7 +46,7 @@ func TestTheMemoryOfADayWithFourAccountsAndTenThousandOrders(t *testing.T) {
 	cfg := server.Options{
 		Clock: clk, Random: synckit.Middle{}, Location: synckit.Noon().Location(),
 		Wait:    func(ctx context.Context, d time.Duration) error { return day.Wait(ctx, d) },
-		NewLock: locksOf(&day),
+		NewLock: locksOf(&day), Fork: forksOf(&day),
 	}
 	cfg.Config.Test.MarketplaceURL = fake.URL
 
