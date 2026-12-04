@@ -190,6 +190,10 @@ func (s *Server) routes(mux *http.ServeMux) {
 		pathStock:      (*call).stockGet,
 	}
 
+	for pattern, handle := range advertisingMethods() {
+		table[pattern] = handle
+	}
+
 	for pattern, handle := range table {
 		mux.HandleFunc(pattern, s.serve(handle))
 	}

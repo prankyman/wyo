@@ -25,6 +25,10 @@ import (
 // maxBody is the largest body a call may have: every call of the description is a few lines of JSON.
 const maxBody = 1 << 20
 
+// maxFileBody is the largest body of the one call that carries a file, a money document the owner loads (Plan 16): a file of
+// adapterkit.Sheet's 30 MB is 40 MB in base64, and its name and the JSON around it add a few bytes.
+const maxFileBody = 40<<20 + 64<<10
+
 // writeJSON answers with a status and a JSON body.
 func writeJSON(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Content-Type", "application/json")
@@ -37,7 +41,12 @@ func writeJSON(w http.ResponseWriter, status int, body any) {
 // decode reads the JSON body of a call into into. A body that is not valid JSON, has a field the description does not
 // have, has two values, or is too big is a bad request; decode has answered it, and returns false.
 func decode(w http.ResponseWriter, r *http.Request, into any) bool {
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody))
+	return decodeUpTo(w, r, into, maxBody)
+}
+
+// decodeUpTo is decode with its own largest body.
+func decodeUpTo(w http.ResponseWriter, r *http.Request, into any, limit int64) bool {
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
 	decoder.DisallowUnknownFields()
 
 	if err := decoder.Decode(into); err != nil {
@@ -78,6 +87,8 @@ func (a *api) fail(w http.ResponseWriter, r *http.Request, err error) {
 		refusal.Write(w, http.StatusServiceUnavailable, a.busyRefusal(callErr))
 	case errors.As(err, &callErr):
 		refusal.Code(w, http.StatusBadGateway, "no_connection")
+	case errors.Is(err, sync.ErrNoMoneyFile):
+		refusal.Code(w, http.StatusUnprocessableEntity, "money_file_not_supported")
 	case errors.Is(err, sync.ErrUnknownMarketplace):
 		refusal.Code(w, http.StatusUnprocessableEntity, "marketplace_unknown")
 	case errors.Is(err, accounts.ErrHasOrders):

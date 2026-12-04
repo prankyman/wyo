@@ -2,10 +2,11 @@
     import Button from '$lib/components/ui/Button.svelte';
     import NoteBox from '$lib/components/ui/NoteBox.svelte';
     import Stack from '$lib/components/ui/Stack.svelte';
-    import { t } from '$lib/i18n/i18n';
+    import { hasMessage, t } from '$lib/i18n/i18n';
     import { tPlural } from '$lib/i18n/plural';
     import type { TLocale } from '$lib/i18n/types';
-    import { rublesText } from './profit-words';
+    import { marketplaceName } from '$lib/marketplaces/marketplace-name';
+    import { listText, rublesText } from './profit-words';
     import type { TNotCountedTotals } from './types';
 
     /**
@@ -18,12 +19,17 @@
      *   counted or not, what is left out of the numbers: records the marketplace has not yet given a price or a payout for,
      *   returns whose sale was not read, records in another currency.
      * - `short`: the same reasons in a sentence each and one link, `fixHref`, to where the cost price is typed — the card of «Обзор».
+     * - A marketplace whose money comes only in a financial report the owner loads (`coverage` in the numbers): when none of the
+     *   group's sales is covered by a loaded report, the profit is absent and the reason is that — in the marketplace's own words
+     *   on its card (`marketplace.<code>.profit.noReport`, `marketplace`), and in general ones on the business's card, which names
+     *   the marketplaces whose cards hold the button (`reportFrom`), and in one sentence on `short`. The button itself is the
+     *   card's own (`MoneyFileUpload`).
      * - `product`: a product's own row: «Не посчитана» and what to do; `fixHref` makes the words a link that opens the row, and
      *   without it (the row's details, where the cost-price form is right there) they are plain words; `differentPrices` are the
      *   product's different cost prices, named in roubles.
      *
      * Nothing is drawn when the profit is counted and nothing is left out. The block is `<dataTest>`, a reason
-     * `<dataTest>-withoutCost` or `-different`, a left-out line `<dataTest>-noRevenue`, `-noPayout`, `-noSale`, and `-otherCurrency`
+     * `<dataTest>-noReport`, `<dataTest>-withoutCost` or `-different`, a left-out line `<dataTest>-noRevenue`, `-noPayout`, `-noSale`, and `-otherCurrency`
      * with one line `-otherCurrency-<code>` for each currency; the links are `<dataTest>-products-link` and `<dataTest>-fix`.
      */
     interface IProps {
@@ -36,6 +42,10 @@
         fixHref?: string;
         /** `product`: the different cost prices the product's parts had, in kopecks. */
         differentPrices?: number[];
+        /** A marketplace's card: the code, for its own words of the missing report. */
+        marketplace?: string;
+        /** The business's card: the codes of the marketplaces whose cards hold the button that loads a report. */
+        reportFrom?: readonly string[];
         dataTest?: string;
     }
 
@@ -46,26 +56,41 @@
         productsHref,
         fixHref,
         differentPrices = [],
+        marketplace,
+        reportFrom = [],
         dataTest = 'not-counted'
     }: IProps = $props();
 
     const missing = $derived(totals.profit === undefined);
     const withoutCost = $derived(missing && totals.withoutCost > 0);
     const different = $derived(missing && totals.different > 0);
+    const noReport = $derived(
+        missing && variant !== 'product' && (totals.coverage?.uncovered ?? 0) > 0 && totals.coverage?.counted === 0
+    );
+    const ownNoReport = $derived(marketplace === undefined ? '' : `marketplace.${marketplace}.profit.noReport`);
+    const noReportKey = $derived(
+        variant === 'short'
+            ? 'profit.notCounted.noReport.short'
+            : hasMessage(ownNoReport, lang)
+              ? ownNoReport
+              : reportFrom.length > 0
+                ? 'profit.notCounted.noReport'
+                : 'profit.notCounted.noReport.plain'
+    );
     const leftOut = $derived(variant === 'card');
     const leftOutKinds = $derived(
         (['noRevenue', 'noPayout', 'noSale'] as const).filter((kind) => leftOut && (totals[kind] ?? 0) > 0)
     );
     const currencies = $derived(leftOut ? (totals.otherCurrency ?? []) : []);
-    const anything = $derived(withoutCost || different || leftOutKinds.length > 0 || currencies.length > 0);
+    const anything = $derived(noReport || withoutCost || different || leftOutKinds.length > 0 || currencies.length > 0);
 
     /** «300 ₽», «300 ₽ и 320 ₽», «300 ₽, 310 ₽ и 320 ₽». */
-    const pricesText = $derived.by(() => {
-        const prices = differentPrices.map((price) => rublesText(price, lang));
-        return prices.length < 2
-            ? prices.join('')
-            : `${prices.slice(0, -1).join(', ')} ${t('profit.notCounted.and', lang)} ${prices[prices.length - 1]}`;
-    });
+    const pricesText = $derived(
+        listText(
+            differentPrices.map((price) => rublesText(price, lang)),
+            lang
+        )
+    );
 </script>
 
 {#snippet fixLink(label: string)}
@@ -97,6 +122,16 @@
                 </p>
             {/if}
         {:else}
+            {#if noReport}
+                <NoteBox tone="warning" dataTest="{dataTest}-noReport">
+                    {t(noReportKey, lang, {
+                        marketplaces: listText(
+                            reportFrom.map((code) => marketplaceName(code, lang)),
+                            lang
+                        )
+                    })}
+                </NoteBox>
+            {/if}
             {#if withoutCost}
                 <NoteBox tone="warning" dataTest="{dataTest}-withoutCost">
                     {tPlural(

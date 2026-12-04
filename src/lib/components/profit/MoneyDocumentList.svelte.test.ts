@@ -1,14 +1,27 @@
-import { fireEvent, render, screen, within } from '@testing-library/svelte';
-import { describe, expect, it } from 'vitest';
-import { MARKETPLACE_NAME, SECOND_MARKETPLACE_CODE } from '$test/support/marketplaces';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FOURTH_MARKETPLACE_CODE, MARKETPLACE_NAME, SECOND_MARKETPLACE_CODE } from '$test/support/marketplaces';
 import {
     controlMarkOf,
     moneyAccountOf,
     moneyDocumentListOf,
     moneyDocumentOf,
-    moneyPeriodOf
+    moneyPeriodOf,
+    reportDocumentOf
 } from '$test/support/profit';
+
+vi.mock('$lib/api/api', async (original) => ({
+    ...(await original<typeof import('$lib/api/api')>()),
+    api: { delete: vi.fn() }
+}));
+
+import { api } from '$lib/api/api';
 import MoneyDocumentList from './MoneyDocumentList.svelte';
+
+const del = vi.mocked(api.delete);
+afterEach(() => {
+    del.mockReset();
+});
 
 const spaced = (text: string | null) => (text ?? '').replace(/\s/g, ' ');
 const PROPS = { lang: 'ru' as const, dataTest: 'docs' };
@@ -151,5 +164,117 @@ describe('MoneyDocumentList', () => {
         render(MoneyDocumentList, { props: { ...PROPS, list: null } });
 
         expect(screen.getByTestId('docs-loading')).toHaveTextContent('Список отчётов загружается');
+    });
+
+    describe('the financial reports the owner loaded', () => {
+        const withReports = (reports = [reportDocumentOf()], extra = {}) =>
+            moneyDocumentListOf({
+                accounts: [
+                    moneyAccountOf({
+                        accountId: 7,
+                        marketplace: FOURTH_MARKETPLACE_CODE,
+                        documents: [moneyDocumentOf(), ...reports],
+                        ...extra
+                    })
+                ]
+            });
+
+        it('lists a loaded report in a table of its own, with its number and date, contract, payment day, the sum paid, wyo’s sum, the mark and when it was loaded, beside the documents the marketplace gave', () => {
+            render(MoneyDocumentList, { props: { ...PROPS, list: withReports() } });
+
+            expect(
+                within(screen.getByTestId('docs-7-documents-table')).getAllByTestId('docs-7-documents-number')
+            ).toHaveLength(1);
+            expect(screen.getByTestId('docs-7-files-title')).toHaveTextContent('Загруженные вами финансовые отчёты');
+            const table = within(screen.getByTestId('docs-7-files-table'));
+            expect(table.getByTestId('docs-7-files-report')).toHaveTextContent('Отчёт № 001 от 11.09.2024');
+            expect(table.getByTestId('docs-7-files-contract')).toHaveTextContent('Д-123');
+            expect(table.getByTestId('docs-7-files-paid')).toHaveTextContent('11.09.2024');
+            expect(spaced(table.getByTestId('docs-7-files-control-amount').textContent)).toBe('48 216 003,75 ₽');
+            expect(spaced(table.getByTestId('docs-7-files-total-amount').textContent)).toBe('48 216 003,75 ₽');
+            expect(table.getByTestId('docs-7-files-mark-badge')).toHaveTextContent('Сходится');
+            expect(table.getByTestId('docs-7-files-loadedAt')).toHaveTextContent('18 нояб. 2026 г.');
+            expect(table.getAllByRole('button', { name: 'Удалить отчёт № 001 от 11.09.2024' })).toHaveLength(1);
+            expect(
+                within(screen.getByTestId('docs-7-documents-table')).queryByRole('button', { name: /Удалить/ })
+            ).toBeNull();
+        });
+
+        it('lists the orders a report holds that no sale of wyo holds, under that report’s own name', () => {
+            render(MoneyDocumentList, {
+                props: {
+                    ...PROPS,
+                    list: withReports([
+                        reportDocumentOf({ unmatched: [{ order: '804211150', how: 'no_account' }] }),
+                        reportDocumentOf({ number: 'Д-123/002/2024-09-25', title: '002', issued: '2024-09-25' })
+                    ])
+                }
+            });
+
+            const unmatched = screen.getAllByTestId('docs-7-files-unmatched');
+            expect(unmatched).toHaveLength(1);
+            expect(spaced(unmatched[0].textContent)).toContain('Отчёт № 001 от 11.09.2024');
+            expect(within(unmatched[0]).getByTestId('docs-7-files-unmatched-orders-line')).toHaveTextContent(
+                'заказ 804211150 не найден в wyo'
+            );
+        });
+
+        it('asks before it removes a report, says what removing does to the sales it covered, and removes nothing when the owner keeps it', async () => {
+            const onChanged = vi.fn();
+            render(MoneyDocumentList, { props: { ...PROPS, list: withReports(), onChanged } });
+
+            await fireEvent.click(within(screen.getByTestId('docs-7-files-table')).getByTestId('docs-7-files-remove'));
+
+            const window = screen.getByTestId('docs-remove-window');
+            expect(window).toHaveTextContent('Удалить отчёт № 001 от 11.09.2024?');
+            expect(spaced(window.textContent)).toContain(
+                'Продажи, которые он закрывал, снова станут предварительными, а их прибыль wyo не будет считать, пока их не закроет другой финансовый отчёт'
+            );
+            await fireEvent.click(screen.getByTestId('docs-remove-window-cancel'));
+
+            expect(del).not.toHaveBeenCalled();
+            expect(onChanged).not.toHaveBeenCalled();
+        });
+
+        it('removes the report with the number written for an address, and tells the page so it reads again', async () => {
+            del.mockResolvedValue({ ok: true, data: undefined });
+            const onChanged = vi.fn();
+            render(MoneyDocumentList, { props: { ...PROPS, list: withReports(), onChanged } });
+
+            await fireEvent.click(within(screen.getByTestId('docs-7-files-table')).getByTestId('docs-7-files-remove'));
+            await fireEvent.click(screen.getByTestId('docs-remove-window-confirm'));
+
+            await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
+            expect(del).toHaveBeenCalledWith('/api/v1/accounts/7/money/documents/%D0%94-123%2F001%2F2024-09-11');
+            expect(screen.queryByTestId('docs-remove-error')).toBeNull();
+        });
+
+        it('says why a report was not removed, in words, and does not tell the page', async () => {
+            del.mockResolvedValue({ ok: false, status: 404, refusal: { code: 'not_found' } });
+            const onChanged = vi.fn();
+            render(MoneyDocumentList, { props: { ...PROPS, list: withReports(), onChanged } });
+
+            await fireEvent.click(within(screen.getByTestId('docs-7-files-table')).getByTestId('docs-7-files-remove'));
+            await fireEvent.click(screen.getByTestId('docs-remove-window-confirm'));
+
+            await waitFor(() => expect(screen.getByTestId('docs-remove-error')).toHaveTextContent('Такого адреса'));
+            expect(onChanged).not.toHaveBeenCalled();
+        });
+
+        it('says an account whose money comes in a file has no report loaded for the period, and where to load one', () => {
+            render(MoneyDocumentList, {
+                props: {
+                    ...PROPS,
+                    fileAccounts: [7],
+                    list: moneyDocumentListOf({
+                        accounts: [moneyAccountOf({ accountId: 7, accountName: 'Магазин', documents: [], periods: [] })]
+                    })
+                }
+            });
+
+            expect(spaced(screen.getByTestId('docs-7-none').textContent)).toContain(
+                'за этот период не загружено ни одного финансового отчёта'
+            );
+        });
     });
 });

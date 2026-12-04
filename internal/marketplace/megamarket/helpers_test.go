@@ -47,7 +47,7 @@ func newRig(t *testing.T) *rig {
 		return fakemegamarket.New(fakemegamarket.Options{Clock: clk, Delay: fakekit.ClockDelayer{Clock: clk}}).Handler()
 	})
 
-	return &rig{kit: kit, adapter: megamarket.New(megamarket.Options{TestBase: kit.URL, Clock: kit.Clock}), cards: map[string][]map[string]any{}}
+	return &rig{kit: kit, adapter: megamarket.New(megamarket.Options{TestBase: kit.URL, Clock: kit.Clock, Wait: fakekit.ClockDelayer{Clock: kit.Clock}.Wait}), cards: map[string][]map[string]any{}}
 }
 
 type setup map[string]any
@@ -206,7 +206,7 @@ func scripted(t *testing.T, answer http.HandlerFunc) (*megamarket.Adapter, marke
 	t.Helper()
 
 	kit := synckit.New(t, answer)
-	adapter := megamarket.New(megamarket.Options{TestBase: kit.URL, Clock: kit.Clock})
+	adapter := megamarket.New(megamarket.Options{TestBase: kit.URL, Clock: kit.Clock, Wait: fakekit.ClockDelayer{Clock: kit.Clock}.Wait})
 
 	if err := kit.Vault.Put(t.Context(), "account.1.key", marketplace.PackKey(adapter.Describe().KeyFields, marketplace.Key{"token": "scripted"})); err != nil {
 		t.Fatalf("Vault.Put: %v", err)

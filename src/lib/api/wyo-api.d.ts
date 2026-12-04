@@ -346,6 +346,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts/{id}/money/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Loads a money document from a file the marketplace's cabinet gives (Plan 16, `money.file`) - Мегамаркет's financial report - into the account. The account's adapter alone reads the file; nothing is sent to any marketplace. The same report loaded again, into this or another account of the marketplace, replaces itself; each row goes to the account whose sales hold its order. This one call takes a body of up to 40 MB, the file at most 30 MB. Refusals: `money_file_not_supported` (the account's marketplace gives no such file), `not_found`, and the adapter's codes of a file it cannot read whole (for Мегамаркет `not_a_report`, `report_too_large`, `report_no_column` (`params.column`), `report_no_field` (`params.field`), `report_bad_amount` (`params.row`), `report_bad_date`), each naming what is wrong and never a value of the file. */
+        post: operations["loadMoneyFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/{id}/money/documents/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                /** @description The document's number as the list of money documents gives it. */
+                number: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Removes a money document the owner loaded from a file (Plan 16) with all its rows: the sales it made final are preliminary again, and their profit is not counted until another report covers them. A document read from the marketplace is never removed (`not_found`). */
+        delete: operations["deleteMoneyDocument"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders": {
         parameters: {
             query?: never;
@@ -2072,10 +2112,10 @@ export interface components {
          */
         SaleKind: "sale" | "return" | "refusal";
         /**
-         * @description The wyo server's kind of a charge (Plan 11); the text is `profit.group.<group>`.
+         * @description The wyo server's kind of a charge (Plan 11); the text is `profit.group.<group>`. `goods` (Plan 16) is the money a loaded report gives for the goods of an order no sale in wyo holds (a shop whose token is not in wyo): negative, money the marketplace pays.
          * @enum {string}
          */
-        ChargeGroup: "commission" | "delivery" | "storage" | "acceptance" | "fines" | "loyalty" | "deductions" | "advertising" | "other";
+        ChargeGroup: "commission" | "delivery" | "storage" | "acceptance" | "fines" | "loyalty" | "deductions" | "advertising" | "other" | "goods";
         /** @description An amount in the marketplace's own words (`kind`; a number of a kind Ozon names in `chargeNames`), in kopecks, with the wyo server's kind of it (`group`) when known. */
         MoneyAmount: {
             kind: string;
@@ -2127,6 +2167,14 @@ export interface components {
             /** Format: int64 */
             withoutProduct: number;
             advertising: components["schemas"]["AdvertisingTotals"];
+            coverage?: components["schemas"]["ProfitCoverage"];
+        };
+        /** @description How far the loaded reports cover the group's sales of a marketplace whose money comes only in a file (Plan 16); absent for a group without them. `counted` - the sales the profit counts, `uncovered` - the sales no loaded report covers yet, whose profit is not counted and never worked out, `since` - the day of the oldest of them. */
+        ProfitCoverage: {
+            counted: number;
+            uncovered: number;
+            /** Format: date */
+            since?: string;
         };
         ProfitAccount: {
             /** Format: int64 */
@@ -2169,6 +2217,15 @@ export interface components {
             historyDone: boolean;
             historyStoppedCode?: string;
             historyStoppedText?: string;
+            /** @description The money documents come in a file the owner loads (Plan 16, `money.file`). */
+            loadsFile?: boolean;
+            /** @description How many money documents were loaded into the account from files. */
+            filesLoaded?: number;
+            /**
+             * Format: date
+             * @description The payment day of the latest of them.
+             */
+            lastFilePaid?: string;
         };
         ProfitAnswer: {
             /** Format: date */
@@ -2294,6 +2351,8 @@ export interface components {
             /** Format: int64 */
             payout?: number;
             payoutWorkedOut: boolean;
+            /** @description The money a document gave for the whole order, split by wyo between the order's records by their prices. */
+            split?: boolean;
             /** Format: int64 */
             buyerPrice?: number;
             charges: components["schemas"]["MoneyAmount"][];
@@ -2313,7 +2372,7 @@ export interface components {
             page: number;
             pageSize: number;
         };
-        /** @description The card «Продажи за 30 дней»: `profit` absent when it is not counted (`withoutCost`, `different` say why); `reads` - some account reads sales; `read` - some account's sales were read. */
+        /** @description The card «Продажи за 30 дней»: `profit` absent when it is not counted (`withoutCost`, `different` and `coverage` say why); `reads` - some account reads sales; `read` - some account's sales were read. */
         SalesOverview: {
             /** Format: date */
             from: string;
@@ -2329,6 +2388,7 @@ export interface components {
             preliminary: boolean;
             reads: boolean;
             read: boolean;
+            coverage?: components["schemas"]["ProfitCoverage"];
         };
         /** @description The wyo server's sum against the marketplace's control total: `agrees` «Сходится», `differs` «Не сходится на …» (`difference` is the wyo server's sum less the control total, in kopecks), `none` - no control total, `partial` - not every day of the period read yet. A mark never corrects a number. */
         ControlMark: {
@@ -2357,6 +2417,43 @@ export interface components {
              */
             total: number;
             mark: components["schemas"]["ControlMark"];
+            /**
+             * @description Read from the marketplace, or loaded by the owner from a file (Plan 16): only the second can be removed.
+             * @enum {string}
+             */
+            source?: "read" | "file";
+            /** @description The contract a loaded report names */
+            contract?: string;
+            /** @description A loaded report's own number, e.g. «001». */
+            title?: string;
+            /**
+             * Format: date
+             * @description A loaded report's own date.
+             */
+            issued?: string;
+            /** @description The orders of a loaded report that the wyo server could not give to a sale. */
+            unmatched?: components["schemas"]["UnmatchedOrder"][];
+        };
+        /** @description An order of a loaded report the wyo server could not give to a sale (Plan 16): `no_account` - no account of the marketplace read it (a shop whose token is not in wyo); `no_sale` - an account read the order but not its sale yet. Its money counts in the marketplace's profit, never in a product's. */
+        UnmatchedOrder: {
+            order: string;
+            /** @enum {string} */
+            how: "no_account" | "no_sale";
+        };
+        MoneyFileUpload: {
+            /** @description The file's name, as the owner's computer gives it. */
+            name: string;
+            /**
+             * Format: byte
+             * @description The file's bytes in base64.
+             */
+            content: string;
+        };
+        /** @description A loaded money document: the document as the list gives it, how many orders it holds, and the words of the kinds of rows the adapter does not know, counted under «Прочее». */
+        MoneyFileLoaded: {
+            document: components["schemas"]["MoneyDocumentRow"];
+            orders: number;
+            unknown: string[];
         };
         MoneyPeriodRow: {
             /** Format: date */
@@ -2907,7 +3004,7 @@ export interface components {
             /** @description Stable while the cause lasts. */
             id: string;
             /** @enum {string} */
-            source: "updates" | "certificate" | "backups" | "accounts" | "external_api" | "purchase";
+            source: "updates" | "certificate" | "backups" | "accounts" | "external_api" | "purchase" | "money";
             /** @description The text is `notices.<code>`. */
             code: string;
             /** @enum {string} */
@@ -3530,6 +3627,56 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Account"];
                 };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    loadMoneyFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyFileUpload"];
+            };
+        };
+        responses: {
+            /** @description The document as loaded. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyFileLoaded"];
+                };
+            };
+            default: components["responses"]["Refusal"];
+        };
+    };
+    deleteMoneyDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                /** @description The document's number as the list of money documents gives it. */
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Refusal"];
         };

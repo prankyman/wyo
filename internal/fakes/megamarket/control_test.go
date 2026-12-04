@@ -54,6 +54,7 @@ func TestASetupThatCannotBeUsedIsRefusedAndChangesNothing(t *testing.T) {
 		{name: "a shop without an id", in: map[string]any{"shops": []map[string]any{{"caption": "x"}}}},
 		{name: "a shop used twice", in: map[string]any{"shops": []map[string]any{{"id": "S-1"}, {"id": "S-1"}}}},
 		{name: "a negative limit of get", in: map[string]any{"getLimit": -1}},
+		{name: "a negative depth of the search", in: map[string]any{"searchDepthDays": -1}},
 		{name: "a refused location that is empty", in: map[string]any{"stockRefused": []any{""}}},
 	}
 
@@ -151,6 +152,14 @@ func TestAShipmentThatCannotBeUsedIsRefusedAndMakesNothing(t *testing.T) {
 		{name: "a lot without an article", in: with("items", []map[string]any{{"goodsId": 1}})},
 		{name: "a negative delivery price", in: with("deliveryPrice", -1)},
 		{name: "a negative price", in: with("items", []map[string]any{{"offerId": "A-1", "price": -5}})},
+		{name: "a negative final price", in: with("items", []map[string]any{{"offerId": "A-1", "price": 5, "finalPrice": -1}})},
+		{name: "a status date of a lot that is not RFC 3339", in: with("items", []map[string]any{{"offerId": "A-1", "price": 5, "statusDate": "soon"}})},
+		{name: "a negative amount of the loyalty", in: with("items", []map[string]any{
+			{"offerId": "A-1", "price": 5, "discounts": []map[string]any{{"discountDescription": "x", "discountAmount": -1}}},
+		})},
+		{name: "a negative amount of the seller's discount", in: with("items", []map[string]any{
+			{"offerId": "A-1", "price": 5, "priceAdjustments": []map[string]any{{"priceAdjustmentDescription": "x", "priceAdjustmentAmount": -1}}},
+		})},
 	}
 
 	for _, tc := range cases {

@@ -15,6 +15,7 @@
     import SaleDetails from '$lib/components/profit/SaleDetails.svelte';
     import SalesTable from '$lib/components/profit/SalesTable.svelte';
     import type {
+        IReportAccount,
         TAdvertisingCampaignList,
         TCostPriceProduct,
         TProfitProduct,
@@ -67,7 +68,10 @@
      * sales, a key that lacks a category of sales or of money documents (in the words of the account's card, in place of «not
      * read yet», which no reading would end) — and the same for the money documents (financial reports) stands as notes under the
      * period; above the cards stands a line when every amount of the period is final or only some of them are,
-     * and below them «Рекламные кампании» (`AdvertisingCampaignList`, Plan 12) and «Отчёты маркетплейса» (`MoneyDocumentList`), and a page with no account, with nothing read yet, or with no sale in the period
+     * and below them «Рекламные кампании» (`AdvertisingCampaignList`, Plan 12) and «Отчёты маркетплейса» (`MoneyDocumentList`), which
+     * also lists the financial reports the owner loaded and removes one; the card of a marketplace whose accounts load their money
+     * from a file (`moneyReadings[].loadsFile`) holds the button «Загрузить финансовый отчёт» (`MoneyFileUpload`), and a report
+     * loaded or removed makes the page read its numbers again. A page with no account, with nothing read yet, or with no sale in the period
      * says what is the matter and what to do.
      */
     let { data }: { data: PageData } = $props();
@@ -122,6 +126,16 @@
             ? advertisingCategoriesLacked({ missingCategories: account.missingCategories, advertising })
             : [];
     };
+    /**
+     * The accounts whose money comes in a file the owner loads, from the wyo server's readings (`loadsFile`) — never from a
+     * marketplace's name: a report may be loaded into them, and their cards hold the button.
+     */
+    const fileAccounts = $derived(profit?.moneyReadings.filter((reading) => reading.loadsFile === true) ?? []);
+    const reportAccountsOf = (code: string): IReportAccount[] =>
+        fileAccounts
+            .filter((reading) => reading.marketplace === code)
+            .map((reading) => ({ id: reading.accountId, name: reading.accountName, marketplace: code }));
+    const reportFrom = $derived([...new Set(fileAccounts.map((reading) => reading.marketplace))]);
     const nothingRead = $derived(
         readings.some((reading) => reading.reads) && readings.every((reading) => !reading.read)
     );
@@ -384,7 +398,9 @@
                         })}
                     </NoteBox>
                 {/if}
-                {#if money && !money.reads}
+                {#if money?.loadsFile}
+                    <!-- Its money comes in a file the owner loads: the card of its marketplace says what to load, and nothing is "not read". -->
+                {:else if money && !money.reads}
                     <NoteBox tone="info" dataTest="profit-note-noMoneyReads-{reading.accountId}">
                         {t('profit.note.noMoneyReads', lang, { account: reading.accountName })}
                     </NoteBox>
@@ -476,6 +492,7 @@
                             chargeNames={profit.chargeNames}
                             {countedBy}
                             {productsHref}
+                            {reportFrom}
                             dataTest="profit-business"
                         />
                         {#each profit.marketplaces as place (place.marketplace)}
@@ -489,13 +506,20 @@
                                 chargeNames={profit.chargeNames}
                                 countedBy={[place.marketplace]}
                                 {productsHref}
+                                reportAccounts={reportAccountsOf(place.marketplace)}
+                                onLoaded={() => void invalidateAll()}
                                 dataTest="profit-marketplace-{place.marketplace}"
                             />
                         {/each}
                     </div>
                 {/if}
                 <AdvertisingCampaignList {lang} list={data.campaigns} />
-                <MoneyDocumentList {lang} list={data.documents} />
+                <MoneyDocumentList
+                    {lang}
+                    list={data.documents}
+                    fileAccounts={fileAccounts.map((reading) => reading.accountId)}
+                    onChanged={() => void invalidateAll()}
+                />
             {:else if data.tab === 'products'}
                 <ProductValuesFile
                     {lang}

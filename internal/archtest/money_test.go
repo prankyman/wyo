@@ -34,6 +34,9 @@ func TestNoWritingMethodOfMoneyIsGeneratedInThisRepository(t *testing.T) {
 	t.Parallel()
 
 	onlyRead(t, "13-finances.yaml", wildberriesFinanceMethods)
+
+	// Мегамаркет's API has no money method (MMC G1): its Report file holds the three methods of the advertising report and no other.
+	megamarketReportFileChangesNothing(t)
 }
 
 // onlyRead fails for each method of a Wildberries description file that lacks the file's own mark of a method that only reads

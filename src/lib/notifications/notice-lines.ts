@@ -2,6 +2,7 @@ import { messageParams } from '$lib/api/api';
 import type { components } from '$lib/api/wyo-api';
 import { hasMessage, localizePath, t } from '$lib/i18n/i18n';
 import { tPlural } from '$lib/i18n/plural';
+import { marketplaceName } from '$lib/marketplaces/marketplace-name';
 import { certificateReasonText } from '$lib/overview/certificate-reason';
 import type { TLocale } from '$lib/i18n/types';
 import type { INotificationLine, TUrgency } from './types';
@@ -21,7 +22,7 @@ const URGENCY_OF_TONE: Record<TNotice['tone'], TUrgency> = {
 /**
  * The page where each source's notices are dealt with: the certificate's card is on «Обзор», the marketplace accounts' keys on
  * «Маркетплейсы», the exchange with the fulfilment centre on «Внешний API», the products to order from a supplier on «Закупка», the
- * rest are in «Настройки».
+ * financial reports the owner has to load on «Прибыль», the rest are in «Настройки».
  */
 const PAGE_OF_SOURCE: Record<TNotice['source'], string> = {
     updates: '/settings',
@@ -29,7 +30,8 @@ const PAGE_OF_SOURCE: Record<TNotice['source'], string> = {
     certificate: '/',
     accounts: '/marketplaces',
     external_api: '/external-api',
-    purchase: '/purchase'
+    purchase: '/purchase',
+    money: '/profit'
 };
 
 /**
@@ -65,7 +67,8 @@ const COUNTED: Record<string, string> = {
     fc_warehouse_unknown: 'count',
     'purchase.due': 'count',
     'purchase.late': 'count',
-    'purchase.long': 'count'
+    'purchase.long': 'count',
+    money_file_missing: 'sales'
 };
 
 /**
@@ -79,6 +82,11 @@ function textOf(notice: TNotice, lang: TLocale): string {
     const params = { ...messageParams(notice.params) };
     if (notice.code === 'certificate_failed') {
         params.reason = certificateReasonText(String(params.reason), String(params.domain ?? ''), lang);
+    }
+    if (notice.code === 'money_file_missing') {
+        // The marketplace is worded by its own name, and the days «старше 21 дня» in the form Russian asks for after «старше».
+        params.marketplace = marketplaceName(String(params.marketplace), lang);
+        params.daysText = tPlural('notices.money_file_missing.days', Number(params.days), lang);
     }
     const counted = COUNTED[notice.code];
     if (counted !== undefined && typeof params[counted] === 'number') {

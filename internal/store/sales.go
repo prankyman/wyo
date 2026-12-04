@@ -16,6 +16,11 @@ import (
 // installation's time zone, YYYY-MM-DD; Final says a money document replaced the quick amounts (Plan 11): DocumentID is that
 // document, and the amounts the marketplace keeps inside the payout are then the document's. RowKind is the document's own
 // word of a row the wyo server lists and does not count, because the marketplace does not document its meaning.
+//
+// A document loaded from a file (Plan 16) may give an order's money as one amount: PayoutBase is the record's part of the money
+// for the goods its payout is worked out from, and Split says the wyo server divided the order's money between its records by
+// their prices; FromDocument marks a record the document alone gave (a return the marketplace's API does not give), which goes
+// when the document is removed.
 type Sale struct {
 	ID              int64
 	AccountID       int64
@@ -44,6 +49,9 @@ type Sale struct {
 	DocumentID      int64
 	RowKind         string
 	DayOnly         bool
+	PayoutBase      *int64
+	Split           bool
+	FromDocument    bool
 	Charges         []SaleAmount
 	Shown           []SaleAmount
 }
@@ -185,6 +193,7 @@ func finalKept(kept, read Sale) Sale {
 	read.Revenue, read.Payout, read.PayoutWorkedOut = kept.Revenue, kept.Payout, kept.PayoutWorkedOut
 	read.At, read.Day, read.DayOnly, read.Units, read.Charges, read.Shown = kept.At, kept.Day, kept.DayOnly, kept.Units, kept.Charges, kept.Shown
 	read.DocumentID, read.RowKind = kept.DocumentID, kept.RowKind
+	read.PayoutBase, read.Split, read.FromDocument = kept.PayoutBase, kept.Split, kept.FromDocument
 
 	for _, f := range []struct{ kept, read *string }{
 		{&kept.Product, &read.Product},
@@ -346,7 +355,8 @@ func saleOf(r db.Sale) Sale {
 		Size: r.Size, Barcode: r.Barcode, Article: r.Article, Name: r.Name, Units: int(r.Units), At: moment(r.At), Day: r.Day,
 		Revenue: pointer(r.Revenue), Payout: pointer(r.Payout), PayoutWorkedOut: r.PayoutWorkedOut == 1, BuyerPrice: pointer(r.BuyerPrice),
 		Currency: r.Currency, Status: r.Status, Final: r.Final == 1, Waiting: r.Waiting == 1, Test: r.Test == 1, ReadAt: moment(r.ReadAt),
-		DocumentID: r.DocumentID.Int64, RowKind: r.RowKind, DayOnly: r.DayOnly == 1,
+		DocumentID: r.DocumentID.Int64, RowKind: r.RowKind, DayOnly: r.DayOnly == 1, PayoutBase: pointer(r.PayoutBase), Split: r.Split == 1,
+		FromDocument: r.FromDocument == 1,
 	}
 }
 

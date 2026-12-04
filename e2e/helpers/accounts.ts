@@ -67,6 +67,16 @@ export async function addYandexAccountThroughApi(
     return addMarketplaceAccountThroughApi(context, server, 'yandex', name, { api_key: apiKey });
 }
 
+/** Adds a Мегамаркет account with its token; the key check takes about 5 seconds (four requests a second apart). */
+export async function addMegamarketAccountThroughApi(
+    context: BrowserContext,
+    server: IWyoServer,
+    name: string,
+    token: string
+): Promise<IAddedAccount> {
+    return addMarketplaceAccountThroughApi(context, server, 'megamarket', name, { token });
+}
+
 /**
  * Reads every account's orders at once (`POST /__test/orders/run`, which only a test build answers, without the 5 minutes
  * «Обновить» waits between two presses): a spec reads again what it changed in a fake marketplace.

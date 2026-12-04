@@ -1,6 +1,12 @@
 import { render, screen, within } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
-import { totalsOf, uncountedOf } from '$test/support/profit';
+import {
+    FOURTH_MARKETPLACE_CODE,
+    FOURTH_MARKETPLACE_NAME,
+    SECOND_MARKETPLACE_CODE,
+    SECOND_MARKETPLACE_NAME
+} from '$test/support/marketplaces';
+import { coverageOf, totalsOf, uncountedOf } from '$test/support/profit';
 import ProfitNotCounted from './ProfitNotCounted.svelte';
 
 const spaced = (text: string | null) => (text ?? '').replace(/\s/g, ' ');
@@ -167,5 +173,93 @@ describe('ProfitNotCounted', () => {
             'Не посчитана: у товара две разные себестоимости — 300 ₽ и 320 ₽. Так бывает'
         );
         expect(screen.getByTestId('nc-different')).toHaveTextContent('Укажите одну');
+    });
+
+    describe('a marketplace whose money comes only in a file the owner loads', () => {
+        const waiting = (change = {}) =>
+            uncountedOf({ withoutCost: 0, coverage: coverageOf({ counted: 0, uncovered: 12 }), ...change });
+
+        it('says on the marketplace’s card, in the marketplace’s own words, that its profit needs the reports and which ones to load', () => {
+            render(ProfitNotCounted, {
+                props: { lang: 'ru', totals: waiting(), marketplace: FOURTH_MARKETPLACE_CODE, dataTest: 'nc' }
+            });
+
+            expect(spaced(screen.getByTestId('nc-noReport').textContent)).toBe(
+                `Прибыль ${FOURTH_MARKETPLACE_NAME}а не посчитана: ${FOURTH_MARKETPLACE_NAME} не передаёт через API, сколько он удержал — комиссию, логистику, хранение, штрафы — и сколько заплатит вам. Это есть только в финансовом отчёте из кабинета ${FOURTH_MARKETPLACE_NAME}а. Загрузите финансовые отчёты за этот период — прибыль появится сразу`
+            );
+            expect(screen.queryByTestId('nc-withoutCost')).toBeNull();
+        });
+
+        it('says on the business card which marketplaces’ cards hold the button, and says it without names when none is given', () => {
+            const { unmount } = render(ProfitNotCounted, {
+                props: {
+                    lang: 'ru',
+                    totals: waiting(),
+                    reportFrom: [FOURTH_MARKETPLACE_CODE, SECOND_MARKETPLACE_CODE],
+                    dataTest: 'nc'
+                }
+            });
+
+            expect(spaced(screen.getByTestId('nc-noReport').textContent)).toContain(
+                `Загрузите финансовые отчёты на карточках маркетплейсов: ${FOURTH_MARKETPLACE_NAME} и ${SECOND_MARKETPLACE_NAME}. На каждой из них есть кнопка «Загрузить финансовый отчёт»`
+            );
+            unmount();
+
+            render(ProfitNotCounted, { props: { lang: 'ru', totals: waiting(), dataTest: 'nc' } });
+            expect(spaced(screen.getByTestId('nc-noReport').textContent)).toContain(
+                'на карточках маркетплейсов, у которых есть кнопка «Загрузить финансовый отчёт»'
+            );
+        });
+
+        it('is one sentence with its reason on «Обзор»', () => {
+            render(ProfitNotCounted, {
+                props: {
+                    lang: 'ru',
+                    totals: waiting(),
+                    variant: 'short',
+                    marketplace: FOURTH_MARKETPLACE_CODE,
+                    dataTest: 'nc'
+                }
+            });
+
+            expect(spaced(screen.getByTestId('nc-noReport').textContent)).toBe(
+                'Прибыль не посчитана: для этих продаж нет финансового отчёта маркетплейса, а без него wyo не знает удержаний и выплаты. Загрузите отчёт в разделе «Прибыль»: на карточке маркетплейса есть кнопка «Загрузить финансовый отчёт».'
+            );
+        });
+
+        it.each([
+            [
+                'the profit is counted for some sales (the card then says how many, `ProfitCoverage`)',
+                { profit: 5000, coverage: coverageOf() }
+            ],
+            ['the profit is absent for another reason and some sales are covered', { coverage: coverageOf() }],
+            ['every sale is covered', { coverage: coverageOf({ uncovered: 0 }) }],
+            ['the wyo server gives no coverage', { coverage: undefined }]
+        ])('gives no «report» reason when %s', (_, change) => {
+            render(ProfitNotCounted, {
+                props: {
+                    lang: 'ru',
+                    totals: waiting({ withoutCost: 3, ...change }),
+                    marketplace: FOURTH_MARKETPLACE_CODE,
+                    dataTest: 'nc'
+                }
+            });
+
+            expect(screen.queryByTestId('nc-noReport')).toBeNull();
+        });
+
+        it('gives the report reason beside the cost-price reason when both hold', () => {
+            render(ProfitNotCounted, {
+                props: {
+                    lang: 'ru',
+                    totals: waiting({ withoutCost: 3 }),
+                    marketplace: FOURTH_MARKETPLACE_CODE,
+                    dataTest: 'nc'
+                }
+            });
+
+            expect(screen.getByTestId('nc-noReport')).toBeInTheDocument();
+            expect(screen.getByTestId('nc-withoutCost')).toHaveTextContent('у 3 проданных товаров нет себестоимости');
+        });
     });
 });

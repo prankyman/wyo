@@ -96,3 +96,13 @@ export function formatDateParts(
 export function formatIsoDay(day: string, locale: string): string {
     return formatDate(`${day}T00:00:00.000Z`, locale, { ...DATE_FORMAT, timeZone: 'UTC' });
 }
+
+/** A calendar day `YYYY-MM-DD` in digits, as the language writes them: «11.09.2024». Read and written in UTC, like `formatIsoDay`. */
+export function formatIsoDayNumeric(day: string, locale: string): string {
+    return formatDate(`${day}T00:00:00.000Z`, locale, {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        timeZone: 'UTC'
+    });
+}

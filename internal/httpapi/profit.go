@@ -70,7 +70,22 @@ func (a *api) counted(ctx context.Context, from, to string) (sales.Data, sales.C
 		return d, sales.Counted{}, err
 	}
 
+	d.FileMoney = a.fileMoney()
+
 	return d, sales.Count(d), nil
+}
+
+// fileMoney are the marketplaces whose money comes only in a file the owner loads (Plan 16): their adapters claim money.file.
+func (a *api) fileMoney() map[string]bool {
+	out := map[string]bool{}
+
+	for _, adapter := range a.deps.Marketplaces.All() {
+		if d := adapter.Describe(); d.Supports(marketplace.MoneyFile) {
+			out[d.Code] = true
+		}
+	}
+
+	return out
 }
 
 // advertisingRules are the marketplaces' rules of advertising, from their adapters' descriptions (Plan 12).
@@ -91,7 +106,7 @@ func totalsBody(t profit.Totals) gen.ProfitTotals {
 		Cost: t.Cost, WithoutCost: t.WithoutCost, Different: t.Different, NoRevenue: t.NoRevenue, NoPayout: t.NoPayout, NoSale: t.NoSale,
 		OtherCurrency: []gen.CurrencyCount{}, Profit: t.Profit, Tax: t.Tax, AfterTax: t.AfterTax, Preliminary: t.Preliminary,
 		PayoutWorkedOut: t.PayoutWorkedOut, Final: t.Final, Beyond: amountsBody(t.Beyond), BeyondTotal: t.BeyondTotal,
-		WithoutProduct: t.WithoutProduct, Advertising: advertisingBody(t.Advertising),
+		WithoutProduct: t.WithoutProduct, Advertising: advertisingBody(t.Advertising), Coverage: coverageBody(t.Coverage),
 	}
 
 	for c, n := range t.OtherCurrency {
@@ -99,6 +114,21 @@ func totalsBody(t profit.Totals) gen.ProfitTotals {
 	}
 
 	slices.SortFunc(body.OtherCurrency, func(a, b gen.CurrencyCount) int { return strings.Compare(a.Currency, b.Currency) })
+
+	return body
+}
+
+// coverageBody is how far the loaded reports cover a group's sales (Plan 16); nil for a group without sales that need them.
+func coverageBody(c *profit.Coverage) *gen.ProfitCoverage {
+	if c == nil {
+		return nil
+	}
+
+	body := &gen.ProfitCoverage{Counted: c.Counted, Uncovered: c.Uncovered}
+	if c.Since != "" {
+		since := dateOf(c.Since)
+		body.Since = &since
+	}
 
 	return body
 }
@@ -143,6 +173,23 @@ func (a *api) moneyReading(ctx context.Context, acc store.Account) (gen.MoneyRea
 
 	if h.Stopped != nil {
 		body.HistoryStoppedCode, body.HistoryStoppedText = text(h.Stopped.Code), text(h.Stopped.Text)
+	}
+
+	if !a.fileMoney()[acc.Marketplace] {
+		return body, nil
+	}
+
+	files, err := a.deps.Store.Read().LoadedFilesOfAccount(ctx, acc.ID)
+	if err != nil {
+		return body, err
+	}
+
+	loads := true
+	body.LoadsFile, body.FilesLoaded = &loads, &files.Loaded
+
+	if files.LastPaid != "" {
+		paid := dateOf(files.LastPaid)
+		body.LastFilePaid = &paid
 	}
 
 	return body, nil
@@ -455,7 +502,7 @@ func (a *api) GetOverviewSales(w http.ResponseWriter, r *http.Request) {
 	b := c.Result.Business
 	body := gen.SalesOverview{
 		From: dateOf(from), To: dateOf(to), Sold: b.Sold, Revenue: b.Revenue, Profit: b.Profit, WithoutCost: b.WithoutCost,
-		Different: b.Different, Preliminary: b.Preliminary,
+		Different: b.Different, Preliminary: b.Preliminary, Coverage: coverageBody(b.Coverage),
 	}
 
 	for _, acc := range d.Accounts {

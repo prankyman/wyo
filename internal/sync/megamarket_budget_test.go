@@ -220,7 +220,7 @@ func TestAnHourAtFullLoadOf500MegamarketShipmentsNeverExceedsItsCautiousLimit(t 
 		return watch
 	})
 
-	adapter := megamarket.New(megamarket.Options{TestBase: kit.URL, Clock: kit.Clock})
+	adapter := megamarket.New(megamarket.Options{TestBase: kit.URL, Clock: kit.Clock, Wait: fakekit.ClockDelayer{Clock: kit.Clock}.Wait})
 	engine, _ := kit.Engine(t, adapter)
 	account, key := megamarketAccount(t, kit, adapter, "budget")
 	control := megamarketControl(kit, key)

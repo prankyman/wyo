@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oapi-codegen/oapi-codegen/v2.8.2/configuration-schema.json
+# Мегамаркет's description file api/megamarket/docs_report_openapi.yaml, limited to the three methods of the advertising report
+# (Plan 16, section D): createReportRequest asks Мегамаркет to make the report file of the seller's own data (the one method of the
+# Report file that asks for something to be made, and it changes nothing of the seller's, MMC I), getReportStatus says how far the
+# report is, and getReportFile gives its file. The Report file holds no other method. TestNoWritingMethodOfTheReportFileIsGenerated
+# reads this list.
+package: report
+output: internal/marketplace/megamarket/mmapi/report/report.gen.go
+generate:
+    models: true
+    client: true
+output-options:
+    resolve-type-name-collisions: true
+    include-operation-ids:
+        - createReportRequest
+        - getReportStatus
+        - getReportFile

@@ -5,9 +5,10 @@
 package profit
 
 import (
-	"math/big"
 	"slices"
 	"sort"
+
+	"github.com/prankyman/wyo/internal/money"
 )
 
 // The kinds of a record, as the store keeps them.
@@ -93,7 +94,9 @@ type AdvertisingTotals struct {
 }
 
 // Record is one record of a marketplace's sales: Product is the matched product it belongs to (Plan 9's one rule), Day
-// its day (YYYY-MM-DD), its amounts for its units in kopecks, each nil when the marketplace does not give it.
+// its day (YYYY-MM-DD), its amounts for its units in kopecks, each nil when the marketplace does not give it. NeedsFile says its
+// marketplace gives its money only in a file the owner loads (Plan 16, Мегамаркет): a sale of it no loaded document made final is
+// not covered — its revenue counts, preliminary, and its payout and profit wait for the report.
 type Record struct {
 	Account         int64
 	Marketplace     string
@@ -110,6 +113,16 @@ type Record struct {
 	Final           bool
 	Test            bool
 	Waiting         bool
+	NeedsFile       bool
+}
+
+// Coverage is how far the loaded reports cover a group's sales whose money comes only in a file (Plan 16): Counted, the sales its
+// profit counts (with a payout, of every marketplace of the group); Uncovered, the sales no loaded report covers yet, whose profit
+// is not counted and never worked out; Since, the day of the oldest of them (YYYY-MM-DD). It is nil for a group without such sales.
+type Coverage struct {
+	Counted   int
+	Uncovered int
+	Since     string
 }
 
 // DayPrice is a cost price of one unit from a day on.
@@ -169,6 +182,7 @@ type Totals struct {
 	Final                   bool
 	PayoutWorkedOut         bool
 	Advertising             AdvertisingTotals
+	Coverage                *Coverage
 }
 
 // Result is a period counted: the whole business, each marketplace by its code, each account, each matched product and
@@ -187,10 +201,16 @@ type productAt struct{ product, marketplace string }
 
 func (p productAt) String() string { return p.product + "\x00" + p.marketplace }
 
-// group is a Totals being counted, with the products it holds.
+// group is a Totals being counted, with the products it holds, and how far the loaded reports cover its sales (Coverage):
+// whether it holds a sale whose money comes in a file, its sales counted with a payout, and its sales not covered.
 type group struct {
 	t        Totals
 	products map[string]bool
+
+	fileSales bool
+	counted   int
+	uncovered int
+	since     string
 }
 
 // Count counts a period. A test record and a waiting one are counted nowhere; a refusal only as refused; a record in
@@ -338,9 +358,16 @@ func add(groups []*group, r Record, in Input) {
 		return
 	}
 
+	if r.NeedsFile && r.Kind == Sold && !r.Final {
+		uncovered(groups, r)
+
+		return
+	}
+
 	a, ok := recordAmounts(r, in)
 
 	for _, g := range groups {
+		g.fileSales = g.fileSales || r.NeedsFile
 		g.t.Preliminary = g.t.Preliminary || !r.Final
 		g.t.Final = g.t.Final || r.Final
 		g.t.PayoutWorkedOut = g.t.PayoutWorkedOut || r.PayoutWorkedOut
@@ -375,6 +402,9 @@ func addAmounts(g *group, r Record, a amounts) {
 	}
 
 	g.t.Payout += *a.payout
+	if r.Kind == Sold {
+		g.counted++
+	}
 
 	for _, c := range a.charges {
 		g.t.Charges = addCharge(g.t.Charges, c)
@@ -593,6 +623,24 @@ func CostOf(c CostPrice, day string, units int) *int64 {
 }
 
 // finish counts a group's products without a cost price and its profit.
+// uncovered adds a sale no loaded report covers: its units and its revenue, preliminary, and nothing of its payout.
+func uncovered(groups []*group, r Record) {
+	for _, g := range groups {
+		g.fileSales = true
+		g.uncovered++
+		g.t.Sold += r.Units
+		g.t.Preliminary = true
+
+		if r.Revenue != nil {
+			g.t.Revenue += *r.Revenue
+		}
+
+		if g.since == "" || r.Day < g.since {
+			g.since = r.Day
+		}
+	}
+}
+
 func finish(g *group, prices map[string]CostPrice) {
 	for p := range g.products {
 		c := prices[p]
@@ -605,7 +653,12 @@ func finish(g *group, prices map[string]CostPrice) {
 		}
 	}
 
-	if g.t.WithoutCost == 0 && g.t.Different == 0 {
+	if g.fileSales {
+		g.t.Coverage = &Coverage{Counted: g.counted, Uncovered: g.uncovered, Since: g.since}
+	}
+
+	// A group whose sales no loaded report covers has no profit to count: it is not worked out from the revenue.
+	if g.t.WithoutCost == 0 && g.t.Different == 0 && (g.uncovered == 0 || g.counted > 0) {
 		p := g.t.Payout - g.t.BeyondTotal - g.t.Cost
 		g.t.Profit = &p
 	}
@@ -676,7 +729,8 @@ func sortedGroups[K int64 | string](m map[K]*group) []*group {
 
 // shareOut gives each group its share of the tax in proportion to its revenue, or to its profit above zero: the whole
 // kopecks of each share first, then one kopeck more to the shares with the largest remainders, so the shares add up
-// to the tax. A group whose profit is not counted gets no share of a tax of profit.
+// to the tax (money.Split; a revenue or a profit below zero weighs nothing). A group whose profit is not counted gets no share of a
+// tax of profit.
 func shareOut(tax Tax, total *int64, groups []*group) {
 	if total == nil {
 		return
@@ -684,46 +738,16 @@ func shareOut(tax Tax, total *int64, groups []*group) {
 
 	weights := make([]int64, len(groups))
 
-	var sum int64
-
 	for i, g := range groups {
 		switch {
 		case tax.Base == OfRevenue:
-			weights[i] = max(g.t.Revenue, 0)
+			weights[i] = g.t.Revenue
 		case g.t.Profit != nil:
-			weights[i] = max(*g.t.Profit, 0)
+			weights[i] = *g.t.Profit
 		}
-
-		sum += weights[i]
 	}
 
-	shares := make([]int64, len(groups))
-	rests := make([]*big.Int, len(groups))
-	given := int64(0)
-
-	for i, w := range weights {
-		if sum == 0 {
-			rests[i] = big.NewInt(0)
-
-			continue
-		}
-
-		q, rest := new(big.Int).QuoRem(new(big.Int).Mul(big.NewInt(*total), big.NewInt(w)), big.NewInt(sum), new(big.Int))
-		shares[i], rests[i] = q.Int64(), rest
-		given += shares[i]
-	}
-
-	order := make([]int, len(groups))
-	for i := range order {
-		order[i] = i
-	}
-
-	sort.SliceStable(order, func(a, b int) bool { return rests[order[a]].Cmp(rests[order[b]]) > 0 })
-
-	for k := 0; sum > 0 && given < *total; k++ {
-		shares[order[k%len(order)]]++
-		given++
-	}
+	shares := money.Split(*total, weights)
 
 	for i, g := range groups {
 		if tax.Base == OfProfit && g.t.Profit == nil {

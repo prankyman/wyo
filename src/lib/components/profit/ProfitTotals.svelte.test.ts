@@ -1,13 +1,15 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
 import {
+    FOURTH_MARKETPLACE_CODE,
+    FOURTH_MARKETPLACE_NAME,
     MARKETPLACE_CODE,
     MARKETPLACE_NAME,
     SECOND_MARKETPLACE_CODE,
     THIRD_MARKETPLACE_CODE,
     THIRD_MARKETPLACE_NAME
 } from '$test/support/marketplaces';
-import { totalsOf, uncountedOf } from '$test/support/profit';
+import { coverageOf, reportAccountOf, totalsOf, uncountedOf } from '$test/support/profit';
 import ProfitTotals from './ProfitTotals.svelte';
 
 const spaced = (text: string | null) => (text ?? '').replace(/\s/g, ' ');
@@ -200,5 +202,77 @@ describe('ProfitTotals', () => {
             'href',
             '/profit?tab=products&filter=withoutCost'
         );
+    });
+
+    describe('a marketplace whose money comes in a file the owner loads', () => {
+        const FILE = {
+            ...PROPS,
+            marketplace: FOURTH_MARKETPLACE_CODE,
+            countedBy: [FOURTH_MARKETPLACE_CODE],
+            reportAccounts: [reportAccountOf()],
+            onLoaded: () => {}
+        };
+        const waiting = uncountedOf({ withoutCost: 0, coverage: coverageOf({ counted: 0, uncovered: 12 }) });
+
+        it('says why its profit is not counted, offers the button that loads a report, the returns note and the closed steps to an exact profit', () => {
+            render(ProfitTotals, { props: { ...FILE, totals: waiting } });
+
+            expect(spaced(screen.getByTestId('card-not-counted-noReport').textContent)).toContain(
+                `${FOURTH_MARKETPLACE_NAME} не передаёт через API`
+            );
+            expect(screen.queryByTestId('card-coverage')).toBeNull();
+            expect(screen.getByTestId('card-upload-load')).toHaveTextContent('Загрузить финансовый отчёт');
+            expect(screen.getByTestId('card-returns')).toHaveTextContent(
+                `${FOURTH_MARKETPLACE_NAME} не сообщает о возвратах через API — возврат появится, когда его покажет финансовый отчёт.`
+            );
+            const howTo = screen.getByTestId('card-howto');
+            expect(howTo).not.toHaveAttribute('open');
+            expect(screen.getByTestId('card-howto-heading')).toHaveTextContent(
+                `Как получить точную прибыль ${FOURTH_MARKETPLACE_NAME}а`
+            );
+            expect(within(howTo).getByTestId('card-howto-steps-1')).toHaveTextContent(
+                'Укажите себестоимость каждого товара.'
+            );
+            expect(spaced(within(howTo).getByTestId('card-howto-steps-2').textContent)).toContain(
+                `После каждой выплаты ${FOURTH_MARKETPLACE_NAME}а скачайте финансовый отчёт в кабинете и загрузите его сюда`
+            );
+            expect(within(howTo).getByTestId('card-howto-steps-3')).toHaveTextContent(
+                'Рекламу wyo читает сам. Без отчёта wyo знает выручку и цены, но не знает удержаний и выплаты.'
+            );
+        });
+
+        it('says how many sales the profit is counted for when some are covered, and keeps the button', () => {
+            render(ProfitTotals, { props: { ...FILE, totals: totalsOf({ coverage: coverageOf() }) } });
+
+            expect(spaced(screen.getByTestId('card-coverage-text').textContent)).toBe(
+                'Посчитано по 340 продажам из 352: для 12 продаж с 20 ноября ещё нет финансового отчёта'
+            );
+            expect(screen.queryByTestId('card-not-counted-noReport')).toBeNull();
+            expect(screen.getByTestId('card-upload-load')).toBeInTheDocument();
+        });
+
+        it('is decided by the accounts the page gives and never by the marketplace’s name: with no account that loads a file the card has no button, no steps and no returns note', () => {
+            render(ProfitTotals, { props: { ...FILE, reportAccounts: [], totals: totalsOf() } });
+
+            expect(screen.queryByTestId('card-upload')).toBeNull();
+            expect(screen.queryByTestId('card-howto')).toBeNull();
+            expect(screen.queryByTestId('card-returns')).toBeNull();
+        });
+
+        it('on the business card says how many sales are covered and which marketplaces’ cards hold the button, and has no button of its own', () => {
+            render(ProfitTotals, {
+                props: {
+                    ...PROPS,
+                    countedBy: [FOURTH_MARKETPLACE_CODE],
+                    reportFrom: [FOURTH_MARKETPLACE_CODE],
+                    totals: uncountedOf({ withoutCost: 0, coverage: coverageOf({ counted: 0, uncovered: 3 }) })
+                }
+            });
+
+            expect(spaced(screen.getByTestId('card-not-counted-noReport').textContent)).toContain(
+                `на карточках маркетплейсов: ${FOURTH_MARKETPLACE_NAME}. На каждой из них есть кнопка «Загрузить финансовый отчёт»`
+            );
+            expect(screen.queryByTestId('card-upload')).toBeNull();
+        });
     });
 });

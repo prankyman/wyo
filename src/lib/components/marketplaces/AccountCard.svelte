@@ -1,5 +1,6 @@
 <script lang="ts">
     import { api, type TApiResult } from '$lib/api/api';
+    import MoneyFileUpload from '$lib/components/profit/MoneyFileUpload.svelte';
     import ButtonWithHelp from '$lib/components/ui/ButtonWithHelp.svelte';
     import ConfirmationModal from '$lib/components/ui/ConfirmationModal.svelte';
     import DisclosureForm from '$lib/components/ui/DisclosureForm.svelte';
@@ -8,7 +9,7 @@
     import NoteBox from '$lib/components/ui/NoteBox.svelte';
     import Stack from '$lib/components/ui/Stack.svelte';
     import { ApiAction } from '$lib/forms/api-action.svelte';
-    import { formatDate, formatDateTime } from '$lib/i18n/format-date';
+    import { formatDate, formatDateTime, formatIsoDayNumeric } from '$lib/i18n/format-date';
     import { hasMessage, t } from '$lib/i18n/i18n';
     import { tPlural } from '$lib/i18n/plural';
     import type { TLocale } from '$lib/i18n/types';
@@ -93,6 +94,20 @@
         });
     }
 
+    /**
+     * The account's money comes in a file the owner loads (`Account.money.loadsFile`), not from the marketplace: the line «Финансовые
+     * отчёты» counts the reports loaded and the button below loads one. A report loaded changes the count, so the account is read
+     * again and the page is given it.
+     */
+    const loadsFile = $derived(account.money?.loadsFile === true);
+    const reportAccounts = $derived(
+        loadsFile ? [{ id: account.id, name: account.name, marketplace: account.marketplace }] : []
+    );
+    async function reportLoaded(): Promise<void> {
+        const result = await api.get<TAccount>(`/api/v1/accounts/${account.id}`);
+        if (result.ok) onChanged(result.data);
+    }
+
     /** The marketplace gives each order its own deadline, so the owner's hours to hand an order over mean nothing for it. */
     const givesDeadline = $derived(marketplace?.givesDeadline === true);
 
@@ -140,12 +155,28 @@
         const moneyParams: Record<string, string> = account.money?.readAt
             ? { at: formatDateTime(account.money.readAt, lang) }
             : {};
-        fact(
-            'money',
-            moneyState === 'history'
-                ? tPlural('accounts.fact.money.value.history', account.money?.historyLeft ?? 0, lang, moneyParams)
-                : t(`accounts.fact.money.value.${moneyState}`, lang, moneyParams)
-        );
+        if (loadsFile) {
+            const paid = account.money?.lastFilePaid;
+            items.push({
+                key: 'money',
+                label: t('accounts.fact.money', lang),
+                value:
+                    paid === undefined
+                        ? t('accounts.fact.money.value.fileNone', lang)
+                        : t('accounts.fact.money.value.file', lang, {
+                              count: account.money?.filesLoaded ?? 0,
+                              paid: formatIsoDayNumeric(paid, lang)
+                          }),
+                help: t('accounts.fact.money.file.help', lang)
+            });
+        } else {
+            fact(
+                'money',
+                moneyState === 'history'
+                    ? tPlural('accounts.fact.money.value.history', account.money?.historyLeft ?? 0, lang, moneyParams)
+                    : t(`accounts.fact.money.value.${moneyState}`, lang, moneyParams)
+            );
+        }
         const advertisingState = advertisingStateOf(account);
         if (advertisingState !== null) {
             const at = account.advertising?.readAt ? formatDateTime(account.advertising.readAt, lang) : '';
@@ -227,6 +258,9 @@
             />
         </div>
         <FactList items={facts} dataTest="account-facts" />
+        {#if loadsFile}
+            <MoneyFileUpload {lang} accounts={reportAccounts} onLoaded={reportLoaded} dataTest="account-upload" />
+        {/if}
         {#if account.shops && account.shops.length > 0}
             <ShopList
                 {lang}

@@ -111,6 +111,8 @@ type Fixture struct {
 	Advertising AdvertisingFixture
 	// Supplies holds the control calls of the part of Plan 14 (supplies.read).
 	Supplies SuppliesFixture
+	// MoneyFile holds the files of the part of Plan 16 (money.file).
+	MoneyFile MoneyFileFixture
 }
 
 // maxFeedReadings bounds the readings of a feed in one case: a feed that never ends is a defect.
@@ -170,6 +172,10 @@ func RunAdapterContract(t *testing.T, f Fixture) {
 		cases[c] = run
 	}
 
+	for c, run := range moneyFileCases() {
+		cases[c] = run
+	}
+
 	for _, c := range desc.Capabilities {
 		run, ok := cases[c]
 		if !ok {
@@ -224,8 +230,9 @@ func checkDescription(t *testing.T, a marketplace.Adapter, desc marketplace.Desc
 		"the adapter claims sales.named without sales.read and notifications.receive, which bring the records it reads")
 
 	ads := desc.Advertising
-	expect(t, !ads.InMoneyDocument || desc.Supports(marketplace.MoneyRead),
-		"the adapter says its money document holds its advertising and claims no money.read, which reads that document")
+	// The money document is read (money.read) or, since Plan 16, loaded by the owner from the marketplace's file (money.file).
+	expect(t, !ads.InMoneyDocument || desc.Supports(marketplace.MoneyRead) || desc.Supports(marketplace.MoneyFile),
+		"the adapter says its money document holds its advertising and claims neither money.read nor money.file, which give that document")
 	expect(t, !ads.InMoneyDocument || desc.Supports(marketplace.AdvertisingRead) || len(ads.Kinds) > 0,
 		"the adapter's money document holds its advertising and it reads none apart, yet it names none of the document's kinds of advertising")
 	checkSecondKeyRoutes(t, a, ads.Second)

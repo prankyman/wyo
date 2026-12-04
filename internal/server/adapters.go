@@ -12,7 +12,8 @@ import (
 
 // adapters is THE list of the marketplace adapters the wyo server holds, each pointed at testBase — the fake
 // marketplaces' address of a test build, or "" for the real marketplaces — and given the wyo server's clock and its waiter
-// (nil is a timer), which an adapter that waits between its own requests uses (Яндекс Маркет's report, Plan 11), so that a test
+// (nil is a timer), which an adapter that waits between its own requests uses (the reports of Яндекс Маркет, Plan 11, and of
+// Мегамаркет, Plan 16), so that a test
 // build's made-up clock moves with it. A new marketplace is one line here. This file is the one place outside the adapters that names a marketplace
 // (internal/archtest, rule R6).
 func adapters(testBase string, clk clock.Clock, wait schedule.Waiter) (*marketplace.Registry, error) {
@@ -20,7 +21,7 @@ func adapters(testBase string, clk clock.Clock, wait schedule.Waiter) (*marketpl
 		wildberries.New(wildberries.Options{TestBase: testBase}),
 		ozon.New(ozon.Options{TestBase: testBase, Clock: clk, Wait: wait}),
 		yandex.New(yandex.Options{TestBase: testBase, Clock: clk, Wait: wait}),
-		megamarket.New(megamarket.Options{TestBase: testBase, Clock: clk}),
+		megamarket.New(megamarket.Options{TestBase: testBase, Clock: clk, Wait: wait}),
 	)
 }
 

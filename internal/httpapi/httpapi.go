@@ -106,6 +106,9 @@ type Refresher interface {
 	MoneyHistory(ctx context.Context, accountID int64) (sync.MoneyHistoryState, error)
 	// AdvertisingOf says how far an account's advertising has been read (Plan 12).
 	AdvertisingOf(ctx context.Context, accountID int64) (sync.AdvertisingState, error)
+	// LoadMoneyFile and RemoveMoneyFile load a money document the owner gives in a file, and remove one (Plan 16).
+	LoadMoneyFile(ctx context.Context, accountID int64, file []byte) (sync.LoadedMoney, error)
+	RemoveMoneyFile(ctx context.Context, accountID int64, number string) (bool, error)
 }
 
 // api implements the generated interface.

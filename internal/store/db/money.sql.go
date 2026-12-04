@@ -111,7 +111,7 @@ func (q *Queries) DeleteSaleChargesOfOtherDocuments(ctx context.Context, arg Del
 }
 
 const getMoneyDocumentByNumber = `-- name: GetMoneyDocumentByNumber :one
-SELECT id, account_id, number, from_day, to_day, version, control, total, read_at FROM money_documents WHERE account_id = ? AND number = ?
+SELECT id, account_id, number, from_day, to_day, version, control, total, read_at, source, contract, title, issued FROM money_documents WHERE account_id = ? AND number = ?
 `
 
 type GetMoneyDocumentByNumberParams struct {
@@ -132,6 +132,10 @@ func (q *Queries) GetMoneyDocumentByNumber(ctx context.Context, arg GetMoneyDocu
 		&i.Control,
 		&i.Total,
 		&i.ReadAt,
+		&i.Source,
+		&i.Contract,
+		&i.Title,
+		&i.Issued,
 	)
 	return i, err
 }
@@ -188,7 +192,7 @@ func (q *Queries) InsertCharge(ctx context.Context, arg InsertChargeParams) erro
 }
 
 const listBeyondChargesOfDays = `-- name: ListBeyondChargesOfDays :many
-SELECT id, document_id, account_id, sale_id, role, kind, charge_group, amount, day, order_number, product, card, size, barcode, article, currency, bonus, campaign, campaign_name FROM charges WHERE role = 'beyond' AND day >= ?1 AND day <= ?2 ORDER BY account_id, day, id
+SELECT id, document_id, account_id, sale_id, role, kind, charge_group, amount, day, order_number, product, card, size, barcode, article, currency, bonus, campaign, campaign_name, unmatched FROM charges WHERE role = 'beyond' AND day >= ?1 AND day <= ?2 ORDER BY account_id, day, id
 `
 
 type ListBeyondChargesOfDaysParams struct {
@@ -225,6 +229,7 @@ func (q *Queries) ListBeyondChargesOfDays(ctx context.Context, arg ListBeyondCha
 			&i.Bonus,
 			&i.Campaign,
 			&i.CampaignName,
+			&i.Unmatched,
 		); err != nil {
 			return nil, err
 		}
@@ -240,7 +245,7 @@ func (q *Queries) ListBeyondChargesOfDays(ctx context.Context, arg ListBeyondCha
 }
 
 const listChargesOfSales = `-- name: ListChargesOfSales :many
-SELECT id, document_id, account_id, sale_id, role, kind, charge_group, amount, day, order_number, product, card, size, barcode, article, currency, bonus, campaign, campaign_name FROM charges WHERE sale_id IN (/*SLICE:sale_ids*/?) ORDER BY sale_id, id
+SELECT id, document_id, account_id, sale_id, role, kind, charge_group, amount, day, order_number, product, card, size, barcode, article, currency, bonus, campaign, campaign_name, unmatched FROM charges WHERE sale_id IN (/*SLICE:sale_ids*/?) ORDER BY sale_id, id
 `
 
 func (q *Queries) ListChargesOfSales(ctx context.Context, saleIds []sql.NullInt64) ([]Charge, error) {
@@ -282,6 +287,7 @@ func (q *Queries) ListChargesOfSales(ctx context.Context, saleIds []sql.NullInt6
 			&i.Bonus,
 			&i.Campaign,
 			&i.CampaignName,
+			&i.Unmatched,
 		); err != nil {
 			return nil, err
 		}
@@ -368,7 +374,7 @@ func (q *Queries) ListMoneyControlsOfDays(ctx context.Context, arg ListMoneyCont
 }
 
 const listMoneyDocumentsOfAccount = `-- name: ListMoneyDocumentsOfAccount :many
-SELECT id, account_id, number, from_day, to_day, version, control, total, read_at FROM money_documents WHERE account_id = ? ORDER BY from_day DESC, number
+SELECT id, account_id, number, from_day, to_day, version, control, total, read_at, source, contract, title, issued FROM money_documents WHERE account_id = ? ORDER BY from_day DESC, number
 `
 
 func (q *Queries) ListMoneyDocumentsOfAccount(ctx context.Context, accountID int64) ([]MoneyDocument, error) {
@@ -390,6 +396,10 @@ func (q *Queries) ListMoneyDocumentsOfAccount(ctx context.Context, accountID int
 			&i.Control,
 			&i.Total,
 			&i.ReadAt,
+			&i.Source,
+			&i.Contract,
+			&i.Title,
+			&i.Issued,
 		); err != nil {
 			return nil, err
 		}
@@ -405,7 +415,7 @@ func (q *Queries) ListMoneyDocumentsOfAccount(ctx context.Context, accountID int
 }
 
 const listMoneyDocumentsOfDays = `-- name: ListMoneyDocumentsOfDays :many
-SELECT id, account_id, number, from_day, to_day, version, control, total, read_at FROM money_documents WHERE from_day <= ?1 AND to_day >= ?2 ORDER BY account_id, from_day DESC, number
+SELECT id, account_id, number, from_day, to_day, version, control, total, read_at, source, contract, title, issued FROM money_documents WHERE from_day <= ?1 AND to_day >= ?2 ORDER BY account_id, from_day DESC, number
 `
 
 type ListMoneyDocumentsOfDaysParams struct {
@@ -432,6 +442,10 @@ func (q *Queries) ListMoneyDocumentsOfDays(ctx context.Context, arg ListMoneyDoc
 			&i.Control,
 			&i.Total,
 			&i.ReadAt,
+			&i.Source,
+			&i.Contract,
+			&i.Title,
+			&i.Issued,
 		); err != nil {
 			return nil, err
 		}
@@ -447,7 +461,7 @@ func (q *Queries) ListMoneyDocumentsOfDays(ctx context.Context, arg ListMoneyDoc
 }
 
 const listSalesOfOrderAndKind = `-- name: ListSalesOfOrderAndKind :many
-SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind, day_only FROM sales WHERE account_id = ? AND order_number = ? AND kind = ? AND row_kind = '' ORDER BY id
+SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind, day_only, split, payout_base, from_document FROM sales WHERE account_id = ? AND order_number = ? AND kind = ? AND row_kind = '' ORDER BY id
 `
 
 type ListSalesOfOrderAndKindParams struct {
@@ -493,6 +507,9 @@ func (q *Queries) ListSalesOfOrderAndKind(ctx context.Context, arg ListSalesOfOr
 			&i.DocumentID,
 			&i.RowKind,
 			&i.DayOnly,
+			&i.Split,
+			&i.PayoutBase,
+			&i.FromDocument,
 		); err != nil {
 			return nil, err
 		}
@@ -512,7 +529,7 @@ UPDATE money_documents SET total =
     (SELECT coalesce(sum(payout), 0) FROM sales WHERE sales.document_id = money_documents.id AND kind = 'sale' AND row_kind = ''
          AND waiting = 0 AND test = 0)
   - (SELECT coalesce(sum(amount), 0) FROM charges WHERE charges.document_id = money_documents.id AND role = 'beyond')
-WHERE money_documents.account_id = ?
+WHERE money_documents.account_id = ? AND money_documents.source = 'read'
 `
 
 func (q *Queries) RecountDocumentTotals(ctx context.Context, accountID int64) error {
@@ -521,8 +538,9 @@ func (q *Queries) RecountDocumentTotals(ctx context.Context, accountID int64) er
 }
 
 const recountWorkedOutPayouts = `-- name: RecountWorkedOutPayouts :exec
-UPDATE sales SET payout = revenue - (SELECT coalesce(sum(amount), 0) FROM charges WHERE charges.sale_id = sales.id AND role = 'inside')
-WHERE sales.account_id = ? AND final = 1 AND payout_worked_out = 1 AND revenue IS NOT NULL
+UPDATE sales SET payout = coalesce(payout_base, revenue)
+    - (SELECT coalesce(sum(amount), 0) FROM charges WHERE charges.sale_id = sales.id AND role = 'inside')
+WHERE sales.account_id = ? AND final = 1 AND payout_worked_out = 1 AND coalesce(payout_base, revenue) IS NOT NULL
 `
 
 func (q *Queries) RecountWorkedOutPayouts(ctx context.Context, accountID int64) error {

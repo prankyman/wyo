@@ -190,6 +190,10 @@ func snapshotMarketplaceRows(ctx context.Context, q *store.Queries, at time.Time
 		return err
 	}
 
+	if err := snapshotMoneyFile(ctx, q, account.ID, at); err != nil {
+		return err
+	}
+
 	return q.InsertJournalEntry(ctx, store.JournalEntry{
 		At: at, AccountID: account.ID, Marketplace: "snapshot", Method: "GET", Path: "/", Outcome: "done", Job: "snapshot",
 	})
@@ -230,6 +234,27 @@ func snapshotMoneyAndAdvertising(ctx context.Context, q *store.Queries, accountI
 		AccountID: accountID, SecretName: "snapshot.second", Shown: "1@advertising.performance.ozon.ru", Last4: "abcd",
 		State: store.SecondKeyChecked, LastCheckAt: at, SavedAt: at,
 	})
+}
+
+// snapshotMoneyFile loads a money document from a file (Plan 16): the goods' money of the snapshot's sold order, which makes its
+// sale final with a payout worked out, and of an order no account read.
+func snapshotMoneyFile(ctx context.Context, q *store.Queries, accountID int64, at time.Time) error {
+	control, goods, foreign := int64(95000), int64(90000), int64(10000)
+
+	_, err := q.PutMoneyFile(ctx, accountID, store.MoneyRows{
+		MoneyDocument: store.MoneyDocument{
+			Number: "Договор №001 от 2026-11-17", From: "2026-11-17", To: "2026-11-17", Control: &control, Total: control,
+			Contract: "Договор", Title: "001", Issued: "2026-11-17",
+		},
+		Sales: []store.MoneySale{
+			{ByOrder: true, PayoutFrom: &goods, Words: "Товары продавцов", Sale: store.Sale{
+				Kind: "sale", Order: "1", Currency: "RUB", Charges: []store.SaleAmount{{Kind: "Комиссия", Amount: 5000, Group: "commission"}},
+			}},
+			{ByOrder: true, PayoutFrom: &foreign, Words: "Товары продавцов", Sale: store.Sale{Kind: "sale", Order: "999", Currency: "RUB"}},
+		},
+	}, at, moscow)
+
+	return err
 }
 
 // snapshotPurchase writes a day of the stock record, a real warehouse of the account's warehouse, a product's purchase settings,
@@ -409,5 +434,35 @@ func TestWriteTheSnapshotOfTheVersionBeingReleased(t *testing.T) {
 
 	if err := makeSnapshot(t.Context(), filepath.Join("testdata", *snapshotName+".db")); err != nil {
 		t.Fatalf("makeSnapshot: %v", err)
+	}
+}
+
+// TestTheSnapshotMakerWritesADocumentLoadedFromAFile: a snapshot holds a money document the owner loaded from a file, a sale it made
+// final with its payout worked out, and the money of an order no account read (Plan 16, migration 0016), so that a later migration's
+// change of them is upgraded from a database that holds some.
+func TestTheSnapshotMakerWritesADocumentLoadedFromAFile(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "made.db")
+	if err := makeSnapshot(t.Context(), path); err != nil {
+		t.Fatalf("makeSnapshot: %v", err)
+	}
+
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+
+	defer func() { _ = db.Close() }()
+
+	for _, query := range []string{
+		"SELECT count(*) FROM money_documents WHERE source = 'file' AND contract != '' AND title != '' AND issued != ''",
+		"SELECT count(*) FROM sales WHERE payout_base IS NOT NULL AND final = 1",
+		"SELECT count(*) FROM charges WHERE unmatched = 'no_account'",
+	} {
+		var n int
+		if err := db.QueryRowContext(t.Context(), query).Scan(&n); err != nil || n == 0 {
+			t.Errorf("%s: %d rows, %v", query, n, err)
+		}
 	}
 }

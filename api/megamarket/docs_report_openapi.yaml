@@ -1,0 +1,493 @@
+openapi: 3.0.1
+info:
+  version: 1.0.0
+  title: Методы Report API
+servers:
+  - url: 'https://api.megamarket.tech'
+  - url: 'https://api-test.megamarket.tech'
+paths:
+  /api/merchantIntegration/report/v1/ads/create:
+    post:
+      tags:
+        - Отчет по продвижению
+      summary:  Создание нового отчета для мерчанта
+      description: |
+        Отчет позволяет получить полное представление об эффективности своих рекламных кампаний на маркетплейсе за определённый период времени
+      operationId: createReportRequest
+      parameters:
+        - $ref: '#/components/parameters/XMerchantID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                data:
+                  type: object
+                  properties:
+                    dateFrom:
+                      type: string
+                      description: |
+                        Дата начала периода
+                      format: date
+                      pattern: YYYY-MM-DD
+                      example: '2022-01-25'
+                    dateTo:
+                      type: string
+                      description: |
+                        Дата конца периода
+                      format: date
+                      pattern: YYYY-MM-DD
+                      example: '2022-11-30'
+                  required:
+                    - dateFrom
+                    - dateTo
+              required:
+                - data
+              example:
+                data:
+                  dateFrom: '2022-01-25'
+                  dateTo: '2022-11-30'
+            examples:
+              default:
+                value:
+                  data:
+                    dateFrom: '2022-01-25'
+                    dateTo: '2022-11-30'
+      responses:
+        '200':
+          description: Успешное создание отчета
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      reportId:
+                        type: string
+                        description: Уникальный идентификатор отчета (UUIDv4)
+                        format: uuid
+              examples:
+                default:
+                  value:
+                    data:
+                      reportId: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+        '400':
+          description: Некорректная структура запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                badRequest:
+                  summary: Не передан обязательный параметр
+                  value:
+                    errors:
+                      - code: badRequest
+                        message: |
+                          Некорректная структура запроса:  operation CreateReportRequest:  decode request:  decode application/json:  decode CreateReportRequestReq:  callback:  decode field "data":  invalid: dateTo (field required)
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/authorizedError"
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/forbiddenError"
+        '408':
+          description: Request Timeout
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/requestTimeout"
+        '422':
+          description: Ошибка валидации (validationError)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidFormat:
+                  summary: Некорректный формат дат
+                  value:
+                    errors:
+                      - code: validationError
+                        message: Указан некорректный формат дат dateTo или/и dateFrom
+                dateOrder:
+                  summary: Некорректный интервал дат
+                  value:
+                    errors:
+                      - code: validationError
+                        message: 'Указан некорректный интервал дат: dateTo не может быть раньше dateFrom'
+        '429':
+          description: Превышен лимит активных отчетов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                default:
+                  value:
+                    errors:
+                      - code: tooManyRequests
+                        message: Превышено допустимое количество активных запросов на формирование отчетов
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                default:
+                  value:
+                    errors:
+                      - code: internalError
+                        message: Внутренняя ошибка
+  /api/merchantIntegration/report/v1/status/get:
+    post:
+      tags:
+        - Отчет по продвижению
+      summary: Получение статуса ранее запрошенного отчета
+      operationId: getReportStatus
+      parameters:
+        - $ref: '#/components/parameters/XMerchantID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                data:
+                  type: object
+                  properties:
+                    reportId:
+                      type: string
+                      description: Уникальный идентификатор отчета (UUIDv4)
+                      format: uuid
+                  required:
+                    - reportId
+              required:
+                - data
+            examples:
+              default:
+                value:
+                  data:
+                    reportId: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      status:
+                        type: string
+                        enum:
+                          - NEW
+                          - PENDING
+                          - PROCESSING
+                          - FAILED
+                          - DONE
+                        description: |
+                          Статус генерации отчета:
+                          - NEW - создан запрос на формирование отчета
+                          - PENDING — отчет в очереди на формирование
+                          - PROCESSING — отчет формируется
+                          - FAILED — ошибка при формировании
+                          - DONE — отчет готов
+                      requestAt:
+                        type: string
+                        description: Дата и время запроса
+                        format: date-time
+                      finishedAt:
+                        type: string
+                        description: Дата и время завершения
+                        format: date-time
+                      failedMessage:
+                        type: string
+                        description: Текст ошибки формирования отчета
+                    required:
+                      - status
+                      - requestAt
+              examples:
+                default:
+                  value:
+                    data:
+                      status: DONE
+                      requestAt: '2022-11-30T10:00:00Z'
+                      finishedAt: '2022-11-30T10:05:00Z'
+        '400':
+          description: Некорректная структура запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                badRequest:
+                  summary: Не передан обязательный параметр
+                  value:
+                    errors:
+                      - code: badRequest
+                        message: |
+                          Некорректная структура запроса:  operation GetReportStatus:  decode request:  decode application/json:  decode GetReportStatusReq:  callback:  decode field \"reportId\":  invalid UUID length: 23
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/authorizedError"
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/forbiddenError"
+        '404':
+          description: Отчет с указанным reportId не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                default:
+                  value:
+                    errors:
+                      - code: notFound
+                        message: Отчет с указанным reportId не найден
+        '408':
+          description: Request Timeout
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/requestTimeout"
+        
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                default:
+                  value:
+                    errors:
+                      - code: internalError
+                        message: Внутренняя ошибка
+  /api/merchantIntegration/report/v1/file/get:
+    post:
+      tags:
+        - Отчет по продвижению
+      summary: Получение файла с отчётом
+      operationId: getReportFile
+      parameters:
+        - $ref: '#/components/parameters/XMerchantID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                data:
+                  type: object
+                  properties:
+                    reportId:
+                      type: string
+                      description: Уникальный идентификатор отчета (UUIDv4)
+                      format: uuid
+                  required:
+                    - reportId
+              required:
+                - data
+            examples:
+              default:
+                value:
+                  data:
+                    reportId: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+              examples:
+                default:
+                  value: |
+                    reportId.xslx
+        '400':
+          description: Некорректная структура запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                badRequest:
+                  summary: Не передан обязательный параметр
+                  value:
+                    errors:
+                      - code: badRequest
+                        message: |
+                          Некорректная структура запроса:  operation GetReportStatus:  decode request:  decode application/json:  decode GetReportStatusReq:  callback:  decode field \"reportId\":  invalid UUID length: 23
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/authorizedError"
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/forbiddenError"
+        '404':
+          description: Отчет с указанным reportId не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                default:
+                  value:
+                    errors:
+                      - code: notFound
+                        message: Файл не найден или был удален, срок хранения файла после его создания составляет 30 дней.
+        '408':
+          description: Request Timeout
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/requestTimeout"
+        '422':
+          description: Отчет с указанным reportId не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                reportIsNotReady:
+                  summary: Отчет еще не сформирован
+                  value:
+                    errors:
+                      - code: reportIsNotReady
+                        message: Файл с отчётом ещё не сформирован
+                reportIsFailed:
+                  summary: Ошибка при формировании отчёта
+                  value:
+                    errors:
+                      - code: reportGenerationError
+                        message: 'Ошибка при формировании отчёта, повторите запрос на формирование отчёта'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                default:
+                  value:
+                    errors:
+                      - code: internalError
+                        message: Внутренняя ошибка
+components:
+  parameters:
+    XMerchantID:
+      name: X-Merchant-Token
+      in: header
+      description: Токен мерчанта
+      required: true
+      schema:
+        type: string
+  schemas:
+    authorizedError:
+        type: object
+        properties:
+          errors:
+            type: array
+            items:
+              type: object
+              properties:
+                code:
+                  type: string
+                  example: unauthorized
+                message:
+                  type: string
+                  example: Ошибка авторизации
+        required:
+          - errors
+    forbiddenError:
+        type: object
+        properties:
+          errors:
+            type: array
+            items:
+              type: object
+              properties:
+                code:
+                  type: string
+                  description: Код ошибки
+                  example: forbidden
+                message:
+                  type: string
+                  description: Причина ошибки
+                  example: Доступ запрещён
+    requestTimeout:
+      type: object
+      properties:
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              code:
+                type: string
+                example: timeOut
+              message:
+                type: string
+                example: Сервер прервал соединение из-за превышения времени ожидания запроса
+      required:
+        - errors
+    ErrorResponse:
+      type: object
+      properties:
+        errors:
+          type: array
+          description: Массив ошибок
+          items:
+            $ref: '#/components/schemas/Error'
+      required:
+        - errors
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+            - badRequest
+            - notFound
+            - unauthorized
+            - forbidden
+            - validationError
+            - tooManyRequests
+            - internalError
+          description: Код ошибки
+        message:
+          type: string
+          description: Описание ошибки
+      required:
+        - code
+        - message

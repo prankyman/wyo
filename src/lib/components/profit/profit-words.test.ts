@@ -10,6 +10,8 @@ import { stockProductOf } from '$test/support/stock';
 import {
     chargeWords,
     costProductLine,
+    dayMonthText,
+    listText,
     profitCountedKey,
     profitProductLines,
     rublesText,
@@ -132,5 +134,24 @@ describe('saleStage', () => {
         ['a record only the quick list has given', {}, 'preliminary']
     ])('says the stage of %s', (_case, change, stage) => {
         expect(saleStage(saleOf(change))).toBe(stage);
+    });
+});
+
+describe('dayMonthText', () => {
+    it('writes a day of this year as the day and the month in full, and a day of another year with its year', () => {
+        const now = new Date('2026-12-04T12:00:00');
+
+        expect(dayMonthText('2026-11-20', 'ru', now)).toBe('20 ноября');
+        expect(dayMonthText('2026-01-03', 'ru', now)).toBe('3 января');
+        expect(dayMonthText('2025-11-20', 'ru', now)).toBe('20 ноября 2025 г.');
+    });
+});
+
+describe('listText', () => {
+    it('joins one, two and three names the way a sentence does: «a», «a и b», «a, b и c»', () => {
+        expect(listText(['300 ₽'], 'ru')).toBe('300 ₽');
+        expect(listText(['300 ₽', '320 ₽'], 'ru')).toBe('300 ₽ и 320 ₽');
+        expect(listText(['300 ₽', '310 ₽', '320 ₽'], 'ru')).toBe('300 ₽, 310 ₽ и 320 ₽');
+        expect(listText([], 'ru')).toBe('');
     });
 });

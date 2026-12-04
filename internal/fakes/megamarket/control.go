@@ -22,15 +22,19 @@ import (
 //	                                  left out)}], shops [{id (the seller's own), caption, address, timezone, isActive}], shopsClosed
 //	                                  (true: store/find answers 403), stockRefused [location, ...] (each answers 403 at stock/get;
 //	                                  a location is a text or a number), getLimit (the most shipments one order/get may name; 0 is no
-//	                                  limit)
+//	                                  limit), searchDepthDays (how many days back dateFrom of order/search may reach, older is refused
+//	                                  with 400; 0 is no limit)
 //	POST /__control/shipments         (answers shipmentId) a new shipment, numbered by the fake: serviceScheme
 //	                                  (DELIVERY_BY_MERCHANT, COLLECT_BY_CUSTOMER or DELIVERY_BY_GOODS), deliveryOperator ("" or CDEK),
 //	                                  status (NEW when left out), creationDate (the clock's now when left out), location {locationId
 //	                                  (Мегамаркет's number), name, address, externalId (the seller's own id)}, confirmedTimeLimit,
 //	                                  packingTimeLimit, shippingTimeLimit, deliveryDate, deliveryDateFrom, deliveryDateTo,
 //	                                  reserveExpirationDate (each optional, RFC 3339), items [{offerId, goodsId, name,
-//	                                  isDigitalMarkRequired, price, status (the shipment's when left out)}] (one lot of quantity 1
-//	                                  each), deliveryPrice (when above 0, one more lot «Доставка» with isDelivery true)
+//	                                  isDigitalMarkRequired, price, finalPrice (the price when left out), status (the shipment's when
+//	                                  left out), statusDate (RFC 3339; the shipment's making when left out), discounts
+//	                                  [{discountType, discountDescription, discountAmount}], priceAdjustments [{priceAdjustmentType,
+//	                                  priceAdjustmentDescription, priceAdjustmentAmount}]}] (one lot of quantity 1 each),
+//	                                  deliveryPrice (when above 0, one more lot «Доставка» with isDelivery true)
 //	POST /__control/shipments/status  shipmentId, status, itemIndex: with itemIndex, that lot's own status; without, the shipment's,
 //	                                  and its statusDate moves to the clock's now
 //	POST /__control/stock             locationId (a text or a number), offerId, remainQuantity, sourceQuantity: sets one product's
@@ -40,6 +44,8 @@ func (s *Server) controlRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/__control/shipments", fakekit.ControlCall(s.kit, (*state).addShipment))
 	mux.HandleFunc("/__control/shipments/status", fakekit.ControlCall(s.kit, (*state).setShipmentStatus))
 	mux.HandleFunc("/__control/stock", fakekit.ControlCall(s.kit, (*state).setStock))
+	mux.HandleFunc("/__control/financial-report", fakekit.ControlCall(s.kit, reportFile))
+	s.advertisingControlRoutes(mux)
 	mux.HandleFunc("/__control/", func(w http.ResponseWriter, _ *http.Request) {
 		fakekit.ControlError(w, http.StatusNotFound, "no such control call")
 	})
@@ -51,6 +57,8 @@ type setupRequest struct {
 	ShopsClosed  *bool          `json:"shopsClosed"`
 	StockRefused *[]locationRef `json:"stockRefused"`
 	GetLimit     *int           `json:"getLimit"`
+
+	SearchDepthDays *int `json:"searchDepthDays"`
 }
 
 type cardSetup struct {
@@ -97,6 +105,10 @@ func (st *state) setUp(in setupRequest) (any, error) {
 		return nil, errors.New("getLimit cannot be negative")
 	}
 
+	if in.SearchDepthDays != nil && *in.SearchDepthDays < 0 {
+		return nil, errors.New("searchDepthDays cannot be negative")
+	}
+
 	st.ready = true
 
 	if in.Cards != nil {
@@ -120,6 +132,10 @@ func (st *state) setUp(in setupRequest) (any, error) {
 
 	if in.GetLimit != nil {
 		st.getLimit = *in.GetLimit
+	}
+
+	if in.SearchDepthDays != nil {
+		st.searchDepth = *in.SearchDepthDays
 	}
 
 	return nil, nil
@@ -196,22 +212,44 @@ type shipmentRequest struct {
 		Address    string `json:"address"`
 		ExternalID string `json:"externalId"`
 	} `json:"location"`
-	ConfirmedTimeLimit    string `json:"confirmedTimeLimit"`
-	PackingTimeLimit      string `json:"packingTimeLimit"`
-	ShippingTimeLimit     string `json:"shippingTimeLimit"`
-	DeliveryDate          string `json:"deliveryDate"`
-	DeliveryDateFrom      string `json:"deliveryDateFrom"`
-	DeliveryDateTo        string `json:"deliveryDateTo"`
-	ReserveExpirationDate string `json:"reserveExpirationDate"`
-	Items                 []struct {
-		OfferID               string      `json:"offerId"`
-		GoodsID               json.Number `json:"goodsId"`
-		Name                  string      `json:"name"`
-		IsDigitalMarkRequired bool        `json:"isDigitalMarkRequired"`
-		Price                 int         `json:"price"`
-		Status                string      `json:"status"`
-	} `json:"items"`
-	DeliveryPrice int `json:"deliveryPrice"`
+	ConfirmedTimeLimit    string       `json:"confirmedTimeLimit"`
+	PackingTimeLimit      string       `json:"packingTimeLimit"`
+	ShippingTimeLimit     string       `json:"shippingTimeLimit"`
+	DeliveryDate          string       `json:"deliveryDate"`
+	DeliveryDateFrom      string       `json:"deliveryDateFrom"`
+	DeliveryDateTo        string       `json:"deliveryDateTo"`
+	ReserveExpirationDate string       `json:"reserveExpirationDate"`
+	Items                 []lotRequest `json:"items"`
+	DeliveryPrice         int          `json:"deliveryPrice"`
+}
+
+// lotRequest is one lot of a shipment a control call makes.
+type lotRequest struct {
+	OfferID               string      `json:"offerId"`
+	GoodsID               json.Number `json:"goodsId"`
+	Name                  string      `json:"name"`
+	IsDigitalMarkRequired bool        `json:"isDigitalMarkRequired"`
+	Price                 int         `json:"price"`
+	FinalPrice            *int        `json:"finalPrice"`
+	Status                string      `json:"status"`
+	StatusDate            string      `json:"statusDate"`
+
+	Discounts        []discountRequest   `json:"discounts"`
+	PriceAdjustments []adjustmentRequest `json:"priceAdjustments"`
+}
+
+// discountRequest is one loyalty of a lot (discounts of the DBS file), adjustmentRequest one discount of the seller's own
+// (priceAdjustments), each under the names of the description file.
+type discountRequest struct {
+	Type        string `json:"discountType"`
+	Description string `json:"discountDescription"`
+	Amount      int    `json:"discountAmount"`
+}
+
+type adjustmentRequest struct {
+	Type        string `json:"priceAdjustmentType"`
+	Description string `json:"priceAdjustmentDescription"`
+	Amount      int    `json:"priceAdjustmentAmount"`
 }
 
 type shipmentNumber struct {
@@ -266,15 +304,35 @@ func (st *state) addShipment(in shipmentRequest) (any, error) {
 	for _, item := range in.Items {
 		goods, _ := item.GoodsID.Int64()
 
-		s.lots = append(s.lots, &lot{
+		l := &lot{
 			index: strconv.Itoa(len(s.lots) + 1), offerID: item.OfferID, goodsID: goods, name: item.Name,
-			markRequired: item.IsDigitalMarkRequired, price: item.Price, status: cmpOr(item.Status, s.status), statusAt: now,
-		})
+			markRequired: item.IsDigitalMarkRequired, price: item.Price, finalPrice: item.Price, status: cmpOr(item.Status, s.status),
+			statusAt: now,
+		}
+
+		if item.FinalPrice != nil {
+			l.finalPrice = *item.FinalPrice
+		}
+
+		if item.StatusDate != "" {
+			l.statusAt, _ = time.Parse(time.RFC3339, item.StatusDate) // check has read it already
+		}
+
+		for _, d := range item.Discounts {
+			l.discounts = append(l.discounts, reduction{kind: d.Type, description: d.Description, amount: d.Amount})
+		}
+
+		for _, a := range item.PriceAdjustments {
+			l.adjustments = append(l.adjustments, reduction{kind: a.Type, description: a.Description, amount: a.Amount})
+		}
+
+		s.lots = append(s.lots, l)
 	}
 
 	if in.DeliveryPrice > 0 {
 		s.lots = append(s.lots, &lot{
-			index: strconv.Itoa(len(s.lots) + 1), name: "Доставка", price: in.DeliveryPrice, status: s.status, statusAt: now, delivery: true,
+			index: strconv.Itoa(len(s.lots) + 1), name: "Доставка", price: in.DeliveryPrice, finalPrice: in.DeliveryPrice,
+			status: s.status, statusAt: now, delivery: true,
 		})
 	}
 
@@ -302,11 +360,40 @@ func (s *shipment) check(in shipmentRequest) error {
 	}
 
 	for _, item := range in.Items {
-		switch {
-		case item.OfferID == "":
-			return errors.New("every lot needs an offerId")
-		case item.Price < 0:
-			return fmt.Errorf("the price of %s cannot be negative", item.OfferID)
+		if err := item.check(); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// check refuses a lot that cannot be made.
+func (item lotRequest) check() error {
+	switch {
+	case item.OfferID == "":
+		return errors.New("every lot needs an offerId")
+	case item.Price < 0:
+		return fmt.Errorf("the price of %s cannot be negative", item.OfferID)
+	case item.FinalPrice != nil && *item.FinalPrice < 0:
+		return fmt.Errorf("the final price of %s cannot be negative", item.OfferID)
+	}
+
+	if item.StatusDate != "" {
+		if _, err := time.Parse(time.RFC3339, item.StatusDate); err != nil {
+			return fmt.Errorf("statusDate %q of %s is not a date in RFC 3339", item.StatusDate, item.OfferID)
+		}
+	}
+
+	for _, d := range item.Discounts {
+		if d.Amount < 0 {
+			return fmt.Errorf("a discount of %s cannot be negative", item.OfferID)
+		}
+	}
+
+	for _, a := range item.PriceAdjustments {
+		if a.Amount < 0 {
+			return fmt.Errorf("a priceAdjustment of %s cannot be negative", item.OfferID)
 		}
 	}
 

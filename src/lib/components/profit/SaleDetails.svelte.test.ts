@@ -82,6 +82,17 @@ describe('SaleDetails', () => {
         expect(screen.getByTestId('sale-facts-payout-amount-worked-out')).toBeInTheDocument();
     });
 
+    it('marks the money a document gave for the whole order and wyo split between the order’s products by their prices', async () => {
+        const { unmount } = render(SaleDetails, { props: { ...PROPS, sale: saleOf({ split: true }) } });
+        expect(screen.getByTestId('sale-split')).toHaveTextContent('Разделено wyo по ценам товаров в заказе');
+        await fireEvent.click(screen.getByTestId('sale-split-help-button'));
+        expect(screen.getByTestId('sale-split-help-tooltip')).toHaveTextContent('пропорционально их ценам');
+        unmount();
+
+        render(SaleDetails, { props: { ...PROPS, sale: saleOf() } });
+        expect(screen.queryByTestId('sale-split')).toBeNull();
+    });
+
     it('links the record to its order on «Заказы» when the order is known, and says so when it is not', () => {
         const { unmount } = render(SaleDetails, { props: { ...PROPS, sale: saleOf({ orderId: 5 }) } });
         expect(screen.getByTestId('sale-order')).toHaveAttribute('href', '/orders?order=5');

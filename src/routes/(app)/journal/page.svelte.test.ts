@@ -143,6 +143,35 @@ describe('«Журнал запросов»', () => {
         expect(screen.getByTestId('journal-entry-facts-errorText')).toHaveTextContent(
             'The service is temporarily unavailable'
         );
+        expect(screen.getByTestId('journal-entry-facts-errorCode').previousElementSibling).toHaveTextContent(
+            /^\s*Ошибка\s*$/
+        );
+        expect(screen.getByTestId('journal-entry-facts-errorText').previousElementSibling).toHaveTextContent(
+            /^\s*Текст ошибки\s*$/
+        );
         expect(screen.getByTestId('journal-entry-facts-status')).toHaveTextContent('503');
+    });
+
+    it('keeps a note wyo wrote on a request that succeeded out of «Ошибка», and opens it as «Заметка» with its text', () => {
+        const NOTE = journalEntryOf({
+            id: 503,
+            method: 'POST',
+            path: '/api/v1/accounts/{id}/money/file',
+            job: 'money.file',
+            errorCode: 'money_file_loaded',
+            errorText: 'загружен отчёт № 001 от 03.12.2026'
+        });
+        setPageUrl('/journal?entry=503');
+        renderPageWith(Page, pageData({ entries: [NOTE, FAILED], opened: NOTE }));
+
+        const rows = within(screen.getByTestId('journal-list-table')).getAllByTestId('journal-list-row');
+        expect(rows[0]).not.toHaveTextContent('money_file_loaded');
+        expect(rows[1]).toHaveTextContent('service_unavailable');
+        const code = screen.getByTestId('journal-entry-facts-errorCode');
+        expect(code).toHaveTextContent('money_file_loaded');
+        expect(code.previousElementSibling).toHaveTextContent(/^\s*Заметка\s*$/);
+        const text = screen.getByTestId('journal-entry-facts-errorText');
+        expect(text).toHaveTextContent('загружен отчёт № 001 от 03.12.2026');
+        expect(text.previousElementSibling).toHaveTextContent(/^\s*Текст заметки\s*$/);
     });
 });

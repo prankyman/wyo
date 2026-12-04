@@ -59,7 +59,19 @@ describe('groupCharges', () => {
         ]);
     });
 
-    it('lists no group when there is no amount, and names the nine groups in the order of the screen', () => {
+    it('keeps the money a report gives for the goods of an order no sale holds as its own group, a negative sum because the marketplace pays it', () => {
+        const groups = groupCharges([
+            { kind: 'Товары продавцов', amount: -100000, group: 'goods' },
+            { kind: 'Комиссия за товарную категорию', amount: 12000, group: 'commission' }
+        ]);
+
+        expect(groups.map((group) => [group.group, group.total])).toEqual([
+            ['commission', 12000],
+            ['goods', -100000]
+        ]);
+    });
+
+    it('lists no group when there is no amount, and names the ten groups in the order of the screen, the money paid for goods of an order wyo holds no sale of last', () => {
         expect(groupCharges([])).toEqual([]);
         expect(CHARGE_GROUPS).toEqual([
             'commission',
@@ -70,7 +82,8 @@ describe('groupCharges', () => {
             'loyalty',
             'deductions',
             'advertising',
-            'other'
+            'other',
+            'goods'
         ]);
     });
 });

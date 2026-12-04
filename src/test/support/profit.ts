@@ -7,8 +7,11 @@ import type {
     TMoneyAccountDocuments,
     TMoneyDocumentList,
     TMoneyDocumentRow,
+    TMoneyFileLoaded,
     TMoneyPeriodRow,
+    IReportAccount,
     TProfitAnswer,
+    TProfitCoverage,
     TProfitProduct,
     TProfitTotals,
     TSale,
@@ -16,7 +19,7 @@ import type {
     TSalesReading
 } from '$lib/components/profit/types';
 import { stockProductOf } from './stock';
-import { MARKETPLACE_CODE, SECOND_MARKETPLACE_CODE } from './marketplaces';
+import { FOURTH_MARKETPLACE_CODE, MARKETPLACE_CODE, SECOND_MARKETPLACE_CODE } from './marketplaces';
 
 /**
  * The profit data the tests of the page «Прибыль» and its components share, in the shapes of `api/wyo.yaml`: the numbers of a
@@ -279,4 +282,40 @@ export function salesOverviewOf(overrides: Partial<TSalesOverview> = {}): TSales
         read: true,
         ...overrides
     };
+}
+
+/** How far the loaded reports cover a group's sales: 340 of 352 counted, the 12 left waiting since the 20th of November. */
+export function coverageOf(overrides: Partial<TProfitCoverage> = {}): TProfitCoverage {
+    return { counted: 340, uncovered: 12, since: '2026-11-20', ...overrides };
+}
+
+/**
+ * A financial report the owner loaded: № 001 of the 11th of September 2024 under one contract, paid that day, 48 216 003,75 ₽
+ * against the control total of 48 216 003,75 ₽, no order left unmatched.
+ */
+export function reportDocumentOf(overrides: Partial<TMoneyDocumentRow> = {}): TMoneyDocumentRow {
+    return moneyDocumentOf({
+        number: 'Д-123/001/2024-09-11',
+        from: '2024-09-11',
+        to: '2024-09-11',
+        readAt: '2026-11-18T12:00:00',
+        control: 4821600375,
+        total: 4821600375,
+        source: 'file',
+        contract: 'Д-123',
+        title: '001',
+        issued: '2024-09-11',
+        unmatched: [],
+        ...overrides
+    });
+}
+
+/** The answer of loading that report: 6 786 orders and no row kind wyo does not know. */
+export function moneyFileLoadedOf(overrides: Partial<TMoneyFileLoaded> = {}): TMoneyFileLoaded {
+    return { document: reportDocumentOf(), orders: 6786, unknown: [], ...overrides };
+}
+
+/** An account a report may be loaded into: the one of the fourth marketplace, whose money comes in a file. */
+export function reportAccountOf(overrides: Partial<IReportAccount> = {}): IReportAccount {
+    return { id: 7, name: 'Магазин одежды', marketplace: FOURTH_MARKETPLACE_CODE, ...overrides };
 }

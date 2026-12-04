@@ -245,6 +245,10 @@ func saleBody(s store.Sale, c sales.Catalogue, acc store.Account) gen.SaleRow {
 		RowKind: text(s.RowKind),
 	}
 
+	if s.Split {
+		row.Split = &s.Split
+	}
+
 	if p, ok := c.Product(row.ProductId); ok {
 		if row.Article == "" {
 			row.Article = p.Article

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { FOURTH_MARKETPLACE_CODE, FOURTH_MARKETPLACE_NAME } from '$test/support/marketplaces';
 import { noticeLines } from './notice-lines';
 import type { TNotice } from './notice-lines';
 
@@ -194,6 +195,42 @@ describe('noticeLines', () => {
             'info',
             '/purchase',
             '1 поставка давно в пути: прошло больше 30 дней после её даты, а маркетплейс её ещё не принял, поэтому wyo больше не считает её товар в «В пути». Откройте раздел «Закупка»: в панели товара такая поставка отмечена «Давно в пути». Проверьте её в кабинете маркетплейса.'
+        ],
+        [
+            'twelve sales of a marketplace that gives its money in a file are older than 21 days with no report',
+            notice({
+                source: 'money',
+                code: 'money_file_missing',
+                tone: 'info',
+                params: { marketplace: FOURTH_MARKETPLACE_CODE, sales: 12, since: '2026-11-10', days: 21 }
+            }),
+            'info',
+            '/profit',
+            `${FOURTH_MARKETPLACE_NAME}: 12 продаж старше 21 дня без финансового отчёта — загрузите отчёт в разделе «Прибыль»`
+        ],
+        [
+            'one sale is older than 21 days with no report',
+            notice({
+                source: 'money',
+                code: 'money_file_missing',
+                tone: 'info',
+                params: { marketplace: FOURTH_MARKETPLACE_CODE, sales: 1, since: '2026-11-10', days: 21 }
+            }),
+            'info',
+            '/profit',
+            `${FOURTH_MARKETPLACE_NAME}: 1 продажа старше 21 дня без финансового отчёта — загрузите отчёт в разделе «Прибыль»`
+        ],
+        [
+            'three sales are older than 14 days with no report',
+            notice({
+                source: 'money',
+                code: 'money_file_missing',
+                tone: 'info',
+                params: { marketplace: FOURTH_MARKETPLACE_CODE, sales: 3, since: '2026-11-10', days: 14 }
+            }),
+            'info',
+            '/profit',
+            `${FOURTH_MARKETPLACE_NAME}: 3 продажи старше 14 дней без финансового отчёта — загрузите отчёт в разделе «Прибыль»`
         ]
     ] as const)(
         'words %s from its code and parameters, with the colour of its tone and a link to where it is dealt with',

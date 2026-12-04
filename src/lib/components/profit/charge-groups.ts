@@ -10,7 +10,8 @@ export const CHARGE_GROUPS: readonly TChargeGroup[] = [
     'loyalty',
     'deductions',
     'advertising',
-    'other'
+    'other',
+    'goods'
 ];
 
 /** One group of charges: its amounts as the marketplace named them and their sum in kopecks. */

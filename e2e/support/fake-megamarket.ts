@@ -64,7 +64,48 @@ export interface IFakeMegamarketShipment {
     packingTimeLimit?: string;
     deliveryDateTo?: string;
     reserveExpirationDate?: string;
-    items: { offerId: string; goodsId: number; name: string; price: number; status?: string }[];
+    /** When the shipment was made, RFC 3339; now when left out. */
+    creationDate?: string;
+    items: IFakeMegamarketLot[];
+}
+
+/**
+ * A lot of a shipment: its price in roubles, the price for the buyer (`finalPrice`, the price when left out), its status (the
+ * shipment's when left out) and when it took it (`statusDate`, RFC 3339; now when left out).
+ */
+export interface IFakeMegamarketLot {
+    offerId: string;
+    goodsId: number;
+    name: string;
+    price: number;
+    finalPrice?: number;
+    status?: string;
+    statusDate?: string;
+}
+
+/** One row of a «Финансовый отчет»: amounts are written as Мегамаркет writes them, roubles with a point («5864.15»). */
+export interface IFakeMegamarketFinancialRow {
+    shipment?: string;
+    description?: string;
+    sellerOrder?: string;
+    kind: string;
+    company?: string;
+    seller?: string;
+}
+
+/**
+ * A «Финансовый отчет» of one payment (`FinancialReport`, `internal/fakes/megamarket/financial.go`): its number and day, the seller,
+ * the contract, the payment's number and day (`YYYY-MM-DD`), the amount paid («Перечислено») and its rows.
+ */
+export interface IFakeMegamarketFinancialReport {
+    number: string;
+    date: string;
+    seller: string;
+    contract: string;
+    paymentNumber: string;
+    paymentDate: string;
+    paid: string;
+    rows: IFakeMegamarketFinancialRow[];
 }
 
 /** A made-up cabinet: two cards, one of them blocked; a shop that works and one switched off; a DBS warehouse and a shop's place. */
@@ -129,15 +170,36 @@ export async function setFakeMegamarketStock(
     await fakeControl(LABEL, FAKE_MEGAMARKET_HOST, token, 'stock', stock);
 }
 
-/** The ends of the paths of the six methods the wyo server may call: each only reads. */
+/**
+ * The ends of the paths of the nine methods the wyo server may call: six read the orders, the shops, the products and the stock,
+ * and three the advertising report (Plan 16). `ads/create` is the one that asks Мегамаркет to make something — a report file of the
+ * seller's own data — and changes nothing in the cabinet.
+ */
 export const FAKE_MEGAMARKET_READS = [
     '/order/search',
     '/order/get',
     '/store/find',
     '/card/get',
     '/card/getAttributes',
-    '/stock/get'
+    '/stock/get',
+    '/report/v1/ads/create',
+    '/report/v1/status/get',
+    '/report/v1/file/get'
 ];
+
+/**
+ * The file of a «Финансовый отчет» the fake's maker writes (`/__control/financial-report`), as the owner downloads it from the
+ * cabinet: no file of a report is made by hand.
+ */
+export async function makeFakeMegamarketFinancialReport(
+    token: string,
+    report: IFakeMegamarketFinancialReport
+): Promise<Buffer> {
+    const answer = (await fakeControl(LABEL, FAKE_MEGAMARKET_HOST, token, 'financial-report', report)) as {
+        file: string;
+    };
+    return Buffer.from(answer.file, 'base64');
+}
 
 /** Every call the fake received for the state of `token`, oldest first. */
 export async function fakeMegamarketCalls(token: string): Promise<IFakeCall[]> {

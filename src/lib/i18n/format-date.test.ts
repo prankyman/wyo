@@ -9,6 +9,7 @@ import {
     formatDateParts,
     formatDateTime,
     formatIsoDay,
+    formatIsoDayNumeric,
     setDisplayZone
 } from './format-date';
 
@@ -55,6 +56,12 @@ describe('format-date', () => {
             new Date('2026-09-07T00:00:00.000Z').toLocaleDateString('ru', { ...DATE_FORMAT, timeZone: 'UTC' })
         );
         expect(formatIsoDay('2026-09-07', 'ru')).toContain('07');
+    });
+
+    it('writes a calendar day in digits, «11.09.2024», in the order the language writes them, whatever zone is chosen', () => {
+        expect(formatIsoDayNumeric('2024-09-11', 'ru')).toBe('11.09.2024');
+        setDisplayZone('Pacific/Kiritimati');
+        expect(formatIsoDayNumeric('2024-09-11', 'ru')).toBe('11.09.2024');
     });
 
     it('writes every moment in Moscow until a zone is chosen, and in the chosen zone afterwards', () => {

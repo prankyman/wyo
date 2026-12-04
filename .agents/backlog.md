@@ -12,6 +12,26 @@ This file exists because a request the maintainer makes while testing one plan m
 
 ## Open
 
+### 64. The checks of Plan 16 on the first real Мегамаркет cabinet (2026-12-04)
+
+Plan 16 (`.agents/plans/wyo-megamarket-sales-the-financial-report-loaded-by-the-owner-advertising-and-profit.md`) is built against the
+fake Мегамаркет and against financial reports made by the fake's maker (`internal/fakes/megamarket/financial.go`): no real report was at
+hand when it started (its Stage 0, premise 5). The checks only read, so they are safe on a working cabinet (the plan's «After the
+release»; the research's list J, `.agents/research/megamarket-official-documents-check-2026-12-04.md`):
+
+- the first real financial report: its columns and header block against the plan's section C, whether a row can name a lot, how a
+  return shows, whether «Товары продавцов» is per shipment or per lot, whether «Перечислено» is Σ «Долг компании» − Σ «Долг продавца»
+  (J19);
+- the cabinet's menu: «Финансы» or «Отчётность» (J20);
+- the unit of the prices of `order/get` (J7);
+- the advertising report: its format and columns, a report of one day, whether a past day changes, which number «ID товара из
+  объявления» is, how far back a report reaches and what Мегамаркет answers to a day too old (J15–J18; the adapter reads a `422` of
+  `ads/create` as «too old», a cautious choice);
+- how far back `order/search` reaches for the history of sales (J5);
+- whether a big seller's financial report fits the limits of `adapterkit.Sheet` (30 MB, 200 000 rows).
+
+The checks start after Plan 16's release.
+
 ### 63. Мегамаркет's test environment (2026-12-04)
 
 Left out of Plan 15 (`.agents/plans/wyo-megamarket-key-adapter-dbs-and-click-and-collect-orders-products-stock-fake-megamarket.md`, «Not in this plan»): Мегамаркет has a test environment (`api-test.megamarket.tech`), but its documents do
@@ -135,6 +155,10 @@ the documents Plan 11 reads hold, so reading them too would count it twice — a
 not what was earned) and its realization report (no charges). Open until the maintainer asks for one of them, or a marketplace ends a
 document Plan 11 reads.
 
+**2026-12-04 — Plan 16 left out two of Мегамаркет's** (its «Not in this plan»): «Выплаты» as a file (at most 31 days a file) shows the
+same money as the financial reports, without a document's control total; «Отчёт по реализованным товарам» holds only the prices the
+API's orders already give (research, G4 and G6). The financial report is the one money document of Мегамаркет wyo takes.
+
 ### 49. The marketplaces' rate lists (2026-12-02)
 
 Left out of Plan 10 (`.agents/plans/wyo-sales-returns-order-prices-cost-price-and-the-profit-page-with-preliminary-numbers.md`,
@@ -142,6 +166,9 @@ Left out of Plan 10 (`.agents/plans/wyo-sales-returns-order-prices-cost-price-an
 `calculateTariffs` are not read. Profit counts what a marketplace actually charged, and
 the rates only estimate it; the final charges come with the financial reports (Plan 11). Open until the maintainer asks for an estimate
 before a sale.
+
+**2026-12-04 — Plan 16 adds Мегамаркет's «Отчёт по комиссиям Мегамаркета»** (its «Not in this plan»): the rates of each product on a
+chosen day, not what was charged (research, G7). Not read, for the same reason.
 
 ### 48. The checks of Plan 12 on the first real accounts (2026-12-02)
 
@@ -632,6 +659,11 @@ on demand; this item closes for Мегамаркет when Plan 16 is merged.
 
 **2026-12-04 — Plan 15 built against the fakes and merged** (pull request #26): Мегамаркет accounts with their DBS and C&C orders, the
 seller's shops, products and stock. Its checks on a real cabinet are item 60; what it left out is items 61 to 63. Plan 16 is next.
+
+**2026-12-04 — Plan 16 built against the fakes and merged** (pull request #27): Мегамаркет's sales read from its delivered orders, the
+financial report the owner loads from the cabinet (the contract's part `money.file`), its advertising report, and profit counted only
+for the sales a loaded report covers. Stage 6 is complete for Мегамаркет. Its checks on a real cabinet are item 64; what it left out went
+to items 49 and 50. Авито and Лемана ПРО stay on demand, so this item stays open for them.
 
 ## Closed
 

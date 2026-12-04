@@ -83,6 +83,14 @@ func (failingRefresher) MoneyHistory(context.Context, int64) (sync.MoneyHistoryS
 	return sync.MoneyHistoryState{}, nil
 }
 
+func (failingRefresher) LoadMoneyFile(context.Context, int64, []byte) (sync.LoadedMoney, error) {
+	return sync.LoadedMoney{}, errors.New("the file could not be loaded")
+}
+
+func (failingRefresher) RemoveMoneyFile(context.Context, int64, string) (bool, error) {
+	return false, errors.New("the document could not be removed")
+}
+
 func TestARefreshThatCannotStartIsAnsweredInternal(t *testing.T) {
 	t.Parallel()
 

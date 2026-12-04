@@ -61,6 +61,9 @@ const (
 
 	// Plan 14: the seller's deliveries to the marketplace's own warehouses and their units on the way, only read.
 	SuppliesRead Capability = "supplies.read"
+
+	// Plan 16: a money document the owner loads from a file the marketplace's cabinet gives, read by the adapter alone.
+	MoneyFile Capability = "money.file"
 )
 
 // supportedNow are the parts the engine can drive today. An adapter that claims another part fails the contract suite.
@@ -68,7 +71,7 @@ var supportedNow = []Capability{
 	KeyCheck, WarehousesRead, OrdersNew, OrdersStates, OrdersFeed,
 	OrdersConfirm, LabelsFetch, CodesReport, CodesVerdict, HandoverGroup, HandoverClose, HandoverDocuments, OrdersPack,
 	OrdersChanges, OrdersNamed, NotificationsReceive, OrdersReady, OrdersCourierCode, ProductsRead, StockRead,
-	SalesRead, SalesNamed, MoneyRead, AdvertisingRead, SuppliesRead,
+	SalesRead, SalesNamed, MoneyRead, AdvertisingRead, SuppliesRead, MoneyFile,
 }
 
 // AllCapabilities lists every part of the contract, the supported ones first.
