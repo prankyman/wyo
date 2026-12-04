@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/prankyman/wyo/internal/marketplace/megamarket/mmapi/orders"
 )
@@ -325,4 +326,72 @@ func TestGetRefusesARequestWithoutShipmentsAndATooLongOneWhenSetupSetALimit(t *t
 	if !strings.Contains(refusal.Errors[0].Message, "2") {
 		t.Errorf("the refusal does not name the limit: %s", refusal.Errors[0].Message)
 	}
+}
+
+func TestGetAnswersThePriceTheFinalPriceTheLoyaltyAndTheSellersDiscountsOfEachLot(t *testing.T) {
+	t.Parallel()
+
+	r := newReadyRig(t)
+	number := r.shipment(map[string]any{
+		"status": "DELIVERED",
+		"items": []map[string]any{
+			{
+				"offerId": "A-1", "goodsId": 600000000001, "name": "Чайник", "price": 1500, "finalPrice": 1380,
+				"statusDate": "2026-09-30T09:30:00+03:00",
+				"discounts": []map[string]any{
+					{"discountType": "SPASIBO", "discountDescription": "Оплата баллами Спасибо", "discountAmount": 100},
+					{"discountType": "PROMO", "discountDescription": "Скидка Мегамаркета", "discountAmount": 20},
+				},
+				"priceAdjustments": []map[string]any{
+					{"priceAdjustmentType": "SELLER_PROMO", "priceAdjustmentDescription": "Скидка продавца", "priceAdjustmentAmount": 50},
+				},
+			},
+			{"offerId": "A-1", "goodsId": 600000000001, "name": "Чайник", "price": 1500},
+		},
+		"deliveryPrice": 300,
+	})
+
+	items := r.shipments(number).Data.Shipments[0].Items
+
+	same(t, "lot 1 price", items[0].Price, 1500)
+	same(t, "lot 1 finalPrice", items[0].FinalPrice, 1380)
+	same(t, "lot 1 statusDate", items[0].StatusDate, "2026-09-30T09:30:00+03:00")
+	same(t, "lot 1 discounts", asJSON(t, items[0].Discounts),
+		`[{"discountAmount":100,"discountDescription":"Оплата баллами Спасибо","discountType":"SPASIBO"},`+
+			`{"discountAmount":20,"discountDescription":"Скидка Мегамаркета","discountType":"PROMO"}]`)
+	same(t, "lot 1 priceAdjustments", asJSON(t, items[0].PriceAdjustments),
+		`[{"priceAdjustmentAmount":50,"priceAdjustmentDescription":"Скидка продавца","priceAdjustmentType":"SELLER_PROMO"}]`)
+
+	same(t, "lot 2 finalPrice is its price when nothing was given", items[1].FinalPrice, 1500)
+	same(t, "lot 2 statusDate is the moment the shipment was made", items[1].StatusDate, "2026-10-01T12:00:00+03:00")
+	same(t, "lot 2 discounts", asJSON(t, items[1].Discounts), `[]`)
+	same(t, "lot 2 priceAdjustments", asJSON(t, items[1].PriceAdjustments), `[]`)
+
+	same(t, "the delivery lot finalPrice", items[2].FinalPrice, 300)
+	same(t, "the delivery lot discounts", asJSON(t, items[2].Discounts), `[]`)
+}
+
+func TestSearchRefusesAWindowThatReachesFurtherBackThanSetupAllowsAndOnlyThen(t *testing.T) {
+	t.Parallel()
+
+	r := newReadyRig(t)
+	number := r.shipment(nil)
+	ago := func(days int) string { return midday.AddDate(0, 0, -days).Format(time.RFC3339) }
+
+	// Nothing is refused until setup gives a depth.
+	same(t, "a window of a year, no depth set", strings.Join(r.searchOK(map[string]any{"dateFrom": ago(365)}), ","), number)
+
+	r.control("setup", map[string]any{"searchDepthDays": 60}, nil)
+
+	same(t, "a window of 59 days", strings.Join(r.searchOK(map[string]any{"dateFrom": ago(59)}), ","), number)
+	same(t, "no start at all", strings.Join(r.searchOK(map[string]any{}), ","), number)
+
+	got := r.post(pathSearch, map[string]any{"data": map[string]any{"dateFrom": ago(61), "dateTo": ago(31)}})
+	if got.status != http.StatusBadRequest || !strings.Contains(got.body, `"code":"badRequest"`) ||
+		!strings.Contains(got.body, "dateFrom") || !strings.Contains(got.body, "60") {
+		t.Fatalf("a window of 61 days answered %d %s, want 400 badRequest naming dateFrom and the 60 days", got.status, got.body)
+	}
+
+	r.control("setup", map[string]any{"searchDepthDays": 0}, nil)
+	same(t, "a depth of 0 lifts the refusal", strings.Join(r.searchOK(map[string]any{"dateFrom": ago(365)}), ","), number)
 }

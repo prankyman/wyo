@@ -74,6 +74,12 @@ func (c *call) orderSearch() {
 		return
 	}
 
+	if depth := c.st.searchDepth; depth > 0 && !from.IsZero() && from.Before(c.st.clock.Now().AddDate(0, 0, -depth)) {
+		badRequest(c.w, fmt.Sprintf("dateFrom is further back than the %d days a search may reach", depth))
+
+		return
+	}
+
 	if in.Count < 0 || in.Count > maxCount || in.Offset < 0 {
 		badRequest(c.w, fmt.Sprintf("count must be from 0 to %d and offset cannot be negative", maxCount))
 

@@ -1,6 +1,12 @@
 <!--
 Sync Impact Report:
-- Version change: 1.16.0 → 1.17.0 (MINOR) — Plan 15
+- Version change: 1.17.0 → 1.18.0 (MINOR) — Plan 16
+  (`.agents/plans/wyo-megamarket-sales-the-financial-report-loaded-by-the-owner-advertising-and-profit.md`). A principle widened,
+  nothing removed: XIV gains the money document the owner loads from a file the marketplace's cabinet gives (`money.file`), read by its
+  adapter alone and stored and counted as a read one; the profit of a marketplace whose API gives no payout, «не посчитана» with the
+  reason and the file to load until a loaded document covers the sale; the money of an order of several products split by wyo by the
+  lines' prices; and the one Excel reader `adapterkit.Sheet`. Their tests named.
+- Earlier: 1.16.0 → 1.17.0 (MINOR) — Plan 15
   (`.agents/plans/wyo-megamarket-key-adapter-dbs-and-click-and-collect-orders-products-stock-fake-megamarket.md`). Principles
   widened, nothing removed: VI gains Мегамаркет's three description files (`api/megamarket/`, saved from a browser when the site
   refuses a program); X gains an account's key carried in the body field its route names, the warehouses learned from orders, and the
@@ -968,6 +974,29 @@ never writes a marketplace's prices, discounts or returns, and no writing method
       (`internal/profit`); `TestADayOfOzonAdvertisingReadingsNeverExceedsItsLimits` (`internal/sync`);
       `TestTheDayOfARecordFollowsTheZoneAndADayOnlyAmountKeepsItsDay`, `TestChangingTheZoneRewritesEveryRecordsDayInOneTransaction`
       (`internal/store`); `TestAnUnchosenZoneIsMoscowAndSaysSo` (`internal/zone`); the contract suite's case `advertising.read`.
+- **A money document loaded by the owner (Plan 16)** — a marketplace whose API gives no money (Мегамаркет) gives a report in its
+  cabinet; the owner downloads it and loads it into an account through the contract's part `money.file`.
+    - **The adapter alone reads the file** (`ReadMoneyFile`, the file's bytes only); **nothing is sent to any marketplace**, and the
+      journal writes only the report's number and the words of the kinds of rows the adapter does not know — never the file's contents.
+      **The wyo server reads an Excel file only through `adapterkit.Sheet`**, within its fixed limits; a file it cannot read whole is
+      refused whole, naming the column, the field or the row and never a value.
+    - **A loaded document is stored and counted exactly as a read one:** loaded again — into any account of the marketplace — it
+      replaces its rows whole; its amounts are final and replace the preliminary ones; a charge counts once; its control total marks it
+      and never corrects it. Each row goes to the account whose sales hold its order; a row of an order no account read, and a row of
+      no order, go to the account it was loaded into and count in the marketplace's profit only. A loaded document can be removed, and
+      its sales become preliminary again.
+    - **A marketplace whose API gives no payout shows profit «не посчитана»** with the reason and the file to load until a loaded
+      document covers the sale; a period of both counts the covered sales' profit and says how many are not covered and since when —
+      **the profit of an uncovered sale is never worked out.** The bell names the sales older than 21 days that no report covers.
+    - **The money of an order of several products** that a document gives for the whole order is split by wyo between the lines in
+      proportion to their prices, by the largest remainder in whole kopecks (`money.Split`, the one function the tax's shares use too),
+      and marked as split by wyo.
+    - **Tests:** `TestALoadedMoneyFileCallsNoMarketplace` (`internal/sync`); the contract suite's case `money.file`;
+      `TestAFinancialReportIsReadIntoOneDocumentOfItsPaymentWithTheMoneyOfEachShipment`,
+      `TestAReportThatCannotBeReadWholeIsRefusedNamingWhatIsWrongAndNeverAValue` (`internal/marketplace/megamarket`);
+      `TestAMegamarketSaleIsPreliminaryAndWithoutProfitUntilAReportCoversIt`,
+      `TestAPeriodCountsTheProfitOfTheCoveredSalesAndSaysHowManyAreNot` (`internal/profit`); the tests of `adapterkit.Sheet`
+      (`internal/adapterkit`) and of `money.Split` (`internal/money`).
 
 ### XV. «Закупка»: counted by wyo from what it read and from the owner's numbers, never sent (NON-NEGOTIABLE)
 
@@ -1178,4 +1207,4 @@ file records every amendment with its version change and the request that caused
 pull request's description. The version follows semantic versioning of the rules: a principle added or a rule tightened raises the
 second number, a wording change the third; the first number is raised only by the maintainer.
 
-**Version**: 1.17.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-12-04
+**Version**: 1.18.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-12-04

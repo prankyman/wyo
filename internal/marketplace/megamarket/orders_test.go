@@ -388,3 +388,41 @@ func TestAnOrderAnswerThatSaysSuccessZeroIsARefusalInMegamarketsWordsAndOneThatI
 		})
 	}
 }
+
+func TestEachLineHoldsThePriceOfOneUnitForTheBuyerAndTheSellerWithoutAnyCancelledLot(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t)
+	key := r.key(t)
+	priced := func(article string, goods, price, final int, status string) map[string]any {
+		l := lot(article, goods, status)
+		l["price"], l["finalPrice"] = price, final
+
+		return l
+	}
+
+	number := r.shipment(t, key, map[string]any{
+		"deliveryPrice": 300,
+		"items": []map[string]any{
+			priced("ART-1", 1001, 500, 450, "NEW"), priced("ART-1", 1001, 500, 470, "NEW"), priced("ART-1", 1001, 900, 900, "CUSTOMER_CANCELED"),
+			priced("ART-2", 1002, 300, 100, "NEW"), priced("ART-2", 1002, 300, 100, "NEW"), priced("ART-2", 1002, 300, 101, "NEW"),
+		},
+	})
+
+	orders, err := r.adapter.NewOrdersSince(t.Context(), r.conn(t, key), r.kit.Clock.Now().Add(-time.Hour))
+	if err != nil || len(orders) != 1 || orders[0].Number != number {
+		t.Fatalf("NewOrdersSince: %+v, %v", orders, err)
+	}
+
+	var got []string
+
+	for _, l := range orders[0].Lines {
+		got = append(got, fmt.Sprintf("%s×%d seller %s buyer %s %s", l.Article, l.Quantity, amount(l.SellerPrice), amount(l.BuyerPrice), l.Currency))
+	}
+
+	// ART-2's three units cost the buyer 301 roubles, 100 roubles 33 kopecks a unit: the kopeck that does not divide is dropped.
+	want := []string{"ART-1×2 seller 50000 buyer 46000 RUB", "ART-2×3 seller 30000 buyer 10033 RUB"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("lines %q, want %q", got, want)
+	}
+}

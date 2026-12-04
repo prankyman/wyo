@@ -53,6 +53,7 @@ GENERATED=(
     internal/marketplace/megamarket/mmapi/orders/orders.gen.go
     internal/marketplace/megamarket/mmapi/stores/stores.gen.go
     internal/marketplace/megamarket/mmapi/assortment/assortment.gen.go
+    internal/marketplace/megamarket/mmapi/report/report.gen.go
     src/lib/api/wyo-api.d.ts
     internal/store/db/accounts.sql.go
     internal/store/db/advertising.sql.go
@@ -111,6 +112,7 @@ generate_into() {
         oapi-codegen -config "$root/api/codegen/megamarket-orders.cfg.yaml" "$root/api/megamarket/docs_dbs_openapi.yml"
         oapi-codegen -config "$root/api/codegen/megamarket-stores.cfg.yaml" "$root/api/megamarket/docs_cnc_openapi.yml"
         oapi-codegen -config "$root/api/codegen/megamarket-assortment.cfg.yaml" "$root/api/megamarket/docs_assortment_openapi.yaml"
+        oapi-codegen -config "$root/api/codegen/megamarket-report.cfg.yaml" "$root/api/megamarket/docs_report_openapi.yaml"
     )
     rm -rf "$copies"
 

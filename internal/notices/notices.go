@@ -19,6 +19,8 @@ const (
 	SourceExternalAPI = "external_api"
 	// SourcePurchase is «Закупка» (Plan 13): the products it is time to order and the entries ordered from a supplier past their day.
 	SourcePurchase = "purchase"
+	// SourceMoney is the money documents (Plan 16): the sales no loaded report covers long after their day.
+	SourceMoney = "money"
 )
 
 // The tones, the same names as the interface's status tones.

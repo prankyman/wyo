@@ -19,17 +19,18 @@ import {
     THIRD_MARKETPLACE_CODE,
     THIRD_MARKETPLACE_NAME
 } from '$test/support/marketplaces';
-import { advertisingReadingOf } from '$test/support/profit';
+import { advertisingReadingOf, moneyFileLoadedOf } from '$test/support/profit';
 
 vi.mock('$lib/api/api', async (original) => ({
     ...(await original<typeof import('$lib/api/api')>()),
-    api: { post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() }
+    api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() }
 }));
 
 import { api } from '$lib/api/api';
 import { meta } from '$lib/stores/meta.svelte';
 import AccountCard from './AccountCard.svelte';
 
+const get = vi.mocked(api.get);
 const post = vi.mocked(api.post);
 const del = vi.mocked(api.delete);
 
@@ -39,6 +40,7 @@ beforeEach(() => {
     meta.fulfilmentCentre = true;
 });
 afterEach(() => {
+    get.mockReset();
     post.mockReset();
     del.mockReset();
     meta.reset();
@@ -274,9 +276,11 @@ describe('AccountCard', () => {
             render(AccountCard, { props: fourthProps(noReading) });
 
             expect(screen.getByTestId('account-note-no-sales')).toHaveTextContent(
-                'Продажи, финансовые отчёты и реклама'
+                'Продажи этого аккаунта wyo сейчас не читает'
             );
-            expect(screen.getByTestId('account-note-no-sales')).toHaveTextContent('прибыль по заказам');
+            expect(screen.getByTestId('account-note-no-sales')).toHaveTextContent(
+                'прибыль по его заказам не считается'
+            );
             expect(screen.getByTestId('account-facts-sales')).toHaveTextContent('Не читаются: почему, написано ниже');
             expect(screen.getByTestId('account-facts-money')).toHaveTextContent('Не читаются: почему, написано ниже');
             expect(screen.getByTestId('account-facts-advertising')).toHaveTextContent(
@@ -811,6 +815,72 @@ describe('AccountCard', () => {
             await fireEvent.click(screen.getByTestId('account-7-second-key-remove-window-confirm'));
 
             await waitFor(() => expect(shown.onChanged).toHaveBeenCalledExactlyOnceWith(without));
+        });
+    });
+
+    describe('an account whose marketplace gives its money only in a file the owner loads', () => {
+        const fileProps = (money = {}) =>
+            props({
+                marketplace: FOURTH_MARKETPLACE_CODE,
+                money: moneyReadingOf({
+                    reads: false,
+                    readAt: undefined,
+                    loadsFile: true,
+                    filesLoaded: 4,
+                    lastFilePaid: '2024-11-26',
+                    ...money
+                })
+            });
+
+        it('says in «Финансовые отчёты» how many reports were loaded and for which payment the last one is, and offers the button for this one account', () => {
+            render(AccountCard, { props: { ...fileProps(), marketplace: FOURTH_MARKETPLACE } });
+
+            expect(screen.getByTestId('account-facts-money')).toHaveTextContent(
+                'загружено 4, последний — за выплату 26.11.2024'
+            );
+            expect(screen.getByTestId('account-facts-money-help-button').getAttribute('aria-label')).toContain(
+                'Этот маркетплейс не передаёт деньги через API'
+            );
+            expect(screen.getByTestId('account-upload-load')).toHaveTextContent('Загрузить финансовый отчёт');
+            expect(screen.queryByTestId('account-upload-account')).toBeNull();
+            expect(screen.queryByText(/Не читаются: почему/)).toBeNull();
+        });
+
+        it('says no report was loaded yet', () => {
+            render(AccountCard, {
+                props: {
+                    ...fileProps({ filesLoaded: 0, lastFilePaid: undefined }),
+                    marketplace: FOURTH_MARKETPLACE
+                }
+            });
+
+            expect(screen.getByTestId('account-facts-money')).toHaveTextContent('ещё не загружено ни одного');
+        });
+
+        it('reads the account again after a report was loaded, so the line shows the new count, and gives it to the page', async () => {
+            const onChanged = vi.fn();
+            post.mockResolvedValue({ ok: true, data: moneyFileLoadedOf() });
+            const updated = accountOf({
+                marketplace: FOURTH_MARKETPLACE_CODE,
+                money: moneyReadingOf({ filesLoaded: 5 })
+            });
+            get.mockResolvedValue({ ok: true, data: updated });
+            render(AccountCard, { props: { ...fileProps(), marketplace: FOURTH_MARKETPLACE, onChanged } });
+
+            await fireEvent.change(screen.getByTestId('account-upload-picker'), {
+                target: { files: [new File([new Uint8Array([80, 75])], 'report.xlsx')] }
+            });
+            await fireEvent.click(screen.getByTestId('account-upload-load'));
+
+            await waitFor(() => expect(onChanged).toHaveBeenCalledWith(updated));
+            expect(post.mock.calls[0][0]).toBe('/api/v1/accounts/7/money/file');
+            expect(get).toHaveBeenCalledWith('/api/v1/accounts/7');
+        });
+
+        it('offers no button to an account whose marketplace gives its money itself', () => {
+            render(AccountCard, { props: props() });
+
+            expect(screen.queryByTestId('account-upload')).toBeNull();
         });
     });
 });

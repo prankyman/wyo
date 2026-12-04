@@ -146,6 +146,15 @@ func NewAdvertising(t *testing.T, second bool) (*Fixture, *memadapter.Advertiser
 	return newOf(t, ads.Adapter, ads), ads
 }
 
+// NewFiling is New whose marketplace in memory gives its money only in a file the owner loads (money.file, Plan 16).
+func NewFiling(t *testing.T) (*Fixture, *memadapter.Filing) {
+	t.Helper()
+
+	filing := memadapter.NewFiling()
+
+	return newOf(t, filing.Adapter, filing), filing
+}
+
 // newOf is New with the marketplace in memory registered as the adapter given (memory itself, or a marketplace built on it).
 func newOf(t *testing.T, memory *memadapter.Adapter, adapter marketplace.Adapter) *Fixture {
 	t.Helper()
@@ -195,6 +204,7 @@ func newOf(t *testing.T, memory *memadapter.Adapter, adapter marketplace.Adapter
 			updatestate.Source{Dir: layout.Dir},
 			copies, marketplaceAccounts,
 			purchase.Service{Store: st, Settings: prefs, Zone: zones, Clock: clk, Registry: registry},
+			engine,
 		},
 		Store:        st,
 		Marketplaces: registry,

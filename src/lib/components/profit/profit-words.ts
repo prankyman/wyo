@@ -1,5 +1,6 @@
 import type { TOrderLine } from '$lib/components/orders/types';
 import { stockProductLine } from '$lib/components/stock/stock-numbers';
+import { formatDate, zoneCalendarDay } from '$lib/i18n/format-date';
 import { hasMessage, t } from '$lib/i18n/i18n';
 import { formatMoneyMajor, formatWholeMoney } from '$lib/money/format';
 import { kopecksToText } from '$lib/money/kopecks';
@@ -113,4 +114,25 @@ export function saleProductLine(sale: TSale): TOrderLine {
         barcodes: sale.barcode === '' ? [] : [sale.barcode],
         quantity: sale.units
     };
+}
+
+/**
+ * A calendar day `YYYY-MM-DD` as the day and the month in full — «20 ноября» — and with its year — «20 ноября 2025 г.» — when it
+ * is not of the year `now` stands in, so a day of last year is never taken for one of this.
+ */
+export function dayMonthText(day: string, lang: TLocale, now: Date = new Date()): string {
+    const sameYear = Number(day.slice(0, 4)) === zoneCalendarDay(now).year;
+    return formatDate(`${day}T00:00:00.000Z`, lang, {
+        day: 'numeric',
+        month: 'long',
+        ...(sameYear ? {} : { year: 'numeric' as const }),
+        timeZone: 'UTC'
+    });
+}
+
+/** «300 ₽», «300 ₽ и 320 ₽», «300 ₽, 310 ₽ и 320 ₽»: the names joined as a sentence joins them. */
+export function listText(items: readonly string[], lang: TLocale): string {
+    return items.length < 2
+        ? items.join('')
+        : `${items.slice(0, -1).join(', ')} ${t('profit.notCounted.and', lang)} ${items[items.length - 1]}`;
 }

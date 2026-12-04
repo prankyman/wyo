@@ -18,7 +18,7 @@ UPDATE money_documents SET total =
     (SELECT coalesce(sum(payout), 0) FROM sales WHERE sales.document_id = money_documents.id AND kind = 'sale' AND row_kind = ''
          AND waiting = 0 AND test = 0)
   - (SELECT coalesce(sum(amount), 0) FROM charges WHERE charges.document_id = money_documents.id AND role = 'beyond')
-WHERE money_documents.account_id = ?;
+WHERE money_documents.account_id = ? AND money_documents.source = 'read';
 
 -- name: DeleteChargesOfDaysButDocument :exec
 DELETE FROM charges WHERE account_id = sqlc.arg(account_id) AND document_id != sqlc.arg(document_id)
@@ -72,8 +72,9 @@ WHERE id = sqlc.arg(id);
 UPDATE sales SET number = ? WHERE id = ?;
 
 -- name: RecountWorkedOutPayouts :exec
-UPDATE sales SET payout = revenue - (SELECT coalesce(sum(amount), 0) FROM charges WHERE charges.sale_id = sales.id AND role = 'inside')
-WHERE sales.account_id = ? AND final = 1 AND payout_worked_out = 1 AND revenue IS NOT NULL;
+UPDATE sales SET payout = coalesce(payout_base, revenue)
+    - (SELECT coalesce(sum(amount), 0) FROM charges WHERE charges.sale_id = sales.id AND role = 'inside')
+WHERE sales.account_id = ? AND final = 1 AND payout_worked_out = 1 AND coalesce(payout_base, revenue) IS NOT NULL;
 
 -- name: UpsertMoneyControl :exec
 INSERT INTO money_controls (account_id, from_day, to_day, control, read_at) VALUES (?, ?, ?, ?, ?)

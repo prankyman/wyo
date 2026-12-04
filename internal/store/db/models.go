@@ -92,6 +92,7 @@ type Charge struct {
 	Bonus        int64
 	Campaign     string
 	CampaignName string
+	Unmatched    string
 }
 
 type CostPrice struct {
@@ -429,6 +430,10 @@ type MoneyDocument struct {
 	Control   sql.NullInt64
 	Total     int64
 	ReadAt    int64
+	Source    string
+	Contract  string
+	Title     string
+	Issued    string
 }
 
 type MyStock struct {
@@ -580,6 +585,9 @@ type Sale struct {
 	DocumentID      sql.NullInt64
 	RowKind         string
 	DayOnly         int64
+	Split           int64
+	PayoutBase      sql.NullInt64
+	FromDocument    int64
 }
 
 type SaleCharge struct {

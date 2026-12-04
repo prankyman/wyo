@@ -24,6 +24,9 @@ type Data struct {
 	Prices []store.CostPrice
 	Tax    profit.Tax
 	Rules  map[string]AdvertisingRule
+	// FileMoney are the marketplaces, by their code, whose money comes only in a file the owner loads (money.file, Plan 16): their
+	// sales are covered only once a loaded document made them final.
+	FileMoney map[string]bool
 }
 
 // AdvertisingRule is how a marketplace's advertising is counted (Plan 12, from its adapter's description): whether its money
@@ -121,8 +124,8 @@ func Count(d Data) Counted {
 	}
 
 	keys := map[string][]Key{}
-	records := recordsOf(c, codes, d.Records, keys, d.Rules)
-	sold := recordsOf(c, codes, d.Sales, keys, d.Rules)
+	records := recordsOf(c, codes, d.Records, keys, d.Rules, d.FileMoney)
+	sold := recordsOf(c, codes, d.Sales, keys, d.Rules, d.FileMoney)
 	beyond := beyondOf(c, codes, d.Charges, keys, d.Rules)
 	advertising := advertisingOf(c, codes, d.Advertising, keys, d.Rules)
 
@@ -142,8 +145,10 @@ func Count(d Data) Counted {
 }
 
 // recordsOf turns the store's records into the profit function's, each named by its matched product, and notes the keys of
-// every product a record names. A charge whose kind its marketplace's rule names as advertising is of the group advertising.
+// every product a record names. A charge whose kind its marketplace's rule names as advertising is of the group advertising. A
+// record of a marketplace of fileMoney needs a loaded file to be covered.
 func recordsOf(c Catalogue, codes map[int64]string, list []store.Sale, keys map[string][]Key, rules map[string]AdvertisingRule,
+	fileMoney map[string]bool,
 ) []profit.Record {
 	out := make([]profit.Record, 0, len(list))
 
@@ -158,7 +163,7 @@ func recordsOf(c Catalogue, codes map[int64]string, list []store.Sale, keys map[
 		out = append(out, profit.Record{
 			Account: s.AccountID, Marketplace: codes[s.AccountID], Kind: s.Kind, Order: s.Order, Product: id, Units: s.Units, Day: s.Day,
 			Revenue: s.Revenue, Payout: s.Payout, PayoutWorkedOut: s.PayoutWorkedOut, Charges: charges, Currency: s.Currency,
-			Final: s.Final, Test: s.Test, Waiting: s.Waiting,
+			Final: s.Final, Test: s.Test, Waiting: s.Waiting, NeedsFile: fileMoney[codes[s.AccountID]],
 		})
 	}
 

@@ -23,7 +23,8 @@ import (
 	"github.com/prankyman/wyo/internal/testkit/synckit"
 )
 
-// The six methods of Мегамаркет the wyo server calls, as the fake's call log writes their paths (without the host), and which of
+// The nine methods of Мегамаркет the wyo server calls — the six reading methods and the three of the advertising report (Plan 16),
+// which only ask for a report of the seller's own data — as the fake's call log writes their paths (without the host), and which of
 // them carry the token in a field of the body (data.token) instead of in the header X-Merchant-Token.
 var (
 	megamarketOrderPaths = []string{"/api/market/v1/orderService/order/search", "/api/market/v2/orderService/order/get"}
@@ -31,10 +32,12 @@ var (
 	megamarketHeaderPaths = []string{
 		"/api/merchantIntegration/cc/v1/store/find", "/api/merchantIntegration/assortment/v1/card/get",
 		"/api/merchantIntegration/assortment/v1/card/getAttributes", "/api/merchantIntegration/assortment/v1/stock/get",
+		"/api/merchantIntegration/report/v1/ads/create", "/api/merchantIntegration/report/v1/status/get",
+		"/api/merchantIntegration/report/v1/file/get",
 	}
 )
 
-// megamarketTokenHeader is the header the four methods that are not the orders' carry the token in.
+// megamarketTokenHeader is the header the seven methods that are not the orders' carry the token in.
 const megamarketTokenHeader = "X-Merchant-Token"
 
 // megamarketShipments are the numbers the fake gives the shipments seedMegamarketOrders makes: the first one is DBS at the
@@ -277,7 +280,7 @@ func TestAMegamarketTokenStaysInItsHeaderOrBodyFieldAndTheBuyerIsNowhere(t *test
 		}
 	}
 
-	// Мегамаркет's money is loaded by the owner (Plan 16): its canary proves the catalogue, the stock and its six methods.
+	// Мегамаркет's money is loaded by the owner (Plan 16): its canary proves the catalogue, the stock and its nine methods.
 	theReadingsAreInTheJournal(t, rows, []string{string(marketplace.ProductsRead), string(marketplace.StockRead)},
 		slices.Concat(megamarketOrderPaths, megamarketHeaderPaths)...)
 
@@ -314,7 +317,7 @@ func TestAMegamarketTokenStaysInItsHeaderOrBodyFieldAndTheBuyerIsNowhere(t *test
 }
 
 // onlyWhereTheRouteSays reads the fake Мегамаркет's call log: it keeps a state per token and replaces the token by [redacted]
-// wherever it appears in a call, so the four methods that take it in the header must show it there and nowhere else, and the
+// wherever it appears in a call, so the seven methods that take it in the header must show it there and nowhere else, and the
 // two order methods must show it in the body's data.token and nowhere else, with no header carrying it.
 func onlyWhereTheRouteSays(t *testing.T, control *fakekit.Control, canary string) {
 	t.Helper()
@@ -333,7 +336,7 @@ func onlyWhereTheRouteSays(t *testing.T, control *fakekit.Control, canary string
 	for _, c := range calls {
 		inBody := slices.Contains(megamarketOrderPaths, c.Path)
 		if !inBody && !slices.Contains(megamarketHeaderPaths, c.Path) {
-			t.Fatalf("a call to %s: not one of the six methods the wyo server reads with: %+v", c.Path, c)
+			t.Fatalf("a call to %s: not one of the nine methods the wyo server reads with: %+v", c.Path, c)
 		}
 
 		seen[c.Path]++

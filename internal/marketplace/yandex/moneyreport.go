@@ -70,7 +70,8 @@ func (a *Adapter) reportFile(ctx context.Context, conn marketplace.Conn, from, t
 }
 
 // reportOf makes one report: it is started by start (the method's name is the one named in a refusal that says the answer cannot be
-// read), looked at until it is done, and its file is fetched. It gives the file's bytes, or nil when Яндекс Маркет has no data.
+// read), looked at until it is done, and its file is fetched, by the one loop of every report a marketplace makes on request
+// (adapterkit.Report). It gives the file's bytes, or nil when Яндекс Маркет has no data.
 func (a *Adapter) reportOf(ctx context.Context, conn marketplace.Conn, method string, start startReport) ([]byte, error) {
 	business, err := a.business(ctx, conn)
 	if err != nil {
@@ -82,74 +83,89 @@ func (a *Adapter) reportOf(ctx context.Context, conn marketplace.Conn, method st
 		return nil, err
 	}
 
+	return adapterkit.Report(ctx, adapterkit.ReportCalls{
+		Start: func(ctx context.Context) (string, time.Duration, error) {
+			return a.startedReport(ctx, client, business, method, start)
+		},
+		Look: func(ctx context.Context, id string) (adapterkit.ReportLook, error) {
+			return lookAtReport(ctx, client, id)
+		},
+		Fetch:    func(ctx context.Context, link string) ([]byte, error) { return a.fetchReport(ctx, conn, link) },
+		Wait:     a.opts.Wait,
+		Looks:    maxPolls,
+		MinWait:  minPoll,
+		MaxWait:  maxPoll,
+		NotReady: ownRefusal(codeReportNotReady, nil),
+	})
+}
+
+// startedReport asks for the report and gives its number and how long Яндекс Маркет says it takes.
+func (a *Adapter) startedReport(ctx context.Context, client *yandexapi.ClientWithResponses, business int64, method string, start startReport) (string, time.Duration, error) {
 	asked, err := start(ctx, client, business)
 	if err != nil {
-		return nil, err
+		return "", 0, err
 	}
 
 	if asked.status != http.StatusOK {
-		return nil, refusalOf(asked.status, asked.body, categoryFinance)
+		return "", 0, refusalOf(asked.status, asked.body, categoryFinance)
 	}
 
 	if asked.made == nil || asked.made.Result == nil || asked.made.Result.ReportId == "" {
-		return nil, ownRefusal(codeAnswerUnreadable, map[string]any{"method": method})
+		return "", 0, ownRefusal(codeAnswerUnreadable, map[string]any{"method": method})
 	}
 
-	link, err := a.finished(ctx, client, asked.made.Result.ReportId, asked.made.Result.EstimatedGenerationTime)
-	if err != nil || link == "" {
-		return nil, err
-	}
-
-	return a.fetchReport(ctx, conn, link)
+	return asked.made.Result.ReportId, estimated(asked.made.Result.EstimatedGenerationTime), nil
 }
 
-// finished looks at a report, after the wait it says it needs, until it is done, and gives the link of its file; empty when
-// there is no data. A report that failed, or is too large, or is not done after maxPolls looks, is a refusal.
-func (a *Adapter) finished(ctx context.Context, client *yandexapi.ClientWithResponses, id string, estimate int64) (string, error) {
-	for range maxPolls {
-		if err := a.opts.Wait(ctx, pollWait(estimate)); err != nil {
-			return "", err
-		}
-
-		res, err := client.GetReportInfoWithResponse(ctx, id, &yandexapi.GetReportInfoParams{})
-		if err != nil {
-			return "", err
-		}
-
-		if res.StatusCode() != http.StatusOK {
-			return "", refusalOf(res.StatusCode(), res.Body, categoryFinance)
-		}
-
-		if res.JSON200 == nil || res.JSON200.Result == nil {
-			return "", ownRefusal(codeAnswerUnreadable, map[string]any{"method": "getReportInfo"})
-		}
-
-		info := res.JSON200.Result
-
-		switch {
-		case adapterkit.Value(info.SubStatus) == yandexapi.NODATA:
-			return "", nil
-		case adapterkit.Value(info.SubStatus) == yandexapi.TOOLARGE:
-			return "", ownRefusal(codeReportTooLarge, nil)
-		case info.Status == yandexapi.ReportStatusTypeFAILED:
-			return "", ownRefusal(codeReportFailed, nil)
-		case info.Status == yandexapi.ReportStatusTypeDONE && adapterkit.Value(info.File) != "":
-			return *info.File, nil
-		case info.Status == yandexapi.ReportStatusTypeDONE:
-			return "", ownRefusal(codeAnswerUnreadable, map[string]any{"method": "getReportInfo"})
-		}
-
-		if info.EstimatedGenerationTime != nil {
-			estimate = *info.EstimatedGenerationTime
-		}
+// lookAtReport looks at a report: done with the link of its file, done without data, or not yet, with the time Яндекс Маркет now says
+// it takes. A report that failed, or is too large, or whose answer cannot be read, is a refusal.
+func lookAtReport(ctx context.Context, client *yandexapi.ClientWithResponses, id string) (adapterkit.ReportLook, error) {
+	res, err := client.GetReportInfoWithResponse(ctx, id, &yandexapi.GetReportInfoParams{})
+	if err != nil {
+		return adapterkit.ReportLook{}, err
 	}
 
-	return "", ownRefusal(codeReportNotReady, nil)
+	if res.StatusCode() != http.StatusOK {
+		return adapterkit.ReportLook{}, refusalOf(res.StatusCode(), res.Body, categoryFinance)
+	}
+
+	if res.JSON200 == nil || res.JSON200.Result == nil {
+		return adapterkit.ReportLook{}, ownRefusal(codeAnswerUnreadable, map[string]any{"method": "getReportInfo"})
+	}
+
+	info := res.JSON200.Result
+
+	switch {
+	case adapterkit.Value(info.SubStatus) == yandexapi.NODATA:
+		return adapterkit.ReportLook{Done: true}, nil
+	case adapterkit.Value(info.SubStatus) == yandexapi.TOOLARGE:
+		return adapterkit.ReportLook{}, ownRefusal(codeReportTooLarge, nil)
+	case info.Status == yandexapi.ReportStatusTypeFAILED:
+		return adapterkit.ReportLook{}, ownRefusal(codeReportFailed, nil)
+	case info.Status == yandexapi.ReportStatusTypeDONE && adapterkit.Value(info.File) != "":
+		return adapterkit.ReportLook{Done: true, File: *info.File}, nil
+	case info.Status == yandexapi.ReportStatusTypeDONE:
+		return adapterkit.ReportLook{}, ownRefusal(codeAnswerUnreadable, map[string]any{"method": "getReportInfo"})
+	}
+
+	var look adapterkit.ReportLook
+
+	if info.EstimatedGenerationTime != nil {
+		wait := estimated(*info.EstimatedGenerationTime)
+		look.Estimate = &wait
+	}
+
+	return look, nil
+}
+
+// estimated is the time a report says it takes, which Яндекс Маркет gives in milliseconds.
+func estimated(milliseconds int64) time.Duration {
+	return time.Duration(milliseconds) * time.Millisecond
 }
 
 // pollWait is how long to wait before a look at a report that says it takes estimate milliseconds, within minPoll and maxPoll.
 func pollWait(estimate int64) time.Duration {
-	return min(max(time.Duration(estimate)*time.Millisecond, minPoll), maxPoll)
+	return adapterkit.PollWait(estimated(estimate), minPoll, maxPoll)
 }
 
 // fetchReport downloads the file of a report from its link, through the same Doer as every other call, and without the key: the

@@ -181,11 +181,11 @@ test('a Мегамаркет account lists its shops, learns its places from ord
     );
     await expect(table.getByTestId('stock-table-product-cell-state-MUG')).toHaveCount(0);
 
-    // The wyo server only read: every call it made is one of the six reading methods.
+    // The wyo server only read: every call it made is one of the nine methods that read or ask for a report of the seller's own data.
     const calls = await fakeMegamarketCalls(token);
     expect(calls.length, 'the wyo server called the fake').toBeGreaterThan(0);
     const writes = calls.filter((call) => !FAKE_MEGAMARKET_READS.some((end) => call.path.endsWith(end)));
-    expect(writes, 'a call that is not one of the six reading methods').toEqual([]);
+    expect(writes, 'a call that is not one of the nine methods').toEqual([]);
     expect(requests.outside([baseURL!])).toEqual([]);
 });
 

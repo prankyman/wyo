@@ -299,17 +299,25 @@ func (e *Engine) moneyNames(ctx context.Context, a account, conn marketplace.Con
 	}})
 }
 
-// storedMoney turns a document read into the rows the store keeps.
+// storedMoney turns a document read, or loaded from a file, into the rows the store keeps; a loaded document's Total is its own
+// sum.
 func storedMoney(doc marketplace.MoneyDocument, byDays bool) store.MoneyRows {
 	rows := store.MoneyRows{
-		MoneyDocument: store.MoneyDocument{Number: doc.Number, From: doc.From, To: doc.To, Version: doc.Version, Control: doc.Control},
-		ByDays:        byDays,
+		MoneyDocument: store.MoneyDocument{
+			Number: doc.Number, From: doc.From, To: doc.To, Version: doc.Version, Control: doc.Control, Contract: doc.Contract, Title: doc.Title,
+			Issued: doc.Issued,
+		},
+		ByDays: byDays,
+	}
+
+	if doc.Sum != nil {
+		rows.Total = *doc.Sum
 	}
 
 	for _, s := range doc.Sales {
 		sale := storedSales([]marketplace.Sale{s.Sale})[0]
 		sale.RowKind = s.RowKind
-		rows.Sales = append(rows.Sales, store.MoneySale{Sale: sale, ByOrder: s.ByOrder})
+		rows.Sales = append(rows.Sales, store.MoneySale{Sale: sale, ByOrder: s.ByOrder, PayoutFrom: s.PayoutFrom, Words: s.Words})
 	}
 
 	for _, c := range doc.Charges {

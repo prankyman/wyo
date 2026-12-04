@@ -192,8 +192,10 @@ var readings = map[string][]reading{
 	},
 	"megamarket": {
 		// The new shipments are searched at each of the 47 readings of the orders (one page), and read by order/get once, at the first;
-		// their states are read by order/get at every reading, one request of at most 50.
-		{"/api/market/v1/orderService/order/search", 47},
+		// their states are read by order/get at every reading, one request of at most 50. The sales (Plan 16) search the delivered
+		// shipments too: the quick reading of the last 30 days at each of its 47 readings, and the history of a year once, a month a
+		// window — 13 windows, since a year back from the 18th is the last 12 days of a month, 11 whole months and 18 days.
+		{"/api/market/v1/orderService/order/search", 47 + 47 + 13},
 		{"/api/market/v2/orderService/order/get", 1 + 47},
 		// The catalogue's one page of cards and its one request of the names, every hour.
 		{"/api/merchantIntegration/assortment/v1/card/get", 24},
@@ -303,8 +305,9 @@ func TestAMadeUpDayReachesOnlyTheMarketplacesOfTheAccounts(t *testing.T) {
 					}
 
 					if code == "megamarket" {
-						// Мегамаркет has no reading of sales; every call its fake logged is one of its six reading methods.
-						onlyTheSixReadingMethodsOfMegamarket(t, calls)
+						// Мегамаркет's sales are read by order/search, counted above; the two shipments the day starts with are not
+						// delivered, so no sale is kept. Every call its fake logged is one of its nine methods.
+						onlyTheNineMethodsOfMegamarket(t, calls)
 
 						continue
 					}
@@ -325,17 +328,18 @@ func TestAMadeUpDayReachesOnlyTheMarketplacesOfTheAccounts(t *testing.T) {
 	}
 }
 
-// onlyTheSixReadingMethodsOfMegamarket fails for a call in the fake Мегамаркет's log that is not a POST of one of the six methods
-// the wyo server reads with (rule R3: with «Внешний API» empty it only reads): the two order methods, the shops, the catalogue's
-// two and the stock. It also fails unless every one of the six was asked in the day.
-func onlyTheSixReadingMethodsOfMegamarket(t *testing.T, calls []fakekit.Call) {
+// onlyTheNineMethodsOfMegamarket fails for a call in the fake Мегамаркет's log that is not a POST of one of the nine methods the
+// wyo server reads with (rule R3: with «Внешний API» empty it only reads): the two order methods, the shops, the catalogue's two,
+// the stock, and the three of the advertising report, which only ask for a report of the seller's own data (Plan 16). It also fails
+// unless every one of the nine was asked in the day.
+func onlyTheNineMethodsOfMegamarket(t *testing.T, calls []fakekit.Call) {
 	t.Helper()
 
 	seen := map[string]bool{}
 
 	for _, c := range calls {
 		if c.Method != http.MethodPost || (!slices.Contains(megamarketOrderPaths, c.Path) && !slices.Contains(megamarketHeaderPaths, c.Path)) {
-			t.Errorf("the wyo server called %s %s at the fake Мегамаркет: not one of its six reading methods", c.Method, c.Path)
+			t.Errorf("the wyo server called %s %s at the fake Мегамаркет: not one of its nine methods", c.Method, c.Path)
 		}
 
 		seen[c.Path] = true

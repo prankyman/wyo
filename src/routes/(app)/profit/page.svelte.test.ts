@@ -1,7 +1,9 @@
-import { screen, within } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     accountOf,
+    FOURTH_MARKETPLACE_CODE,
+    FOURTH_MARKETPLACE_NAME,
     MARKETPLACE,
     MARKETPLACE_CODE,
     MARKETPLACE_NAME,
@@ -17,10 +19,14 @@ import {
     campaignListOf,
     campaignOf,
     costProductOf,
+    coverageOf,
+    moneyAccountOf,
+    moneyFileLoadedOf,
     moneyDocumentListOf,
     profitAnswerOf,
     profitProductOf,
     readingOf,
+    reportDocumentOf,
     saleOf,
     totalsOf,
     uncountedOf
@@ -44,10 +50,11 @@ vi.mock('$app/navigation', async () => (await import('$test/support/navigation')
 // The page reads the API itself only for the campaigns of a product a press opened; every other call is the load's.
 vi.mock('$lib/api/api', async (original) => {
     const actual = await original<typeof import('$lib/api/api')>();
-    return { ...actual, api: { ...actual.api, get: vi.fn() } };
+    return { ...actual, api: { ...actual.api, get: vi.fn(), post: vi.fn(), delete: vi.fn() } };
 });
 
 import { api } from '$lib/api/api';
+import { invalidateAll } from '$app/navigation';
 import Page from './+page.svelte';
 
 const get = vi.mocked(api.get);
@@ -102,6 +109,8 @@ afterEach(() => {
     vi.useRealTimers();
     resetPage();
     get.mockReset();
+    vi.mocked(api.post).mockReset();
+    vi.mocked(api.delete).mockReset();
 });
 
 describe('«Прибыль»', () => {
@@ -420,6 +429,131 @@ describe('«Прибыль»', () => {
         expect(screen.getByTestId('profit-refusal')).toHaveAttribute('role', 'alert');
         expect(screen.getByTestId('profit-retry')).toBeInTheDocument();
         expect(screen.queryByTestId('profit-cards')).toBeNull();
+    });
+
+    describe('a marketplace whose money comes in a file the owner loads', () => {
+        const FILE_ACCOUNT = { accountId: 7, accountName: 'Магазин одежды' };
+        const answer = (
+            totals = uncountedOf({ withoutCost: 0, coverage: coverageOf({ counted: 0, uncovered: 12 }) })
+        ) =>
+            profitAnswerOf({
+                business: totals,
+                marketplaces: [
+                    {
+                        marketplace: FOURTH_MARKETPLACE_CODE,
+                        totals,
+                        accounts: [{ ...FILE_ACCOUNT, totals }]
+                    },
+                    {
+                        marketplace: MARKETPLACE_CODE,
+                        totals: totalsOf(),
+                        accounts: [{ accountId: 9, accountName: 'Другой', totals: totalsOf() }]
+                    }
+                ],
+                readings: [readingOf({ marketplace: FOURTH_MARKETPLACE_CODE })],
+                moneyReadings: [
+                    moneyReadingOf({
+                        marketplace: FOURTH_MARKETPLACE_CODE,
+                        reads: false,
+                        readAt: undefined,
+                        historyBegun: false,
+                        loadsFile: true,
+                        filesLoaded: 0
+                    }),
+                    moneyReadingOf({ accountId: 9, accountName: 'Другой' })
+                ]
+            });
+
+        it('gives the card of that marketplace the button, the returns note and the steps, and the business card the names of the cards that hold the button, and no card of another marketplace anything', () => {
+            renderPageWith(Page, pageData({ profit: answer() }));
+
+            const card = within(screen.getByTestId(`profit-marketplace-${FOURTH_MARKETPLACE_CODE}`));
+            expect(card.getByTestId(`profit-marketplace-${FOURTH_MARKETPLACE_CODE}-upload-load`)).toBeInTheDocument();
+            expect(card.getByTestId(`profit-marketplace-${FOURTH_MARKETPLACE_CODE}-returns`)).toBeInTheDocument();
+            expect(card.getByTestId(`profit-marketplace-${FOURTH_MARKETPLACE_CODE}-howto`)).toBeInTheDocument();
+            expect(
+                spaced(
+                    card.getByTestId(`profit-marketplace-${FOURTH_MARKETPLACE_CODE}-not-counted-noReport`).textContent
+                )
+            ).toContain(`Прибыль ${FOURTH_MARKETPLACE_NAME}а не посчитана`);
+            expect(
+                spaced(
+                    within(screen.getByTestId('profit-business')).getByTestId('profit-business-not-counted-noReport')
+                        .textContent
+                )
+            ).toContain(`на карточках маркетплейсов: ${FOURTH_MARKETPLACE_NAME}.`);
+            expect(within(screen.getByTestId('profit-business')).queryByTestId('profit-business-upload')).toBeNull();
+            expect(screen.queryByTestId(`profit-marketplace-${MARKETPLACE_CODE}-upload`)).toBeNull();
+            expect(screen.queryByTestId(`profit-marketplace-${MARKETPLACE_CODE}-returns`)).toBeNull();
+        });
+
+        it('does not say that the account’s money documents are not read: for it a report is a file the owner loads, and the section of loaded reports says to load one', () => {
+            renderPageWith(
+                Page,
+                pageData({
+                    profit: answer(),
+                    documents: moneyDocumentListOf({
+                        accounts: [
+                            moneyAccountOf({ ...FILE_ACCOUNT, marketplace: FOURTH_MARKETPLACE_CODE, documents: [] })
+                        ]
+                    })
+                })
+            );
+
+            expect(screen.queryByTestId('profit-note-noMoneyReads-7')).toBeNull();
+            expect(screen.queryByTestId('profit-note-moneyNotRead-7')).toBeNull();
+            expect(screen.getByTestId('profit-documents-7-none')).toHaveTextContent(
+                'не загружено ни одного финансового отчёта'
+            );
+        });
+
+        it('reads the page’s numbers again after a report is loaded', async () => {
+            const loaded = vi.mocked(api.post);
+            renderPageWith(Page, pageData({ profit: answer() }));
+            vi.mocked(invalidateAll).mockClear();
+            loaded.mockResolvedValue({ ok: true, data: moneyFileLoadedOf() });
+
+            await fireEvent.change(screen.getByTestId(`profit-marketplace-${FOURTH_MARKETPLACE_CODE}-upload-picker`), {
+                target: { files: [new File([new Uint8Array([80, 75])], 'report.xlsx')] }
+            });
+            await fireEvent.click(screen.getByTestId(`profit-marketplace-${FOURTH_MARKETPLACE_CODE}-upload-load`));
+
+            await waitFor(() => expect(invalidateAll).toHaveBeenCalledTimes(1));
+            expect(loaded).toHaveBeenCalledWith(
+                '/api/v1/accounts/7/money/file',
+                expect.objectContaining({ name: 'report.xlsx' })
+            );
+        });
+
+        it('reads the page’s numbers again after a loaded report is removed', async () => {
+            vi.mocked(api.delete).mockResolvedValue({ ok: true, data: undefined });
+            renderPageWith(
+                Page,
+                pageData({
+                    profit: answer(),
+                    documents: moneyDocumentListOf({
+                        accounts: [
+                            moneyAccountOf({
+                                ...FILE_ACCOUNT,
+                                marketplace: FOURTH_MARKETPLACE_CODE,
+                                documents: [reportDocumentOf()]
+                            })
+                        ]
+                    })
+                })
+            );
+            vi.mocked(invalidateAll).mockClear();
+
+            await fireEvent.click(
+                within(screen.getByTestId('profit-documents-7-files-table')).getByTestId(
+                    'profit-documents-7-files-remove'
+                )
+            );
+            await fireEvent.click(screen.getByTestId('profit-documents-remove-window-confirm'));
+
+            await waitFor(() => expect(invalidateAll).toHaveBeenCalledTimes(1));
+            expect(api.delete).toHaveBeenCalledTimes(1);
+        });
     });
 
     describe('the tab «По товарам»', () => {

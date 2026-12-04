@@ -52,11 +52,25 @@ type MoneyDocumentRef struct {
 }
 
 // MoneyDocument is one money document read whole: its rows of the money of sales and returns, and its charges.
+//
+// A document the owner loads from a file (the part money.file, Plan 16) also gives what the file says of itself: Contract, the
+// marketplace's words of the contract the document is of (one contract may hold several shops of the seller); Title and Issued,
+// the document's own number and day (YYYY-MM-DD) as the marketplace writes them; and Sum, the file's own sum of its rows where
+// its columns add up to what the marketplace paid (what it owes the seller less what the seller owes it). Its Control is
+// compared with Sum, not with the wyo server's sum of what it counts: the file's rows of shops whose keys are not in wyo count
+// in no account's sales, yet the payment holds them. Unknown are the marketplace's words of the kinds of rows the adapter does not
+// know: their money is counted as GroupOther, and the wyo server notes each word in the journal.
 type MoneyDocument struct {
 	MoneyDocumentRef
 
 	Sales   []MoneySale
 	Charges []MoneyCharge
+
+	Contract string
+	Title    string
+	Issued   string
+	Sum      *int64
+	Unknown  []string
 }
 
 // MoneySale is the money of one sale or return in a money document: the record as sales.read keys it (Sale.Number), with its
@@ -70,11 +84,24 @@ type MoneyDocument struct {
 //
 // RowKind is the document's own word of a row whose meaning the marketplace does not document (a row of a kind of document its
 // description does not explain): such a row is listed in the marketplace's words and counted nowhere (Sale.Waiting).
+//
+// PayoutFrom (Plan 16) is the money a document gives for the goods of an order as one amount — no product named, ByOrder set — of
+// which the payout is worked out: the payout is it less the order's charges kept inside it (Sale.Charges), and the record's own
+// revenue is kept. The wyo server splits such an order's money between the order's records in proportion to their revenue (the
+// prices of the products in the order) and says so. Words are the document's own words of that money («Товары продавцов»), shown
+// when no account read the order.
 type MoneySale struct {
 	Sale
 
-	ByOrder bool
-	RowKind string
+	ByOrder    bool
+	RowKind    string
+	PayoutFrom *int64
+	Words      string
+}
+
+// OrderMoney says the money names its order and no product of it: the wyo server gives it to the order's records by their prices.
+func (s MoneySale) OrderMoney() bool {
+	return s.ByOrder && s.Product == "" && s.Card == "" && s.Barcode == "" && s.Article == "" && s.Size == ""
 }
 
 // MoneyCharge is one charge of a money document that the marketplace keeps beyond the payout of a sale — delivery, storage,
@@ -131,6 +158,16 @@ type MoneyReader interface {
 // its documents (a balance of a month): the totals of the recent periods.
 type MoneyControlReader interface {
 	MoneyControls(ctx context.Context, conn Conn, now time.Time) ([]MoneyControl, error)
+}
+
+// MoneyFileReader is the part money.file (Plan 16): the money document of a file the owner downloaded from the marketplace's
+// cabinet and loads into wyo as it is — for a marketplace whose API gives no money (Мегамаркет's financial report). The adapter
+// alone knows the file: ReadMoneyFile turns its bytes into the document of the shape money.read gives, or refuses the whole file
+// with a *Refusal that names what is wrong — a column by its name, a row by its number, never a value of the file. It reads only
+// the bytes it is given and calls nobody. The wyo server stores and counts a loaded document as a read one: loaded again, it
+// replaces its rows whole; its amounts are final; its control total marks it and never corrects it.
+type MoneyFileReader interface {
+	ReadMoneyFile(file []byte) (MoneyDocument, error)
 }
 
 // MoneyName is the marketplace's own name of a kind of charge that its documents name only by a number (a list of the types of

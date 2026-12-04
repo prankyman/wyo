@@ -20,6 +20,7 @@ import (
 	"github.com/prankyman/wyo/internal/marketplace/megamarket/mmapi/assortment"
 	"github.com/prankyman/wyo/internal/marketplace/megamarket/mmapi/orders"
 	"github.com/prankyman/wyo/internal/marketplace/megamarket/mmapi/stores"
+	"github.com/prankyman/wyo/internal/schedule"
 )
 
 // Code is the adapter's code (the registry takes lower-case letters only).
@@ -71,6 +72,9 @@ type Options struct {
 	TestBase string
 	// Clock gives the moment the first reading of new orders asks from; nil means the real clock.
 	Clock clock.Clock
+	// Wait waits before each look at an advertising report that is being made (status/get); nil is a timer that ends with the
+	// context.
+	Wait schedule.Waiter
 }
 
 // Adapter is the Мегамаркет adapter.
@@ -84,12 +88,17 @@ func New(o Options) *Adapter {
 		o.Clock = clock.Real{}
 	}
 
+	if o.Wait == nil {
+		o.Wait = schedule.TimerWaiter
+	}
+
 	return &Adapter{opts: o}
 }
 
-// Describe implements marketplace.Adapter.
+// Describe implements marketplace.Adapter. The parts of Plan 16 describe themselves in their own files: the sales (sales.go), the
+// advertising (advertising.go) and the money in a file (moneyfile.go).
 func (a *Adapter) Describe() marketplace.Description {
-	return marketplace.Description{
+	d := marketplace.Description{
 		Code: Code, Mark: "rose",
 		KeyFields: []marketplace.KeyField{{Name: fieldToken, Secret: true}},
 		Capabilities: []marketplace.Capability{
@@ -102,9 +111,16 @@ func (a *Adapter) Describe() marketplace.Description {
 		StatesPeriod:         readingPeriod,
 		MaxInFlight:          maxInFlight,
 	}
+
+	describeSales(&d)
+	describeAdvertising(&d)
+	describeMoney(&d)
+
+	return d
 }
 
-// Routes implements marketplace.Adapter: the six reading methods. The two order methods carry the token in their body.
+// Routes implements marketplace.Adapter: the six reading methods, and the methods of the advertising report (advertising.go). The two
+// order methods carry the token in their body.
 func (a *Adapter) Routes() []marketplace.Route {
 	routes := []marketplace.Route{
 		{Method: http.MethodPost, Template: pathSearch, Group: groupAccount, KeyField: keyField},
@@ -115,6 +131,8 @@ func (a *Adapter) Routes() []marketplace.Route {
 		{Method: http.MethodPost, Template: pathStock, Group: groupAccount},
 	}
 
+	routes = append(routes, advertisingRoutes()...)
+
 	for i := range routes {
 		routes[i].Host = host
 	}
@@ -122,7 +140,8 @@ func (a *Adapter) Routes() []marketplace.Route {
 	return routes
 }
 
-// Limit implements marketplace.Adapter: one request a second (groupAccount); a refused request uses its second up.
+// Limit implements marketplace.Adapter: one request a second (groupAccount), for all nine methods; a refused request uses its
+// second up.
 func (a *Adapter) Limit(name string, _ bool) (marketplace.LimitGroup, bool) {
 	if name != groupAccount {
 		return marketplace.LimitGroup{}, false

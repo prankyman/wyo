@@ -2,6 +2,7 @@
     import { marketplaceName } from '$lib/marketplaces/marketplace-name';
     import TestOrderBadge from '$lib/components/orders/TestOrderBadge.svelte';
     import Stack from '$lib/components/ui/Stack.svelte';
+    import StatusBadgeWithHelp from '$lib/components/ui/StatusBadgeWithHelp.svelte';
     import { formatDateTime } from '$lib/i18n/format-date';
     import { localizePath, t } from '$lib/i18n/i18n';
     import type { TLocale } from '$lib/i18n/types';
@@ -16,7 +17,8 @@
      * the charges kept inside the payout by kind (`ChargeBreakdown`, in the marketplace's own words), the payout, the amounts the marketplace shows in words of its own — with the
      * marketplace's status as it came, the stage of the amounts (waiting, preliminary or final) and the link to the record's order on
      * «Заказы». An amount the marketplace did not give is not listed; the revenue and the payout stay as a dash, because a reader
-     * looks for them. A test record carries the mark of a test order.
+     * looks for them. A test record carries the mark of a test order, and a record whose money a document gave for the whole order,
+     * split by wyo between the order's products by their prices (Plan 16), carries the mark of the split (`-split`).
      */
     interface IProps {
         lang: TLocale;
@@ -100,6 +102,14 @@
         <SaleKindBadge {lang} kind={sale.kind} rowKind={sale.rowKind} size="md" testId="{dataTest}-kind" />
         {#if sale.test}
             <TestOrderBadge {lang} testId="{dataTest}-test" />
+        {/if}
+        {#if sale.split}
+            <StatusBadgeWithHelp
+                label={t('sales.split', lang)}
+                tone="info"
+                help={t('sales.split.help', lang)}
+                testId="{dataTest}-split"
+            />
         {/if}
     </div>
     <ProfitFacts {lang} items={facts} dataTest="{dataTest}-facts" />

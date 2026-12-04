@@ -44,5 +44,9 @@ func TestTheAdapterKeepsTheContractAgainstTheFake(t *testing.T) {
 				})
 			},
 		},
+		// The parts of Plan 16, each set up in its own file.
+		Sales:       r.salesFixture(),
+		Advertising: r.advertisingFixture(),
+		MoneyFile:   r.moneyFileFixture(),
 	})
 }

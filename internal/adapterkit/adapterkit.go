@@ -1,8 +1,10 @@
 // Package adapterkit holds the helpers every marketplace adapter shares, written once (rule «everything is a component
 // and is reused»): reading the optional fields of a generated client's answers, writing a marketplace's number as text,
 // cutting a marketplace's long refusal text, telling a success from an answer without a body, cutting a list into
-// requests of at most N, and reading an amount of money as whole kopecks (money.go). It lives outside internal/marketplace, where every folder is an adapter, and knows no
-// marketplace.
+// requests of at most N, reading an amount of money as whole kopecks (money.go), reading the first sheet of an Excel file
+// within fixed limits (Sheet, sheet.go: the one way the wyo server reads an .xlsx, Plan 16), and asking a marketplace for a
+// report file, looking until it is made and fetching it (Report, report.go: Яндекс Маркет's and Мегамаркет's reports). It
+// lives outside internal/marketplace, where every folder is an adapter, and knows no marketplace.
 package adapterkit
 
 import (

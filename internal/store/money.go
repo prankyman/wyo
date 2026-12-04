@@ -25,6 +25,10 @@ const (
 // MoneyDocument is one money document of an account as the wyo server keeps it (table money_documents): the marketplace's own
 // number of it, its days (YYYY-MM-DD, both included), the Version its list gave, the control total the marketplace gives for
 // it (nil when none) and the wyo server's own sum of it (Total: the payouts of its counted sales less its charges beyond them).
+//
+// Source says where it came from: "read" from the marketplace, or "file" — loaded by the owner (Plan 16, migration 0016), whose
+// Total is the file's own sum of its rows, given and never counted again, and whose Contract, Title and Issued are the contract
+// the document is of and its own number and day as the marketplace writes them.
 type MoneyDocument struct {
 	ID        int64
 	AccountID int64
@@ -35,6 +39,10 @@ type MoneyDocument struct {
 	Control   *int64
 	Total     int64
 	ReadAt    time.Time
+	Source    string
+	Contract  string
+	Title     string
+	Issued    string
 }
 
 // Charge is one charge of a money document (table charges) beyond every payout: its kind in the marketplace's words, the wyo
@@ -59,14 +67,24 @@ type Charge struct {
 	// Campaign and CampaignName are the advertising campaign the charge paid for, where the document names one (Plan 12).
 	Campaign     string
 	CampaignName string
+	// Unmatched says the charge is of an order no record of a sale holds (Plan 16): "no_account" — no account of the marketplace
+	// read the order; "no_sale" — an account read the order and not its sale. It counts in no product's profit.
+	Unmatched string
 }
 
 // MoneySale is the money of one record in a money document. ByOrder says the document names the order and not the record's
 // own number: the record of the same order, kind and product is the one.
+//
+// In a document loaded from a file (Plan 16) the money may name the order and no product: the money of the order's goods —
+// PayoutFrom for a sale, Payout taken back for a return — and the order's charges (Charges), which the wyo server divides
+// between the order's records by their prices. Words are the document's own words of the goods' money, shown when no record holds
+// the order.
 type MoneySale struct {
 	Sale
 
-	ByOrder bool
+	ByOrder    bool
+	PayoutFrom *int64
+	Words      string
 }
 
 // MoneyRows is one money document read whole: the document, the money of its records and its charges. ByDays says the
@@ -146,7 +164,8 @@ func (q *Queries) MoneyDocumentsOfAccount(ctx context.Context, accountID int64) 
 func moneyDocumentOf(r db.MoneyDocument) MoneyDocument {
 	return MoneyDocument{
 		ID: r.ID, AccountID: r.AccountID, Number: r.Number, From: r.FromDay, To: r.ToDay, Version: r.Version,
-		Control: pointer(r.Control), Total: r.Total, ReadAt: moment(r.ReadAt),
+		Control: pointer(r.Control), Total: r.Total, ReadAt: moment(r.ReadAt), Source: r.Source, Contract: r.Contract, Title: r.Title,
+		Issued: r.Issued,
 	}
 }
 
@@ -394,7 +413,7 @@ func (q *Queries) ChargesOfDays(ctx context.Context, from, to string) ([]Charge,
 		out = append(out, Charge{
 			ID: r.ID, DocumentID: r.DocumentID, AccountID: r.AccountID, Kind: r.Kind, Group: r.ChargeGroup, Amount: r.Amount, Day: r.Day,
 			Order: r.OrderNumber, Product: r.Product, Card: r.Card, Size: r.Size, Barcode: r.Barcode, Article: r.Article, Currency: r.Currency,
-			Bonus: r.Bonus, Campaign: r.Campaign, CampaignName: r.CampaignName,
+			Bonus: r.Bonus, Campaign: r.Campaign, CampaignName: r.CampaignName, Unmatched: r.Unmatched,
 		})
 	}
 

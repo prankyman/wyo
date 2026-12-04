@@ -34,6 +34,13 @@ type SalesFixture struct {
 	// SellOwn makes a sale from the marketplace's own warehouse that its daily reading sees (DailySalesReader) and gives the
 	// order's number; nil for an adapter without a daily reading.
 	SellOwn func(t *testing.T, key map[string]string) string
+	// NoReturns says the marketplace's API gives no return of a sale at all (Мегамаркет's, Plan 16): the case then makes and
+	// checks no return, Return stays nil, and the case's name for it says it is not checked.
+	NoReturns bool
+	// NoPayout says the marketplace's API gives no payout of a sale at all, only the prices (Мегамаркет's, Plan 16): the case then
+	// demands that a sale carries no payout, never one worked out, and makes no sale «without a payout yet», SellWithoutPayout stays
+	// nil, and the case's name for it says it is not checked.
+	NoPayout bool
 }
 
 // The cases of the parts of Plan 10.
@@ -107,7 +114,8 @@ func ofOrder(list []marketplace.Sale, order string, kind marketplace.SaleKind) [
 func salesRead(t *testing.T, f Fixture) {
 	r := implements[marketplace.SalesReader](t, f.Adapter, marketplace.SalesRead)
 	s := f.Sales
-	expect(t, s.Sell != nil && s.Return != nil && s.SellWithoutPayout != nil, "the fixture gives no way to sell and return at the fake")
+	expect(t, s.Sell != nil && (s.NoReturns || s.Return != nil) && (s.NoPayout || s.SellWithoutPayout != nil),
+		"the fixture gives no way to sell and return at the fake")
 
 	desc := f.Adapter.Describe()
 	expect(t, desc.SalesHistory > 0 && desc.SalesHistory <= 366*24*time.Hour,
@@ -117,26 +125,65 @@ func salesRead(t *testing.T, f Fixture) {
 	conn := f.Conn(t, key)
 	since := f.Now.Add(-salesWindow)
 
-	sold, returned, unpaid := s.Sell(t, key), s.Sell(t, key), s.SellWithoutPayout(t, key)
-	s.Return(t, key, returned)
+	sold := s.Sell(t, key)
+
+	var returned, unpaid string
+
+	if !s.NoReturns {
+		returned = s.Sell(t, key)
+	}
+
+	if !s.NoPayout {
+		unpaid = s.SellWithoutPayout(t, key)
+	}
+
+	if !s.NoReturns {
+		s.Return(t, key, returned)
+	}
 
 	all, mark := readSales(t, r, conn, "", since)
 
 	sale := ofOrder(all, sold, marketplace.SaleSold)
-	expect(t, len(sale) >= 1 && sale[0].Units >= 1 && sale[0].Revenue != nil && sale[0].Payout != nil && !sale[0].Test &&
-		!sale[0].Waiting, "the sale of %s with its units, revenue and payout: %+v", sold, sale)
+	expect(t, len(sale) >= 1 && sale[0].Units >= 1 && sale[0].Revenue != nil && !sale[0].Test && !sale[0].Waiting,
+		"the sale of %s with its units and revenue: %+v", sold, sale)
 
-	back := ofOrder(all, returned, marketplace.SaleReturned)
-	expect(t, len(back) >= 1 && back[0].Units >= 1 && !back[0].Waiting, "the finished return of %s with its units: %+v", returned, back)
+	t.Run(subtestName("a payout of a sale", s.NoPayout, "the marketplace gives no payout"), func(t *testing.T) {
+		if s.NoPayout {
+			expect(t, sale[0].Payout == nil && !sale[0].PayoutWorkedOut && len(sale[0].Charges) == 0,
+				"a marketplace that gives no payout gives none, and works none out: %+v", sale[0])
 
-	empty := ofOrder(all, unpaid, marketplace.SaleSold)
-	expect(t, len(empty) >= 1 && empty[0].Payout == nil, "the sale of %s whose payout the marketplace does not give is kept empty, never 0: %+v",
-		unpaid, empty)
+			return
+		}
+
+		expect(t, sale[0].Payout != nil, "the sale of %s with its payout: %+v", sold, sale)
+
+		empty := ofOrder(all, unpaid, marketplace.SaleSold)
+		expect(t, len(empty) >= 1 && empty[0].Payout == nil, "the sale of %s whose payout the marketplace does not give is kept empty, never 0: %+v",
+			unpaid, empty)
+	})
+
+	t.Run(subtestName("a finished return", s.NoReturns, "the marketplace gives no return"), func(t *testing.T) {
+		if s.NoReturns {
+			return
+		}
+
+		back := ofOrder(all, returned, marketplace.SaleReturned)
+		expect(t, len(back) >= 1 && back[0].Units >= 1 && !back[0].Waiting, "the finished return of %s with its units: %+v", returned, back)
+	})
 
 	t.Run("a refusal before receipt", func(t *testing.T) { refusal(t, r, f, key) })
 	t.Run("a record changed after it was read", func(t *testing.T) { changedRecord(t, r, f, key, sold, mark) })
 	t.Run("a record of a test order", func(t *testing.T) { testRecord(t, r, f, key) })
 	t.Run("the history and the daily reading", func(t *testing.T) { history(t, f, key, sold) })
+}
+
+// subtestName is the name of a check, and says when the check is not made because the marketplace's API gives nothing to check.
+func subtestName(check string, notGiven bool, why string) string {
+	if notGiven {
+		return check + " (not checked: " + why + ")"
+	}
+
+	return check
 }
 
 func refusal(t *testing.T, r marketplace.SalesReader, f Fixture, key map[string]string) {

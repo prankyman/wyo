@@ -38,6 +38,7 @@ var generatedOwners = map[string][]string{
 	"internal/marketplace/megamarket/mmapi/orders":         {"internal/marketplace/megamarket", "internal/fakes/megamarket"},
 	"internal/marketplace/megamarket/mmapi/stores":         {"internal/marketplace/megamarket", "internal/fakes/megamarket"},
 	"internal/marketplace/megamarket/mmapi/assortment":     {"internal/marketplace/megamarket", "internal/fakes/megamarket"},
+	"internal/marketplace/megamarket/mmapi/report":         {"internal/marketplace/megamarket", "internal/fakes/megamarket"},
 }
 
 func loadRepository(t *testing.T) []archtest.Package {

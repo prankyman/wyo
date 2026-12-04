@@ -46,7 +46,7 @@ func (q *Queries) DeleteSaleCharges(ctx context.Context, saleID int64) error {
 }
 
 const getSaleByNumber = `-- name: GetSaleByNumber :one
-SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind, day_only FROM sales WHERE account_id = ? AND number = ?
+SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind, day_only, split, payout_base, from_document FROM sales WHERE account_id = ? AND number = ?
 `
 
 type GetSaleByNumberParams struct {
@@ -85,6 +85,9 @@ func (q *Queries) GetSaleByNumber(ctx context.Context, arg GetSaleByNumberParams
 		&i.DocumentID,
 		&i.RowKind,
 		&i.DayOnly,
+		&i.Split,
+		&i.PayoutBase,
+		&i.FromDocument,
 	)
 	return i, err
 }
@@ -220,7 +223,7 @@ func (q *Queries) ListCostPrices(ctx context.Context) ([]CostPrice, error) {
 }
 
 const listCountedSalesOfDays = `-- name: ListCountedSalesOfDays :many
-SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind, day_only FROM sales WHERE day BETWEEN ?1 AND ?2 AND test = 0 AND waiting = 0 ORDER BY at, id
+SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind, day_only, split, payout_base, from_document FROM sales WHERE day BETWEEN ?1 AND ?2 AND test = 0 AND waiting = 0 ORDER BY at, id
 `
 
 type ListCountedSalesOfDaysParams struct {
@@ -265,6 +268,9 @@ func (q *Queries) ListCountedSalesOfDays(ctx context.Context, arg ListCountedSal
 			&i.DocumentID,
 			&i.RowKind,
 			&i.DayOnly,
+			&i.Split,
+			&i.PayoutBase,
+			&i.FromDocument,
 		); err != nil {
 			return nil, err
 		}
@@ -280,7 +286,7 @@ func (q *Queries) ListCountedSalesOfDays(ctx context.Context, arg ListCountedSal
 }
 
 const listFinalSalesOfOrder = `-- name: ListFinalSalesOfOrder :many
-SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind, day_only FROM sales WHERE account_id = ? AND order_number = ? AND kind = ? AND final = 1 AND row_kind = '' ORDER BY id
+SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind, day_only, split, payout_base, from_document FROM sales WHERE account_id = ? AND order_number = ? AND kind = ? AND final = 1 AND row_kind = '' ORDER BY id
 `
 
 type ListFinalSalesOfOrderParams struct {
@@ -326,6 +332,9 @@ func (q *Queries) ListFinalSalesOfOrder(ctx context.Context, arg ListFinalSalesO
 			&i.DocumentID,
 			&i.RowKind,
 			&i.DayOnly,
+			&i.Split,
+			&i.PayoutBase,
+			&i.FromDocument,
 		); err != nil {
 			return nil, err
 		}
@@ -418,7 +427,7 @@ func (q *Queries) ListSaleMoments(ctx context.Context) ([]ListSaleMomentsRow, er
 }
 
 const listSalesOfDays = `-- name: ListSalesOfDays :many
-SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind, day_only FROM sales WHERE day BETWEEN ?1 AND ?2 ORDER BY at DESC, id DESC
+SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind, day_only, split, payout_base, from_document FROM sales WHERE day BETWEEN ?1 AND ?2 ORDER BY at DESC, id DESC
 `
 
 type ListSalesOfDaysParams struct {
@@ -463,6 +472,9 @@ func (q *Queries) ListSalesOfDays(ctx context.Context, arg ListSalesOfDaysParams
 			&i.DocumentID,
 			&i.RowKind,
 			&i.DayOnly,
+			&i.Split,
+			&i.PayoutBase,
+			&i.FromDocument,
 		); err != nil {
 			return nil, err
 		}
@@ -478,7 +490,7 @@ func (q *Queries) ListSalesOfDays(ctx context.Context, arg ListSalesOfDaysParams
 }
 
 const listSalesOfOrder = `-- name: ListSalesOfOrder :many
-SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind, day_only FROM sales WHERE account_id = ? AND order_number = ? ORDER BY at, id
+SELECT id, account_id, number, kind, order_number, product, card, size, barcode, article, name, units, at, day, revenue, payout, payout_worked_out, buyer_price, currency, status, final, waiting, test, read_at, document_id, row_kind, day_only, split, payout_base, from_document FROM sales WHERE account_id = ? AND order_number = ? ORDER BY at, id
 `
 
 type ListSalesOfOrderParams struct {
@@ -523,6 +535,9 @@ func (q *Queries) ListSalesOfOrder(ctx context.Context, arg ListSalesOfOrderPara
 			&i.DocumentID,
 			&i.RowKind,
 			&i.DayOnly,
+			&i.Split,
+			&i.PayoutBase,
+			&i.FromDocument,
 		); err != nil {
 			return nil, err
 		}

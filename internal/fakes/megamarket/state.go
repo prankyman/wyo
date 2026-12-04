@@ -35,6 +35,10 @@ type state struct {
 	stockRefused []string
 	getLimit     int
 
+	// searchDepth is how many days back a window of order/search may start: 0 is no limit. Мегамаркет's own limit is not documented
+	// (the research's gap J5), so a refusal of an old window is the fake's choice, not Мегамаркет's.
+	searchDepth int
+
 	shipments []*shipment
 
 	// locations are the warehouses and shops whose stock the fake answers, each by its name (the seller's own id when it has one,
@@ -43,6 +47,9 @@ type state struct {
 	aliases   map[string]string
 
 	budget fakekit.Bucket
+
+	// advertising is the state of the advertising report's methods (advertising.go).
+	advertising advertisingState
 }
 
 func newState(c clock.Clock) *state {
@@ -132,9 +139,21 @@ type lot struct {
 	name         string
 	markRequired bool
 	price        int
+	finalPrice   int
 	status       string
 	statusAt     time.Time
 	delivery     bool
+
+	discounts   []reduction
+	adjustments []reduction
+}
+
+// reduction is one line of a lot's discounts (the loyalty the buyer used, from Мегамаркет) or priceAdjustments (the seller's own
+// discount from its advertising cabinet): the kind, the words and the amount in roubles, as the description file writes them.
+type reduction struct {
+	kind        string
+	description string
+	amount      int
 }
 
 // locationRef is a location as a request or a control call writes it: the Assortment file calls the seller's id of a warehouse

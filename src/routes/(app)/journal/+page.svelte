@@ -93,7 +93,8 @@
                 job: jobText(entry.job),
                 status: statusText(entry.status),
                 duration: t('journal.duration', lang, { ms: entry.durationMs }),
-                error: entry.errorCode ?? null
+                // A code on a request that succeeded is wyo's note, not an error: it is opened with the row, never listed here.
+                error: entry.outcome === 'done' ? null : (entry.errorCode ?? null)
             },
             attributes: { 'data-entry-id': String(entry.id), 'data-outcome': entry.outcome }
         }))
@@ -170,8 +171,16 @@
                 label: t('journal.column.duration', lang),
                 value: t('journal.duration', lang, { ms: entry.durationMs })
             },
-            { key: 'errorCode', label: t('journal.column.error', lang), value: entry.errorCode ?? '' },
-            { key: 'errorText', label: t('journal.field.errorText', lang), value: entry.errorText ?? '' }
+            {
+                key: 'errorCode',
+                label: t(entry.outcome === 'done' ? 'journal.field.note' : 'journal.column.error', lang),
+                value: entry.errorCode ?? ''
+            },
+            {
+                key: 'errorText',
+                label: t(entry.outcome === 'done' ? 'journal.field.noteText' : 'journal.field.errorText', lang),
+                value: entry.errorText ?? ''
+            }
         ];
         return facts.filter((fact) => fact.value !== '');
     }

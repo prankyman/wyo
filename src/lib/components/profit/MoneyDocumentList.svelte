@@ -1,19 +1,25 @@
 <script lang="ts">
+    import { api } from '$lib/api/api';
+    import Button from '$lib/components/ui/Button.svelte';
     import CollapsibleSection from '$lib/components/ui/CollapsibleSection.svelte';
+    import ConfirmationModal from '$lib/components/ui/ConfirmationModal.svelte';
     import DataList from '$lib/components/ui/DataList.svelte';
     import EmptyState from '$lib/components/ui/EmptyState.svelte';
+    import HeadingWithHelp from '$lib/components/ui/HeadingWithHelp.svelte';
     import NoteBox from '$lib/components/ui/NoteBox.svelte';
     import Stack from '$lib/components/ui/Stack.svelte';
     import type { IDataListColumn, IDataListRow } from '$lib/components/ui/types';
-    import { formatIsoDay } from '$lib/i18n/format-date';
-    import { formatDateTime } from '$lib/i18n/format-date';
+    import { ApiAction } from '$lib/forms/api-action.svelte';
+    import { formatDateTime, formatIsoDay, formatIsoDayNumeric } from '$lib/i18n/format-date';
     import { formatCount } from '$lib/i18n/format-number';
     import { t } from '$lib/i18n/i18n';
     import type { TLocale } from '$lib/i18n/types';
     import { marketplaceName } from '$lib/marketplaces/marketplace-name';
+    import { accountRefusalLookup } from '$lib/marketplaces/refusals';
     import ControlTotalMark from './ControlTotalMark.svelte';
     import MoneyAmount from './MoneyAmount.svelte';
     import type { TControlMark, TMoneyAccountDocuments, TMoneyDocumentList, TMoneyDocumentRow } from './types';
+    import UnmatchedOrders from './UnmatchedOrders.svelte';
 
     /**
      * The section «Отчёты маркетплейса» of «По маркетплейсам», closed on arrival: the money documents the wyo server has read from
@@ -29,11 +35,43 @@
         lang: TLocale;
         /** The answer of `GET /api/v1/money/documents`; `null` while it has not come. */
         list: TMoneyDocumentList | null;
-        /** The section is `<dataTest>`; an account `<dataTest>-<id>` (its name `-name`, its documents `-documents`, its periods `-periods`, «no document» `-none`). */
+        /** The ids of the accounts whose money comes in a file the owner loads: their «no document» says to load one. */
+        fileAccounts?: readonly number[];
+        /** Called after a loaded report was removed, so the page reads its numbers again. */
+        onChanged?: () => void;
+        /**
+         * The section is `<dataTest>`; an account `<dataTest>-<id>` (its name `-name`, its documents `-documents`, its periods
+         * `-periods`, its loaded reports `-files` with the title `-files-title`, the orders without a sale `-files-unmatched`,
+         * «no document» `-none`); «Удалить» is `<dataTest>-<id>-files-remove`, its window `<dataTest>-remove-window` and the
+         * refusal under the section `<dataTest>-remove-error`.
+         */
         dataTest?: string;
     }
 
-    let { lang, list, dataTest = 'profit-documents' }: IProps = $props();
+    let { lang, list, fileAccounts = [], onChanged, dataTest = 'profit-documents' }: IProps = $props();
+
+    const action = new ApiAction();
+    let asking = $state(false);
+    let target = $state<{ accountId: number; marketplace: string; document: TMoneyDocumentRow } | null>(null);
+
+    async function remove(): Promise<void> {
+        const chosen = target;
+        if (!chosen) return;
+        const result = await action.run(
+            () =>
+                api.delete(
+                    `/api/v1/accounts/${chosen.accountId}/money/documents/${encodeURIComponent(chosen.document.number)}`
+                ),
+            undefined,
+            accountRefusalLookup(chosen.marketplace)
+        );
+        if (result?.ok) onChanged?.();
+    }
+
+    const reportTitle = (document: TMoneyDocumentRow) => ({
+        title: document.title ?? document.number,
+        issued: formatIsoDayNumeric(document.issued ?? document.to, lang)
+    });
 
     interface IRow extends IDataListRow {
         control: number | undefined;
@@ -59,6 +97,15 @@
         column('total', 'profit.documents.column.total', { align: 'end', custom: true }),
         column('mark', 'profit.documents.column.mark', { custom: true })
     ];
+    const FILE_COLUMNS: IDataListColumn<IRow>[] = [
+        column('report', 'profit.documents.file.column.report', { emphasis: 'primary' }),
+        column('contract', 'profit.documents.file.column.contract', { emphasis: 'secondary' }),
+        column('paid', 'profit.documents.file.column.paid'),
+        column('control', 'profit.documents.file.column.control', { align: 'end', custom: true }),
+        column('total', 'profit.documents.column.total', { align: 'end', custom: true }),
+        column('mark', 'profit.documents.column.mark', { custom: true }),
+        column('loadedAt', 'profit.documents.file.column.loadedAt')
+    ];
     const PERIOD_COLUMNS: IDataListColumn<IRow>[] = [
         column('span', 'profit.documents.column.period', { emphasis: 'primary' }),
         column('days', 'profit.documents.column.days', { align: 'end' }),
@@ -72,9 +119,23 @@
 
     const insideAPeriod = (document: TMoneyDocumentRow, account: TMoneyAccountDocuments) =>
         account.periods.some((period) => period.from <= document.from && document.to <= period.to);
+    const isFile = (document: TMoneyDocumentRow) => document.source === 'file';
+    const fileRows = (account: TMoneyAccountDocuments): IRow[] =>
+        account.documents.filter(isFile).map((document) => ({
+            id: document.number,
+            control: document.control,
+            total: document.total,
+            mark: document.mark,
+            cells: {
+                report: t('profit.documents.file.report', lang, reportTitle(document)),
+                contract: document.contract ?? '',
+                paid: formatIsoDayNumeric(document.to, lang),
+                loadedAt: formatDateTime(document.readAt, lang)
+            }
+        }));
     const documentRows = (account: TMoneyAccountDocuments): IRow[] =>
         account.documents
-            .filter((document) => !insideAPeriod(document, account))
+            .filter((document) => !isFile(document) && !insideAPeriod(document, account))
             .map((document) => ({
                 id: document.number,
                 control: document.control,
@@ -115,13 +176,20 @@
             {#each list.accounts as account (account.accountId)}
                 {@const own = `${dataTest}-${account.accountId}`}
                 {@const listed = documentRows(account)}
+                {@const files = account.documents.filter(isFile)}
                 <Stack dataTest={own}>
                     <h3 class="text-base font-medium break-words text-ink-900" data-test="{own}-name">
                         {marketplaceName(account.marketplace, lang)} · {account.accountName}
                     </h3>
                     {#if account.documents.length === 0 && account.periods.length === 0}
                         <NoteBox tone="info" dataTest="{own}-none">
-                            {t('profit.documents.none', lang, { account: account.accountName })}
+                            {t(
+                                fileAccounts.includes(account.accountId)
+                                    ? 'profit.documents.noneFile'
+                                    : 'profit.documents.none',
+                                lang,
+                                { account: account.accountName }
+                            )}
                         </NoteBox>
                     {/if}
                     {#if listed.length > 0}
@@ -130,13 +198,57 @@
                     {#if account.periods.length > 0}
                         {@render amounts(periodRows(account), PERIOD_COLUMNS, `${own}-periods`, account.marketplace)}
                     {/if}
+                    {#if files.length > 0}
+                        <HeadingWithHelp
+                            text={t('profit.documents.file.title', lang)}
+                            help={t('profit.documents.file.title.help', lang)}
+                            level="h4"
+                            look="label"
+                            testId="{own}-files-help"
+                            headingTestId="{own}-files-title"
+                        />
+                        {@render amounts(fileRows(account), FILE_COLUMNS, `${own}-files`, account.marketplace, account)}
+                        {#each files.filter((document) => (document.unmatched ?? []).length > 0) as document (document.number)}
+                            <div class="flex flex-col gap-1" data-test="{own}-files-unmatched">
+                                <p class="text-xs text-ink-600">
+                                    {t('profit.documents.file.report', lang, reportTitle(document))}
+                                </p>
+                                <UnmatchedOrders
+                                    {lang}
+                                    orders={document.unmatched ?? []}
+                                    dataTest="{own}-files-unmatched-orders"
+                                />
+                            </div>
+                        {/each}
+                    {/if}
                 </Stack>
             {/each}
         </Stack>
     {/if}
+    {#if action.error}
+        <NoteBox tone="error" role="alert" dataTest="{dataTest}-remove-error">{action.error}</NoteBox>
+    {/if}
 </CollapsibleSection>
 
-{#snippet amounts(rows: IRow[], columns: IDataListColumn<IRow>[], testId: string, code: string)}
+<ConfirmationModal
+    bind:open={asking}
+    title={target ? t('profit.documents.remove.title', lang, reportTitle(target.document)) : ''}
+    message={t('profit.documents.remove.message', lang)}
+    confirmText={t('profit.documents.remove.confirm', lang)}
+    cancelText={t('app.common.cancel', lang)}
+    dataTest="{dataTest}-remove-window"
+    onConfirm={() => {
+        void remove();
+    }}
+/>
+
+{#snippet amounts(
+    rows: IRow[],
+    columns: IDataListColumn<IRow>[],
+    testId: string,
+    code: string,
+    removable?: TMoneyAccountDocuments
+)}
     <DataList {lang} {columns} {rows} legend cellTestIds dataTest={testId}>
         {#snippet cell(row: IRow, col: IDataListColumn<IRow>)}
             {#if col.key === 'mark'}
@@ -147,6 +259,23 @@
                     {lang}
                     testid="{testId}-{col.key}-amount"
                 />
+            {/if}
+        {/snippet}
+        {#snippet rowAction(row: IRow)}
+            {@const document = removable?.documents.find((candidate) => candidate.number === row.id)}
+            {#if removable && document}
+                <Button
+                    variant="danger-outline"
+                    ariaLabel={t('profit.documents.remove.label', lang, reportTitle(document))}
+                    onclick={() => {
+                        action.error = null;
+                        target = { accountId: removable.accountId, marketplace: removable.marketplace, document };
+                        asking = true;
+                    }}
+                    dataTest="{testId}-remove"
+                >
+                    {t('profit.documents.remove', lang)}
+                </Button>
             {/if}
         {/snippet}
     </DataList>

@@ -40,23 +40,37 @@ type shipmentView struct {
 }
 
 type lotView struct {
-	ItemIndex        string        `json:"itemIndex"`
-	ItemID           string        `json:"itemId"`
-	Status           string        `json:"status"`
-	SubStatus        string        `json:"subStatus"`
-	StatusDate       string        `json:"statusDate"`
-	Price            int           `json:"price"`
-	FinalPrice       int           `json:"finalPrice"`
-	Discounts        []struct{}    `json:"discounts"`
-	Quantity         int           `json:"quantity"`
-	OfferID          string        `json:"offerId"`
-	GoodsID          string        `json:"goodsId"`
-	DigitalMark      string        `json:"digitalMark"`
-	GoodsData        goodsDataView `json:"goodsData"`
-	Boxes            []struct{}    `json:"boxes"`
-	PriceAdjustments []struct{}    `json:"priceAdjustments"`
-	Events           []struct{}    `json:"events"`
-	ItemIsChangeable bool          `json:"itemIsChangeable"`
+	ItemIndex        string           `json:"itemIndex"`
+	ItemID           string           `json:"itemId"`
+	Status           string           `json:"status"`
+	SubStatus        string           `json:"subStatus"`
+	StatusDate       string           `json:"statusDate"`
+	Price            int              `json:"price"`
+	FinalPrice       int              `json:"finalPrice"`
+	Discounts        []discountView   `json:"discounts"`
+	Quantity         int              `json:"quantity"`
+	OfferID          string           `json:"offerId"`
+	GoodsID          string           `json:"goodsId"`
+	DigitalMark      string           `json:"digitalMark"`
+	GoodsData        goodsDataView    `json:"goodsData"`
+	Boxes            []struct{}       `json:"boxes"`
+	PriceAdjustments []adjustmentView `json:"priceAdjustments"`
+	Events           []struct{}       `json:"events"`
+	ItemIsChangeable bool             `json:"itemIsChangeable"`
+}
+
+// discountView is one entry of a lot's discounts (the loyalty a buyer used); adjustmentView one of its priceAdjustments (the seller's
+// own discount). Both are written under the names of the DBS file.
+type discountView struct {
+	DiscountType        string `json:"discountType"`
+	DiscountDescription string `json:"discountDescription"`
+	DiscountAmount      int    `json:"discountAmount"`
+}
+
+type adjustmentView struct {
+	PriceAdjustmentType        string `json:"priceAdjustmentType"`
+	PriceAdjustmentDescription string `json:"priceAdjustmentDescription"`
+	PriceAdjustmentAmount      int    `json:"priceAdjustmentAmount"`
 }
 
 type goodsDataView struct {
@@ -150,8 +164,28 @@ func (l *lot) view(shipmentID string) lotView {
 
 	return lotView{
 		ItemIndex: l.index, ItemID: shipmentID + "_" + l.index, Status: l.status, StatusDate: stamp(l.statusAt),
-		Price: l.price, FinalPrice: l.price, Discounts: []struct{}{}, Quantity: 1,
+		Price: l.price, FinalPrice: l.finalPrice, Discounts: discountsOf(l.discounts), Quantity: 1,
 		OfferID: l.offerID, GoodsID: goods, GoodsData: data,
-		Boxes: []struct{}{}, PriceAdjustments: []struct{}{}, Events: []struct{}{},
+		Boxes: []struct{}{}, PriceAdjustments: adjustmentsOf(l.adjustments), Events: []struct{}{},
 	}
+}
+
+// discountsOf writes a lot's loyalty; a lot without any writes an empty list, as the description file requires the field.
+func discountsOf(list []reduction) []discountView {
+	out := make([]discountView, len(list))
+	for i, d := range list {
+		out[i] = discountView{DiscountType: d.kind, DiscountDescription: d.description, DiscountAmount: d.amount}
+	}
+
+	return out
+}
+
+// adjustmentsOf writes a lot's own discounts of the seller, an empty list when it has none.
+func adjustmentsOf(list []reduction) []adjustmentView {
+	out := make([]adjustmentView, len(list))
+	for i, a := range list {
+		out[i] = adjustmentView{PriceAdjustmentType: a.kind, PriceAdjustmentDescription: a.description, PriceAdjustmentAmount: a.amount}
+	}
+
+	return out
 }

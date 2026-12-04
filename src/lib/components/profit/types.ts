@@ -27,6 +27,18 @@ export type TMoneyDocumentList = components['schemas']['MoneyDocumentList'];
 export type TMoneyAccountDocuments = components['schemas']['MoneyAccountDocuments'];
 export type TMoneyDocumentRow = components['schemas']['MoneyDocumentRow'];
 export type TMoneyPeriodRow = components['schemas']['MoneyPeriodRow'];
+/** A loaded financial report (`POST /api/v1/accounts/{id}/money/file`): the document, how many orders it holds, the words of the kinds of rows wyo does not know. */
+export type TMoneyFileLoaded = components['schemas']['MoneyFileLoaded'];
+/** An order of a loaded report that no sale of wyo holds: the account's marketplace's shop is not in wyo (`no_account`), or the sale is not read yet (`no_sale`). */
+export type TUnmatchedOrder = components['schemas']['UnmatchedOrder'];
+/** How far the loaded reports cover a group's sales (`ProfitTotals.coverage`). */
+export type TProfitCoverage = components['schemas']['ProfitCoverage'];
+/** An account a financial report may be loaded into: its id, its own name and its marketplace's code. */
+export interface IReportAccount {
+    id: number;
+    name: string;
+    marketplace: string;
+}
 /** The wyo server's sum set against the marketplace's control total. */
 export type TControlMark = components['schemas']['ControlMark'];
 export type TTaxBase = components['schemas']['TaxBase'];
@@ -71,10 +83,10 @@ export interface IProfitFact {
 
 /**
  * What `ProfitNotCounted` reads of a group's numbers: whether the profit is counted and why not. A whole `TProfitTotals` fits it;
- * the card of «Обзор» (`TSalesOverview`) has only the first three, and then there is nothing left out to tell.
+ * the card of «Обзор» (`TSalesOverview`) has only the first three and the coverage, and then there is nothing left out to tell.
  */
 export type TNotCountedTotals = Pick<TProfitTotals, 'profit' | 'withoutCost' | 'different'> &
-    Partial<Pick<TProfitTotals, 'noRevenue' | 'noPayout' | 'noSale' | 'otherCurrency'>>;
+    Partial<Pick<TProfitTotals, 'noRevenue' | 'noPayout' | 'noSale' | 'otherCurrency' | 'coverage'>>;
 
 /**
  * What `ProfitFacts` gives `ChargeBreakdown` for a figure that is a list of charges: which side of the payout they stand on, the

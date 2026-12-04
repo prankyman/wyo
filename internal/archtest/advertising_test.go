@@ -28,6 +28,10 @@ func TestNoAdvertisingMethodThatWritesIsGeneratedInThisRepository(t *testing.T) 
 	t.Parallel()
 
 	onlyRead(t, "08-promotion.yaml", wildberriesAdvertisingMethods)
+
+	// Мегамаркет's Report file (Plan 16): three methods, each allowed by name; the one that asks for a report file to be made
+	// changes nothing of the seller's.
+	megamarketReportFileChangesNothing(t)
 }
 
 // The generator list of Ozon's advertising cabinet (Plan 12, section C): the campaigns, the spend of the campaigns per day, the

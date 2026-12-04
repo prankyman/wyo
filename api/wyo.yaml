@@ -343,6 +343,49 @@ paths:
                         content: { application/json: { schema: { $ref: '#/components/schemas/Account' } } }
                     }
                 default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/accounts/{id}/money/file:
+        parameters:
+            - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+        post:
+            operationId: loadMoneyFile
+            summary: >-
+                Loads a money document from a file the marketplace's cabinet gives (Plan 16, `money.file`) - Мегамаркет's
+                financial report - into the account. The account's adapter alone reads the file; nothing is sent to any
+                marketplace. The same report loaded again, into this or another account of the marketplace, replaces itself;
+                each row goes to the account whose sales hold its order. This one call takes a body of up to 40 MB, the file
+                at most 30 MB. Refusals: `money_file_not_supported` (the account's marketplace gives no such file),
+                `not_found`, and the adapter's codes of a file it cannot read whole (for Мегамаркет `not_a_report`,
+                `report_too_large`, `report_no_column` (`params.column`), `report_no_field` (`params.field`),
+                `report_bad_amount` (`params.row`), `report_bad_date`), each naming what is wrong and never a value of the file.
+            requestBody:
+                required: true
+                content: { application/json: { schema: { $ref: '#/components/schemas/MoneyFileUpload' } } }
+            responses:
+                '200':
+                    {
+                        description: The document as loaded.,
+                        content: { application/json: { schema: { $ref: '#/components/schemas/MoneyFileLoaded' } } }
+                    }
+                default: { $ref: '#/components/responses/Refusal' }
+    /api/v1/accounts/{id}/money/documents/{number}:
+        parameters:
+            - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+            - {
+                  name: number,
+                  in: path,
+                  required: true,
+                  schema: { type: string },
+                  description: "The document's number as the list of money documents gives it."
+              }
+        delete:
+            operationId: deleteMoneyDocument
+            summary: >-
+                Removes a money document the owner loaded from a file (Plan 16) with all its rows: the sales it made final are
+                preliminary again, and their profit is not counted until another report covers them. A document read from the
+                marketplace is never removed (`not_found`).
+            responses:
+                '204': { description: Removed. }
+                default: { $ref: '#/components/responses/Refusal' }
     /api/v1/orders:
         get:
             operationId: listOrders
@@ -2474,8 +2517,11 @@ components:
             description: 'A sale, a return after receipt, or a refusal before receipt; the text is `sales.kind.<kind>`.'
         ChargeGroup:
             type: string
-            enum: [commission, delivery, storage, acceptance, fines, loyalty, deductions, advertising, other]
-            description: "The wyo server's kind of a charge (Plan 11); the text is `profit.group.<group>`."
+            enum: [commission, delivery, storage, acceptance, fines, loyalty, deductions, advertising, other, goods]
+            description: >-
+                The wyo server's kind of a charge (Plan 11); the text is `profit.group.<group>`. `goods` (Plan 16) is the money a
+                loaded report gives for the goods of an order no sale in wyo holds (a shop whose token is not in wyo): negative,
+                money the marketplace pays.
         MoneyAmount:
             type: object
             additionalProperties: false
@@ -2568,6 +2614,19 @@ components:
                 beyondTotal: { type: integer, format: int64 }
                 withoutProduct: { type: integer, format: int64 }
                 advertising: { $ref: '#/components/schemas/AdvertisingTotals' }
+                coverage: { $ref: '#/components/schemas/ProfitCoverage' }
+        ProfitCoverage:
+            type: object
+            additionalProperties: false
+            required: [counted, uncovered]
+            description: >-
+                How far the loaded reports cover the group's sales of a marketplace whose money comes only in a file (Plan 16);
+                absent for a group without them. `counted` - the sales the profit counts, `uncovered` - the sales no loaded report
+                covers yet, whose profit is not counted and never worked out, `since` - the day of the oldest of them.
+            properties:
+                counted: { type: integer }
+                uncovered: { type: integer }
+                since: { type: string, format: date }
         ProfitAccount:
             type: object
             additionalProperties: false
@@ -2626,6 +2685,13 @@ components:
                 historyDone: { type: boolean }
                 historyStoppedCode: { type: string }
                 historyStoppedText: { type: string }
+                loadsFile:
+                    {
+                        type: boolean,
+                        description: 'The money documents come in a file the owner loads (Plan 16, `money.file`).'
+                    }
+                filesLoaded: { type: integer, description: How many money documents were loaded into the account from files. }
+                lastFilePaid: { type: string, format: date, description: The payment day of the latest of them. }
         ProfitAnswer:
             type: object
             additionalProperties: false
@@ -2842,6 +2908,11 @@ components:
                 revenue: { type: integer, format: int64 }
                 payout: { type: integer, format: int64 }
                 payoutWorkedOut: { type: boolean }
+                split:
+                    {
+                        type: boolean,
+                        description: "The money a document gave for the whole order, split by wyo between the order's records by their prices."
+                    }
                 buyerPrice: { type: integer, format: int64 }
                 charges:
                     type: array
@@ -2875,8 +2946,8 @@ components:
             additionalProperties: false
             required: [from, to, sold, revenue, withoutCost, different, preliminary, reads, read]
             description: >-
-                The card «Продажи за 30 дней»: `profit` absent when it is not counted (`withoutCost`, `different` say why);
-                `reads` - some account reads sales; `read` - some account's sales were read.
+                The card «Продажи за 30 дней»: `profit` absent when it is not counted (`withoutCost`, `different` and `coverage`
+                say why); `reads` - some account reads sales; `read` - some account's sales were read.
             properties:
                 from: { type: string, format: date }
                 to: { type: string, format: date }
@@ -2888,6 +2959,7 @@ components:
                 preliminary: { type: boolean }
                 reads: { type: boolean }
                 read: { type: boolean }
+                coverage: { $ref: '#/components/schemas/ProfitCoverage' }
         ControlMark:
             type: object
             additionalProperties: false
@@ -2916,6 +2988,50 @@ components:
                     }
                 total: { type: integer, format: int64, description: "The wyo server's own sum of the document." }
                 mark: { $ref: '#/components/schemas/ControlMark' }
+                source:
+                    {
+                        type: string,
+                        enum: [read, file],
+                        description: 'Read from the marketplace, or loaded by the owner from a file (Plan 16): only the second can be removed.'
+                    }
+                contract: { type: string, description: The contract a loaded report names, in its words. }
+                title: { type: string, description: "A loaded report's own number, e.g. «001»." }
+                issued: { type: string, format: date, description: "A loaded report's own date." }
+                unmatched:
+                    type: array
+                    description: The orders of a loaded report that the wyo server could not give to a sale.
+                    items: { $ref: '#/components/schemas/UnmatchedOrder' }
+        UnmatchedOrder:
+            type: object
+            additionalProperties: false
+            required: [order, how]
+            description: >-
+                An order of a loaded report the wyo server could not give to a sale (Plan 16): `no_account` - no account of the
+                marketplace read it (a shop whose token is not in wyo); `no_sale` - an account read the order but not its sale
+                yet. Its money counts in the marketplace's profit, never in a product's.
+            properties:
+                order: { type: string }
+                how: { type: string, enum: [no_account, no_sale] }
+        MoneyFileUpload:
+            type: object
+            additionalProperties: false
+            required: [name, content]
+            properties:
+                name: { type: string, description: "The file's name, as the owner's computer gives it." }
+                content: { type: string, format: byte, description: "The file's bytes in base64." }
+        MoneyFileLoaded:
+            type: object
+            additionalProperties: false
+            required: [document, orders, unknown]
+            description: >-
+                A loaded money document: the document as the list gives it, how many orders it holds, and the words of the
+                kinds of rows the adapter does not know, counted under «Прочее».
+            properties:
+                document: { $ref: '#/components/schemas/MoneyDocumentRow' }
+                orders: { type: integer }
+                unknown:
+                    type: array
+                    items: { type: string }
         MoneyPeriodRow:
             type: object
             additionalProperties: false
@@ -3674,7 +3790,7 @@ components:
             required: [id, source, code, tone]
             properties:
                 id: { type: string, description: Stable while the cause lasts. }
-                source: { type: string, enum: [updates, certificate, backups, accounts, external_api, purchase] }
+                source: { type: string, enum: [updates, certificate, backups, accounts, external_api, purchase, money] }
                 code: { type: string, description: 'The text is `notices.<code>`.' }
                 tone: { type: string, enum: [ok, wait, warn, stop, info] }
                 params:

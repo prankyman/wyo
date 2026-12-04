@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
-import { salesOverviewOf } from '$test/support/profit';
+import { coverageOf, salesOverviewOf } from '$test/support/profit';
 import SalesOverviewCard from './SalesOverviewCard.svelte';
 
 const spaced = (text: string | null) => (text ?? '').replace(/\s/g, ' ').trim();
@@ -35,6 +35,18 @@ describe('SalesOverviewCard', () => {
         expect(screen.getByTestId('card-nc-withoutCost')).toHaveTextContent('Прибыль не посчитана');
         expect(screen.getByTestId('card-nc-fix')).toHaveAttribute('href', '/profit?tab=products&filter=withoutCost');
         expect(screen.getByTestId('card-facts-revenue')).toBeInTheDocument();
+    });
+
+    it('says the profit waits for a financial report when no sale of the 30 days is covered by one', () => {
+        render(SalesOverviewCard, {
+            props: {
+                ...PROPS,
+                overview: salesOverviewOf({ profit: undefined, coverage: coverageOf({ counted: 0, uncovered: 2 }) })
+            }
+        });
+
+        expect(screen.queryByTestId('card-facts-profit')).toBeNull();
+        expect(screen.getByTestId('card-nc-noReport')).toHaveTextContent('нет финансового отчёта маркетплейса');
     });
 
     it('says there is no account that reads sales, and where to add one, when none does', () => {

@@ -62,6 +62,7 @@ func (t *text) UnmarshalJSON(raw []byte) error {
 type shipment struct {
 	ShipmentID            text   `json:"shipmentId"`
 	Status                string `json:"status"`
+	StatusDate            string `json:"statusDate"`
 	CreationDate          string `json:"creationDate"`
 	ServiceScheme         string `json:"serviceScheme"`
 	ConfirmedTimeLimit    string `json:"confirmedTimeLimit"`
@@ -80,16 +81,76 @@ type shipment struct {
 
 // lot is one unit of a shipment: «В поле quantity всегда указывается единица. Количество лотов передается по факту
 // количеством элементов items» (MMC B4).
+//
+// The prices are read as the text Мегамаркет wrote and turned into kopecks by adapterkit.Kopecks, never through a floating-point
+// number: price is «Цена лота без учета лояльности» and finalPrice «Цена лота с учетом лояльности» (MMC B4), roubles by the
+// inference of MMC J7. discounts are the loyalty the buyer used, from Мегамаркет, and priceAdjustments the seller's own discounts
+// of its advertising cabinet.
 type lot struct {
-	Status    string `json:"status"`
-	OfferID   string `json:"offerId"`
-	GoodsID   text   `json:"goodsId"`
+	Status     string `json:"status"`
+	StatusDate string `json:"statusDate"`
+	OfferID    string `json:"offerId"`
+	GoodsID    text   `json:"goodsId"`
+	Price      text   `json:"price"`
+	FinalPrice text   `json:"finalPrice"`
+	Discounts  []struct {
+		Type        string `json:"discountType"`
+		Description string `json:"discountDescription"`
+		Amount      text   `json:"discountAmount"`
+	} `json:"discounts"`
+	PriceAdjustments []struct {
+		Type        string `json:"priceAdjustmentType"`
+		Description string `json:"priceAdjustmentDescription"`
+		Amount      text   `json:"priceAdjustmentAmount"`
+	} `json:"priceAdjustments"`
 	GoodsData struct {
 		Name                  string `json:"name"`
 		IsDelivery            bool   `json:"isDelivery"`
 		IsDigitalMarkRequired bool   `json:"isDigitalMarkRequired"`
 	} `json:"goodsData"`
 }
+
+// cancelled says the lot's unit was cancelled, by the seller or by the buyer: it is no unit of the order and no sale.
+func (l lot) cancelled() bool {
+	return l.Status == statusMerchantCanceled || l.Status == statusCustomerCanceled
+}
+
+// kopecks is an amount of roubles as Мегамаркет wrote it, in whole kopecks; nil when it is not written or not an exact amount.
+func (t text) kopecks() *int64 {
+	k, err := adapterkit.Kopecks(string(t))
+	if err != nil {
+		return nil
+	}
+
+	return &k
+}
+
+// sum adds the amounts of the lots, each read by amountOf; nil when there is no lot or one of the amounts cannot be read, because
+// half a sum is a wrong one.
+func sum(lots []lot, amountOf func(lot) text) *int64 {
+	if len(lots) == 0 {
+		return nil
+	}
+
+	var total int64
+
+	for _, l := range lots {
+		k := amountOf(l).kopecks()
+		if k == nil {
+			return nil
+		}
+
+		total += *k
+	}
+
+	return &total
+}
+
+// priceOf is the lot's price without the loyalty, for sum.
+func priceOf(l lot) text { return l.Price }
+
+// finalPriceOf is the lot's price with the loyalty, what the buyer paid, for sum.
+func finalPriceOf(l lot) text { return l.FinalPrice }
 
 // gotShipments is order/get's answer as the adapter reads it.
 type gotShipments struct {
@@ -144,9 +205,9 @@ func (a *Adapter) NewOrdersSince(ctx context.Context, conn marketplace.Conn, sin
 	return list, nil
 }
 
-// search is every shipment number order/search gives for the two schemes made from since to until: pages of searchPage by offset
-// until a shorter page. The dates carry their offset; Мегамаркет reads a date without one as UTC (MMC B2).
-func search(ctx context.Context, client *orders.ClientWithResponses, since, until time.Time) ([]string, error) {
+// search is every shipment number order/search gives for the two schemes made from since to until, only those of the statuses when
+// any are named: pages of searchPage by offset until a shorter page. The dates carry their offset; Мегамаркет reads a date without one as UTC (MMC B2).
+func search(ctx context.Context, client *orders.ClientWithResponses, since, until time.Time, statuses ...string) ([]string, error) {
 	var (
 		numbers []string
 		seen    = map[string]bool{}
@@ -158,6 +219,10 @@ func search(ctx context.Context, client *orders.ClientWithResponses, since, unti
 		from, to, count, at := since.Format(time.RFC3339), until.Format(time.RFC3339), searchPage, offset
 		body.Data.DateFrom, body.Data.DateTo, body.Data.Count, body.Data.Offset = &from, &to, &count, &at
 		body.Data.ProcessSchemes = processSchemes()
+
+		if len(statuses) > 0 {
+			body.Data.Statuses = &statuses
+		}
 
 		page, err := searchOnce(ctx, client, body)
 		if err != nil {
@@ -309,7 +374,7 @@ func orderOf(s shipment) (marketplace.Order, bool) {
 // linesOf groups the lots by the seller's article (offerId), in the order of their first lot: each line's units are the number
 // of its lots. The lot of the delivery is no line, and a cancelled lot is no unit — unless every lot of the shipment is
 // cancelled, when the lines keep them all (an order has at least one line). A line whose lot needs a marking code makes the
-// order require one.
+// order require one. A line's prices are those of one unit, the lots' sums divided by their number (unitPrice).
 func linesOf(lots []lot) ([]marketplace.Line, []string) {
 	goods := make([]lot, 0, len(lots))
 	for _, l := range lots {
@@ -320,7 +385,7 @@ func linesOf(lots []lot) ([]marketplace.Line, []string) {
 
 	kept := make([]lot, 0, len(goods))
 	for _, l := range goods {
-		if l.Status != statusMerchantCanceled && l.Status != statusCustomerCanceled {
+		if !l.cancelled() {
 			kept = append(kept, l)
 		}
 	}
@@ -331,6 +396,7 @@ func linesOf(lots []lot) ([]marketplace.Line, []string) {
 
 	var (
 		lines    []marketplace.Line
+		groups   [][]lot
 		at       = map[string]int{}
 		required []string
 	)
@@ -338,11 +404,13 @@ func linesOf(lots []lot) ([]marketplace.Line, []string) {
 	for _, l := range kept {
 		if i, ok := at[l.OfferID]; ok {
 			lines[i].Quantity++
+			groups[i] = append(groups[i], l)
 
 			continue
 		}
 
 		at[l.OfferID] = len(lines)
+		groups = append(groups, []lot{l})
 		lines = append(lines, marketplace.Line{ProductID: string(l.GoodsID), Article: l.OfferID, Name: l.GoodsData.Name, Quantity: 1})
 
 		if l.GoodsData.IsDigitalMarkRequired && len(required) == 0 {
@@ -350,7 +418,29 @@ func linesOf(lots []lot) ([]marketplace.Line, []string) {
 		}
 	}
 
+	for i := range lines {
+		lines[i].SellerPrice = unitPrice(groups[i], priceOf)
+		lines[i].BuyerPrice = unitPrice(groups[i], finalPriceOf)
+
+		if lines[i].SellerPrice != nil || lines[i].BuyerPrice != nil {
+			lines[i].Currency = marketplace.Rouble
+		}
+	}
+
 	return lines, required
+}
+
+// unitPrice is the price of one unit of the lots: their sum divided by their number, the kopeck that does not divide dropped;
+// nil when a price cannot be read.
+func unitPrice(lots []lot, amountOf func(lot) text) *int64 {
+	total := sum(lots, amountOf)
+	if total == nil {
+		return nil
+	}
+
+	each := *total / int64(len(lots))
+
+	return &each
 }
 
 // moment reads Мегамаркет's date: with its offset (RFC 3339), else without one as UTC («Дата без таймзоны приводится в UTC», MMC

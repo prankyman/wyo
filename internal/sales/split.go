@@ -3,6 +3,8 @@ package sales
 import (
 	"cmp"
 	"slices"
+
+	"github.com/prankyman/wyo/internal/money"
 )
 
 // share is one product's part of a card's advertising: the product and the units it sold in the period.
@@ -38,50 +40,26 @@ func (c Catalogue) advertisingShares(account int64, product, card, size, barcode
 
 // divide splits an amount of kopecks between the shares in proportion to their units, so that the parts add up to the amount:
 // each part rounded down, and a kopeck left by the rounding given to the share with the largest remainder first (then the one
-// that sold more, then the smaller product id). A negative amount is split the same way, its sign kept.
+// that sold more, then the smaller product id). A negative amount is split the same way, its sign kept. The split is money.Split's;
+// the shares are handed to it in the order that settles equal remainders.
 func divide(amount int64, shares []share) []int64 {
-	parts := make([]int64, len(shares))
-	if len(shares) == 1 {
-		parts[0] = amount
-
-		return parts
-	}
-
-	sign, whole := int64(1), amount
-	if amount < 0 {
-		sign, whole = -1, -amount
-	}
-
-	total := int64(0)
-	for _, s := range shares {
-		total += int64(s.units)
-	}
-
-	rest := make([]int64, len(shares))
-	left := whole
-
-	for i, s := range shares {
-		parts[i] = whole * int64(s.units) / total
-		rest[i] = whole * int64(s.units) % total
-		left -= parts[i]
-	}
-
 	order := make([]int, len(shares))
 	for i := range order {
 		order[i] = i
 	}
 
-	slices.SortFunc(order, func(a, b int) int {
-		return cmp.Or(cmp.Compare(rest[b], rest[a]), cmp.Compare(shares[b].units, shares[a].units),
-			cmp.Compare(shares[a].product, shares[b].product))
+	slices.SortStableFunc(order, func(a, b int) int {
+		return cmp.Or(cmp.Compare(shares[b].units, shares[a].units), cmp.Compare(shares[a].product, shares[b].product))
 	})
 
-	for _, i := range order[:left] {
-		parts[i]++
+	weights := make([]int64, len(order))
+	for k, i := range order {
+		weights[k] = int64(shares[i].units)
 	}
 
-	for i := range parts {
-		parts[i] *= sign
+	parts := make([]int64, len(shares))
+	for k, part := range money.Split(amount, weights) {
+		parts[order[k]] = part
 	}
 
 	return parts
