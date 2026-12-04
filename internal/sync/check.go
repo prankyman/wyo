@@ -170,7 +170,7 @@ func (e *Engine) recordCheckFailure(ctx context.Context, row store.Account, err 
 		}
 
 		e.write(ctx, func(q *store.Queries) error {
-			return q.RecordAccountRefusal(ctx, row.ID, string(refusal.State), refusal.Code, refusal.Status, now)
+			return q.RecordAccountRefusal(ctx, row.ID, string(refusal.State), refusal.Code, refusal.Status, refusal.Words(), now)
 		})
 	case errors.As(err, &callErr):
 		outcome = callErr.Outcome

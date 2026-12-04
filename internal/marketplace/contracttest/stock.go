@@ -21,7 +21,8 @@ type StockFixture struct {
 	// SetStock sets the one number the fake keeps of a product in a warehouse: in one of the seller's warehouses (own false,
 	// warehouse as warehouses.read gives it) or in the marketplace's own warehouse OwnWarehouse (own true).
 	SetStock func(t *testing.T, key map[string]string, own bool, warehouse, product string, count int64)
-	// OwnWarehouse is the number of a warehouse the marketplace runs itself at the fake, as OwnStock names it.
+	// OwnWarehouse is the number of a warehouse the marketplace runs itself at the fake, as OwnStock names it; empty for a
+	// marketplace that runs none (Plan 15), whose OwnStock reads nothing.
 	OwnWarehouse string
 	// OwnGivesTotal says the marketplace's own warehouses give «Всего» and not «Доступно», so the number SetStock
 	// set is read as Total there.
@@ -139,6 +140,37 @@ func rowOf(rows []marketplace.StockRow, warehouse, product string) (marketplace.
 	return found, n
 }
 
+// sellerWarehouse is a warehouse of the seller's: the first the marketplace lists, or, for one that gives no list (Plan 15,
+// Description.WarehousesFromOrders), the warehouse a new order names.
+func sellerWarehouse(t *testing.T, f Fixture, w marketplace.WarehouseReader, key map[string]string, conn marketplace.Conn) marketplace.Warehouse {
+	t.Helper()
+
+	if !f.Adapter.Describe().WarehousesFromOrders {
+		warehouses, err := w.Warehouses(t.Context(), conn)
+		expect(t, err == nil && len(warehouses) > 0, "the seller's warehouses: %+v, %v", warehouses, err)
+
+		return warehouses[0]
+	}
+
+	r := implements[marketplace.NewOrderReader](t, f.Adapter, marketplace.OrdersNew)
+	number := f.NewOrder(t, key)
+
+	list, err := r.NewOrders(t.Context(), conn)
+	expect(t, err == nil, "NewOrders: %v", err)
+
+	for _, o := range list {
+		if o.Number == number {
+			expect(t, o.WarehouseNumber != "" && o.WarehouseName != "", "the order %s names no warehouse: %+v", number, o)
+
+			return marketplace.Warehouse{Number: o.WarehouseNumber, Name: o.WarehouseName}
+		}
+	}
+
+	t.Fatalf("the new order %s was not read", number)
+
+	return marketplace.Warehouse{}
+}
+
 // is says a number was given and equals want.
 func is(n *int64, want int64) bool { return n != nil && *n == want }
 
@@ -146,8 +178,7 @@ func stockRead(t *testing.T, f Fixture) {
 	r := implements[marketplace.StockReader](t, f.Adapter, marketplace.StockRead)
 	w := implements[marketplace.WarehouseReader](t, f.Adapter, marketplace.WarehousesRead)
 	p := implements[marketplace.ProductReader](t, f.Adapter, marketplace.ProductsRead)
-	expect(t, f.Stock.NewProduct != nil && f.Stock.SetStock != nil && f.Stock.OwnWarehouse != "",
-		"the fixture gives no way to set stock at the fake")
+	expect(t, f.Stock.NewProduct != nil && f.Stock.SetStock != nil, "the fixture gives no way to set stock at the fake")
 
 	key := f.Key(t)
 	conn := f.Conn(t, key)
@@ -155,12 +186,11 @@ func stockRead(t *testing.T, f Fixture) {
 	stocked := f.Stock.NewProduct(t, key, marketplace.Product{Article: "STOCKED", Name: "С остатком", Barcodes: []string{"4600000011111"}})
 	absent := f.Stock.NewProduct(t, key, marketplace.Product{Article: "ABSENT", Name: "Без записи", Barcodes: []string{"4600000022222"}})
 
-	warehouses, err := w.Warehouses(t.Context(), conn)
-	expect(t, err == nil && len(warehouses) > 0, "the seller's warehouses: %+v, %v", warehouses, err)
-
-	seller := warehouses[0]
+	seller := sellerWarehouse(t, f, w, key, conn)
 	f.Stock.SetStock(t, key, false, seller.Number, stocked, 5)
-	f.Stock.SetStock(t, key, true, f.Stock.OwnWarehouse, stocked, 7)
+	if f.Stock.OwnWarehouse != "" {
+		f.Stock.SetStock(t, key, true, f.Stock.OwnWarehouse, stocked, 7)
+	}
 
 	catalogue, _ := readCatalogue(t, p, conn, "")
 
@@ -172,6 +202,14 @@ func stockRead(t *testing.T, f Fixture) {
 		seller.Number, stocked, row, n, none, err)
 
 	rows, err = r.OwnStock(t.Context(), conn, catalogue)
+
+	// A marketplace that runs no warehouse of its own (Plan 15: Мегамаркет no longer runs FBO) reads none.
+	if f.Stock.OwnWarehouse == "" {
+		expect(t, err == nil && len(rows) == 0, "a marketplace without warehouses of its own gave their stock: %+v, %v", rows, err)
+
+		return
+	}
+
 	row, n = rowOf(rows, f.Stock.OwnWarehouse, stocked)
 	given := row.Available
 	if f.Stock.OwnGivesTotal {

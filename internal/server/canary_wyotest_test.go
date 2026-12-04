@@ -173,7 +173,7 @@ func TestAMarketplaceTokenStaysInTheAuthorizationHeader(t *testing.T) {
 		}
 	}
 
-	theReadingsAreInTheJournal(t, rows, "/api/v1/supplies")
+	theReadingsAreInTheJournal(t, rows, readingJobs, "/api/v1/supplies")
 
 	if !strings.Contains(logs.String(), `"msg":"a reading failed"`) {
 		t.Fatalf("the log has no failed reading, so the check of the log proves nothing:\n%s", logs.String())

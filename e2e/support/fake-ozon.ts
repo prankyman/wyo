@@ -1,7 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { request } from '@playwright/test';
-import { fakeControl } from './fake-control.js';
-import { FAKE_MARKETPLACES_ADDRESS } from './fakes.js';
+import { fakeCalls, fakeControl, type IFakeCall } from './fake-control.js';
 
 /**
  * The browser tests' side of the fake Ozon (`internal/fakes/ozon`, `docs/development.md`, «The fakes»): made-up keys and the fake's
@@ -216,22 +214,11 @@ export async function planFakeOzonCodeCheck(apiKey: string, check: IFakeOzonCode
 }
 
 /** One call the fake Ozon received, without its key (`GET /__control/calls`). */
-export interface IFakeOzonCall {
-    method: string;
-    path: string;
-    status: number;
-}
+export type IFakeOzonCall = IFakeCall;
 
 /** Every call the fake Ozon received for the state of `apiKey`, oldest first, so a test can tell what the wyo server wrote and how often. */
 export async function fakeOzonCalls(apiKey: string): Promise<IFakeOzonCall[]> {
-    const fake = await request.newContext({ baseURL: `http://${FAKE_MARKETPLACES_ADDRESS}` });
-    try {
-        const response = await fake.get(`/${FAKE_OZON_HOST}/__control/calls`, { headers: { Authorization: apiKey } });
-        if (!response.ok()) throw new Error(`the fake Ozon refused /__control/calls with ${response.status()}`);
-        return ((await response.json()) as { calls: IFakeOzonCall[] }).calls;
-    } finally {
-        await fake.dispose();
-    }
+    return fakeCalls('the fake Ozon', FAKE_OZON_HOST, apiKey);
 }
 
 /** A new FBO posting of the key's seller. */

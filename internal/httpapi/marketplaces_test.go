@@ -419,3 +419,53 @@ func TestAnAccountsMissingLevelsLeaveOutTheOnesOnlyTheWritingNeedsWhileTheConnec
 		}
 	}
 }
+
+// TestAnAccountAnswersItsShopsWithTheirStateAndAddressAndTheWarehousesLearnedFromItsOrders (Plan 15): a shop the seller switched
+// off and a shop's address, and the warehouses learned from orders with the moment of the first, are in the account's answer; a
+// warehouse the marketplace lists is not among the learned ones; the last refusal carries the marketplace's own words.
+func TestAnAccountAnswersItsShopsWithTheirStateAndAddressAndTheWarehousesLearnedFromItsOrders(t *testing.T) {
+	t.Parallel()
+
+	o := signedIn(t)
+	account := o.added(t, "Склад", "mem-seller")
+	first := apikit.Noon().Add(-time.Hour)
+
+	if err := o.f.Store.Do(t.Context(), func(q *store.Queries) error {
+		if err := q.ReplaceShops(t.Context(), account.Id, []store.Shop{
+			{Number: "STORE-1", Name: "На Ленина", Scheme: "pickup", Address: "Москва, ул. Ленина, 1"},
+			{Number: "STORE-2", Name: "Закрытый", Scheme: "pickup", Inactive: true},
+		}, apikit.Noon()); err != nil {
+			return err
+		}
+
+		if err := q.ReplaceWarehouses(t.Context(), account.Id, []store.Warehouse{{Number: "1", Name: "Из списка"}}, apikit.Noon()); err != nil {
+			return err
+		}
+
+		if err := q.RecordAccountRefusal(t.Context(), account.Id, "", "forbidden", 403, "Доступ запрещён", apikit.Noon()); err != nil {
+			return err
+		}
+
+		return q.LearnWarehouses(t.Context(), account.Id, []store.Warehouse{{Number: "77", Name: "Магазин", Shop: "STORE-1"}}, first)
+	}); err != nil {
+		t.Fatalf("shops and warehouses: %v", err)
+	}
+
+	got := decodeAs[gen.Account](t, apikit.Do(t, o.f.Handler, apikit.Request{Path: fmt.Sprintf("/api/v1/accounts/%d", account.Id), Cookie: o.cookie}).Body)
+
+	if got.Shops == nil || len(*got.Shops) != 2 || (*got.Shops)[0].Number != "STORE-2" || !(*got.Shops)[0].Inactive ||
+		(*got.Shops)[0].Address != nil || (*got.Shops)[1].Inactive || (*got.Shops)[1].Address == nil ||
+		*(*got.Shops)[1].Address != "Москва, ул. Ленина, 1" {
+		t.Fatalf("the shops %+v", got.Shops)
+	}
+
+	if got.LearnedWarehouses == nil || len(*got.LearnedWarehouses) != 1 || (*got.LearnedWarehouses)[0].Number != "77" ||
+		(*got.LearnedWarehouses)[0].Shop == nil || *(*got.LearnedWarehouses)[0].Shop != "STORE-1" ||
+		!(*got.LearnedWarehouses)[0].FromOrder.Equal(first) {
+		t.Fatalf("the learned warehouses %+v", got.LearnedWarehouses)
+	}
+
+	if got.LastRefusal == nil || got.LastRefusal.Code != "forbidden" || got.LastRefusal.Words == nil || *got.LastRefusal.Words != "Доступ запрещён" {
+		t.Fatalf("the last refusal %+v, want it with the marketplace's words", got.LastRefusal)
+	}
+}

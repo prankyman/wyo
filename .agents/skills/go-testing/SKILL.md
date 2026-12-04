@@ -73,6 +73,11 @@ in-memory stand-in, no hand-written fake of the storage layer, no mock of a quer
 program. (Plan 2 brings the database and the helper that opens it; this rule is written now so that no test is ever written another way.
 There is no database before Plan 2.)
 
+`storekit.Open` and `storekit.OpenAt` give each test such a file. Since Plan 15 the file is a copy of a database migrated once per test
+process (`store.CreateFrom`), opened as any database is, so every migration's checksum is still compared. Migrating each test's database
+had taken 2.5 s under the race detector and pushed the tests of the wyo server's API past Go's 10-minute limit for one package. A test of
+the migrations themselves opens its file with `store.Open` or `store.OpenWith`, which migrate it.
+
 ### 5. No real marketplace and no real fulfilment centre, ever
 
 A test starts the fakes of `internal/fakes/` in its own process (`httptest` servers) and points the code at their addresses:

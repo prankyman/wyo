@@ -3,6 +3,7 @@ package server
 import (
 	"github.com/prankyman/wyo/internal/clock"
 	"github.com/prankyman/wyo/internal/marketplace"
+	"github.com/prankyman/wyo/internal/marketplace/megamarket"
 	"github.com/prankyman/wyo/internal/marketplace/ozon"
 	"github.com/prankyman/wyo/internal/marketplace/wildberries"
 	"github.com/prankyman/wyo/internal/marketplace/yandex"
@@ -19,6 +20,7 @@ func adapters(testBase string, clk clock.Clock, wait schedule.Waiter) (*marketpl
 		wildberries.New(wildberries.Options{TestBase: testBase}),
 		ozon.New(ozon.Options{TestBase: testBase, Clock: clk, Wait: wait}),
 		yandex.New(yandex.Options{TestBase: testBase, Clock: clk, Wait: wait}),
+		megamarket.New(megamarket.Options{TestBase: testBase, Clock: clk}),
 	)
 }
 

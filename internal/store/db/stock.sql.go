@@ -10,6 +10,21 @@ import (
 	"database/sql"
 )
 
+const deletePlaceStock = `-- name: DeletePlaceStock :exec
+DELETE FROM marketplace_stock WHERE account_id = ? AND own = ? AND warehouse = ?
+`
+
+type DeletePlaceStockParams struct {
+	AccountID int64
+	Own       int64
+	Warehouse string
+}
+
+func (q *Queries) DeletePlaceStock(ctx context.Context, arg DeletePlaceStockParams) error {
+	_, err := q.db.ExecContext(ctx, deletePlaceStock, arg.AccountID, arg.Own, arg.Warehouse)
+	return err
+}
+
 const deleteProduct = `-- name: DeleteProduct :exec
 DELETE FROM marketplace_products WHERE account_id = ? AND number = ?
 `
@@ -60,7 +75,7 @@ func (q *Queries) DeleteStockRow(ctx context.Context, arg DeleteStockRowParams) 
 }
 
 const listAllProducts = `-- name: ListAllProducts :many
-SELECT account_id, number, card, article, name, size, barcodes, archived, read_at FROM marketplace_products ORDER BY account_id, article, size, number
+SELECT account_id, number, card, article, name, size, barcodes, archived, read_at, state FROM marketplace_products ORDER BY account_id, article, size, number
 `
 
 func (q *Queries) ListAllProducts(ctx context.Context) ([]MarketplaceProduct, error) {
@@ -82,6 +97,7 @@ func (q *Queries) ListAllProducts(ctx context.Context) ([]MarketplaceProduct, er
 			&i.Barcodes,
 			&i.Archived,
 			&i.ReadAt,
+			&i.State,
 		); err != nil {
 			return nil, err
 		}
@@ -170,7 +186,7 @@ func (q *Queries) ListOwnWarehouses(ctx context.Context) ([]MarketplaceOwnWareho
 }
 
 const listProducts = `-- name: ListProducts :many
-SELECT account_id, number, card, article, name, size, barcodes, archived, read_at FROM marketplace_products WHERE account_id = ? ORDER BY article, size, number
+SELECT account_id, number, card, article, name, size, barcodes, archived, read_at, state FROM marketplace_products WHERE account_id = ? ORDER BY article, size, number
 `
 
 func (q *Queries) ListProducts(ctx context.Context, accountID int64) ([]MarketplaceProduct, error) {
@@ -192,6 +208,7 @@ func (q *Queries) ListProducts(ctx context.Context, accountID int64) ([]Marketpl
 			&i.Barcodes,
 			&i.Archived,
 			&i.ReadAt,
+			&i.State,
 		); err != nil {
 			return nil, err
 		}
@@ -254,7 +271,7 @@ func (q *Queries) ListStockOfPlace(ctx context.Context, arg ListStockOfPlacePara
 }
 
 const listStockReads = `-- name: ListStockReads :many
-SELECT account_id, own, warehouse, read_at FROM marketplace_stock_reads ORDER BY account_id, own, warehouse
+SELECT account_id, own, warehouse, read_at, not_given FROM marketplace_stock_reads ORDER BY account_id, own, warehouse
 `
 
 func (q *Queries) ListStockReads(ctx context.Context) ([]MarketplaceStockRead, error) {
@@ -271,6 +288,7 @@ func (q *Queries) ListStockReads(ctx context.Context) ([]MarketplaceStockRead, e
 			&i.Own,
 			&i.Warehouse,
 			&i.ReadAt,
+			&i.NotGiven,
 		); err != nil {
 			return nil, err
 		}
@@ -318,8 +336,8 @@ func (q *Queries) NameEmptyLinesFromProducts(ctx context.Context, arg NameEmptyL
 }
 
 const putStockRead = `-- name: PutStockRead :exec
-INSERT INTO marketplace_stock_reads (account_id, own, warehouse, read_at) VALUES (?, ?, ?, ?)
-ON CONFLICT (account_id, own, warehouse) DO UPDATE SET read_at = excluded.read_at
+INSERT INTO marketplace_stock_reads (account_id, own, warehouse, read_at, not_given) VALUES (?, ?, ?, ?, ?)
+ON CONFLICT (account_id, own, warehouse) DO UPDATE SET read_at = excluded.read_at, not_given = excluded.not_given
 `
 
 type PutStockReadParams struct {
@@ -327,6 +345,7 @@ type PutStockReadParams struct {
 	Own       int64
 	Warehouse string
 	ReadAt    int64
+	NotGiven  int64
 }
 
 func (q *Queries) PutStockRead(ctx context.Context, arg PutStockReadParams) error {
@@ -335,6 +354,7 @@ func (q *Queries) PutStockRead(ctx context.Context, arg PutStockReadParams) erro
 		arg.Own,
 		arg.Warehouse,
 		arg.ReadAt,
+		arg.NotGiven,
 	)
 	return err
 }
@@ -366,13 +386,13 @@ func (q *Queries) UpsertOwnWarehouse(ctx context.Context, arg UpsertOwnWarehouse
 }
 
 const upsertProduct = `-- name: UpsertProduct :execrows
-INSERT INTO marketplace_products (account_id, number, card, article, name, size, barcodes, archived, read_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO marketplace_products (account_id, number, card, article, name, size, barcodes, archived, state, read_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (account_id, number) DO UPDATE SET
     card = excluded.card, article = excluded.article, name = excluded.name, size = excluded.size, barcodes = excluded.barcodes,
-    archived = excluded.archived, read_at = excluded.read_at
+    archived = excluded.archived, state = excluded.state, read_at = excluded.read_at
 WHERE card IS NOT excluded.card OR article IS NOT excluded.article OR name IS NOT excluded.name OR size IS NOT excluded.size
-    OR barcodes IS NOT excluded.barcodes OR archived IS NOT excluded.archived
+    OR barcodes IS NOT excluded.barcodes OR archived IS NOT excluded.archived OR state IS NOT excluded.state
 `
 
 type UpsertProductParams struct {
@@ -384,6 +404,7 @@ type UpsertProductParams struct {
 	Size      string
 	Barcodes  string
 	Archived  int64
+	State     string
 	ReadAt    int64
 }
 
@@ -397,6 +418,7 @@ func (q *Queries) UpsertProduct(ctx context.Context, arg UpsertProductParams) (i
 		arg.Size,
 		arg.Barcodes,
 		arg.Archived,
+		arg.State,
 		arg.ReadAt,
 	)
 	if err != nil {

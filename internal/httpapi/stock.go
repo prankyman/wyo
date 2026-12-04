@@ -56,6 +56,10 @@ func placeBody(p stock.Place) gen.StockPlace {
 		body.ReadAt = moment(p.ReadAt.UTC())
 	}
 
+	if p.NotGiven {
+		body.NotGiven = &p.NotGiven
+	}
+
 	return body
 }
 
@@ -76,7 +80,7 @@ func numbersBody(row store.StockRow) gen.StockNumbers {
 func (a *api) productBody(p store.Product, marketplaceOf map[int64]string) gen.StockProduct {
 	body := gen.StockProduct{
 		AccountId: p.AccountID, Marketplace: marketplaceOf[p.AccountID], Number: p.Number, Article: p.Article, Name: p.Name,
-		Size: p.Size, Barcodes: append([]string{}, p.Barcodes...), Archived: p.Archived,
+		Size: p.Size, Barcodes: append([]string{}, p.Barcodes...), Archived: p.Archived, State: text(p.State),
 	}
 
 	if p.Card != "" {

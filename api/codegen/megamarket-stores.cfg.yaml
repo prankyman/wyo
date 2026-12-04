@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oapi-codegen/oapi-codegen/v2.8.2/configuration-schema.json
+# Мегамаркет's description file api/megamarket/docs_cnc_openapi.yml, limited to its one method that only reads the seller's shops
+# (Plan 15, section B, warehouses.read): store/find. The methods that add, edit or switch a shop, and every method of an order, are
+# never listed here (TestNoWritingMethodOfAnOrderOrAShopIsGeneratedForMegamarket); the orders are read through the DBS file's two
+# methods, which the C&C file describes the same way.
+package: stores
+output: internal/marketplace/megamarket/mmapi/stores/stores.gen.go
+generate:
+    models: true
+    client: true
+output-options:
+    resolve-type-name-collisions: true
+    include-operation-ids:
+        - post-api-merchant-integration-cc-v1-store-find

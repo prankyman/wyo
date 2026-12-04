@@ -73,9 +73,6 @@ type Server struct {
 	client  *http.Client
 	handler http.Handler
 
-	parallelMu sync.Mutex
-	parallel   map[string]int
-
 	// files are the files of the reports (money.go), kept by the server and not by a key's state, because they are asked for
 	// without a key.
 	filesMu sync.Mutex
@@ -85,7 +82,7 @@ type Server struct {
 
 // New returns a fake Яндекс Маркет.
 func New(o Options) *Server {
-	s := &Server{opts: o, client: o.Client, parallel: map[string]int{}, files: map[string]reportFileEntry{}}
+	s := &Server{opts: o, client: o.Client, files: map[string]reportFileEntry{}}
 
 	if s.client == nil {
 		s.client = &http.Client{Timeout: 10 * time.Second}
@@ -112,7 +109,7 @@ func New(o Options) *Server {
 	control := http.NewServeMux()
 	s.controlRoutes(control)
 
-	s.handler = withoutHost(s.withReportFiles(s.limitParallel(s.kit.Wrap(control, api))))
+	s.handler = fakekit.WithoutHost(Host, s.withReportFiles(fakekit.LimitInFlight(maxParallel, countedKey, s.refuseParallel, s.kit.Wrap(control, api))))
 
 	return s
 }
@@ -135,23 +132,14 @@ func keyOf(r *http.Request) string {
 
 func isControl(r *http.Request) bool { return strings.HasPrefix(r.URL.Path, fakekit.ControlPrefix) }
 
-// withoutHost takes the host off the front of a path, so that a test addresses the fake as the wyo server of a test build does
-// (<address>/api.partner.market.yandex.ru/v2/campaigns) or as the real host would be (<address>/v2/campaigns).
-func withoutHost(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		rest, found := strings.CutPrefix(r.URL.Path, "/"+Host+"/")
-		if !found {
-			next.ServeHTTP(w, r)
+// countedKey is the key of a request that the wall of parallel requests counts: a control call and a call without a key are not
+// counted.
+func countedKey(r *http.Request) string {
+	if isControl(r) {
+		return ""
+	}
 
-			return
-		}
-
-		moved := r.Clone(r.Context())
-		moved.URL.Path = "/" + rest
-		moved.URL.RawPath = ""
-
-		next.ServeHTTP(w, moved)
-	})
+	return keyOf(r)
 }
 
 // route is one method of Яндекс Маркет's API: the HTTP method it answers, the access levels that open it, its limit, whether it

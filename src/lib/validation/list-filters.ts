@@ -22,7 +22,7 @@ function periodInOrder(values: { from: string; to: string }, context: z.Refineme
 }
 
 export const ORDER_STATES = ['new', 'assembling', 'in_delivery', 'received', 'cancelled', 'unknown'] as const;
-export const ORDER_SCHEMES = ['fbs', 'fbo', 'express', 'fby'] as const;
+export const ORDER_SCHEMES = ['fbs', 'fbo', 'express', 'fby', 'dbs', 'pickup'] as const;
 /** The test-orders filter: only the test orders (`only`), none of them (`none`), or both (empty). */
 export const ORDER_TESTS = ['only', 'none'] as const;
 export const JOURNAL_OUTCOMES = ['done', 'limited', 'refused', 'server_error', 'no_connection', 'key_refused'] as const;

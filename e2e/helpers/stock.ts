@@ -15,6 +15,8 @@ export interface IStockPlaceBrief {
     marketplace: string;
     products: number;
     readAt?: string;
+    /** The marketplace refused this place's stock at its last reading. */
+    notGiven?: boolean;
 }
 
 /** The places the wyo server holds now. */

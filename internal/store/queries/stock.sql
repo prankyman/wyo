@@ -1,11 +1,11 @@
 -- name: UpsertProduct :execrows
-INSERT INTO marketplace_products (account_id, number, card, article, name, size, barcodes, archived, read_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO marketplace_products (account_id, number, card, article, name, size, barcodes, archived, state, read_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (account_id, number) DO UPDATE SET
     card = excluded.card, article = excluded.article, name = excluded.name, size = excluded.size, barcodes = excluded.barcodes,
-    archived = excluded.archived, read_at = excluded.read_at
+    archived = excluded.archived, state = excluded.state, read_at = excluded.read_at
 WHERE card IS NOT excluded.card OR article IS NOT excluded.article OR name IS NOT excluded.name OR size IS NOT excluded.size
-    OR barcodes IS NOT excluded.barcodes OR archived IS NOT excluded.archived;
+    OR barcodes IS NOT excluded.barcodes OR archived IS NOT excluded.archived OR state IS NOT excluded.state;
 
 -- name: DeleteProduct :exec
 DELETE FROM marketplace_products WHERE account_id = ? AND number = ?;
@@ -47,8 +47,11 @@ SELECT * FROM marketplace_stock WHERE account_id = ? AND own = ? AND warehouse =
 SELECT * FROM marketplace_stock ORDER BY account_id, own, warehouse, product;
 
 -- name: PutStockRead :exec
-INSERT INTO marketplace_stock_reads (account_id, own, warehouse, read_at) VALUES (?, ?, ?, ?)
-ON CONFLICT (account_id, own, warehouse) DO UPDATE SET read_at = excluded.read_at;
+INSERT INTO marketplace_stock_reads (account_id, own, warehouse, read_at, not_given) VALUES (?, ?, ?, ?, ?)
+ON CONFLICT (account_id, own, warehouse) DO UPDATE SET read_at = excluded.read_at, not_given = excluded.not_given;
+
+-- name: DeletePlaceStock :exec
+DELETE FROM marketplace_stock WHERE account_id = ? AND own = ? AND warehouse = ?;
 
 -- name: ListStockReads :many
 SELECT * FROM marketplace_stock_reads ORDER BY account_id, own, warehouse;

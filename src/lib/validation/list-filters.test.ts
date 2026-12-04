@@ -36,7 +36,7 @@ describe('the filters of the order list and the journal', () => {
         ).resolves.toMatchObject({ test: expected });
     });
 
-    it.each(['express', 'fby'])('reads the scheme %s from the address', async (scheme) => {
+    it.each(['express', 'fby', 'dbs', 'pickup'])('reads the scheme %s from the address', async (scheme) => {
         await expect(
             readListFilter(new URL(`http://localhost/orders?scheme=${scheme}`), orderFilterSchema, 'orders-filter')
         ).resolves.toMatchObject({ scheme });

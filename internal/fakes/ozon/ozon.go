@@ -146,7 +146,7 @@ func New(o Options) *Server {
 	control := http.NewServeMux()
 	s.controlRoutes(control)
 
-	s.handler = s.withFiles(withoutHost(s.kit.Wrap(control, http.HandlerFunc(s.serveAPI))))
+	s.handler = s.withFiles(fakekit.WithoutHost(Host, s.kit.Wrap(control, http.HandlerFunc(s.serveAPI))))
 
 	return s
 }
@@ -166,25 +166,6 @@ func keyOf(r *http.Request) string {
 	}
 
 	return fakekit.KeyFromAuthorization(r)
-}
-
-// withoutHost takes the host off the front of a path, so that a test addresses the fake as the wyo server of a test build
-// does (<address>/api-seller.ozon.ru/v1/roles) or as the real host would be (<address>/v1/roles).
-func withoutHost(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		rest, found := strings.CutPrefix(r.URL.Path, "/"+Host+"/")
-		if !found {
-			next.ServeHTTP(w, r)
-
-			return
-		}
-
-		moved := r.Clone(r.Context())
-		moved.URL.Path = "/" + rest
-		moved.URL.RawPath = ""
-
-		next.ServeHTTP(w, moved)
-	})
 }
 
 // call is one call being answered, with the state of its key locked.

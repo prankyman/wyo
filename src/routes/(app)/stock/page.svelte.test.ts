@@ -1,6 +1,13 @@
 import { screen, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { accountOf, MARKETPLACE, SECOND_MARKETPLACE, SECOND_MARKETPLACE_CODE } from '$test/support/marketplaces';
+import {
+    accountOf,
+    FOURTH_MARKETPLACE_CODE,
+    FOURTH_MARKETPLACE_NAME,
+    MARKETPLACE,
+    SECOND_MARKETPLACE,
+    SECOND_MARKETPLACE_CODE
+} from '$test/support/marketplaces';
 import { renderPageWith } from '$test/support/render-page';
 import { resetPage, setPageUrl } from '$test/support/page-state.svelte';
 import { matchedOf, numbersOf, placeOf, placeProductsOf, stockProductOf, stockRowOf } from '$test/support/stock';
@@ -200,6 +207,31 @@ describe('«Остатки»', () => {
             expect(screen.queryByTestId('stock-table')).toBeNull();
         });
 
+        it('says that the marketplace refused the place’s stock, and draws no search and no table of numbers', () => {
+            renderPageWith(
+                Page,
+                pageData({
+                    placeId: 'seller-1',
+                    placeProducts: placeProductsOf({
+                        place: placeOf({
+                            marketplace: FOURTH_MARKETPLACE_CODE,
+                            notGiven: true,
+                            products: 0,
+                            available: undefined
+                        }),
+                        rows: []
+                    })
+                })
+            );
+
+            expect(screen.getByTestId('stock-place-card-facts-available')).toHaveTextContent(
+                `${FOURTH_MARKETPLACE_NAME} не отдаёт остатки этого магазина`
+            );
+            expect(screen.queryByTestId('stock-filter')).toBeNull();
+            expect(screen.queryByTestId('stock-table')).toBeNull();
+            expect(screen.queryByText(/ни одного товара/)).toBeNull();
+        });
+
         it('says the place does not exist when the wyo server does not know it, with the way back', () => {
             renderPageWith(Page, pageData({ placeId: 'gone', placeMissing: true }));
 
@@ -240,10 +272,27 @@ describe('«Остатки»', () => {
             expect(screen.getByTestId('stock-details-panel')).toHaveTextContent('Остатки: Платье красное');
             const panel = within(screen.getByTestId('stock-details-content'));
             expect(panel.getByTestId('stock-details-product-first')).toHaveTextContent('Платье красное');
+            expect(panel.queryByTestId('stock-details-product-state-11')).toBeNull();
             expect(panel.getByTestId('stock-details-numbers-available')).toHaveTextContent('5');
             expect(panel.getByTestId('stock-details-numbers-other-0')).toHaveTextContent('2');
             expect(panel.queryByTestId('stock-details-numbers-none')).toBeNull();
         });
+    });
+
+    it('marks a blocked card in the row’s details, as in the table', () => {
+        setPageUrl('/stock?place=seller-1&row=11');
+        renderPageWith(
+            Page,
+            pageData({
+                placeId: 'seller-1',
+                placeProducts: placeProductsOf({ place: PLACES[1], rows: [stockRowOf()] }),
+                opened: stockRowOf({
+                    product: stockProductOf({ marketplace: FOURTH_MARKETPLACE_CODE, state: 'BLOCKED' })
+                })
+            })
+        );
+
+        expect(screen.getByTestId('stock-details-product-state-11')).toHaveTextContent('Карточка заблокирована');
     });
 
     describe('«По товарам»', () => {

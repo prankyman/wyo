@@ -12,6 +12,60 @@ This file exists because a request the maintainer makes while testing one plan m
 
 ## Open
 
+### 63. Мегамаркет's test environment (2026-12-04)
+
+Left out of Plan 15 (`.agents/plans/wyo-megamarket-key-adapter-dbs-and-click-and-collect-orders-products-stock-fake-megamarket.md`, «Not in this plan»): Мегамаркет has a test environment (`api-test.megamarket.tech`), but its documents do
+not say how a seller gets a token for it (`.agents/research/megamarket-official-documents-check-2026-12-04.md`, J1). The wyo server
+calls only the working environment, and refuses a token of the test environment the same way the working environment refuses any
+unknown token. Not asked; open until a plan uses it or the maintainer drops it.
+
+### 62. Мегамаркет's notifications of new and cancelled orders (2026-12-04)
+
+Left out of Plan 15 («Not in this plan»): Мегамаркет sends `order/new` and `order/cancel` to the seller's own system, and that system
+must then confirm, pack and hand the order over by writing calls (research, B6). wyo writes nothing, so the address of those
+notifications stays the seller's system's; wyo reads the orders every 30 minutes instead. Not asked; open until a plan takes them or
+the maintainer drops it.
+
+### 61. Мегамаркет's FBS and FBO (2026-12-04)
+
+Left out of Plan 15 («Not in this plan»): Мегамаркет no longer runs the schemes FBS and FBO; its page «О Мегамаркете» names only DBS and
+C&C/P&C (research, S1). The wyo server reads only DBS and C&C, and the account's card says that an order of another scheme does not
+appear. If Мегамаркет starts them again, a plan adds them. Open until then or until the maintainer drops it.
+
+### 60. The checks of Plan 15 on the first real Мегамаркет cabinet (2026-12-04)
+
+Plan 15 (`.agents/plans/wyo-megamarket-key-adapter-dbs-and-click-and-collect-orders-products-stock-fake-megamarket.md`) is built against the fake Мегамаркет only. Its six methods only read, so the checks are safe on a working cabinet (the
+plan's «After the release»; the research's list J):
+
+- whether one token reads one shop or the whole contract (J4);
+- whether `processSchemes` filters DBS and C&C, and how far back `order/search` reaches (J5);
+- whether DBS includes the orders delivered through CDEK (J26);
+- how many shipments one `order/get` takes (J6);
+- the unit of the prices (J7);
+- a lot's statuses (J8);
+- how a return shows (J9);
+- how many articles `card/getAttributes` takes (J12);
+- where the cabinet shows a warehouse's `locationId` (J13);
+- whether a P&C order differs from a C&C one (J23);
+- whether an order's `externalId` is its shop's `id` (J24);
+- whether `stock/get` reads a shop's place (J25);
+- the real limits and a header that says how long to wait (J21, J22);
+- whether a token that only reads exists (J2).
+
+Found while building Plan 15, to check on the same cabinet:
+
+- An answer `408` (the request took too long) is not repeated at once. The one caller repeats only 5xx answers, so the next reading
+  asks again.
+- Adding an account takes about 5 seconds. The key check makes four requests one second apart: a card, an order, the shops that work
+  and the switched-off ones. The check reads the shops whole, because the account's shops become what the check gives.
+- Spaces and line breaks at the two ends of a token are removed; one inside the token refuses it.
+- The adapter reads the answers of `order/search` and `order/get` from their bodies, whatever their Content-Type says: the generated
+  client leaves the answer unread when the Content-Type does not name JSON, and the documents do not say what Мегамаркет sends.
+- On the first reading the orders and the stock may run in either order, so a warehouse learned from an order gets its stock at the
+  next reading of the stock.
+
+The checks start after Plan 15's release.
+
 ### 59. Ozon's supply orders and Wildberries' differences found at acceptance (2026-12-03)
 
 Left out of Plan 14 (`.agents/plans/wyo-goods-on-the-way-to-the-marketplaces-warehouses-read-from-wildberries-ozon-and-yandex-market-for-the-purchase-list.md`,
@@ -431,6 +485,10 @@ runs only DBS and C&C/P&C, not FBS or FBO (`.agents/research/megamarket-official
 reads Мегамаркет's DBS and C&C orders itself and adds the connector's two schemes `dbs` and `pickup` (the maintainer, asked whether to
 rewrite the plans so: «Yes»). This item then reads the same two schemes for the other three marketplaces, reusing them.
 
+**2026-12-04 — the two schemes exist** (Plan 15, pull request #26): the connector has `dbs` and `pickup`, both of them counted with
+the seller's own warehouses (`Base()` is `fbs`), with their names and «?» on «Заказы», their filter and their states. The other
+marketplaces' adapters reuse them.
+
 Widened by Plan 7 (2026-11-19): Яндекс Маркет's DBS orders (and its cancellation requests, which only DBS has) are never read, a
 warehouse of DBS only is stored with the mark «доставляет продавец»; LaaS orders are not asked for either.
 
@@ -571,6 +629,9 @@ C&C orders (corrected the same day: Мегамаркет runs neither FBS nor FB
 financial report the owner loads from the cabinet (Мегамаркет's API gives no money), the advertising report, profit. Research:
 `.agents/research/megamarket-official-documents-check-2026-12-04.md`. Plan 16 starts after Plan 15's release. Авито and Лемана ПРО stay
 on demand; this item closes for Мегамаркет when Plan 16 is merged.
+
+**2026-12-04 — Plan 15 built against the fakes and merged** (pull request #26): Мегамаркет accounts with their DBS and C&C orders, the
+seller's shops, products and stock. Its checks on a real cabinet are item 60; what it left out is items 61 to 63. Plan 16 is next.
 
 ## Closed
 

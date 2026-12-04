@@ -2,6 +2,9 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/sve
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     accountOf,
+    FOURTH_MARKETPLACE,
+    FOURTH_MARKETPLACE_CODE,
+    FOURTH_MARKETPLACE_NAME,
     MARKETPLACE,
     moneyReadingOf,
     salesReadingOf,
@@ -69,6 +72,18 @@ const thirdProps = (change: Partial<Parameters<typeof accountOf>[0]> = {}) => ({
         ...change
     }),
     marketplace: THIRD_MARKETPLACE
+});
+
+/** An account of the fourth adapter: it gives no list of the seller's warehouses, they are learned from its orders. */
+const fourthProps = (change: Partial<Parameters<typeof accountOf>[0]> = {}) => ({
+    ...props({
+        marketplace: FOURTH_MARKETPLACE_CODE,
+        keyLast4: 'm9n0',
+        keyType: undefined,
+        keyExpiresAt: undefined,
+        ...change
+    }),
+    marketplace: FOURTH_MARKETPLACE
 });
 
 /** One marketplace account on «Маркетплейсы»: what its key and its readings say, and what the owner can do with it. */
@@ -246,6 +261,48 @@ describe('AccountCard', () => {
         render(AccountCard, { props: props({ missingCategories: ['finance'] }) });
 
         expect(screen.getByTestId('account-note-missing-finance')).toHaveTextContent('Без категории «Финансы»');
+    });
+
+    describe('for a marketplace whose sales, money documents and advertising are not read', () => {
+        const noReading = {
+            sales: salesReadingOf({ marketplace: FOURTH_MARKETPLACE_CODE, reads: false, read: false }),
+            money: moneyReadingOf({ marketplace: FOURTH_MARKETPLACE_CODE, reads: false }),
+            advertising: advertisingReadingOf({ reads: false })
+        };
+
+        it('says why under the lines «Продажи», «Финансовые отчёты» and «Реклама», which point to it', () => {
+            render(AccountCard, { props: fourthProps(noReading) });
+
+            expect(screen.getByTestId('account-note-no-sales')).toHaveTextContent(
+                'Продажи, финансовые отчёты и реклама'
+            );
+            expect(screen.getByTestId('account-note-no-sales')).toHaveTextContent('прибыль по заказам');
+            expect(screen.getByTestId('account-facts-sales')).toHaveTextContent('Не читаются: почему, написано ниже');
+            expect(screen.getByTestId('account-facts-money')).toHaveTextContent('Не читаются: почему, написано ниже');
+            expect(screen.getByTestId('account-facts-advertising')).toHaveTextContent(
+                'Не читается: почему, написано ниже'
+            );
+        });
+
+        it('says nothing for a test account, which has its own notes', () => {
+            render(AccountCard, { props: fourthProps({ ...noReading, test: true }) });
+
+            expect(screen.queryByTestId('account-note-no-sales')).toBeNull();
+        });
+
+        it('says nothing when the sales are read', () => {
+            render(AccountCard, {
+                props: fourthProps({ sales: salesReadingOf({ marketplace: FOURTH_MARKETPLACE_CODE }) })
+            });
+
+            expect(screen.queryByTestId('account-note-no-sales')).toBeNull();
+        });
+
+        it('says nothing for a marketplace that has no such text', () => {
+            render(AccountCard, { props: props({ sales: salesReadingOf({ reads: false, read: false }) }) });
+
+            expect(screen.queryByTestId('account-note-no-sales')).toBeNull();
+        });
     });
 
     it('says under the line «Продажи» that a test key shows no sales, and still says that it reads only the sandbox', () => {
@@ -454,10 +511,36 @@ describe('AccountCard', () => {
         expect(screen.getByTestId('account-facts-lastRefusal')).toHaveTextContent('у wyo нет описания этого отказа');
     });
 
+    it.each([
+        ['forbidden', `${FOURTH_MARKETPLACE_NAME} запретил этому токену часть чтения`],
+        ['get_refused', `${FOURTH_MARKETPLACE_NAME} отказался отдать несколько заказов одним запросом`]
+    ])(
+        'quotes the marketplace’s own words of the last refusal «%s», and never prints the place of words that were not given',
+        (code, start) => {
+            const { unmount } = render(AccountCard, {
+                props: fourthProps({
+                    lastRefusal: { code, at: '2026-11-18T11:00:00', status: 403, words: 'Нет доступа к методу' }
+                })
+            });
+            const given = screen.getByTestId('account-facts-lastRefusal');
+            expect(given).toHaveTextContent(start);
+            expect(given).toHaveTextContent('«Нет доступа к методу»');
+            unmount();
+
+            render(AccountCard, {
+                props: fourthProps({ lastRefusal: { code, at: '2026-11-18T11:00:00', status: 403 } })
+            });
+            const notGiven = screen.getByTestId('account-facts-lastRefusal');
+            expect(notGiven).toHaveTextContent(start);
+            expect(notGiven).toHaveTextContent('не назвал причину');
+            expect(notGiven.textContent).not.toContain('{');
+        }
+    );
+
     it('draws the list of shops under the facts when the account has shops, and none when it has none', () => {
         const shops = [
-            { number: '21001', name: 'Одежда на Ленина', scheme: 'FBS', apiOff: false },
-            { number: '21002', name: 'Склад курьеров', scheme: 'FBY', apiOff: true }
+            { number: '21001', name: 'Одежда на Ленина', scheme: 'FBS', apiOff: false, inactive: false },
+            { number: '21002', name: 'Склад курьеров', scheme: 'FBY', apiOff: true, inactive: false }
         ];
         const { unmount } = render(AccountCard, { props: thirdProps({ shops }) });
 
@@ -467,6 +550,75 @@ describe('AccountCard', () => {
 
         render(AccountCard, { props: thirdProps() });
         expect(screen.queryByTestId('account-shops')).toBeNull();
+    });
+
+    describe('for a marketplace that gives no list of the seller’s warehouses', () => {
+        const learnedWarehouses = [
+            { number: '7001', name: 'Север', fromOrder: '2026-12-03T12:00:00' },
+            { number: '7002', name: 'Одежда на Ленина', shop: '21001', fromOrder: '2026-12-04T09:30:00' }
+        ];
+        const shops = [
+            { number: '21001', name: 'Одежда на Ленина', scheme: 'pickup', apiOff: false, inactive: false },
+            { number: '21002', name: 'Склад курьеров', scheme: 'pickup', apiOff: false, inactive: true }
+        ];
+
+        it('draws the warehouses learned from orders and says why the list grows only with orders', () => {
+            render(AccountCard, { props: fourthProps({ learnedWarehouses, shops }) });
+
+            const list = within(screen.getByTestId('account-learned-warehouses')).getAllByRole('listitem');
+            expect(list).toHaveLength(2);
+            expect(list[0]).toHaveTextContent('Север');
+            expect(screen.getByTestId('account-learned-warehouses-shop-7002')).toHaveTextContent(
+                'Место магазина «Одежда на Ленина»'
+            );
+            expect(screen.getByTestId('account-note-learned-warehouses')).toHaveTextContent(
+                'склад появляется в wyo после первого заказа с него'
+            );
+        });
+
+        it('says it, and draws no list, while no warehouse has been learned', () => {
+            render(AccountCard, { props: fourthProps() });
+
+            expect(screen.getByTestId('account-note-learned-warehouses')).toBeInTheDocument();
+            expect(screen.queryByTestId('account-learned-warehouses')).toBeNull();
+        });
+
+        it('gives the shop list what it needs to say that the stock of a shop waits for its first order', () => {
+            render(AccountCard, { props: fourthProps({ learnedWarehouses, shops }) });
+
+            expect(screen.queryByTestId('account-shops-stock-pending-21001')).toBeNull();
+            expect(screen.getByTestId('account-shops-stock-pending-21002')).toBeInTheDocument();
+            expect(screen.getByTestId('account-shops-inactive-21002')).toBeInTheDocument();
+        });
+
+        it('says which schemes it reads, in the marketplace’s own words', () => {
+            render(AccountCard, { props: fourthProps() });
+
+            expect(screen.getByTestId('account-note-schemes')).toHaveTextContent(
+                'wyo читает заказы двух схем Мегамаркета'
+            );
+            expect(screen.getByTestId('account-mark')).toHaveTextContent(FOURTH_MARKETPLACE_NAME);
+        });
+
+        it('says in the marketplace’s own words what the missing list of shops hides, and that the orders stay', () => {
+            render(AccountCard, { props: fourthProps({ missingCategories: ['shops'] }) });
+
+            expect(screen.getByTestId('account-note-missing-shops')).toHaveTextContent(
+                'не даёт этому токену список ваших магазинов'
+            );
+        });
+    });
+
+    it('draws neither the learned warehouses nor their notes for a marketplace that lists its warehouses itself', () => {
+        render(AccountCard, {
+            props: props({
+                learnedWarehouses: [{ number: '7001', name: 'Север', fromOrder: '2026-12-03T12:00:00' }]
+            })
+        });
+
+        expect(screen.queryByTestId('account-learned-warehouses')).toBeNull();
+        expect(screen.queryByTestId('account-note-learned-warehouses')).toBeNull();
+        expect(screen.queryByTestId('account-note-schemes')).toBeNull();
     });
 
     it('draws the notification address under the facts when the account has one, and none when it has none', () => {

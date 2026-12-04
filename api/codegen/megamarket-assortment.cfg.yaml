@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oapi-codegen/oapi-codegen/v2.8.2/configuration-schema.json
+# Мегамаркет's description file api/megamarket/docs_assortment_openapi.yaml, limited to the three methods that only read the cards and
+# the stock of the seller's warehouses (Plan 15, section B): the cards, their attributes, the stock. The methods that create or change
+# a card, a price or stock are never listed here (TestNoWritingMethodOfStockOrProductsIsGeneratedInThisRepository).
+package: assortment
+output: internal/marketplace/megamarket/mmapi/assortment/assortment.gen.go
+generate:
+    models: true
+    client: true
+output-options:
+    resolve-type-name-collisions: true
+    include-operation-ids:
+        - post-api-merchant-integration-assortment-v1-card-get
+        - post-api-merchant-integration-assortmen-v1-product-getAttribute
+        - post-api-merchant-integration-assortmen-v1-stock-get

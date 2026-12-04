@@ -264,7 +264,7 @@ func TestAnAddressThatCannotBeListenedOnEndsTheProgramAndFreesTheOther(t *testin
 	}
 }
 
-func TestOneAddressServesTheFakeWildberriesTheFakeOzonAndTheFakeYandexMarket(t *testing.T) {
+func TestOneAddressServesTheFakeWildberriesTheFakeOzonTheFakeYandexMarketAndTheFakeMegamarket(t *testing.T) {
 	t.Parallel()
 
 	s := start(t, []string{"--marketplaces", "127.0.0.1:18795", "--fulfilment", "127.0.0.1:18796"}, nil)
@@ -298,6 +298,16 @@ func TestOneAddressServesTheFakeWildberriesTheFakeOzonAndTheFakeYandexMarket(t *
 
 	if got := httpkit.Get(t, addr, "/api.partner.market.yandex.ru/v2/campaigns"); got.Status != http.StatusUnauthorized || !strings.Contains(got.Body, `"status":"ERROR"`) {
 		t.Fatalf("GET /api.partner.market.yandex.ru/v2/campaigns answered %d %s, want the fake Яндекс Маркет's 401 in its error body", got.Status, got.Body)
+	}
+
+	// The fake Мегамаркет: its control calls answer under its host, and a call without a token is refused in its own error body.
+	if got := httpkit.Get(t, addr, "/api.megamarket.tech/__control/health"); got.Status != http.StatusOK || got.Body != `{"status":"ok"}` {
+		t.Fatalf("GET /api.megamarket.tech/__control/health answered %d %s", got.Status, got.Body)
+	}
+
+	const unauthorized = `{"errors":[{"code":"unauthorized","message":"Ошибка авторизации"}]}`
+	if got := httpkit.Get(t, addr, "/api.megamarket.tech/api/merchantIntegration/assortment/v1/card/get"); got.Status != http.StatusUnauthorized || got.Body != unauthorized {
+		t.Fatalf("GET /api.megamarket.tech/.../card/get answered %d %s, want the fake Мегамаркет's 401 %s", got.Status, got.Body, unauthorized)
 	}
 
 	s.stop()

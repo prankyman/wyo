@@ -96,6 +96,7 @@ func TestASchemeOfAMarketplacesOwnNameIsReadAsTheSchemeOfWhoPacks(t *testing.T) 
 	cases := map[marketplace.Scheme]marketplace.Scheme{
 		marketplace.SchemeFBS: marketplace.SchemeFBS, marketplace.SchemeFBO: marketplace.SchemeFBO,
 		marketplace.SchemeExpress: marketplace.SchemeFBS, marketplace.SchemeFBY: marketplace.SchemeFBO,
+		marketplace.SchemeDBS: marketplace.SchemeFBS, marketplace.SchemePickup: marketplace.SchemeFBS,
 	}
 
 	for scheme, want := range cases {
@@ -113,5 +114,27 @@ func TestALimitIsMetByItsOwnStatusOr429(t *testing.T) {
 
 	if !own.MetBy(420) || own.MetBy(http.StatusTooManyRequests) || !plain.MetBy(http.StatusTooManyRequests) || plain.MetBy(420) {
 		t.Fatalf("own: 420 %v, 429 %v; plain: 429 %v, 420 %v", own.MetBy(420), own.MetBy(429), plain.MetBy(429), plain.MetBy(420))
+	}
+}
+
+// Plan 15: a refusal's own words are the marketplace's message, else its text, else none.
+func TestARefusalsWordsAreTheMarketplacesMessageElseItsText(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		params map[string]any
+		want   string
+	}{
+		{params: map[string]any{"message": "Доступ запрещён", "text": "другое"}, want: "Доступ запрещён"},
+		{params: map[string]any{"status": 400, "text": "Bad request"}, want: "Bad request"},
+		{params: map[string]any{"level": "Просмотр"}, want: ""},
+		{params: map[string]any{"message": 5}, want: ""},
+		{params: nil, want: ""},
+	}
+
+	for _, tc := range cases {
+		if got := (&marketplace.Refusal{Code: "x", Params: tc.params}).Words(); got != tc.want {
+			t.Errorf("Words of %v = %q, want %q", tc.params, got, tc.want)
+		}
 	}
 }

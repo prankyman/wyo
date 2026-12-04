@@ -15,6 +15,7 @@
 #   internal/marketplace/yandex/yandexapi/             from api/yandex/ (oapi-codegen), through one joined copy written by
 #                                                      tools/specfix join into a temporary folder: the generator stops on
 #                                                      the tree of files as published (api/yandex/README.md)
+#   internal/marketplace/megamarket/mmapi/<package>/   from api/megamarket/ (oapi-codegen), one package a file
 #   src/lib/api/wyo-api.d.ts                           from api/wyo.yaml (openapi-typescript)
 #   internal/store/db/                                 from internal/store/*.sql, migrations/ and queries/ (sqlc)
 set -euo pipefail
@@ -49,6 +50,9 @@ GENERATED=(
     internal/marketplace/ozon/ozonapi/ozonapi.gen.go
     internal/marketplace/ozon/performance/performanceapi/performanceapi.gen.go
     internal/marketplace/yandex/yandexapi/yandexapi.gen.go
+    internal/marketplace/megamarket/mmapi/orders/orders.gen.go
+    internal/marketplace/megamarket/mmapi/stores/stores.gen.go
+    internal/marketplace/megamarket/mmapi/assortment/assortment.gen.go
     src/lib/api/wyo-api.d.ts
     internal/store/db/accounts.sql.go
     internal/store/db/advertising.sql.go
@@ -104,6 +108,9 @@ generate_into() {
         oapi-codegen -config "$root/api/codegen/ozon.cfg.yaml" "$copies/seller-api.json"
         oapi-codegen -config "$root/api/codegen/ozon-performance.cfg.yaml" "$copies/performance-api.json"
         oapi-codegen -config "$root/api/codegen/yandex.cfg.yaml" "$copies/yandex.yaml"
+        oapi-codegen -config "$root/api/codegen/megamarket-orders.cfg.yaml" "$root/api/megamarket/docs_dbs_openapi.yml"
+        oapi-codegen -config "$root/api/codegen/megamarket-stores.cfg.yaml" "$root/api/megamarket/docs_cnc_openapi.yml"
+        oapi-codegen -config "$root/api/codegen/megamarket-assortment.cfg.yaml" "$root/api/megamarket/docs_assortment_openapi.yaml"
     )
     rm -rf "$copies"
 

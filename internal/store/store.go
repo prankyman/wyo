@@ -77,6 +77,37 @@ func OpenWith(ctx context.Context, path string, migrations []Migration) (*Store,
 		return nil, err
 	}
 
+	return openFile(ctx, path, created, migrations)
+}
+
+// CreateFrom makes the database at path, where no file may be, from migrated: the bytes of a whole copy of a database of
+// this program (CopyTo writes one). It then opens it as Open does: each applied migration's checksum is compared with this
+// program's, a missing migration is applied, and Created says true, as for any database that was not there before.
+//
+// The test kit storekit makes every test's database so, from one copy migrated once per test process: migrating each test's
+// database took 2.5 s under the race detector on 2026-12-04, nine tenths of an API test's preparation.
+func CreateFrom(ctx context.Context, path string, migrated []byte) (*Store, error) {
+	path, err := filepath.Abs(path) // the driver reads a relative path in an address as a host name
+	if err != nil {
+		return nil, fmt.Errorf("the database path %s: %w", path, err)
+	}
+
+	file, err := os.OpenFile(filepath.Clean(path), os.O_CREATE|os.O_EXCL|os.O_WRONLY, fileMode)
+	if err != nil {
+		return nil, fmt.Errorf("make the database %s: %w", path, err)
+	}
+
+	_, err = file.Write(migrated)
+	if err = errors.Join(err, file.Close()); err != nil {
+		return nil, fmt.Errorf("make the database %s: %w", path, err)
+	}
+
+	return openFile(ctx, path, true, Embedded())
+}
+
+// openFile opens the database file at path, which exists, and applies the migrations it lacks; created says whether the file
+// was made by this opening.
+func openFile(ctx context.Context, path string, created bool, migrations []Migration) (*Store, error) {
 	writer, err := sql.Open(driverName, dsn(path, "_txlock=immediate", "_pragma=journal_mode(WAL)", "_pragma=synchronous(NORMAL)"))
 	if err != nil {
 		return nil, fmt.Errorf("open the database: %w", err)

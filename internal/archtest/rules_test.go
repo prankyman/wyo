@@ -35,6 +35,9 @@ var generatedOwners = map[string][]string{
 	"internal/marketplace/ozon/ozonapi":                    {"internal/marketplace/ozon", "internal/fakes/ozon"},
 	"internal/marketplace/ozon/performance/performanceapi": {"internal/marketplace/ozon/performance"},
 	"internal/marketplace/yandex/yandexapi":                {"internal/marketplace/yandex", "internal/fakes/yandex"},
+	"internal/marketplace/megamarket/mmapi/orders":         {"internal/marketplace/megamarket", "internal/fakes/megamarket"},
+	"internal/marketplace/megamarket/mmapi/stores":         {"internal/marketplace/megamarket", "internal/fakes/megamarket"},
+	"internal/marketplace/megamarket/mmapi/assortment":     {"internal/marketplace/megamarket", "internal/fakes/megamarket"},
 }
 
 func loadRepository(t *testing.T) []archtest.Package {
@@ -106,6 +109,7 @@ var namedIn = map[string][]string{
 	"wildberries": {"internal/marketplace/wildberries", "internal/fakes", "cmd/wyofakes", "internal/server/adapters.go"},
 	"ozon":        {"internal/marketplace/ozon", "internal/fakes", "cmd/wyofakes", "internal/server/adapters.go"},
 	"yandex":      {"internal/marketplace/yandex", "internal/fakes", "cmd/wyofakes", "internal/server/adapters.go"},
+	"megamarket":  {"internal/marketplace/megamarket", "internal/fakes", "cmd/wyofakes", "internal/server/adapters.go"},
 }
 
 func TestEveryMarketplaceIsNamedOnlyByItsAdapterInThisRepository(t *testing.T) {
@@ -450,7 +454,24 @@ var (
 	yandex = generator{config: "yandex", client: "yandex/yandexapi/yandexapi", goName: func(op string) string {
 		return strings.ToUpper(op[:1]) + op[1:]
 	}}
+	// Мегамаркет's operation ids are words joined by hyphens, and the generator writes each word with a capital first letter
+	// (post-order-search is PostOrderSearch).
+	megamarketOrders     = generator{config: "megamarket-orders", client: "megamarket/mmapi/orders/orders", goName: hyphenated}
+	megamarketStores     = generator{config: "megamarket-stores", client: "megamarket/mmapi/stores/stores", goName: hyphenated}
+	megamarketAssortment = generator{config: "megamarket-assortment", client: "megamarket/mmapi/assortment/assortment", goName: hyphenated}
 )
+
+func hyphenated(op string) string {
+	var name strings.Builder
+
+	for word := range strings.SplitSeq(op, "-") {
+		if word != "" {
+			name.WriteString(capitalFirst(word))
+		}
+	}
+
+	return name.String()
+}
 
 // read gives the generator's list and the generated client.
 func (g generator) read(t *testing.T) (string, string) {

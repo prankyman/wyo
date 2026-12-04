@@ -216,13 +216,10 @@ func collect(changes []change, more ...change) []change {
 // takeNewOrders reads the new orders of the seller-warehouse scheme: a new one is added; one that is kept already gets
 // only what changed of its deadline and its lines, and nothing is written when nothing changed.
 func (e *Engine) takeNewOrders(ctx context.Context, a account) error {
-	reader, ok := a.adapter.(marketplace.NewOrderReader)
-	if !ok {
-		return nil
-	}
+	started := e.opts.Clock.Now()
 
-	list, err := reader.NewOrders(ctx, a.conn(string(marketplace.OrdersNew)))
-	if err != nil {
+	list, mark, err := e.readNewOrders(ctx, a, started)
+	if err != nil || list == nil && mark == nil {
 		return err
 	}
 
@@ -254,7 +251,83 @@ func (e *Engine) takeNewOrders(ctx context.Context, a account) error {
 		changes = collect(changes, shipByChange(stored, o.ShipBy, now), linesChange(stored, row.Lines))
 	}
 
-	return e.apply(ctx, changes)
+	if a.adapter.Describe().WarehousesFromOrders {
+		changes = collect(changes, learnWarehouses(a.row.ID, list))
+	}
+
+	return e.apply(ctx, collect(changes, mark))
+}
+
+// newOrdersMark is the name, in sync_marks, of the moment the last good reading of new orders by a moment started (Plan 15).
+const newOrdersMark = string(marketplace.OrdersNew)
+
+// readNewOrders reads the new orders of an account: by the moment they were made when its adapter reads so
+// (marketplace.NewOrderSinceReader), with the change that keeps the moment this reading started, else by NewOrders. Both are
+// nil when the adapter reads no new orders.
+func (e *Engine) readNewOrders(ctx context.Context, a account, started time.Time) ([]marketplace.Order, change, error) {
+	conn := a.conn(string(marketplace.OrdersNew))
+
+	if reader, ok := a.adapter.(marketplace.NewOrderSinceReader); ok {
+		since, err := e.readingSince(ctx, a.row.ID, newOrdersMark, started)
+		if err != nil {
+			return nil, nil, err
+		}
+
+		list, err := reader.NewOrdersSince(ctx, conn, since)
+		if err != nil {
+			return nil, nil, err
+		}
+
+		return list, goodReading(a.row.ID, newOrdersMark, started), nil
+	}
+
+	reader, ok := a.adapter.(marketplace.NewOrderReader)
+	if !ok {
+		return nil, nil, nil
+	}
+
+	list, err := reader.NewOrders(ctx, conn)
+
+	return list, nil, err
+}
+
+// learnWarehouses keeps the warehouses the orders name, for a marketplace that gives no list of the seller's warehouses
+// (Description.WarehousesFromOrders): each with its name and shop and the moment of the earliest order that named it.
+func learnWarehouses(accountID int64, list []marketplace.Order) change {
+	first := map[string]time.Time{}
+	named := map[string]store.Warehouse{}
+
+	var numbers []string
+
+	for _, o := range list {
+		if o.WarehouseNumber == "" {
+			continue
+		}
+
+		if _, seen := named[o.WarehouseNumber]; !seen {
+			numbers = append(numbers, o.WarehouseNumber)
+		}
+
+		named[o.WarehouseNumber] = store.Warehouse{Number: o.WarehouseNumber, Name: o.WarehouseName, Shop: o.Shop}
+
+		if at, seen := first[o.WarehouseNumber]; !seen || o.CreatedAt.Before(at) {
+			first[o.WarehouseNumber] = o.CreatedAt
+		}
+	}
+
+	if len(numbers) == 0 {
+		return nil
+	}
+
+	return func(ctx context.Context, q *store.Queries) error {
+		for _, number := range numbers {
+			if err := q.LearnWarehouses(ctx, accountID, []store.Warehouse{named[number]}, first[number]); err != nil {
+				return err
+			}
+		}
+
+		return nil
+	}
 }
 
 // takeStates reads the present state of every open order of the seller-warehouse scheme, MaxStates at a time.
@@ -442,7 +515,18 @@ func feedRowChanges(accountID int64, row marketplace.FeedRow, o store.Order, fou
 	return changes, o
 }
 
-// takeWarehouses reads the seller's warehouses and keeps exactly those.
+// StoredShops turns the shops an adapter gave (by a check or by the reading of warehouses) into the store's: the one place that
+// does it.
+func StoredShops(list []marketplace.Shop) []store.Shop {
+	out := make([]store.Shop, 0, len(list))
+	for _, s := range list {
+		out = append(out, store.Shop{Number: s.Number, Name: s.Name, Scheme: s.Scheme, APIOff: s.APIOff, Inactive: s.Inactive, Address: s.Address})
+	}
+
+	return out
+}
+
+// takeWarehouses reads the seller's warehouses and keeps exactly those, and those learned from orders (store.ReplaceWarehouses).
 func (e *Engine) takeWarehouses(ctx context.Context, a account) error {
 	reader, ok := a.adapter.(marketplace.WarehouseReader)
 	if !ok {
@@ -470,9 +554,7 @@ func (e *Engine) takeWarehouses(ctx context.Context, a account) error {
 			return err
 		}
 
-		for _, s := range list {
-			shops = append(shops, store.Shop{Number: s.Number, Name: s.Name, Scheme: s.Scheme, APIOff: s.APIOff})
-		}
+		shops = StoredShops(list)
 	}
 
 	return e.opts.Store.Do(ctx, func(q *store.Queries) error {

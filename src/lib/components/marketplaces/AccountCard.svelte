@@ -9,7 +9,7 @@
     import Stack from '$lib/components/ui/Stack.svelte';
     import { ApiAction } from '$lib/forms/api-action.svelte';
     import { formatDate, formatDateTime } from '$lib/i18n/format-date';
-    import { t } from '$lib/i18n/i18n';
+    import { hasMessage, t } from '$lib/i18n/i18n';
     import { tPlural } from '$lib/i18n/plural';
     import type { TLocale } from '$lib/i18n/types';
     import { advertisingHelpKeys, advertisingStateOf } from '$lib/marketplaces/advertising-state';
@@ -21,6 +21,7 @@
     import AccountChangeForm from './AccountChangeForm.svelte';
     import AccountStateBadge from './AccountStateBadge.svelte';
     import KeyForm from './KeyForm.svelte';
+    import LearnedWarehouseList from './LearnedWarehouseList.svelte';
     import MarketplaceMark from './MarketplaceMark.svelte';
     import NotificationAddressCard from './NotificationAddressCard.svelte';
     import SecondKeySection from './SecondKeySection.svelte';
@@ -30,12 +31,15 @@
     /**
      * One marketplace account on «Маркетплейсы»: the marketplace's mark, the account's own name and state, and what its key and
      * its readings say — the seller, the fields of the key that are not secret in full (an account number), the key's last four
-     * characters (never more), what the key allows, the day it ends, the last successful reading, whether its sales and returns are read and how far (the line «Продажи» from `Account.sales`, `salesStateOf`; a history the marketplace refused to give is a note; the line «Финансовые отчёты» from `Account.money`, `moneyStateOf`, the same way, and the line «Реклама» from `Account.advertising`, `advertisingStateOf`, whose «?» carries the marketplace's own texts of its advertising too), the last refusal in words, the
+     * characters (never more), what the key allows, the day it ends, the last successful reading, whether its sales and returns are read and how far (the line «Продажи» from `Account.sales`, `salesStateOf`; a history the marketplace refused to give is a note; the line «Финансовые отчёты» from `Account.money`, `moneyStateOf`, the same way, and the line «Реклама» from `Account.advertising`, `advertisingStateOf`, whose «?» carries the marketplace's own texts of its advertising too), the last refusal in words (in the marketplace's own words too, when it gave some, `AccountRefusal.words`), the
      * hours to hand an order over (only for a marketplace that does not give each order its own deadline), and how many warehouses
      * a courier takes orders from within hours (Express). A test key (and, for a marketplace that has no test mode for sales, that it shows
      * no sales), a missing category and the warehouses the seller delivers from itself each say in a note what they hide. An account whose marketplace
      * keeps several shops under one key lists them (`ShopList`), and one whose marketplace sends notifications shows its
-     * notification address, its state and the steps that connect it (`NotificationAddressCard`). Every refusal and note is
+     * notification address, its state and the steps that connect it (`NotificationAddressCard`). An account whose marketplace gives no
+     * list of the seller's warehouses (`Marketplace.warehousesFromOrders`) lists the warehouses wyo learned from its orders
+     * (`LearnedWarehouseList`) and always says why that list grows only with orders; a marketplace that says which schemes it reads
+     * says it in a note of its own (`note.schemes`). Every refusal and note is
      * worded by the one lookup of the accounts' texts (`accountTextKey`): the marketplace's own words first. Under them: «Заменить ключ» (`KeyForm`), the section of the optional second key for a marketplace that has one (`SecondKeySection`), «Изменить» (`AccountChangeForm`), «Проверить ключ
      * сейчас», «Отключить» or «Включить», and «Удалить» for an account from which no order ever came, behind a window.
      *
@@ -79,8 +83,14 @@
      * the journal, with the marketplace's answer status when the refusal carries one.
      */
     function refusalText(refusal: NonNullable<TAccount['lastRefusal']>): string {
-        const key = accountTextKey('refusal', refusal.code, account.marketplace, lang) ?? 'accounts.refusal.unknown';
-        return t(key, lang, refusal.status === undefined ? {} : { status: refusal.status });
+        const found = accountTextKey('refusal', refusal.code, account.marketplace, lang) ?? 'accounts.refusal.unknown';
+        // A text that quotes the marketplace's words (`{message}`, `{text}`) has a twin `<key>.noWords` for a refusal that came
+        // with none, so the place of the words is never printed.
+        const key = refusal.words === undefined && hasMessage(`${found}.noWords`, lang) ? `${found}.noWords` : found;
+        return t(key, lang, {
+            ...(refusal.status === undefined ? {} : { status: refusal.status }),
+            ...(refusal.words === undefined ? {} : { message: refusal.words, text: refusal.words })
+        });
     }
 
     /** The marketplace gives each order its own deadline, so the owner's hours to hand an order over mean nothing for it. */
@@ -180,6 +190,18 @@
 
     const testNote = $derived(accountTextKey('note', 'test', account.marketplace, lang));
     const testNoSalesNote = $derived(accountTextKey('note', 'testNoSales', account.marketplace, lang));
+    /** The marketplace gives no list of the seller's warehouses: wyo learns them from orders, which the card says and shows. */
+    const learnsWarehouses = $derived(marketplace?.warehousesFromOrders === true);
+    const learnedWarehousesNote = $derived(
+        learnsWarehouses ? accountTextKey('note', 'learnedWarehouses', account.marketplace, lang) : null
+    );
+    /** The marketplace reads no sales of the account (and no money documents or advertising): its card says why, in its own words. */
+    const noSalesNote = $derived(
+        !account.test && salesStateOf(account) === 'none'
+            ? accountTextKey('note', 'noSales', account.marketplace, lang)
+            : null
+    );
+    const schemesNote = $derived(accountTextKey('note', 'schemes', account.marketplace, lang));
     const sellerDeliversNote = $derived(
         account.sellerDeliversWarehouses ? accountTextKey('note', 'sellerDelivers', account.marketplace, lang) : null
     );
@@ -206,7 +228,21 @@
         </div>
         <FactList items={facts} dataTest="account-facts" />
         {#if account.shops && account.shops.length > 0}
-            <ShopList {lang} shops={account.shops} testId="account-shops" />
+            <ShopList
+                {lang}
+                shops={account.shops}
+                marketplace={account.marketplace}
+                learnedWarehouses={learnsWarehouses ? (account.learnedWarehouses ?? []) : undefined}
+                testId="account-shops"
+            />
+        {/if}
+        {#if learnsWarehouses && account.learnedWarehouses && account.learnedWarehouses.length > 0}
+            <LearnedWarehouseList
+                {lang}
+                warehouses={account.learnedWarehouses}
+                shops={account.shops}
+                testId="account-learned-warehouses"
+            />
         {/if}
         {#if account.notifications}
             <NotificationAddressCard
@@ -234,6 +270,15 @@
         {/if}
         {#if advertisingStoppedText}
             <NoteBox tone="info" dataTest="account-note-advertising-history-stopped">{advertisingStoppedText}</NoteBox>
+        {/if}
+        {#if learnedWarehousesNote}
+            <NoteBox tone="info" dataTest="account-note-learned-warehouses">{t(learnedWarehousesNote, lang)}</NoteBox>
+        {/if}
+        {#if noSalesNote}
+            <NoteBox tone="info" dataTest="account-note-no-sales">{t(noSalesNote, lang)}</NoteBox>
+        {/if}
+        {#if schemesNote}
+            <NoteBox tone="info" dataTest="account-note-schemes">{t(schemesNote, lang)}</NoteBox>
         {/if}
         {#if sellerDeliversNote}
             <NoteBox tone="info" dataTest="account-note-seller-delivers">

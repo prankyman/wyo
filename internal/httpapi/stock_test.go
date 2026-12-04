@@ -218,3 +218,40 @@ func TestAStockCallWhoseDatabaseFailsOrWhoseRefreshCannotStartIsAnsweredInternal
 		}
 	}
 }
+
+// Plan 15: a place whose stock the marketplace refused is answered as not given, with the refusal's moment and no number; a
+// product's card state is answered by the marketplace's code, and a card on sale has none.
+func TestAPlaceNotGivenAndABlockedCardAreAnsweredSo(t *testing.T) {
+	t.Parallel()
+
+	o := signedIn(t)
+	id := stockOf(t, o)
+
+	if err := o.f.Store.Do(t.Context(), func(q *store.Queries) error {
+		if err := q.MarkPlaceNotGiven(t.Context(), id, false, "10", apikit.Noon().Add(time.Hour)); err != nil {
+			return err
+		}
+
+		_, err := q.PutProducts(t.Context(), id, []store.Product{{Number: "BLK", Article: "BLK", Name: "Заблокированная", State: "BLOCKED"}}, apikit.Noon())
+
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	places := o.call(t, http.MethodGet, "/api/v1/stock/places", "")
+	want := fmt.Sprintf(`"id":"%d.s.10","marketplace":"memory","notGiven":true,"own":false,"products":0,"readAt":%q`, id,
+		apikit.Noon().Add(time.Hour).UTC().Format(time.RFC3339))
+	if places.Status != http.StatusOK || !strings.Contains(places.Body, want) || strings.Count(places.Body, `"notGiven"`) != 1 {
+		t.Fatalf("places: %d\n%s\nwant a part %s", places.Status, places.Body, want)
+	}
+
+	products := o.call(t, http.MethodGet, "/api/v1/stock/products?q=BLK", "")
+	if products.Status != http.StatusOK || !strings.Contains(products.Body, `"state":"BLOCKED"`) {
+		t.Fatalf("the blocked card: %d %s", products.Status, products.Body)
+	}
+
+	if others := o.call(t, http.MethodGet, "/api/v1/stock/products?q=рубашка", ""); strings.Contains(others.Body, `"state"`) {
+		t.Fatalf("a card on sale answered a state: %s", others.Body)
+	}
+}

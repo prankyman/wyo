@@ -1,15 +1,15 @@
 <script lang="ts">
-    import ProductCell from '$lib/components/orders/ProductCell.svelte';
     import DataList from '$lib/components/ui/DataList.svelte';
     import type { IDataListColumn, IDataListRow } from '$lib/components/ui/types';
     import { formatCount } from '$lib/i18n/format-number';
     import type { TLocale } from '$lib/i18n/types';
-    import { stockColumnHelpKey, stockProductLine } from './stock-numbers';
+    import StockProductCell from './StockProductCell.svelte';
+    import { stockColumnHelpKey } from './stock-numbers';
     import type { TStockPlace, TStockPlaceRow } from './types';
 
     /**
      * The products of one place with their numbers: one table for every kind of place (`DataList`: a table on a computer, cards on
-     * a phone). Its columns are the seller's article (the link that opens the row's details), the product (`ProductCell`: name,
+     * a phone). Its columns are the seller's article (the link that opens the row's details), the product (`StockProductCell`: name,
      * size and first barcode) and one column for each kind of number the place gives (`StockPlace.columns`) — a number the place does
      * not give is no column of dashes — each with its «?» in the marketplace's own words (`stockColumnHelpKey`). A number the
      * marketplace did not give for a product is a dash; a zero is a 0, because the marketplace gave it.
@@ -75,10 +75,6 @@
 
 <DataList {lang} {columns} rows={listRows} {emptyKey} legend cellTestIds {dataTest}>
     {#snippet cell(row: IStockRow)}
-        <ProductCell
-            {lang}
-            lines={[stockProductLine(row.row.product, { withArticle: false })]}
-            testId="{dataTest}-product-cell"
-        />
+        <StockProductCell {lang} products={[row.row.product]} withArticle={false} testId="{dataTest}-product-cell" />
     {/snippet}
 </DataList>

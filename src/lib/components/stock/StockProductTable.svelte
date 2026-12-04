@@ -1,7 +1,6 @@
 <script lang="ts">
     import MarketplaceMark from '$lib/components/marketplaces/MarketplaceMark.svelte';
     import type { TMarketplace } from '$lib/components/marketplaces/types';
-    import ProductCell from '$lib/components/orders/ProductCell.svelte';
     import DataList from '$lib/components/ui/DataList.svelte';
     import Stack from '$lib/components/ui/Stack.svelte';
     import type { IDataListColumn, IDataListRow } from '$lib/components/ui/types';
@@ -9,13 +8,14 @@
     import type { TLocale } from '$lib/i18n/types';
     import StockNumbers from './StockNumbers.svelte';
     import StockRealNumbers from './StockRealNumbers.svelte';
-    import { stockPlaceName, stockProductLine } from './stock-numbers';
+    import StockProductCell from './StockProductCell.svelte';
+    import { stockPlaceName } from './stock-numbers';
     import type { TStockMatchedProduct } from './types';
 
     /**
      * The view «По товарам»: one row for a product however many marketplaces and places hold it, as the one matching rule joined
      * the marketplace products (a shared barcode, then the same article when neither has a barcode). A row is the product
-     * (`ProductCell`: the first marketplace product and how many more the rule joined), every place that holds it — its marketplace,
+     * (`StockProductCell`: the first marketplace product and how many more the rule joined), every place that holds it — its marketplace,
      * account and place with the numbers the marketplace gave there (`StockNumbers`) — and the units «Доступно» in all places together (a
      * dash when no place gives that number). The product column's «?» says how the products of different marketplaces become one.
      * A real warehouse the product is in — seller's warehouses of several marketplaces that the owner joined into one — is shown
@@ -81,11 +81,7 @@
 <DataList {lang} columns={COLUMNS} {rows} {emptyKey} legend cellTestIds {dataTest}>
     {#snippet cell(row: IProductRow, column: IDataListColumn<IProductRow>)}
         {#if column.key === 'product'}
-            <ProductCell
-                {lang}
-                lines={row.matched.products.map((product) => stockProductLine(product))}
-                testId="{dataTest}-product-cell"
-            />
+            <StockProductCell {lang} products={row.matched.products} testId="{dataTest}-product-cell" />
         {:else}
             <Stack>
                 {#each row.matched.places as { place, numbers } (place.id)}

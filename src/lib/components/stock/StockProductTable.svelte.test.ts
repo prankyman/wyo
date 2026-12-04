@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
 import {
     MARKETPLACE,
+    FOURTH_MARKETPLACE_CODE,
     MARKETPLACE_CODE,
     SECOND_MARKETPLACE,
     SECOND_MARKETPLACE_CODE,
@@ -62,6 +63,23 @@ describe('StockProductTable', () => {
         expect(within(places[1]).getByTestId('products-numbers-available')).toHaveTextContent('7');
         expect(within(places[1]).getByTestId('products-numbers-reserved')).toHaveTextContent('2');
         expect(within(rows[0]).getByTestId('products-available')).toHaveTextContent('12');
+    });
+
+    it('marks a card the marketplace blocked in the product cell', () => {
+        render(StockProductTable, {
+            props: {
+                ...PROPS,
+                products: [
+                    matchedOf({
+                        products: [stockProductOf({ marketplace: FOURTH_MARKETPLACE_CODE, state: 'BLOCKED' })],
+                        places: [{ place: placeOf(), numbers: numbersOf({ available: 3 }) }]
+                    })
+                ]
+            }
+        });
+
+        const row = screen.getAllByTestId('products-row')[0];
+        expect(within(row).getByTestId('products-product-cell-state-11')).toHaveTextContent('Карточка заблокирована');
     });
 
     it('shows the product by its first marketplace product and counts the others in words, and gives the row no link', () => {

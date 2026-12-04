@@ -29,6 +29,15 @@ export function stockColumnHelpKey(column: TStockColumn, marketplace?: string): 
     return own !== null && hasMessage(own) ? own : `stock.column.${column}.help`;
 }
 
+/**
+ * The key of the text said of a place whose stock the marketplace refused at its last reading (`StockPlace.notGiven`): the
+ * marketplace's own words — `marketplace.<code>.stock.notGiven`, its «?» `….help` — or the shared ones, `stock.card.notGiven`.
+ */
+export function stockNotGivenKey(marketplace?: string): string {
+    const own = marketplace === undefined ? null : `marketplace.${marketplace}.stock.notGiven`;
+    return own !== null && hasMessage(own) ? own : 'stock.card.notGiven';
+}
+
 /** The key of the «?» of a group of warehouses that share one stock: the marketplace's own text, or the shared one. */
 export function stockGroupHelpKey(marketplace?: string): string {
     const own = marketplace === undefined ? null : `marketplace.${marketplace}.stock.group.help`;

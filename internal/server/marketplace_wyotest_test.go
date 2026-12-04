@@ -15,6 +15,7 @@ import (
 
 	"github.com/prankyman/wyo/internal/clock"
 	"github.com/prankyman/wyo/internal/fakes/fakekit"
+	fakemegamarket "github.com/prankyman/wyo/internal/fakes/megamarket"
 	fakeozon "github.com/prankyman/wyo/internal/fakes/ozon"
 	"github.com/prankyman/wyo/internal/fakes/ozonperformance"
 	fakewb "github.com/prankyman/wyo/internal/fakes/wildberries"
@@ -42,6 +43,9 @@ const ozonHost = "api-seller.ozon.ru"
 
 // yandexHost is Яндекс Маркет's API host, the first part of the path of a call to the fake Яндекс Маркет.
 const yandexHost = "api.partner.market.yandex.ru"
+
+// megamarketHost is Мегамаркет's API host, the first part of the path of a call to the fake Мегамаркет.
+const megamarketHost = "api.megamarket.tech"
 
 // fakeSeller is the profile id the fake Wildberries gives every seller.
 const fakeSeller = "00000000-0000-0000-0000-000000000001"
@@ -79,18 +83,19 @@ func (a *addresses) all() []string {
 	return append([]string(nil), a.list...)
 }
 
-// fakeMarketplaces starts the fake Wildberries and the fake Ozon on one address, as the fakes program serves them, on the
-// test's clock.
+// fakeMarketplaces starts the fake Wildberries, the fake Ozon, the fake Яндекс Маркет and the fake Мегамаркет on one address,
+// as the fakes program serves them, on the test's clock.
 func fakeMarketplaces(t *testing.T, clk *clock.Fixed) *httptest.Server {
 	t.Helper()
 
 	wb := fakewb.New(fakewb.Options{Clock: clk, Delay: fakekit.ClockDelayer{Clock: clk}})
 	oz := fakeozon.New(fakeozon.Options{Clock: clk, Delay: fakekit.ClockDelayer{Clock: clk}})
 	ya := fakeyandex.New(fakeyandex.Options{Clock: clk, Delay: fakekit.ClockDelayer{Clock: clk}})
+	mm := fakemegamarket.New(fakemegamarket.Options{Clock: clk, Delay: fakekit.ClockDelayer{Clock: clk}})
 	// Ozon's advertising cabinet answers its own host on the same address, as cmd/wyofakes serves it (Plan 12).
 	cabinet := ozonperformance.New(ozonperformance.Options{Clock: clk, Delay: fakekit.ClockDelayer{Clock: clk}})
 
-	fake := httptest.NewServer(fakekit.HostRouter(wb.Handler(), oz, ya, cabinet))
+	fake := httptest.NewServer(fakekit.HostRouter(wb.Handler(), oz, ya, cabinet, mm))
 	t.Cleanup(fake.Close)
 
 	return fake
@@ -279,7 +284,7 @@ func hostOfFake(address, fakeURL string) string {
 	}
 
 	host, _, _ := strings.Cut(rest, "/")
-	for _, known := range append([]string{ozonHost, yandexHost}, wildberriesHosts...) {
+	for _, known := range append([]string{ozonHost, yandexHost, megamarketHost}, wildberriesHosts...) {
 		if host == known {
 			return host
 		}
@@ -377,10 +382,14 @@ func walkTheStockAPI(t *testing.T, call func(method, path, body string) apikit.R
 	}
 }
 
-// theReadingsAreInTheJournal fails unless the journal holds a finished request of the job that reads the catalogue, one of the
-// job that reads the stock and one of the job that reads the money documents (Plan 11), and a finished request of each path given
-// (the readings of the goods on their way, Plan 14): the canaries' look into the journal then covers those readings too.
-func theReadingsAreInTheJournal(t *testing.T, rows []store.JournalEntry, paths ...string) {
+// readingJobs are the jobs a canary of a marketplace that reads the catalogue, the stock and the money documents (Plan 11)
+// proves it ran.
+var readingJobs = []string{string(marketplace.ProductsRead), string(marketplace.StockRead), string(marketplace.MoneyRead)}
+
+// theReadingsAreInTheJournal fails unless the journal holds a finished request of each job given and of each path given (the
+// readings of the goods on their way, Plan 14; Мегамаркет's six methods, Plan 15): the canaries' look into the journal then covers
+// those readings too.
+func theReadingsAreInTheJournal(t *testing.T, rows []store.JournalEntry, jobs []string, paths ...string) {
 	t.Helper()
 
 	finished := map[string]bool{}
@@ -405,7 +414,7 @@ func theReadingsAreInTheJournal(t *testing.T, rows []store.JournalEntry, paths .
 		}
 	}
 
-	for _, job := range []string{string(marketplace.ProductsRead), string(marketplace.StockRead), string(marketplace.MoneyRead)} {
+	for _, job := range jobs {
 		if !finished[job] {
 			t.Fatalf("the journal holds no finished request of the job %q, so the canary proves less than it says", job)
 		}

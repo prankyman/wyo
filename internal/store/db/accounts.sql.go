@@ -43,16 +43,17 @@ func (q *Queries) DeleteShopsOfAccount(ctx context.Context, accountID int64) err
 }
 
 const deleteWarehousesOfAccount = `-- name: DeleteWarehousesOfAccount :exec
-DELETE FROM marketplace_warehouses WHERE account_id = ?
+DELETE FROM marketplace_warehouses WHERE account_id = ? AND from_order IS NULL
 `
 
+// The warehouses the marketplace listed; one learned from an order (from_order) is kept.
 func (q *Queries) DeleteWarehousesOfAccount(ctx context.Context, accountID int64) error {
 	_, err := q.db.ExecContext(ctx, deleteWarehousesOfAccount, accountID)
 	return err
 }
 
 const getAccount = `-- name: GetAccount :one
-SELECT id, marketplace, name, state, test, seller_name, seller_profile_id, secret_name, key_last4, key_type, key_expires_at, categories, missing_categories, read_only, deadline_hours, last_check_at, last_check_outcome, last_success_at, last_refusal_code, last_refusal_status, last_refusal_at, failures_in_row, created_at, handover_settings, shipping_point, key_fields, hook_text, notifications_seen_at, notifications_lost_at FROM marketplace_accounts WHERE id = ?
+SELECT id, marketplace, name, state, test, seller_name, seller_profile_id, secret_name, key_last4, key_type, key_expires_at, categories, missing_categories, read_only, deadline_hours, last_check_at, last_check_outcome, last_success_at, last_refusal_code, last_refusal_status, last_refusal_at, failures_in_row, created_at, handover_settings, shipping_point, key_fields, hook_text, notifications_seen_at, notifications_lost_at, last_refusal_words FROM marketplace_accounts WHERE id = ?
 `
 
 func (q *Queries) GetAccount(ctx context.Context, id int64) (MarketplaceAccount, error) {
@@ -88,12 +89,13 @@ func (q *Queries) GetAccount(ctx context.Context, id int64) (MarketplaceAccount,
 		&i.HookText,
 		&i.NotificationsSeenAt,
 		&i.NotificationsLostAt,
+		&i.LastRefusalWords,
 	)
 	return i, err
 }
 
 const getAccountByHookText = `-- name: GetAccountByHookText :one
-SELECT id, marketplace, name, state, test, seller_name, seller_profile_id, secret_name, key_last4, key_type, key_expires_at, categories, missing_categories, read_only, deadline_hours, last_check_at, last_check_outcome, last_success_at, last_refusal_code, last_refusal_status, last_refusal_at, failures_in_row, created_at, handover_settings, shipping_point, key_fields, hook_text, notifications_seen_at, notifications_lost_at FROM marketplace_accounts WHERE hook_text = ? AND hook_text <> ''
+SELECT id, marketplace, name, state, test, seller_name, seller_profile_id, secret_name, key_last4, key_type, key_expires_at, categories, missing_categories, read_only, deadline_hours, last_check_at, last_check_outcome, last_success_at, last_refusal_code, last_refusal_status, last_refusal_at, failures_in_row, created_at, handover_settings, shipping_point, key_fields, hook_text, notifications_seen_at, notifications_lost_at, last_refusal_words FROM marketplace_accounts WHERE hook_text = ? AND hook_text <> ''
 `
 
 func (q *Queries) GetAccountByHookText(ctx context.Context, hookText string) (MarketplaceAccount, error) {
@@ -129,6 +131,7 @@ func (q *Queries) GetAccountByHookText(ctx context.Context, hookText string) (Ma
 		&i.HookText,
 		&i.NotificationsSeenAt,
 		&i.NotificationsLostAt,
+		&i.LastRefusalWords,
 	)
 	return i, err
 }
@@ -155,7 +158,7 @@ INSERT INTO marketplace_accounts (
     categories, missing_categories, read_only, deadline_hours, last_check_at, last_check_outcome, last_success_at,
     created_at, key_fields, hook_text
 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-RETURNING id, marketplace, name, state, test, seller_name, seller_profile_id, secret_name, key_last4, key_type, key_expires_at, categories, missing_categories, read_only, deadline_hours, last_check_at, last_check_outcome, last_success_at, last_refusal_code, last_refusal_status, last_refusal_at, failures_in_row, created_at, handover_settings, shipping_point, key_fields, hook_text, notifications_seen_at, notifications_lost_at
+RETURNING id, marketplace, name, state, test, seller_name, seller_profile_id, secret_name, key_last4, key_type, key_expires_at, categories, missing_categories, read_only, deadline_hours, last_check_at, last_check_outcome, last_success_at, last_refusal_code, last_refusal_status, last_refusal_at, failures_in_row, created_at, handover_settings, shipping_point, key_fields, hook_text, notifications_seen_at, notifications_lost_at, last_refusal_words
 `
 
 type InsertAccountParams struct {
@@ -235,12 +238,13 @@ func (q *Queries) InsertAccount(ctx context.Context, arg InsertAccountParams) (M
 		&i.HookText,
 		&i.NotificationsSeenAt,
 		&i.NotificationsLostAt,
+		&i.LastRefusalWords,
 	)
 	return i, err
 }
 
 const insertShop = `-- name: InsertShop :exec
-INSERT INTO marketplace_shops (account_id, number, name, scheme, api_off, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+INSERT INTO marketplace_shops (account_id, number, name, scheme, api_off, inactive, address, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 `
 
 type InsertShopParams struct {
@@ -249,6 +253,8 @@ type InsertShopParams struct {
 	Name      string
 	Scheme    string
 	ApiOff    int64
+	Inactive  int64
+	Address   string
 	UpdatedAt int64
 }
 
@@ -259,6 +265,8 @@ func (q *Queries) InsertShop(ctx context.Context, arg InsertShopParams) error {
 		arg.Name,
 		arg.Scheme,
 		arg.ApiOff,
+		arg.Inactive,
+		arg.Address,
 		arg.UpdatedAt,
 	)
 	return err
@@ -268,6 +276,10 @@ const insertWarehouse = `-- name: InsertWarehouse :exec
 INSERT INTO marketplace_warehouses (account_id, number, name, seller_delivers, label_type, auto_assembly, express, group_number,
     group_name, shop, updated_at)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (account_id, number) DO UPDATE SET name = excluded.name, seller_delivers = excluded.seller_delivers,
+    label_type = excluded.label_type, auto_assembly = excluded.auto_assembly, express = excluded.express,
+    group_number = excluded.group_number, group_name = excluded.group_name, shop = excluded.shop, updated_at = excluded.updated_at,
+    from_order = NULL
 `
 
 type InsertWarehouseParams struct {
@@ -284,6 +296,7 @@ type InsertWarehouseParams struct {
 	UpdatedAt      int64
 }
 
+// A listed warehouse; one learned from an order before becomes a listed one.
 func (q *Queries) InsertWarehouse(ctx context.Context, arg InsertWarehouseParams) error {
 	_, err := q.db.ExecContext(ctx, insertWarehouse,
 		arg.AccountID,
@@ -301,8 +314,37 @@ func (q *Queries) InsertWarehouse(ctx context.Context, arg InsertWarehouseParams
 	return err
 }
 
+const learnWarehouse = `-- name: LearnWarehouse :exec
+INSERT INTO marketplace_warehouses (account_id, number, name, shop, updated_at, from_order)
+VALUES (?1, ?2, ?3, ?4, ?5, ?5)
+ON CONFLICT (account_id, number) DO UPDATE SET name = excluded.name, shop = excluded.shop, updated_at = excluded.updated_at
+WHERE marketplace_warehouses.from_order IS NOT NULL
+  AND (marketplace_warehouses.name <> excluded.name OR marketplace_warehouses.shop <> excluded.shop)
+`
+
+type LearnWarehouseParams struct {
+	AccountID int64
+	Number    string
+	Name      string
+	Shop      string
+	At        int64
+}
+
+// A warehouse an order names: added with the moment of that order when the account does not know it; a learned one takes the
+// order's name and shop; a listed one is left as the list gave it.
+func (q *Queries) LearnWarehouse(ctx context.Context, arg LearnWarehouseParams) error {
+	_, err := q.db.ExecContext(ctx, learnWarehouse,
+		arg.AccountID,
+		arg.Number,
+		arg.Name,
+		arg.Shop,
+		arg.At,
+	)
+	return err
+}
+
 const listAccounts = `-- name: ListAccounts :many
-SELECT id, marketplace, name, state, test, seller_name, seller_profile_id, secret_name, key_last4, key_type, key_expires_at, categories, missing_categories, read_only, deadline_hours, last_check_at, last_check_outcome, last_success_at, last_refusal_code, last_refusal_status, last_refusal_at, failures_in_row, created_at, handover_settings, shipping_point, key_fields, hook_text, notifications_seen_at, notifications_lost_at FROM marketplace_accounts ORDER BY id
+SELECT id, marketplace, name, state, test, seller_name, seller_profile_id, secret_name, key_last4, key_type, key_expires_at, categories, missing_categories, read_only, deadline_hours, last_check_at, last_check_outcome, last_success_at, last_refusal_code, last_refusal_status, last_refusal_at, failures_in_row, created_at, handover_settings, shipping_point, key_fields, hook_text, notifications_seen_at, notifications_lost_at, last_refusal_words FROM marketplace_accounts ORDER BY id
 `
 
 func (q *Queries) ListAccounts(ctx context.Context) ([]MarketplaceAccount, error) {
@@ -344,6 +386,7 @@ func (q *Queries) ListAccounts(ctx context.Context) ([]MarketplaceAccount, error
 			&i.HookText,
 			&i.NotificationsSeenAt,
 			&i.NotificationsLostAt,
+			&i.LastRefusalWords,
 		); err != nil {
 			return nil, err
 		}
@@ -359,7 +402,7 @@ func (q *Queries) ListAccounts(ctx context.Context) ([]MarketplaceAccount, error
 }
 
 const listShops = `-- name: ListShops :many
-SELECT account_id, number, name, scheme, api_off, updated_at FROM marketplace_shops WHERE account_id = ? ORDER BY name, number
+SELECT account_id, number, name, scheme, api_off, updated_at, inactive, address FROM marketplace_shops WHERE account_id = ? ORDER BY name, number
 `
 
 func (q *Queries) ListShops(ctx context.Context, accountID int64) ([]MarketplaceShop, error) {
@@ -378,6 +421,8 @@ func (q *Queries) ListShops(ctx context.Context, accountID int64) ([]Marketplace
 			&i.Scheme,
 			&i.ApiOff,
 			&i.UpdatedAt,
+			&i.Inactive,
+			&i.Address,
 		); err != nil {
 			return nil, err
 		}
@@ -393,7 +438,7 @@ func (q *Queries) ListShops(ctx context.Context, accountID int64) ([]Marketplace
 }
 
 const listWarehouses = `-- name: ListWarehouses :many
-SELECT account_id, number, name, updated_at, seller_delivers, label_type, auto_assembly, express, group_number, group_name, shop FROM marketplace_warehouses WHERE account_id = ? ORDER BY name, number
+SELECT account_id, number, name, updated_at, seller_delivers, label_type, auto_assembly, express, group_number, group_name, shop, from_order FROM marketplace_warehouses WHERE account_id = ? ORDER BY name, number
 `
 
 func (q *Queries) ListWarehouses(ctx context.Context, accountID int64) ([]MarketplaceWarehouse, error) {
@@ -417,6 +462,7 @@ func (q *Queries) ListWarehouses(ctx context.Context, accountID int64) ([]Market
 			&i.GroupNumber,
 			&i.GroupName,
 			&i.Shop,
+			&i.FromOrder,
 		); err != nil {
 			return nil, err
 		}
@@ -498,14 +544,15 @@ const recordAccountRefusal = `-- name: RecordAccountRefusal :execrows
 UPDATE marketplace_accounts
 SET state = CASE WHEN state = 'disabled' OR ?1 = '' THEN state ELSE ?1 END,
     last_refusal_code = ?2, last_refusal_status = ?3,
-    last_refusal_at = ?4
-WHERE id = ?5
+    last_refusal_words = ?4, last_refusal_at = ?5
+WHERE id = ?6
 `
 
 type RecordAccountRefusalParams struct {
 	State             interface{}
 	LastRefusalCode   string
 	LastRefusalStatus int64
+	LastRefusalWords  string
 	LastRefusalAt     sql.NullInt64
 	ID                int64
 }
@@ -516,6 +563,7 @@ func (q *Queries) RecordAccountRefusal(ctx context.Context, arg RecordAccountRef
 		arg.State,
 		arg.LastRefusalCode,
 		arg.LastRefusalStatus,
+		arg.LastRefusalWords,
 		arg.LastRefusalAt,
 		arg.ID,
 	)

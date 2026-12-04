@@ -1175,6 +1175,8 @@ export interface components {
             advertisingInMoneyDocument: boolean;
             /** @description A header of the marketplace's own in which every request names the program, `wyo/<version>`, beside `User-Agent`; absent when the marketplace asks for none. */
             programHeader?: string;
+            /** @description The marketplace gives no list of the seller's warehouses: a warehouse appears in wyo with the first order that names it (Plan 15, `Account.learnedWarehouses`). Absent for a marketplace that lists them. */
+            warehousesFromOrders?: boolean;
         };
         Shop: {
             /** @description The marketplace's own number of the shop. */
@@ -1184,6 +1186,23 @@ export interface components {
             scheme: string;
             /** @description The marketplace has switched the shop's API off; its orders are not read. */
             apiOff: boolean;
+            /** @description The seller has switched the shop off in the marketplace's cabinet (Plan 15). */
+            inactive: boolean;
+            /** @description The shop's address as the marketplace gives it, when it gives one. */
+            address?: string;
+        };
+        /** @description A warehouse of the seller's that the marketplace gives no list of, learned from the orders that name it (Plan 15): a warehouse the seller delivers orders from, or the place of a shop buyers collect orders from. */
+        LearnedWarehouse: {
+            /** @description The marketplace's own number of the place. */
+            number: string;
+            name: string;
+            /** @description The number of the account's shop (`Shop.number`) whose orders are collected here, when the order named one. */
+            shop?: string;
+            /**
+             * Format: date-time
+             * @description The moment of the first order that named it.
+             */
+            fromOrder: string;
         };
         /** @description The account's notification address and whether notifications arrive. Only for a marketplace that sends them; the path is shown only to the signed-in owner. */
         AccountNotifications: {
@@ -1224,6 +1243,8 @@ export interface components {
             at: string;
             /** @description The marketplace's answer status */
             status?: number;
+            /** @description The marketplace's own words of the refusal (Plan 15), when it gave some: the text's `{message}`. */
+            words?: string;
         };
         Account: {
             /** Format: int64 */
@@ -1247,6 +1268,8 @@ export interface components {
             expressWarehouses?: number;
             /** @description The shops of an account whose marketplace keeps several shops in one account. */
             shops?: components["schemas"]["Shop"][];
+            /** @description The account's warehouses learned from its orders, for a marketplace that gives no list of the seller's warehouses (Plan 15); absent when there are none. */
+            learnedWarehouses?: components["schemas"]["LearnedWarehouse"][];
             notifications?: components["schemas"]["AccountNotifications"];
             /** @description The key's type as the adapter names it, e.g. `personal`, `test`. */
             keyType?: string;
@@ -1399,10 +1422,10 @@ export interface components {
             deadlineHours?: number;
         };
         /**
-         * @description `fbs` - the seller packs the order and hands it to the marketplace; `fbo` - the goods lie in the marketplace's own warehouse (read-only); `express` - the seller packs the order and a courier takes it alone within hours (passed on as `fbs`); `fby` - the marketplace's own warehouse as Яндекс Маркет names it (read-only, as `fbo`). The text is `orders.scheme.<scheme>`.
+         * @description `fbs` - the seller packs the order and hands it to the marketplace; `fbo` - the goods lie in the marketplace's own warehouse (read-only); `express` - the seller packs the order and a courier takes it alone within hours (passed on as `fbs`); `fby` - the marketplace's own warehouse as Яндекс Маркет names it (read-only, as `fbo`); `dbs` - the seller packs the order and delivers it to the buyer itself or through a delivery service it chose (read as `fbs`, Plan 15); `pickup` - the seller packs the order and the buyer collects it from the seller's shop (read as `fbs`, Plan 15). The text is `orders.scheme.<scheme>`.
          * @enum {string}
          */
-        OrderScheme: "fbs" | "fbo" | "express" | "fby";
+        OrderScheme: "fbs" | "fbo" | "express" | "fby" | "dbs" | "pickup";
         /**
          * @description The connector's own states, the same for every marketplace; the text is `orders.state.<state>`.
          * @enum {string}
@@ -1607,6 +1630,8 @@ export interface components {
              * @description Absent when the place was not read yet.
              */
             readAt?: string;
+            /** @description The marketplace refused this place's stock at its last reading (Plan 15): it holds no number, and readAt is the refusal's moment. Absent otherwise. */
+            notGiven?: boolean;
         };
         StockPlaceList: {
             places: components["schemas"]["StockPlace"][];
@@ -1625,6 +1650,8 @@ export interface components {
             size: string;
             barcodes: string[];
             archived: boolean;
+            /** @description The marketplace's own code of the card's state that the owner must see (Plan 15: Мегамаркет's BLOCKED); absent for a card on sale. The text is `marketplace.<code>.product.state.<state>`. */
+            state?: string;
         };
         StockPlaceProducts: {
             place: components["schemas"]["StockPlace"];

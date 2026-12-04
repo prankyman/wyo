@@ -15,6 +15,7 @@ import (
 	"github.com/prankyman/wyo/internal/clock"
 	"github.com/prankyman/wyo/internal/fakes/fakekit"
 	"github.com/prankyman/wyo/internal/fakes/fulfilment"
+	"github.com/prankyman/wyo/internal/fakes/megamarket"
 	"github.com/prankyman/wyo/internal/fakes/ozon"
 	"github.com/prankyman/wyo/internal/fakes/ozonperformance"
 	"github.com/prankyman/wyo/internal/fakes/wildberries"
@@ -60,7 +61,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, listenOn 
 	flags := flag.NewFlagSet("wyofakes", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 
-	mp := flags.String("marketplaces", defaultMarketplaces, "address of the fake marketplaces, wildberries, ozon (its seller API and its advertising cabinet) and yandex, on one address (127.0.0.1:0 picks a free port)")
+	mp := flags.String("marketplaces", defaultMarketplaces, "address of the fake marketplaces, wildberries, ozon (its seller API and its advertising cabinet), yandex and megamarket, on one address (127.0.0.1:0 picks a free port)")
 	fc := flags.String("fulfilment", defaultFulfilment, "address of the fake fulfilment centre (127.0.0.1:0 picks a free port)")
 
 	if err := flags.Parse(args); err != nil {
@@ -118,9 +119,10 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, listenOn 
 	ozonFake := ozon.New(ozon.Options{Clock: clock.Real{}})
 	ozonCabinetFake := ozonperformance.New(ozonperformance.Options{Clock: clock.Real{}})
 	yandexFake := yandex.New(yandex.Options{Clock: clock.Real{}})
+	megamarketFake := megamarket.New(megamarket.Options{Clock: clock.Real{}})
 
 	return serveBoth(ctx, log, []fake{
-		{name: "marketplaces", ln: mpLn, handler: fakekit.HostRouter(wildberriesFake.Handler(), ozonFake, ozonCabinetFake, yandexFake)},
+		{name: "marketplaces", ln: mpLn, handler: fakekit.HostRouter(wildberriesFake.Handler(), ozonFake, ozonCabinetFake, yandexFake, megamarketFake)},
 		{name: "fulfilment", ln: fcLn, handler: fulfilmentFake.Handler()},
 	})
 }

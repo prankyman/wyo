@@ -251,7 +251,7 @@ func TestAYandexMarketKeyStaysInTheApiKeyHeaderItsNotificationsBringOrdersAndThe
 		}
 	}
 
-	theReadingsAreInTheJournal(t, rows, "/supply-requests")
+	theReadingsAreInTheJournal(t, rows, readingJobs, "/supply-requests")
 
 	places := map[string]string{
 		"a log line": logs.String(), "a journal row": journalText.String(), "an answer": answers.String(), "an error text": errorTexts.String(),

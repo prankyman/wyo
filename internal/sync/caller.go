@@ -3,6 +3,7 @@ package sync
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -10,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/prankyman/wyo/internal/clock"
@@ -134,7 +136,7 @@ type Target struct {
 func (c *Caller) Conn(t Target) marketplace.Conn {
 	d := &doer{caller: c, target: t, desc: t.Adapter.Describe()}
 
-	return marketplace.Conn{Doer: d, Test: t.Test, Missing: t.Missing, Profile: t.Profile, Second: t.Second, OnRefused: d.refused}
+	return marketplace.Conn{Doer: d, Test: t.Test, Missing: t.Missing, Profile: t.Profile, Second: t.Second, OnRefused: d.refused, OnNoted: d.noted}
 }
 
 // refused writes the journal's row of a request the adapter refused before it left: its method, that it was a file link,
@@ -144,6 +146,15 @@ func (d *doer) refused(ctx context.Context, method, host string) {
 		AccountID: d.target.AccountID, Marketplace: d.desc.Code, Method: method, Path: fileLinkPath, Outcome: journal.Refused,
 		ErrorCode: hostNotDeclared, ErrorText: "refused before sending: the host " + host + " is not one the marketplace's adapter declares",
 		Job: d.target.Job,
+	})
+}
+
+// noted journals what the adapter left out of an answer it read (marketplace.Conn.Noted): a row of the account and the job, done,
+// by the route's method and path, the adapter's code and the marketplace's word.
+func (d *doer) noted(ctx context.Context, method, path, code, text string) {
+	d.caller.opts.Journal.Record(ctx, journal.Entry{
+		AccountID: d.target.AccountID, Marketplace: d.desc.Code, Method: method, Path: path, Outcome: journal.Done,
+		ErrorCode: code, ErrorText: text, Job: d.target.Job,
 	})
 }
 
@@ -330,7 +341,8 @@ func (d *doer) secret(ctx context.Context, route marketplace.Route) (string, err
 	return value, nil
 }
 
-// authorize puts the key a route needs into the request: the account's own key in its headers, the way its adapter wants it;
+// authorize puts the key a route needs into the request: the account's own key in its headers, the way its adapter wants it, or
+// in the field of its body the route names (Route.KeyField);
 // for a route of the second key, only what the second key gives (a token the adapter keeps), or, for the request for a token,
 // the body the adapter makes of the second key. A route of a file link carries no key. It returns the key's secret fields.
 func (d *doer) authorize(out *http.Request, route marketplace.Route, secret string) ([]string, error) {
@@ -338,7 +350,10 @@ func (d *doer) authorize(out *http.Request, route marketplace.Route, secret stri
 		fields := d.desc.KeyFields
 		unpacked := marketplace.UnpackKey(fields, secret)
 
-		if !route.NoKey {
+		switch {
+		case route.KeyField != "" && len(fields) > 0:
+			return unpacked.Secrets(fields), keyIntoField(out, route.KeyField, unpacked[fields[0].Name])
+		case !route.NoKey:
 			d.target.Adapter.Authorize(out.Header, unpacked)
 		}
 
@@ -365,6 +380,64 @@ func (d *doer) authorize(out *http.Request, route marketplace.Route, secret stri
 	out.Header.Set("Content-Type", "application/json")
 
 	return secrets, nil
+}
+
+// keyIntoField puts the key into the field of the request's JSON body that path names (names joined by dots), making the objects
+// on the way that the body lacks. A body that is not a JSON object, or a field on the way that is not one, stops the request
+// before it leaves; the error never holds the key or the body.
+func keyIntoField(out *http.Request, path, key string) error {
+	var raw []byte
+
+	if out.Body != nil && out.Body != http.NoBody {
+		read, err := io.ReadAll(out.Body)
+		_ = out.Body.Close()
+
+		if err != nil {
+			return fmt.Errorf("read the request's body to put the key into %s: %w", path, err)
+		}
+
+		raw = read
+	}
+
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+
+	var body map[string]any
+	if err := dec.Decode(&body); err != nil || body == nil {
+		return fmt.Errorf("the request's body is not a JSON object, so the key cannot go into %s", path)
+	}
+
+	names := strings.Split(path, ".")
+	at := body
+
+	for _, name := range names[:len(names)-1] {
+		next, has := at[name]
+		if !has {
+			made := map[string]any{}
+			at[name], at = made, made
+
+			continue
+		}
+
+		object, ok := next.(map[string]any)
+		if !ok {
+			return fmt.Errorf("the field %s of the request's body is not a JSON object, so the key cannot go into %s", name, path)
+		}
+
+		at = object
+	}
+
+	at[names[len(names)-1]] = key
+
+	filled, err := json.Marshal(body)
+	if err != nil {
+		return fmt.Errorf("write the request's body with the key in %s: %w", path, err)
+	}
+
+	out.Body, out.ContentLength = io.NopCloser(bytes.NewReader(filled)), int64(len(filled))
+	out.Header.Set("Content-Type", "application/json")
+
+	return nil
 }
 
 // send sends one attempt and writes its journal row.

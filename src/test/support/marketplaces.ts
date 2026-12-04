@@ -109,6 +109,29 @@ export const THIRD_MARKETPLACE: TMarketplace = {
 };
 
 /**
+ * A fourth adapter: its key is one secret value, it gives each order its own deadline, it gives no list of the seller's
+ * warehouses (a warehouse appears with the first order that names it) and it keeps shops of the seller's own.
+ */
+export const FOURTH_MARKETPLACE_CODE = 'megamarket';
+/** The fourth adapter's name, as `marketplace.<code>.name` words it. */
+export const FOURTH_MARKETPLACE_NAME = 'Мегамаркет';
+
+export const FOURTH_MARKETPLACE: TMarketplace = {
+    code: FOURTH_MARKETPLACE_CODE,
+    mark: 'rose',
+    keyFields: [{ name: 'token', secret: true }],
+    capabilities: ['key.check', 'warehouses.read', 'orders.new', 'orders.states', 'products.read', 'stock.read'],
+    handoverSettings: [],
+    givesDeadline: true,
+    exchangeFlow: 'confirm',
+    handoverSteps: [],
+    receivesNotifications: false,
+    secondKeyFields: [],
+    advertisingInMoneyDocument: false,
+    warehousesFromOrders: true
+};
+
+/**
  * The second adapter once it takes part in the exchange: it reports the packing instead of confirming an order, fetches the
  * labels after it, and its hand-over has four steps (no transport boxes, no shipping settings, so it declares no setting).
  */

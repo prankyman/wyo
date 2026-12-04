@@ -94,6 +94,8 @@ internal/marketplace/wildberries/  the Wildberries adapter (the only package tha
 internal/marketplace/ozon/    the Ozon adapter (the only package that knows Ozon)
 internal/marketplace/yandex/ the Яндекс Маркет adapter (the only package that knows Яндекс Маркет): the key and its access levels, the
                               shops and warehouses, the orders read by their last change or by number, the notifications
+internal/marketplace/megamarket/  the Мегамаркет adapter (the only package that knows Мегамаркет): the token, the shops, the DBS and
+                              C&C orders read from a moment, the catalogue and the stock of each place an order named (Plan 15)
 internal/notify/              the one store-then-kick of every notification (the fulfilment centre's and the marketplaces'), and the
                               receiver of the marketplaces' notifications at /hooks/marketplace/<text>; it knows no marketplace
 internal/adapterkit/          the helpers every adapter shares (optional fields, numbers as text, cutting a list into requests); knows no marketplace
@@ -105,9 +107,9 @@ internal/profit/              the one profit function and the tax (Plan 10)
 internal/purchase/            the one speed and purchase functions, the list of «Закупка», the owner's numbers and their file, the
                               daily record of stock (Plan 13; docs/purchase.md)
 internal/accounts/            the seller's marketplace accounts and their notices behind the bell
-internal/testkit/             test helpers: apikit (the API), storekit (a database), synckit (the caller), daykit (a made-up day,
-                              each job and each account a job reads at the same time a party of its own),
-                              memadapter (an adapter in memory), httpkit
+internal/testkit/             test helpers: apikit (the API), storekit (a database, copied from one migrated once per
+                              test process), synckit (the caller), daykit (a made-up day, each job and each account a job
+                              reads at the same time a party of its own), memadapter (an adapter in memory), httpkit
 internal/outbound/            the one gate of every outgoing call, by purpose (the only maker of HTTP clients)
 internal/release/             the release keys (keys/*.pem), the checking order, the updater
 internal/updatestate/         the files the wyo server and the updater exchange (update-request, update-state.json)
@@ -116,14 +118,16 @@ internal/version/, clock/, config/, logging/
 internal/marketplace/wildberries/wbapi/    generated from api/wildberries/*.yaml
 internal/marketplace/ozon/ozonapi/         generated from api/ozon/seller-api.json (through a corrected temporary copy)
 internal/marketplace/yandex/yandexapi/     generated from api/yandex/ (through a joined temporary copy)
+internal/marketplace/megamarket/mmapi/     generated from api/megamarket/, one package a file: orders/, stores/, assortment/
 internal/fulfilment/fcapi/    generated from api/fulfilment-centre.yaml
 internal/fulfilment/fcswitch/ the one switch of the connection to a fulfilment centre: off in every release (Plan 8a)
-internal/fakes/fakekit/, fulfilment/, ozon/, wildberries/, yandex/
+internal/fakes/fakekit/, fulfilment/, ozon/, ozonperformance/, wildberries/, yandex/, megamarket/
 internal/archtest/            the architecture tests (they read the import graph)
 tools/covercheck/             the Go coverage floors
 tools/specfix/, internal/specfix/  the corrections of Ozon's description file and the joining of Яндекс Маркет's files, which the generator
                               needs (see below)
-api/                          wyo.yaml, fulfilment-centre.yaml, wildberries/*.yaml, ozon/seller-api.json, yandex/ (a tree of files);
+api/                          wyo.yaml, fulfilment-centre.yaml, wildberries/*.yaml, ozon/seller-api.json, yandex/ (a tree of files),
+                              megamarket/ (three files);
                               codegen/ holds the generator's configurations
 src/lib/components/ui/        the component library (see docs/library-layout.md)
 src/lib/forms/, validation/, i18n/, api/, stores/, utils/
@@ -164,6 +168,13 @@ docs/, .agents/, .specify/, .github/workflows/ci-cd.yml, .husky/
   function call `updateOrderStatus`, which can cancel an order. How a
   later version is taken (the clone, the difference by commit, every difference in a method the wyo server calls read before it is
   accepted) is in `api/yandex/README.md`; what the wyo server calls, and how often, is in `docs/yandex.md`.
+- **Мегамаркет's description** is three of Мегамаркет's own files, committed exactly as Мегамаркет publishes them and never edited:
+  `api/megamarket/docs_dbs_openapi.yml`, `docs_cnc_openapi.yml` and `docs_assortment_openapi.yaml`. The generator (oapi-codegen v2.8.2)
+  reads them as they are, one package a file because they share type names (`internal/marketplace/megamarket/mmapi/orders`, `stores`,
+  `assortment`), and builds only the six reading methods the three `api/codegen/megamarket-*.cfg.yaml` list; tests in
+  `internal/archtest` keep every method that changes an order, a shop, a card, a price or the stock out of them. Their addresses, the
+  day, the checksums and how a later version is taken are in `api/megamarket/README.md`; what the wyo server calls, and how often, is in
+  `docs/megamarket.md`.
 - **`fetch` is called only inside `src/lib/api/`,** and only for the wyo server's own addresses. The form library is imported only by
   `src/lib/forms/super-form.ts`.
 - **Every visible text is a key in `messages/ru.json`.** The wyo server never writes a sentence; it answers codes.
@@ -213,6 +224,20 @@ No test and no development run ever calls a real marketplace or a real fulfilmen
   can be proven. Яндекс Маркет's documents do not give the words and codes of most errors; where the fake had to choose, its code says «the
   fake's choice, not Яндекс Маркет's». **It also sends notifications:** `POST` with a JSON body, from inside the control call that caused
   them, to the address a test set (see the control calls below), as Яндекс Маркет does to the address a seller enters in the cabinet.
+- **The fake Мегамаркет** (`internal/fakes/megamarket`, `127.0.0.1:8791`, the same address as the other fake marketplaces, host
+  `api.megamarket.tech`) answers the six reading methods the Мегамаркет adapter uses, in the shapes of Мегамаркет's own description files
+  (`api/megamarket/`): `order/search` and `order/get` (the DBS file), `store/find` (the C&C file), `card/get`, `card/getAttributes` and
+  `stock/get` (the Assortment file). **The token is where Мегамаркет wants it:** in the body, `data.token`, for the two order methods; in the
+  header `X-Merchant-Token` for the other four. A token in the wrong place, a token never set up and a call without a token are all refused
+  as `401` in Мегамаркет's words (`unauthorized`, «Ошибка авторизации»), so a test proves where the wyo server puts the token. It keeps a
+  **cautious limit of its own**, because Мегамаркет's documents name no limit for these methods (the research's gaps J21 and J22): one
+  request a second for a token, counted on the injected clock (a test that sends several calls moves the clock a second between them), and
+  one request in flight; going over either is `429` with Мегамаркет's `tooManyRequests` body and no header, and the faults of the kit work
+  as for the other fakes. It puts the made-up buyer (`megamarket.BuyerValues()`: a full name, an address, a telephone, an e-mail, a comment
+  and an intercom code) in every shipment of `order/get` so that the wyo server's dropping of them can be proven. `order/search` records
+  `processSchemes` in the call log and does not filter by them (the research's gap J5); a shipment's number, a date without an offset
+  (read as UTC) and the largest number of shipments of one `order/get` are the fake's choices, each said in its code («the fake's choice,
+  not Мегамаркет's»).
 - **The fake fulfilment centre** (`internal/fakes/fulfilment`, `127.0.0.1:8792`) implements the neutral fulfilment-centre API
   (`docs/fulfilment-centre-api.md`, `api/fulfilment-centre.yaml`): it takes orders in, holds one whose product a test marked unknown,
   and on a test's command moves an order through its steps and sends the signed notifications.
@@ -301,6 +326,18 @@ fact_count}]`, `status` (`CREATED` when left out), `type` (`SUPPLY`), `subtype` 
       units, and a request accepted whole becomes `FINISHED`. Every change moves `updatedAt` on.
       The package `internal/fakes/yandex` lists them in the comment above `controlRoutes` (`control.go`);
       `e2e/support/fake-yandex.ts` is the browser tests' side.
+- (fake Мегамаркет, `POST` only; `internal/fakes/megamarket` lists them in the comment above `controlRoutes`, `control.go`) `setup`
+  makes the token known and replaces the parts it names: `cards` `[{offerId, goodsId, name, brand, barcodes, status}]` (`ACTIVE` when left
+  out), `shops` `[{id, caption, address, timezone, isActive}]`, `shopsClosed` (`true`: `store/find` answers `403`), `stockRefused`
+  `[location, …]` (each answers `403` at `stock/get`) and `getLimit` (the most shipments one `order/get` may name; `0` is no limit).
+  `shipments` makes a shipment and answers `shipmentId` (numbered by the fake from `1000000001`): `serviceScheme`
+  (`DELIVERY_BY_MERCHANT`, `COLLECT_BY_CUSTOMER` or `DELIVERY_BY_GOODS`), `deliveryOperator` (`""` or `CDEK`), `status` (`NEW` when left
+  out), `creationDate` (the clock's now when left out), `location` `{locationId, name, address, externalId}`, the optional dates
+  `confirmedTimeLimit`, `packingTimeLimit`, `shippingTimeLimit`, `deliveryDate`, `deliveryDateFrom`, `deliveryDateTo` and
+  `reserveExpirationDate` (RFC 3339), `items` `[{offerId, goodsId, name, isDigitalMarkRequired, price, status}]` (one lot each) and
+  `deliveryPrice` (above 0: one more lot «Доставка» with `isDelivery`). `shipments/status` — `shipmentId`, `status` and `itemIndex`: with
+  `itemIndex` that lot's own status, without it the shipment's, and its `statusDate` moves to now. `stock` — `locationId` (a text or a
+  number), `offerId`, `remainQuantity`, `sourceQuantity`: one product's numbers at one location.
 - `/__control/setup`, `/__control/products` (fake fulfilment centre), `/__control/verdicts`, `/__control/feed` (fake Wildberries) —
   the account, the products, the verdict of a marking code, the rows of the orders feed. The fake Wildberries' `setup` takes
   `token_refused` (`expired` or `invalid`: every call of that token answers 401 as Wildberries does; `""` lifts it); a row of its `feed`
@@ -314,15 +351,19 @@ tech_size, vendor_code, units}]`, `status` 1 to 6 — 2 when left out —, `supp
   accepts `units` (status 4, then 5 when every unit is accepted); `setup` with `denied: ["supplies"]` makes the three methods answer 403. The packages `internal/fakes/fulfilment` and
   `internal/fakes/wildberries` list every control call in the comment above the function that registers it.
 
-**One address for the fake marketplaces.** The fake Wildberries, the fake Ozon and the fake Яндекс Маркет are served on one address,
-`127.0.0.1:8791` (the flag `--marketplaces` of `cmd/wyofakes`; `cmd/wyofakes` now serves three fake marketplaces on that one address). A
+**One address for the fake marketplaces.** The fake Wildberries, the fake Ozon, the fake Яндекс Маркет and the fake Мегамаркет are served
+on one address, `127.0.0.1:8791` (the flag `--marketplaces` of `cmd/wyofakes`; `cmd/wyofakes` serves four fake marketplaces on that one
+address). A
 request whose first path segment is the host of the fake Ozon, `api-seller.ozon.ru`, goes to the fake Ozon, which takes the host off the
 path (so `/api-seller.ozon.ru/v1/roles` and `/v1/roles` are one call); a request whose first path segment is the host of the fake
-Яндекс Маркет, `api.partner.market.yandex.ru`, goes to the fake Яндекс Маркет, which does the same; and everything else, the root
+Яндекс Маркет, `api.partner.market.yandex.ru`, goes to the fake Яндекс Маркет, which does the same; one whose first path segment is
+`api.megamarket.tech` goes to the fake Мегамаркет, which does the same; and everything else, the root
 `/__control/health` included, goes to the fake Wildberries. The fake Ozon's control calls are at
 `http://127.0.0.1:8791/api-seller.ozon.ru/__control/…`, with the API key as `Authorization`; its API calls carry `Api-Key` and `Client-Id`.
 The fake Яндекс Маркет's are at `http://127.0.0.1:8791/api.partner.market.yandex.ru/__control/…`, with the key as `Authorization`; its
-API calls carry only `Api-Key`, and a call may leave the host off the path as well. This is the form every adapter already uses in a test
+API calls carry only `Api-Key`, and a call may leave the host off the path as well. The fake Мегамаркет's are at
+`http://127.0.0.1:8791/api.megamarket.tech/__control/…`, with the token as `Authorization`; its API calls carry the token in the body
+(`data.token`) or in `X-Merchant-Token`, as the fake's paragraph above says. This is the form every adapter already uses in a test
 build (`marketplace.Origin`), so a later fake marketplace needs only its host (`fakekit.HostRouter`).
 
 **The fake Яндекс Маркет's notifications.** Set an address with `POST …/__control/notifications`, for example the wyo server's own

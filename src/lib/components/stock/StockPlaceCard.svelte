@@ -8,7 +8,7 @@
     import { formatCount } from '$lib/i18n/format-number';
     import { t } from '$lib/i18n/i18n';
     import type { TLocale } from '$lib/i18n/types';
-    import { stockGroupHelpKey, stockPlaceName } from './stock-numbers';
+    import { stockGroupHelpKey, stockNotGivenKey, stockPlaceName } from './stock-numbers';
     import type { TStockPlace } from './types';
 
     /**
@@ -17,7 +17,9 @@
      * share one stock («в группе «<name>»») and a place the owner joined with others into one real warehouse («один склад «<name>»»), each
      * with its «?», and gives three facts: how many products have a number here, the
      * units «Доступно» in all (a dash when the marketplace gives no such number for this place — wyo never works it out) and when the
-     * place was read, or that it was not read yet and what to do. With an address the whole card is a link to the place's products;
+     * place was read, or that it was not read yet and what to do. A place whose stock the marketplace refused at its last reading
+     * (`StockPlace.notGiven`) says so in the marketplace's own words in place of the numbers — it holds none, and never a 0 — and
+     * gives the moment of the refusal. With an address the whole card is a link to the place's products;
      * without one it is the place's heading on its own page.
      */
     interface IProps {
@@ -36,7 +38,22 @@
     let { lang, place, mark, href, as = 'article', dataTest = 'stock-place-card' }: IProps = $props();
 
     const name = $derived(stockPlaceName(place, lang));
-    const facts = $derived([
+    const notGivenKey = $derived(stockNotGivenKey(place.marketplace));
+    const refusedFacts = $derived([
+        {
+            key: 'available',
+            label: t('stock.card.available', lang),
+            value: t(notGivenKey, lang),
+            help: t(`${notGivenKey}.help`, lang)
+        },
+        {
+            key: 'refusedAt',
+            label: t('stock.card.refusedAt', lang),
+            value: place.readAt === undefined ? '—' : formatDateTime(place.readAt, lang),
+            help: t('stock.card.refusedAt.help', lang)
+        }
+    ]);
+    const readFacts = $derived([
         {
             key: 'products',
             label: t('stock.card.products', lang),
@@ -56,6 +73,7 @@
             help: t('stock.card.readAt.help', lang)
         }
     ]);
+    const facts = $derived(place.notGiven ? refusedFacts : readFacts);
     const attributes = $derived({ 'data-place-id': place.id, 'data-own': String(place.own) });
 </script>
 

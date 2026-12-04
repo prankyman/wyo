@@ -52,7 +52,9 @@ func (a Account) NotificationsWork() bool {
 type AccountRefusal struct {
 	Code   string
 	Status int
-	At     time.Time
+	// Words are the marketplace's own words of the refusal (Plan 15), empty when it gave none.
+	Words string
+	At    time.Time
 }
 
 // AccountKey is what a passed key check writes over an account: the key's facts and a clean record (no refusal, no
@@ -91,10 +93,14 @@ type Warehouse struct {
 	AutoAssembly   bool
 	Express        bool
 	// Group, GroupName and Shop: the group of warehouses it belongs to (one shared stock), and the shop whose stock reading
-	// reads it; empty for a warehouse in no group.
+	// reads it; empty for a warehouse in no group. For a warehouse learned from an order of a shop (Plan 15) Shop is that
+	// shop's number.
 	Group     string
 	GroupName string
 	Shop      string
+	// FromOrder is the moment of the first order that named a warehouse the marketplace does not list (Plan 15); zero for a
+	// warehouse the marketplace lists.
+	FromOrder time.Time
 }
 
 // Shop is one shop of an account whose marketplace keeps several shops in one cabinet: the marketplace's own number and
@@ -104,6 +110,10 @@ type Shop struct {
 	Name   string
 	Scheme string
 	APIOff bool
+	// Inactive says the seller switched the shop off in the marketplace's cabinet; Address is its address as the marketplace
+	// gives it (Plan 15).
+	Inactive bool
+	Address  string
 }
 
 // keyFieldsText keeps the shown fields of a key as JSON; no field is no text.
@@ -165,7 +175,7 @@ func account(row db.MarketplaceAccount) Account {
 		LastCheckAt: optionalMoment(row.LastCheckAt), LastCheckOutcome: row.LastCheckOutcome,
 		LastSuccessAt: optionalMoment(row.LastSuccessAt),
 		LastRefusal: AccountRefusal{
-			Code: row.LastRefusalCode, Status: int(row.LastRefusalStatus), At: optionalMoment(row.LastRefusalAt),
+			Code: row.LastRefusalCode, Status: int(row.LastRefusalStatus), Words: row.LastRefusalWords, At: optionalMoment(row.LastRefusalAt),
 		},
 		FailuresInRow: int(row.FailuresInRow), CreatedAt: moment(row.CreatedAt), HookText: row.HookText,
 		NotificationsSeenAt: optionalMoment(row.NotificationsSeenAt), NotificationsLostAt: optionalMoment(row.NotificationsLostAt),
@@ -267,11 +277,12 @@ func (q *Queries) RecordAccountFailure(ctx context.Context, id int64) (int, erro
 	return int(n), kind(err)
 }
 
-// RecordAccountRefusal notes the marketplace's refusal; an empty state leaves the state as it was, and an account
-// switched off stays switched off.
-func (q *Queries) RecordAccountRefusal(ctx context.Context, id int64, state, code string, status int, at time.Time) error {
+// RecordAccountRefusal notes the marketplace's refusal with its own words (empty when it gave none); an empty state leaves
+// the state as it was, and an account switched off stays switched off.
+func (q *Queries) RecordAccountRefusal(ctx context.Context, id int64, state, code string, status int, words string, at time.Time) error {
 	return changedOne(q.q.RecordAccountRefusal(ctx, db.RecordAccountRefusalParams{
-		State: state, LastRefusalCode: code, LastRefusalStatus: int64(status), LastRefusalAt: optionalSeconds(at), ID: id,
+		State: state, LastRefusalCode: code, LastRefusalStatus: int64(status), LastRefusalWords: words, LastRefusalAt: optionalSeconds(at),
+		ID: id,
 	}))
 }
 
@@ -295,7 +306,8 @@ func (q *Queries) CountOrdersOfAccount(ctx context.Context, id int64) (int64, er
 	return n, kind(err)
 }
 
-// ReplaceWarehouses keeps exactly the given warehouses for an account; a place of a real warehouse it no longer lists leaves it.
+// ReplaceWarehouses keeps exactly the given warehouses for an account, and those learned from its orders that the list does not
+// name; a place of a real warehouse it no longer lists leaves it.
 func (q *Queries) ReplaceWarehouses(ctx context.Context, accountID int64, list []Warehouse, at time.Time) error {
 	if err := q.q.DeleteWarehousesOfAccount(ctx, accountID); err != nil {
 		return kind(err)
@@ -326,11 +338,26 @@ func (q *Queries) Warehouses(ctx context.Context, accountID int64) ([]Warehouse,
 	for _, row := range rows {
 		list = append(list, Warehouse{
 			Number: row.Number, Name: row.Name, SellerDelivers: row.SellerDelivers == 1, LabelType: row.LabelType, AutoAssembly: row.AutoAssembly == 1,
-			Express: row.Express == 1, Group: row.GroupNumber, GroupName: row.GroupName, Shop: row.Shop,
+			Express: row.Express == 1, Group: row.GroupNumber, GroupName: row.GroupName, Shop: row.Shop, FromOrder: optionalMoment(row.FromOrder),
 		})
 	}
 
 	return list, nil
+}
+
+// LearnWarehouses keeps the warehouses the account's orders name, for a marketplace that gives no list of the seller's warehouses
+// (Plan 15): one the account does not know is added with the moment given, the moment of the first order that named it, and
+// with the shop the order names (Warehouse.Shop) when it is a shop's location.
+func (q *Queries) LearnWarehouses(ctx context.Context, accountID int64, list []Warehouse, at time.Time) error {
+	for _, w := range list {
+		if err := q.q.LearnWarehouse(ctx, db.LearnWarehouseParams{
+			AccountID: accountID, Number: w.Number, Name: w.Name, Shop: w.Shop, At: seconds(at),
+		}); err != nil {
+			return kind(err)
+		}
+	}
+
+	return nil
 }
 
 // Mark is how far a feed of an account has been read; ErrNotFound when it was never read.

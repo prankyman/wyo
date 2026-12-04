@@ -35,6 +35,26 @@ func TestOpenAtMakesTheFileWhereItIsTold(t *testing.T) {
 	}
 }
 
+func TestOpenAtOpensAFileThatExistsAsItIs(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "wyo.db")
+
+	first := storekit.OpenAt(t, path)
+	if err := first.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+
+	again := storekit.OpenAt(t, path)
+	if again.Created() {
+		t.Fatal("a database that exists is opened, never made again from the migrated copy")
+	}
+
+	if err := again.Ready(t.Context()); err != nil {
+		t.Fatalf("the database opened again is not ready: %v", err)
+	}
+}
+
 // recorder stands for the test of a helper that fails: it remembers what the helper reported instead of failing the test
 // that checks it. Fatalf ends only the goroutine it is called in, as the real one does.
 type recorder struct {
