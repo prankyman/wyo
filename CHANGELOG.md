@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.0.22](https://github.com/prankyman/wyo/compare/v0.0.21...v0.0.22) (2026-12-04)
+
+### Features
+
+* sales, the loaded financial report, advertising and profit of Мегамаркет (Plan 16) ([4a30c57](https://github.com/prankyman/wyo/commit/4a30c5745d20e6388088e51ef57902a4041193c6))
+
 ## [0.0.21](https://github.com/prankyman/wyo/compare/v0.0.20...v0.0.21) (2026-12-04)
 
 ### Features
