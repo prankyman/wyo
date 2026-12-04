@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.0.21](https://github.com/prankyman/wyo/compare/v0.0.20...v0.0.21) (2026-12-04)
+
+### Features
+
+* accounts of Мегамаркет with DBS and C&C orders, shops, products and stock (Plan 15) ([d5fd5c1](https://github.com/prankyman/wyo/commit/d5fd5c1e9bb49bcd715d109d4405382097a05a5c))
+
 ## [0.0.20](https://github.com/prankyman/wyo/compare/v0.0.19...v0.0.20) (2026-12-03)
 
 ### Features
