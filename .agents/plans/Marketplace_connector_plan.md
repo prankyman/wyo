@@ -264,10 +264,11 @@ request and answers»; the research is `.agents/research/marketplaces-supplies-o
 checks on real accounts are register items 55 and 56.
 
 **Stage 6, written on 2026-12-04:** Мегамаркет in two plans (the maintainer: «2 plans»), each releasable alone. **Plan 15**,
-`.agents/plans/wyo-megamarket-key-adapter-fbs-and-fbo-orders-products-stock-goods-on-the-way-fake-megamarket.md`: the token, the adapter
-that only reads FBS and FBO orders (DBS and C&C wait for the next feature, which reads them for every marketplace — the maintainer:
-«Make sure the next feature in backlog is to add DBS && CC to all marketplaces», register item 19), the products, the stock in the
-seller's warehouses and in Мегамаркет's own, the deliveries to Мегамаркет's warehouses, and the fake Мегамаркет. **Plan 16**,
+`.agents/plans/wyo-megamarket-key-adapter-dbs-and-click-and-collect-orders-products-stock-fake-megamarket.md`: the token, the adapter
+that only reads the orders the seller delivers itself (DBS) and those buyers collect from its shops (C&C, P&C) — the only schemes
+Мегамаркет runs; FBS and FBO are gone (corrected the same day, the maintainer: «Yes») — with the connector's two new schemes `dbs` and
+`pickup`, which register item 19 reuses for the other three marketplaces (the maintainer: «Make sure the next feature in backlog is to
+add DBS && CC to all marketplaces»), the shops, the products, the stock in the seller's warehouses and shops, and the fake Мегамаркет. **Plan 16**,
 `.agents/plans/wyo-megamarket-sales-the-financial-report-loaded-by-the-owner-advertising-and-profit.md`: the sales and prices from the
 orders; the financial report, which Мегамаркет gives only in its cabinet, loaded by the owner as a file — profit is «не посчитана» with
 the reason and the file to load until a report covers the sale (the maintainer: «(a), if the seller did not upload the report …, and

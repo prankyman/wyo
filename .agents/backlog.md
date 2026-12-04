@@ -425,9 +425,11 @@ to 6 and 8 are the same checks. What they find becomes the next plan's premises.
 **2026-12-04 — the next feature after the two Мегамаркет plans (Plans 15 and 16).** The maintainer: «Make sure the next feature in
 backlog is to add DBS && CC to all marketplaces». One plan reads the orders the seller delivers to the buyer itself (DBS, Ozon's
 rFBS) and the orders the buyer collects from the seller's own shop (C&C), in whichever of these schemes each marketplace has, for
-Wildberries, Ozon, Яндекс Маркет and Мегамаркет at once. The reason given below no longer holds: since 2026-11-29 wyo only reads and
-passes no order on, so it needs no buyer's address, and every adapter still drops the buyer's data at its edge. Until then Мегамаркет
-reads only FBS and FBO orders, like the other three (the maintainer, 2026-12-04: «Your recommendation for now»).
+Wildberries, Ozon and Яндекс Маркет. The reason given below no longer holds: since 2026-11-29 wyo only reads and passes no order
+on, so it needs no buyer's address, and every adapter still drops the buyer's data at its edge. **Corrected the same day:** Мегамаркет
+runs only DBS and C&C/P&C, not FBS or FBO (`.agents/research/megamarket-official-documents-check-2026-12-04.md`, section S), so Plan 15
+reads Мегамаркет's DBS and C&C orders itself and adds the connector's two schemes `dbs` and `pickup` (the maintainer, asked whether to
+rewrite the plans so: «Yes»). This item then reads the same two schemes for the other three marketplaces, reusing them.
 
 Widened by Plan 7 (2026-11-19): Яндекс Маркет's DBS orders (and its cancellation requests, which only DBS has) are never read, a
 warehouse of DBS only is stored with the mark «доставляет продавец»; LaaS orders are not asked for either.
@@ -562,8 +564,9 @@ stages. A plan of its own, written when Stage 5 is released.
 
 **2026-12-04 — Мегамаркет written as two plans** (the maintainer: «2 plans»; Stage 5 was dropped on 2026-11-29, so they did not wait
 for it), not started: **Plan 15**,
-`.agents/plans/wyo-megamarket-key-adapter-fbs-and-fbo-orders-products-stock-goods-on-the-way-fake-megamarket.md` — the token, FBS and
-FBO orders, products, stock, the deliveries to Мегамаркет's warehouses, the fake Мегамаркет; **Plan 16**,
+`.agents/plans/wyo-megamarket-key-adapter-dbs-and-click-and-collect-orders-products-stock-fake-megamarket.md` — the token, DBS and
+C&C orders (corrected the same day: Мегамаркет runs neither FBS nor FBO any more), shops, products, stock, the fake Мегамаркет; **Plan
+16**,
 `.agents/plans/wyo-megamarket-sales-the-financial-report-loaded-by-the-owner-advertising-and-profit.md` — sales from the orders, the
 financial report the owner loads from the cabinet (Мегамаркет's API gives no money), the advertising report, profit. Research:
 `.agents/research/megamarket-official-documents-check-2026-12-04.md`. Plan 16 starts after Plan 15's release. Авито and Лемана ПРО stay

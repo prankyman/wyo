@@ -2,8 +2,9 @@
 
 > **Plan 16** of the marketplace connector (product name **wyo**), repository `https://github.com/prankyman/wyo` (`~/projects/wyo`; paths
 > without a prefix are from its root). **Part 2 of 2 of Stage 6** of the high-level plan `.agents/plans/Marketplace_connector_plan.md`.
-> Written 2026-12-04. It starts after the release of Plan 15
-> (`.agents/plans/wyo-megamarket-key-adapter-fbs-and-fbo-orders-products-stock-goods-on-the-way-fake-megamarket.md`), whose adapter,
+> Written 2026-12-04; **corrected the same day**: Мегамаркет runs only DBS and C&C/P&C, not FBS or FBO (MMC S1), so its sales are read
+> from those orders. It starts after the release of Plan 15
+> (`.agents/plans/wyo-megamarket-key-adapter-dbs-and-click-and-collect-orders-products-stock-fake-megamarket.md`), whose adapter,
 > fake and orders it builds on. Its section «Today» is checked again on the day it starts.
 >
 > Research: **MMC** — `.agents/research/megamarket-official-documents-check-2026-12-04.md` (a gap is cited by its number in MMC
@@ -24,7 +25,7 @@ found on the way is fixed in this plan at once** (constitution, «Plan Implement
 
 ## Terms used below
 
-- The terms of Plan 15 (a token, a shipment, a lot, FBS, FBO, a contract) and of Plans 10–13 (a sale, revenue, payout, a charge, a
+- The terms of Plan 15 (a token, a shipment, a lot, DBS, C&C, a shop, a contract) and of Plans 10–13 (a sale, revenue, payout, a charge, a
   money document, a control total, preliminary and final, billed and attributed advertising spend, the advertising statistics).
 - **The financial report** («Финансовый отчёт») — Мегамаркет's Excel file of one payment to the seller under one contract: every
   shipment's money and every charge, «formed on the 1st–3rd day after the payment» (MMC G2). The owner downloads it from the cabinet and
@@ -44,16 +45,18 @@ found on the way is fixed in this plan at once** (constitution, «Plan Implement
   посчитана» with the reason; (b): profit counted from the report the owner loaded. The report that holds the charges and the payout is
   the financial report: he saved the knowledge base's page about it and a picture of one (MMC G2).
 - He also saved «Отчёт по реализованным товарам» and «Отчёт по остаткам на складах» («Don't know which you can use … but up to you»):
-  neither is used — the first holds only prices, which the API's orders already give, and the second the FBO stock, which the API gives
-  without a file (MMC G6, D4).
+  neither is used — the first holds only prices, which the API's orders already give, and the second the stock in Мегамаркет's own
+  warehouses (FBO), which Мегамаркет no longer runs (MMC G6, D4, S1).
 - Asked «Is it expensive to add Excel reader?» — answered: a small reader of an Excel file's first sheet with Go's standard library,
   about 200 lines with its tests, no new library; the wyo server needs it for the advertising report, which Мегамаркет gives only as
   Excel (MMC F1).
+- Told that Мегамаркет runs only DBS and C&C/P&C, he approved rewriting both plans for them: **«Yes»**.
 - «2 plans» — this is the second. 2026-11-29: «WYO now only reads and analyzes». 2026-11-17: no real account — the fakes only.
 
 ## Today (to be checked again on the day the plan starts)
 
-- **After Plan 15:** the Мегамаркет adapter reads shipments, products, stock and deliveries; its fake answers ten methods.
+- **After Plan 15:** the Мегамаркет adapter reads DBS and C&C shipments, shops, products and stock; its fake answers six methods; the
+  connector knows the schemes `dbs` and `pickup`.
 - **Money documents** come only from `money.read` (Plan 11, `internal/marketplace/money.go`): an adapter lists and reads them; the store
   keeps them whole, a document read again replaces its rows, a final amount replaces the preliminary one, a control total marks.
 - **Files:** the wyo interface reads the owner's own files in the browser (`src/lib/files/spreadsheet-read.ts`, `FilePicker`); the wyo
@@ -97,19 +100,24 @@ found on the way is fixed in this plan at once** (constitution, «Plan Implement
 
 ## B. Sales and prices from Мегамаркет's orders
 
-- **`sales.read`** — a lot `DELIVERED` is a sale (MMC B5): `order/search` with `statuses` `DELIVERED` and `processSchemes` `FBS`, `FBO`,
+- **`sales.read`** — a lot `DELIVERED` is a sale (MMC B5): `order/search` with `statuses` `DELIVERED` and `processSchemes` `DBS`, `CC`,
   every 30 minutes over the shipments created in the last 30 days, then `order/get` for those whose sale is not stored yet; the
   **history** — 12 months, one calendar month of creation dates a window; a window Мегамаркет refuses ends the history there, in its own
   words (MMC J5), and leaves the account working.
 - **A record** is a shipment with one product (`shipmentId` and `offerId`): its units the delivered lots, its moment the lot's
-  `statusDate` (the shipment's when the lot has none), its order the shipment; the delivery lot (`isDelivery`) is never a product.
+  `statusDate` (the shipment's when the lot has none), its order the shipment and its scheme the shipment's (`dbs` or `pickup`, Plan
+  15).
+- **The lot «Доставка»** of a DBS shipment (`isDelivery`; its price «рассчитывается из ваших настроек в разделе Склады и передача
+  заказов», MMC S2) is never a product and never a product's revenue: the order shows it as «Доставка, оплаченная покупателем». Whether
+  its money reaches the seller in the financial report is not documented (MMC J19), so profit takes it only from a loaded report.
 - **The money of a record, each only as given (MMC B4):** «Выручка» — the sum of the lots' `price` «Цена лота без учета лояльности»,
   the seller's price; «Покупатель заплатил» — the sum of `finalPrice` «с учетом лояльности»; the difference is Мегамаркет's loyalty,
   listed in its words from `discounts[]` (`discountDescription`, `discountAmount`), and the seller's own discounts from
   `priceAdjustments[]` in theirs. Prices are read as roubles (MMC J7, the inference of the examples). **No payout and no charge**: the
   API gives none (MMC G1). The record is preliminary until a financial report covers it.
-- **Returns** are not given by the API (MMC J9). A return appears only from a loaded financial report (section C); until then the screen
-  says «Мегамаркет не сообщает о возвратах через API — возврат появится, когда его покажет финансовый отчёт».
+- **Returns** are not given by the API: the seller registers a buyer's return with a writing call of its own (`order/return`, MMC B10),
+  and how it shows afterwards is not documented (MMC J9). A return appears only from a loaded financial report (section C); until then
+  the screen says «Мегамаркет не сообщает о возвратах через API — возврат появится, когда его покажет финансовый отчёт».
 - **Prices on «Заказы»** (Plan 10's columns): «Цена для покупателя» — `finalPrice` per unit; «Ваша цена» — `price` per unit.
 - **A cancelled lot** is no sale; **test orders** do not exist at Мегамаркет (MMC J10).
 
@@ -142,8 +150,8 @@ found on the way is fixed in this plan at once** (constitution, «Plan Implement
     | «Комиссия за доставку до покупателя», «…за логистику», «…за логистику возврата», «…за обработку возврата», «…за приезд курьера», «…за сортировку отправлений» | delivery |
     | «…за отмену до подтверждения», «…за отмену после подтверждения», «…за перенос даты отгрузки…» (both), «…за отсутствие ЭДО» | fines (inference) |
     | «Вознаграждение оператора ПЛ», «Вознаграждение за предоставление поощрения» | loyalty (inference: «ПЛ» read as «программа лояльности») |
-    | «Услуги хранения (ФФ)» | storage |
-    | «Услуги складской обработки (ФФ)» | acceptance (inference) |
+    | «Услуги хранения (ФФ)» | storage (a report of the FBO months; FBO is suspended, MMC S1) |
+    | «Услуги складской обработки (ФФ)» | acceptance (inference; FBO months) |
     | «Претензия», «Претензии» | deductions; «Претензия в пользу мерчанта» — deductions paid to the seller (a negative charge) |
     | «Услуги рекламодателю (ЛКР)», «…технические услуги по продвижению карточки товара…» | advertising (inference for the second) |
     | any other word | other, in Мегамаркет's words, and a journal note of the word once — «Долг продавца» is documented as what the seller owes for Мегамаркет's services (MMC G2), so the money counts; it is never left out of a document whose control total includes it |

@@ -1,7 +1,7 @@
 # Мегамаркет: what its official documents say about reading its orders, products, stock, deliveries, advertising and money (read 2026-12-04)
 
 > Research for Stage 6 of the high-level plan (`.agents/plans/Marketplace_connector_plan.md`, «Мегамаркет»). Plans 15 and 16 rely on
-> it: `.agents/plans/wyo-megamarket-key-adapter-fbs-and-fbo-orders-products-stock-goods-on-the-way-fake-megamarket.md` and
+> it: `.agents/plans/wyo-megamarket-key-adapter-dbs-and-click-and-collect-orders-products-stock-fake-megamarket.md` and
 > `.agents/plans/wyo-megamarket-sales-the-financial-report-loaded-by-the-owner-advertising-and-profit.md`. Cited «MMC» with the
 > section's letter and number: «MMC B2» is section B, point 2. A gap is cited by its number in section J, «MMC J4».
 >
@@ -42,6 +42,26 @@ automated request with a check for a browser; the maintainer saved its pages as 
 - `Финансовый отчет - Megamarket.pdf` — a picture of a financial report as the knowledge base shows it (a made-up example: «ООО»,
   «Договор оферта с ООО (№ 1234 от 12.01.2017)»); its columns and header block are whole.
 - `Выплаты - Megamarket.pdf` — a picture of the cabinet's page «Выплаты» (the menu «Отчётность» and a calendar of payouts).
+- `О Мегамаркете _ база знаний Мегамаркет.pdf` (`https://partner-wiki.megamarket.ru/o-megamarkete-1704021.html`, SHA-256
+  `7359fc4a…98df5720`) and `Раздел «Управление заказами DBS» _ база знаний Мегамаркет.pdf` (the section «Заказы «Доставка от продавца
+  (DBS)»», SHA-256 `862fbd43…143286bc`), saved by the maintainer later on 2026-12-04 (section S).
+
+## S. The schemes Мегамаркет runs today
+
+1. **Only DBS and C&C/P&C.** «Схемы работы — Доставка от продавца (DBS), Выдача из магазина (C&C, P&C)» («О Мегамаркете», © 2016—2026).
+   FBS and FBO are not among them. FBS pages and the FBO description file are still published, but no seller can work by them now.
+   Trade news of 2025–2026, not Мегамаркет's own text: FBS was switched off from 1 January 2025; FBO was suspended in July 2026 and the
+   goods had to be taken out of Мегамаркет's warehouses by 30 August 2026, with no date of a return
+   (`https://selsup.ru/blog/megamarket-otklyuchaet-fbo-prodavtsam-nuzhno-vyvezti-tovary-do-30-avgusta-2026-goda/`, published
+   21.07.2026, updated 15.09.2026; `https://oborot.ru/news/megamarket-zakryvaet-fbo-sellerov-perevodyat-na-novye-shemy-raboty-i274502.html`).
+   Sections D2–D4 and E below describe FBO methods kept only as a record.
+2. **DBS in the cabinet** («Раздел «Управление заказами DBS»»): the seller confirms, packs, moves the delivery, hands over and rejects
+   orders; «Склад оформления — на каком складе надо подтвердить наличие товаров и скомплектовать их»; «Дата доставки — когда нужно
+   вручить его покупателю»; «Цена — стоимость, по которой товар выставлен для продажи», «Цена со скидкой — за сколько покупатель
+   приобрёл товар с учётом скидок, акций и бонусов»; «К каждому заказу добавляется лот «Доставка». Его цена рассчитывается из ваших
+   настроек в разделе Склады и передача заказов»; the tabs «Новые», «На комплектации», «В пути» («Заказы, готовые к выдаче»), «В
+   процессе отмены», «Отменённые», «Все заказы»; an order not handled in time «отменится, а вам начислится комиссия за отмену». A DBS
+   order may also go «CDEK до пункта выдачи» (the rDBS file, `deliveryOperator` `CDEK`).
 
 ## A. The key and the two environments
 
@@ -68,7 +88,7 @@ automated request with a check for a browser; the maintainer saved its pages as 
    Представитель» («Отчёт по реализованным товарам», «Как выгрузить отчёт по нескольким магазинам»). Whether a token belongs to one shop
    or to the contract is not documented (J4).
 
-## B. Orders — FBS and FBO
+## B. Orders
 
 1. **The schemes.** `order/search` filters by `processSchemes[].scheme`: `FBO`, `FBS`, `DBS`, `CC` (DBS `orderSearchRequest`); by
    `serviceSchemes`: `DELIVERY_BY_GOODS`, `DELIVERY_BY_MERCHANT`, `COLLECT_BY_CUSTOMER`; by `fulfillmentMethod`:
@@ -114,6 +134,24 @@ automated request with a check for a browser; the maintainer saved its pages as 
 7. **A test order** is not documented (J10).
 8. **«Наша система не является безотказной … ответ с кодом ошибки "500". Рекомендуем … автоматической повторной отправки запроса»**
    (FBS pages of `order/search` and `order/get`).
+
+9. **C&C** (C&C file): the same `order/search` (`/api/market/v1/…`) and `order/get` (`/api/market/v2/…`); a shipment's
+   `serviceScheme` «Для Click&Collect всегда = COLLECT_BY_CUSTOMER», `deliveryMethodId` «всегда CLICK_COLLECT»,
+   `reserveExpirationDate` «Окончание даты резерва» (required), `shippingPoint` «Идентификатор склада» and `shippingPointInfo`
+   (`name`, `locationId` «в системе ММ», `address`, `externalId` «Идентификатор локации в системе Мерчанта»); `order/new` names the
+   shop as `outletId` «Идентификатор магазина выдачи по системе продавца». Its statuses: `NEW`, `CONFIRMED`, `PACKED`,
+   `PACKING_EXPIRED` «просрочена комплектация», `DELIVERED`, `MERCHANT_CANCELED`, `CUSTOMER_CANCELED` — no `SHIPPED`. **The seller's
+   shops:** `store/find` — «Метод возвращает информацию обо всех торговых точках, к которым у вас есть доступ благодаря
+   авторизационному токену», paged by `limit` and `offset`, filtered by `isActive`; a shop: `id` (the seller's own, e.g. «STORE-001»),
+   `isActive`, `label`, `location` (`timezone`, `geo`, `address`), `serviceScheme`, `properties`; «Лимит запросов составляет 10
+   запросов в секунду». `store/get` reads shops by their ids. Whether an order's `externalId` is the shop's `id` is not documented
+   (J24).
+10. **DBS** (DBS file): `order/get` gives `confirmedTimeLimit`, `packingTimeLimit`, `shippingTimeLimit`, `reserveExpirationDate`
+   «Окончание даты резерва», `deliveryDate` «Дата доставки», `deliveryDateFrom`/`To` «Начало/Конец интервала доставки»,
+   `deliveryMethodId`, `deliveryOperator`. `order/close` «сообщает о выдаче или отказе от товара Покупателем» and `order/return`
+   «Покупательские возвраты» (with `refundedAmount` «объём денежных средств, который продавец вернул покупателю» per lot) are the
+   seller's writing calls; in C&C a return is refused when «Лот … не в статусе DELIVERED». How a return then shows in `order/get` is
+   not documented (J9).
 
 ## C. Products
 
@@ -245,13 +283,13 @@ only way to the advertising report.
 5. How far back `order/search`'s dates reach; its largest `count`.
 6. How many shipments one `order/get` may name.
 7. The unit of `price` and `finalPrice` (roubles is the inference of the examples).
-8. The meaning of `PACKING_EXPIRED`; the values of a lot's own `status`.
+8. The values of a lot's own `status` (`PACKING_EXPIRED` has words only in the C&C file, MMC B9).
 9. How a return shows in an order, if at all.
 10. Test orders.
 11. A way to read only the cards changed since a time.
 12. How many products one `card/getAttributes` may name.
 13. A method that lists the seller's warehouses with their `locationId`; where the cabinet shows that number.
-14. The list of the states of an FBO delivery («Статусы заявки») and which of them mean «left the seller», «accepted», «cancelled».
+14. The list of the states of an FBO delivery («Статусы заявки») — not needed while FBO is suspended (MMC S1).
 15. The format of the advertising report's file (only «.xslx» is shown).
 16. How far back the advertising report reaches.
 17. Whether a report of one day gives that day's numbers, and whether a past day's numbers change.
@@ -261,3 +299,7 @@ only way to the advertising report.
 20. The cabinet's menu path to «Финансовые отчёты».
 21. The request limits of every reading method.
 22. A header of the remaining budget or of the wait after `429`.
+23. Whether a P&C order differs from a C&C one in the API (the filter knows only `CC`).
+24. Whether a C&C order's `shippingPointInfo.externalId` is the shop's `id` of `store/find`.
+25. Whether `stock/get` reads a C&C shop's stock by the shop's `locationId`.
+26. Whether `order/search`'s `processSchemes` `DBS` includes the orders «CDEK до пункта выдачи» (rDBS).
