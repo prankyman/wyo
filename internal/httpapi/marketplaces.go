@@ -61,6 +61,10 @@ func marketplaceBody(d marketplace.Description) gen.Marketplace {
 		SecondKeyFields: []gen.KeyField{}, AdvertisingInMoneyDocument: d.Advertising.InMoneyDocument,
 	}
 
+	if d.WarehousesFromOrders {
+		body.WarehousesFromOrders = &d.WarehousesFromOrders
+	}
+
 	for _, f := range d.Advertising.Second.Fields {
 		body.SecondKeyFields = append(body.SecondKeyFields, gen.KeyField{Name: f.Name, Secret: f.Secret})
 	}
@@ -121,17 +125,26 @@ func (a *api) accountBody(v accounts.View) gen.Account {
 	if len(v.Shops) > 0 {
 		shops := make([]gen.Shop, 0, len(v.Shops))
 		for _, s := range v.Shops {
-			shops = append(shops, gen.Shop{Number: s.Number, Name: s.Name, Scheme: s.Scheme, ApiOff: s.APIOff})
+			shops = append(shops, gen.Shop{Number: s.Number, Name: s.Name, Scheme: s.Scheme, ApiOff: s.APIOff, Inactive: s.Inactive, Address: text(s.Address)})
 		}
 
 		body.Shops = &shops
+	}
+
+	if len(v.Learned) > 0 {
+		learned := make([]gen.LearnedWarehouse, 0, len(v.Learned))
+		for _, w := range v.Learned {
+			learned = append(learned, gen.LearnedWarehouse{Number: w.Number, Name: w.Name, Shop: text(w.Shop), FromOrder: w.FromOrder})
+		}
+
+		body.LearnedWarehouses = &learned
 	}
 
 	body.Notifications = notificationsBody(v.Account)
 	body.SecondKey = secondKeyBody(v.SecondKey)
 
 	if v.LastRefusal.Code != "" {
-		body.LastRefusal = &gen.AccountRefusal{Code: v.LastRefusal.Code, At: v.LastRefusal.At}
+		body.LastRefusal = &gen.AccountRefusal{Code: v.LastRefusal.Code, At: v.LastRefusal.At, Words: text(v.LastRefusal.Words)}
 
 		if v.LastRefusal.Status != 0 {
 			status := v.LastRefusal.Status

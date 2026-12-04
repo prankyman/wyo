@@ -170,3 +170,27 @@ func TestAnAccountKeepsExactlyTheShopsLastReadAndAShopsAPICanBeMarkedOff(t *test
 		t.Fatalf("a shop the account does not have: %v", err)
 	}
 }
+
+// TestAShopKeepsWhetherItIsSwitchedOffAndItsAddress: a shop the seller switched off in the marketplace's cabinet, and a shop's
+// address, are kept as the reading gave them (Plan 15, Мегамаркет's shops).
+func TestAShopKeepsWhetherItIsSwitchedOffAndItsAddress(t *testing.T) {
+	t.Parallel()
+
+	s := storekit.Open(t)
+	ctx := t.Context()
+	a := insertAccount(t, s, anAccount("account.shops.inactive.key"))
+
+	list := []store.Shop{
+		{Number: "STORE-1", Name: "На Ленина", Scheme: "pickup", Address: "Москва, ул. Ленина, 1"},
+		{Number: "STORE-2", Name: "Закрытый", Scheme: "pickup", Inactive: true},
+	}
+
+	if err := s.Do(ctx, func(q *store.Queries) error { return q.ReplaceShops(ctx, a.ID, list, noon()) }); err != nil {
+		t.Fatalf("ReplaceShops: %v", err)
+	}
+
+	got, err := s.Read().Shops(ctx, a.ID)
+	if want := []store.Shop{list[1], list[0]}; err != nil || !reflect.DeepEqual(got, want) {
+		t.Fatalf("Shops = %+v, %v; want %+v, sorted by name", got, err, want)
+	}
+}

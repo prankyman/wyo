@@ -196,7 +196,7 @@ func TestAnOzonKeyStaysInTheApiKeyHeaderAndTheBuyerNowhere(t *testing.T) {
 		}
 	}
 
-	theReadingsAreInTheJournal(t, rows, "/v1/analytics/stocks")
+	theReadingsAreInTheJournal(t, rows, readingJobs, "/v1/analytics/stocks")
 
 	if orders := call(http.MethodGet, "/api/v1/orders", ""); !strings.Contains(orders.Body, "12345678-0001-1") ||
 		strings.Contains(orders.Body, "12345678-0002-1") || !strings.Contains(orders.Body, "87654321-0001-1") {

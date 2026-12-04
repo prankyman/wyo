@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { MARKETPLACE_CODE, SECOND_MARKETPLACE_CODE, THIRD_MARKETPLACE_CODE } from '$test/support/marketplaces';
+import {
+    FOURTH_MARKETPLACE_CODE,
+    MARKETPLACE_CODE,
+    SECOND_MARKETPLACE_CODE,
+    THIRD_MARKETPLACE_CODE
+} from '$test/support/marketplaces';
 import {
     STOCK_COLUMNS,
     stockColumnHelpKey,
     stockGroupHelpKey,
+    stockNotGivenKey,
     stockOtherWord,
     stockPlaceName,
     stockProductLine
@@ -98,5 +104,16 @@ describe('a number named in the marketplace’s own words', () => {
         expect(shared.help).toContain('у wyo нет своего названия');
         expect(stockOtherWord('DEFECT', MARKETPLACE_CODE, 'ru').label).toBe('DEFECT');
         expect(stockOtherWord('Брак', undefined, 'ru')).toEqual({ label: 'Брак', help: shared.help });
+    });
+});
+
+describe('stockNotGivenKey', () => {
+    it('is the marketplace’s own text of a refused stock when it has one', () => {
+        expect(stockNotGivenKey(FOURTH_MARKETPLACE_CODE)).toBe(`marketplace.${FOURTH_MARKETPLACE_CODE}.stock.notGiven`);
+    });
+
+    it('is the shared text for a marketplace with none, and when no marketplace is named', () => {
+        expect(stockNotGivenKey(MARKETPLACE_CODE)).toBe('stock.card.notGiven');
+        expect(stockNotGivenKey()).toBe('stock.card.notGiven');
     });
 });

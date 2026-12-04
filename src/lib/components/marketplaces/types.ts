@@ -21,5 +21,7 @@ export type TAccountState = components['schemas']['AccountState'];
 
 /** One shop of an account whose marketplace keeps several shops in one account (`Account.shops`). */
 export type TShop = components['schemas']['Shop'];
+/** A warehouse the marketplace gives no list of, learned from the first order that named it (`Account.learnedWarehouses`). */
+export type TLearnedWarehouse = components['schemas']['LearnedWarehouse'];
 /** An account's notification address and whether the marketplace's notifications arrive (`Account.notifications`). */
 export type TAccountNotifications = components['schemas']['AccountNotifications'];

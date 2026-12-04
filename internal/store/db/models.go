@@ -307,6 +307,7 @@ type MarketplaceAccount struct {
 	HookText            string
 	NotificationsSeenAt sql.NullInt64
 	NotificationsLostAt sql.NullInt64
+	LastRefusalWords    string
 }
 
 type MarketplaceName struct {
@@ -344,6 +345,7 @@ type MarketplaceProduct struct {
 	Barcodes  string
 	Archived  int64
 	ReadAt    int64
+	State     string
 }
 
 type MarketplaceShop struct {
@@ -353,6 +355,8 @@ type MarketplaceShop struct {
 	Scheme    string
 	ApiOff    int64
 	UpdatedAt int64
+	Inactive  int64
+	Address   string
 }
 
 type MarketplaceStock struct {
@@ -376,6 +380,7 @@ type MarketplaceStockRead struct {
 	Own       int64
 	Warehouse string
 	ReadAt    int64
+	NotGiven  int64
 }
 
 type MarketplaceSupply struct {
@@ -403,6 +408,7 @@ type MarketplaceWarehouse struct {
 	GroupNumber    string
 	GroupName      string
 	Shop           string
+	FromOrder      sql.NullInt64
 }
 
 type MoneyControl struct {
@@ -456,8 +462,8 @@ type Order struct {
 	ShipBy            sql.NullInt64
 	ParentNumber      string
 	Test              int64
-	SchemeName        string
 	WarehouseText     string
+	SchemeName        string
 }
 
 type OrderCode struct {

@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oapi-codegen/oapi-codegen/v2.8.2/configuration-schema.json
+# Мегамаркет's description file api/megamarket/docs_dbs_openapi.yml, limited to its two methods that only read shipments (Plan 15,
+# section B): the search of shipments, whose filter names the schemes, and one call that gives whole shipments. They read the
+# orders the seller delivers (DBS) and those buyers collect from its shops (C&C), which the C&C file describes by the same two
+# methods. Every method that confirms, packs, hands over, closes, rejects, returns or cancels a shipment is never listed here
+# (TestNoWritingMethodOfAnOrderOrAShopIsGeneratedForMegamarket).
+package: orders
+output: internal/marketplace/megamarket/mmapi/orders/orders.gen.go
+generate:
+    models: true
+    client: true
+output-options:
+    resolve-type-name-collisions: true
+    include-operation-ids:
+        - post-order-search
+        - post-order-get

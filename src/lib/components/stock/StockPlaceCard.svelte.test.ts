@@ -1,6 +1,8 @@
 import { render, screen, within } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
 import {
+    FOURTH_MARKETPLACE_CODE,
+    FOURTH_MARKETPLACE_NAME,
     MARKETPLACE,
     MARKETPLACE_NAME,
     THIRD_MARKETPLACE_CODE,
@@ -51,6 +53,44 @@ describe('StockPlaceCard', () => {
         expect(screen.getByTestId('card-facts-readAt')).toHaveTextContent(
             'Ещё не прочитано: wyo читает остатки раз в 30 минут, или нажмите «Обновить»'
         );
+    });
+
+    describe('a place whose stock the marketplace refused at the last reading', () => {
+        it('says so in the marketplace’s own words, with its «?», shows no number and no count, and dates the refusal', () => {
+            render(StockPlaceCard, {
+                props: {
+                    ...BASE,
+                    place: placeOf({
+                        marketplace: FOURTH_MARKETPLACE_CODE,
+                        notGiven: true,
+                        products: 0,
+                        available: undefined
+                    })
+                }
+            });
+
+            expect(screen.getByTestId('card-facts-available')).toHaveTextContent(
+                `${FOURTH_MARKETPLACE_NAME} не отдаёт остатки этого магазина`
+            );
+            expect(screen.getByTestId('card-facts-available-help-button').getAttribute('aria-label')).toContain(
+                'wyo не показывает здесь число, а не ноль'
+            );
+            expect(screen.getByTestId('card-facts-refusedAt')).toHaveTextContent('18');
+            expect(screen.queryByTestId('card-facts-products')).toBeNull();
+            expect(screen.queryByTestId('card-facts-readAt')).toBeNull();
+            expect(screen.getByTestId('card')).not.toHaveTextContent(/(^|\s)0(\s|$)/);
+        });
+
+        it('says the same without the marketplace’s name when the marketplace has no words of its own for it', () => {
+            render(StockPlaceCard, {
+                props: { ...BASE, place: placeOf({ notGiven: true, products: 0, available: undefined }) }
+            });
+
+            expect(screen.getByTestId('card-facts-available')).toHaveTextContent(
+                'Маркетплейс не отдаёт остатки этого места'
+            );
+            expect(screen.getByTestId('card-facts-refusedAt')).toBeInTheDocument();
+        });
     });
 
     it('marks a place whose orders the seller delivers, with its «?»', () => {

@@ -107,49 +107,8 @@ func (c *call) countProducts(n int) {
 	c.w.Header().Set(headerRemaining, strconv.Itoa(max(0, c.rt.limit.amount-w.used)))
 }
 
-// enter counts a request of the key as in flight and says whether it may go on; leave takes it off again.
-func (s *Server) enter(key string) bool {
-	s.parallelMu.Lock()
-	defer s.parallelMu.Unlock()
-
-	if s.parallel[key] >= maxParallel {
-		return false
-	}
-
-	s.parallel[key]++
-
-	return true
-}
-
-func (s *Server) leave(key string) {
-	s.parallelMu.Lock()
-	defer s.parallelMu.Unlock()
-
-	if s.parallel[key]--; s.parallel[key] <= 0 {
-		delete(s.parallel, key)
-	}
-}
-
-// limitParallel is the wall in front of the kit: the API calls of one key that are in flight are counted here, around
-// everything the kit does, so that a call held up by a queued slow fault still counts. A control call and a call without a key
-// are not counted. A request past the fourth is answered 420, and the kit never sees it, so it is not in the call list.
-func (s *Server) limitParallel(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		key := keyOf(r)
-		if key == "" || isControl(r) {
-			next.ServeHTTP(w, r)
-
-			return
-		}
-
-		if !s.enter(key) {
-			writeLimited(w, maxParallel, s.opts.Clock.Now().Add(parallelRetry))
-
-			return
-		}
-
-		defer s.leave(key)
-
-		next.ServeHTTP(w, r)
-	})
+// refuseParallel answers a request past the fourth in flight with 420 and the time to try again; the kit never sees it, so it is not
+// in the call list.
+func (s *Server) refuseParallel(w http.ResponseWriter) {
+	writeLimited(w, maxParallel, s.opts.Clock.Now().Add(parallelRetry))
 }

@@ -7,8 +7,9 @@
 
     /**
      * Who packs an order (`api/wyo.yaml`, `OrderScheme`): FBS — the seller packs it and hands it to the marketplace; Express —
-     * the seller packs it and a courier of the marketplace takes it within hours; FBO and FBY — the marketplace packs it from its
-     * own warehouse, and the order is shown read-only. A badge with a «?» that says which is which.
+     * the seller packs it and a courier of the marketplace takes it within hours; DBS — the seller packs it and delivers it to the
+     * buyer itself or through a delivery service it chose; C&C (`pickup`) — the seller packs it and the buyer collects it from the
+     * seller's shop; FBO and FBY — the marketplace packs it from its own warehouse, and the order is shown read-only. A badge with a «?» that says which is which.
      */
     interface IProps {
         lang: TLocale;
@@ -19,7 +20,14 @@
 
     let { lang, scheme, testId }: IProps = $props();
 
-    const TONE: Readonly<Record<TOrderScheme, TTone>> = { fbs: 'info', fbo: 'off', express: 'info', fby: 'off' };
+    const TONE: Readonly<Record<TOrderScheme, TTone>> = {
+        fbs: 'info',
+        fbo: 'off',
+        express: 'info',
+        fby: 'off',
+        dbs: 'info',
+        pickup: 'info'
+    };
 </script>
 
 <StatusBadgeWithHelp

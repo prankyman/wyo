@@ -28,7 +28,7 @@ func (e *Engine) classify(ctx context.Context, a account, c marketplace.Capabili
 	var refusal *marketplace.Refusal
 	if errors.As(err, &refusal) {
 		e.write(ctx, func(q *store.Queries) error {
-			return q.RecordAccountRefusal(ctx, a.row.ID, string(refusal.State), refusal.Code, refusal.Status, e.opts.Clock.Now())
+			return q.RecordAccountRefusal(ctx, a.row.ID, string(refusal.State), refusal.Code, refusal.Status, refusal.Words(), e.opts.Clock.Now())
 		})
 
 		if refusal.StopsJobs {

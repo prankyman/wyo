@@ -134,7 +134,7 @@ func (q *Queries) DeleteOrderLines(ctx context.Context, orderID int64) error {
 }
 
 const getOrderByJoinKey = `-- name: GetOrderByJoinKey :one
-SELECT id, account_id, number, scheme, join_key, basket, warehouse_number, warehouse_name, created_at, state, cancelled_by, seller_status, marketplace_status, updated_at, grp, item_id, required_ids, optional_ids, ship_by, parent_number, test, scheme_name, warehouse_text FROM orders WHERE account_id = ? AND join_key = ? ORDER BY id LIMIT 1
+SELECT id, account_id, number, scheme, join_key, basket, warehouse_number, warehouse_name, created_at, state, cancelled_by, seller_status, marketplace_status, updated_at, grp, item_id, required_ids, optional_ids, ship_by, parent_number, test, warehouse_text, scheme_name FROM orders WHERE account_id = ? AND join_key = ? ORDER BY id LIMIT 1
 `
 
 type GetOrderByJoinKeyParams struct {
@@ -167,14 +167,14 @@ func (q *Queries) GetOrderByJoinKey(ctx context.Context, arg GetOrderByJoinKeyPa
 		&i.ShipBy,
 		&i.ParentNumber,
 		&i.Test,
-		&i.SchemeName,
 		&i.WarehouseText,
+		&i.SchemeName,
 	)
 	return i, err
 }
 
 const getOrderByNumber = `-- name: GetOrderByNumber :one
-SELECT id, account_id, number, scheme, join_key, basket, warehouse_number, warehouse_name, created_at, state, cancelled_by, seller_status, marketplace_status, updated_at, grp, item_id, required_ids, optional_ids, ship_by, parent_number, test, scheme_name, warehouse_text FROM orders WHERE account_id = ? AND number = ?
+SELECT id, account_id, number, scheme, join_key, basket, warehouse_number, warehouse_name, created_at, state, cancelled_by, seller_status, marketplace_status, updated_at, grp, item_id, required_ids, optional_ids, ship_by, parent_number, test, warehouse_text, scheme_name FROM orders WHERE account_id = ? AND number = ?
 `
 
 type GetOrderByNumberParams struct {
@@ -207,14 +207,14 @@ func (q *Queries) GetOrderByNumber(ctx context.Context, arg GetOrderByNumberPara
 		&i.ShipBy,
 		&i.ParentNumber,
 		&i.Test,
-		&i.SchemeName,
 		&i.WarehouseText,
+		&i.SchemeName,
 	)
 	return i, err
 }
 
 const getOrderView = `-- name: GetOrderView :one
-SELECT o.id, o.account_id, o.number, o.scheme, o.join_key, o.basket, o.warehouse_number, o.warehouse_name, o.created_at, o.state, o.cancelled_by, o.seller_status, o.marketplace_status, o.updated_at, o.grp, o.item_id, o.required_ids, o.optional_ids, o.ship_by, o.parent_number, o.test, o.scheme_name, o.warehouse_text, a.name AS account_name, a.marketplace AS marketplace, a.deadline_hours AS deadline_hours,
+SELECT o.id, o.account_id, o.number, o.scheme, o.join_key, o.basket, o.warehouse_number, o.warehouse_name, o.created_at, o.state, o.cancelled_by, o.seller_status, o.marketplace_status, o.updated_at, o.grp, o.item_id, o.required_ids, o.optional_ids, o.ship_by, o.parent_number, o.test, o.warehouse_text, o.scheme_name, a.name AS account_name, a.marketplace AS marketplace, a.deadline_hours AS deadline_hours,
        COALESCE(w.name, '') AS known_warehouse_name
 FROM orders o
 JOIN marketplace_accounts a ON a.id = o.account_id
@@ -244,8 +244,8 @@ type GetOrderViewRow struct {
 	ShipBy             sql.NullInt64
 	ParentNumber       string
 	Test               int64
-	SchemeName         string
 	WarehouseText      string
+	SchemeName         string
 	AccountName        string
 	Marketplace        string
 	DeadlineHours      int64
@@ -277,8 +277,8 @@ func (q *Queries) GetOrderView(ctx context.Context, id int64) (GetOrderViewRow, 
 		&i.ShipBy,
 		&i.ParentNumber,
 		&i.Test,
-		&i.SchemeName,
 		&i.WarehouseText,
+		&i.SchemeName,
 		&i.AccountName,
 		&i.Marketplace,
 		&i.DeadlineHours,
@@ -637,7 +637,7 @@ func (q *Queries) ListOrderPartsOf(ctx context.Context, parentNumbers []string) 
 }
 
 const listOrderViews = `-- name: ListOrderViews :many
-SELECT o.id, o.account_id, o.number, o.scheme, o.join_key, o.basket, o.warehouse_number, o.warehouse_name, o.created_at, o.state, o.cancelled_by, o.seller_status, o.marketplace_status, o.updated_at, o.grp, o.item_id, o.required_ids, o.optional_ids, o.ship_by, o.parent_number, o.test, o.scheme_name, o.warehouse_text, a.name AS account_name, a.marketplace AS marketplace, a.deadline_hours AS deadline_hours,
+SELECT o.id, o.account_id, o.number, o.scheme, o.join_key, o.basket, o.warehouse_number, o.warehouse_name, o.created_at, o.state, o.cancelled_by, o.seller_status, o.marketplace_status, o.updated_at, o.grp, o.item_id, o.required_ids, o.optional_ids, o.ship_by, o.parent_number, o.test, o.warehouse_text, o.scheme_name, a.name AS account_name, a.marketplace AS marketplace, a.deadline_hours AS deadline_hours,
        COALESCE(w.name, '') AS known_warehouse_name
 FROM orders o
 JOIN marketplace_accounts a ON a.id = o.account_id
@@ -698,8 +698,8 @@ type ListOrderViewsRow struct {
 	ShipBy             sql.NullInt64
 	ParentNumber       string
 	Test               int64
-	SchemeName         string
 	WarehouseText      string
+	SchemeName         string
 	AccountName        string
 	Marketplace        string
 	DeadlineHours      int64
@@ -748,8 +748,8 @@ func (q *Queries) ListOrderViews(ctx context.Context, arg ListOrderViewsParams) 
 			&i.ShipBy,
 			&i.ParentNumber,
 			&i.Test,
-			&i.SchemeName,
 			&i.WarehouseText,
+			&i.SchemeName,
 			&i.AccountName,
 			&i.Marketplace,
 			&i.DeadlineHours,
@@ -769,7 +769,7 @@ func (q *Queries) ListOrderViews(ctx context.Context, arg ListOrderViewsParams) 
 }
 
 const listOrdersOfNumbers = `-- name: ListOrdersOfNumbers :many
-SELECT id, account_id, number, scheme, join_key, basket, warehouse_number, warehouse_name, created_at, state, cancelled_by, seller_status, marketplace_status, updated_at, grp, item_id, required_ids, optional_ids, ship_by, parent_number, test, scheme_name, warehouse_text FROM orders WHERE account_id = ? AND number IN (/*SLICE:numbers*/?)
+SELECT id, account_id, number, scheme, join_key, basket, warehouse_number, warehouse_name, created_at, state, cancelled_by, seller_status, marketplace_status, updated_at, grp, item_id, required_ids, optional_ids, ship_by, parent_number, test, warehouse_text, scheme_name FROM orders WHERE account_id = ? AND number IN (/*SLICE:numbers*/?)
 `
 
 type ListOrdersOfNumbersParams struct {
@@ -819,8 +819,8 @@ func (q *Queries) ListOrdersOfNumbers(ctx context.Context, arg ListOrdersOfNumbe
 			&i.ShipBy,
 			&i.ParentNumber,
 			&i.Test,
-			&i.SchemeName,
 			&i.WarehouseText,
+			&i.SchemeName,
 		); err != nil {
 			return nil, err
 		}

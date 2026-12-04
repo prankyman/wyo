@@ -31,6 +31,19 @@ var (
 		"updateStocks", "updateStocksOnPartnerWarehouses", "updateOfferMappings", "updateOfferContent", "addOffersToArchive",
 		"deleteOffersFromArchive", "deleteOffers",
 	}
+	// Мегамаркет's Assortment file (api/megamarket/README.md): the card's saving, and the prices and the stock written by the
+	// seller's article or by Мегамаркет's number, in both versions.
+	megamarketStockWrites = []string{
+		"post-api-merchant-integration-assortment-v1-card-save",
+		"post-api-merchant-integration-assortmen-v1-price-updateByOfferId",
+		"post-api-merchant-integration-assortmen-v1-price-update-by-goods-id",
+		"post-api-merchant-integration-assortmen-v2-price-update-by-goods-id",
+		"post-api-merchant-integration-assortmen-v2-price-updateByOfferId",
+		"post-api-merchant-integration-assortmen-v1-stock-update-by-offer-id",
+		"post-api-merchant-integration-assortmen-v1-stock-update-by-goods-id",
+		"post-api-merchant-integration-assortmen-v2-stock-update-by-offer-id",
+		"post-api-merchant-integration-assortmen-v2-stock-update-by-goods-id",
+	}
 )
 
 func TestNoWritingMethodOfStockOrProductsIsGeneratedInThisRepository(t *testing.T) {
@@ -39,6 +52,7 @@ func TestNoWritingMethodOfStockOrProductsIsGeneratedInThisRepository(t *testing.
 	wildberriesItems.neverListed(t, wildberriesStockWrites, "a method that writes Wildberries' stock or changes a card")
 	ozon.neverListed(t, ozonStockWrites, "a method that writes Ozon's stock or changes a product")
 	yandex.neverListed(t, yandexStockWrites, "a method that writes Яндекс Маркет's stock or changes an offer")
+	megamarketAssortment.neverListed(t, megamarketStockWrites, "a method that writes Мегамаркет's stock or prices or changes a card")
 }
 
 func TestTheGeneratorsListsOfWildberriesStockNameExactlyTheMethodsThePlansNeed(t *testing.T) {

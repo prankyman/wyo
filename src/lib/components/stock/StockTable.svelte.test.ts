@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
-import { MARKETPLACE_NAME, THIRD_MARKETPLACE_CODE } from '$test/support/marketplaces';
+import { FOURTH_MARKETPLACE_CODE, MARKETPLACE_NAME, THIRD_MARKETPLACE_CODE } from '$test/support/marketplaces';
 import { numbersOf, placeOf, stockProductOf, stockRowOf } from '$test/support/stock';
 import StockTable from './StockTable.svelte';
 
@@ -70,6 +70,29 @@ describe('StockTable', () => {
         expect(within(rows[1]).getByTestId('table-reserved')).toHaveTextContent(/^0$/);
         expect(within(rows[1]).getByTestId('table-link')).toHaveTextContent('—');
         expect(within(rows[1]).getByTestId('table-product-cell-first')).toHaveTextContent('—');
+    });
+
+    it('marks the product cell of a card the marketplace blocked, and of no other', () => {
+        render(StockTable, {
+            props: {
+                ...PROPS,
+                rows: [
+                    stockRowOf(),
+                    stockRowOf({
+                        product: stockProductOf({
+                            marketplace: FOURTH_MARKETPLACE_CODE,
+                            number: '12',
+                            state: 'BLOCKED'
+                        })
+                    })
+                ],
+                place: placeOf({ marketplace: FOURTH_MARKETPLACE_CODE })
+            }
+        });
+
+        const rows = within(screen.getByTestId('table-table')).getAllByTestId('table-row');
+        expect(within(rows[0]).queryByTestId('table-product-cell-state-11')).toBeNull();
+        expect(within(rows[1]).getByTestId('table-product-cell-state-12')).toHaveTextContent('Карточка заблокирована');
     });
 
     it('says that the marketplace named no product for the place when there is no row, and with the words it is given when it is given some', () => {

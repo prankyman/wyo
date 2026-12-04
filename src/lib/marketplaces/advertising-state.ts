@@ -6,21 +6,23 @@ import { categoriesLacked } from './key-categories';
 /**
  * `read` — wyo reads the advertising; `lacks` — the key lacks the category without which it reads none; `none` — it reads none
  * apart from the money documents; `needsKey` — it waits for the account's second key; `notRead` — it reads it but nothing was
- * read yet; `history` — the days of the past months are still being read.
+ * read yet; `history` — the days of the past months are still being read; `noneAtAll` — it reads none, and the money documents, where the other marketplaces' advertising
+ * costs are, are not read either.
  */
-export type TAdvertisingState = 'read' | 'lacks' | 'none' | 'needsKey' | 'notRead' | 'history';
+export type TAdvertisingState = 'read' | 'lacks' | 'none' | 'noneAtAll' | 'needsKey' | 'notRead' | 'history';
 
 /**
  * What the account's card says in its line «Реклама». The account's own reading of its advertising (`Account.advertising`) says
  * whether it reads any, whether it waits for the second key, whether anything was read yet and whether the history of the past
  * months is still being read; a key that lacks the category of the promotion reads none. A history the marketplace refused to
  * give (`historyStoppedText`) leaves the new days read as usual, so it is `read` here and the card says the refusal in a note of
- * its own. An answer with no reading says nothing: `null`, and the card draws no line.
+ * its own. An advertising that is not read where the money documents are not read either is `noneAtAll`: there are no financial
+ * reports to take its costs from. An answer with no reading says nothing: `null`, and the card draws no line.
  */
 export function advertisingStateOf(account: TAccount): TAdvertisingState | null {
     const reading = account.advertising;
     if (reading === undefined) return null;
-    if (!reading.reads) return 'none';
+    if (!reading.reads) return account.money?.reads === false ? 'noneAtAll' : 'none';
     if (reading.needsSecondKey) return 'needsKey';
     if (advertisingCategoriesLacked(account).length > 0) return 'lacks';
     if (reading.readAt === undefined) return 'notRead';

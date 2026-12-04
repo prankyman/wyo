@@ -23,7 +23,10 @@ type Product struct {
 	Size      string
 	Barcodes  []string
 	Archived  bool
-	ReadAt    time.Time
+	// State is the marketplace's own code of the card's state that the owner must see (Plan 15: Мегамаркет's BLOCKED); empty for a
+	// card on sale.
+	State  string
+	ReadAt time.Time
 }
 
 // OwnWarehouse is a warehouse a marketplace runs itself, with the name the marketplace gives it.
@@ -58,6 +61,8 @@ type StockRead struct {
 	Own       bool
 	Warehouse string
 	ReadAt    time.Time
+	// NotGiven says the marketplace refused the place's stock at its last reading (Plan 15); ReadAt is then that moment.
+	NotGiven bool
 }
 
 // PutProducts writes the products given and says how many rows it wrote: a product whose fields did not change is not
@@ -68,7 +73,7 @@ func (q *Queries) PutProducts(ctx context.Context, accountID int64, list []Produ
 	for _, p := range list {
 		n, err := q.q.UpsertProduct(ctx, db.UpsertProductParams{
 			AccountID: accountID, Number: p.Number, Card: p.Card, Article: p.Article, Name: p.Name, Size: p.Size,
-			Barcodes: words(p.Barcodes), Archived: boolInt(p.Archived), ReadAt: seconds(at),
+			Barcodes: words(p.Barcodes), Archived: boolInt(p.Archived), State: p.State, ReadAt: seconds(at),
 		})
 		if err != nil {
 			return written, kind(err)
@@ -107,7 +112,7 @@ func (q *Queries) DropProductsNotNamed(ctx context.Context, accountID int64, nam
 func productOf(row db.MarketplaceProduct) Product {
 	return Product{
 		AccountID: row.AccountID, Number: row.Number, Card: row.Card, Article: row.Article, Name: row.Name, Size: row.Size,
-		Barcodes: wordsOf(row.Barcodes), Archived: row.Archived == 1, ReadAt: moment(row.ReadAt),
+		Barcodes: wordsOf(row.Barcodes), Archived: row.Archived == 1, State: row.State, ReadAt: moment(row.ReadAt),
 	}
 }
 
@@ -267,6 +272,18 @@ func (q *Queries) ReplacePlaceStock(ctx context.Context, accountID int64, own bo
 	return kind(q.q.PutStockRead(ctx, db.PutStockReadParams{AccountID: accountID, Own: boolInt(own), Warehouse: warehouse, ReadAt: seconds(at)}))
 }
 
+// MarkPlaceNotGiven keeps that the marketplace refused the stock of one place at a reading (Plan 15): the rows of an earlier
+// reading are deleted, so the place shows no number rather than an old one or 0, and the refusal's moment is recorded.
+func (q *Queries) MarkPlaceNotGiven(ctx context.Context, accountID int64, own bool, warehouse string, at time.Time) error {
+	if err := q.q.DeletePlaceStock(ctx, db.DeletePlaceStockParams{AccountID: accountID, Own: boolInt(own), Warehouse: warehouse}); err != nil {
+		return kind(err)
+	}
+
+	return kind(q.q.PutStockRead(ctx, db.PutStockReadParams{
+		AccountID: accountID, Own: boolInt(own), Warehouse: warehouse, ReadAt: seconds(at), NotGiven: 1,
+	}))
+}
+
 // PlaceStock lists the stock of one warehouse by product.
 func (q *Queries) PlaceStock(ctx context.Context, accountID int64, own bool, warehouse string) ([]StockRow, error) {
 	rows, err := q.q.ListStockOfPlace(ctx, db.ListStockOfPlaceParams{AccountID: accountID, Own: boolInt(own), Warehouse: warehouse})
@@ -306,7 +323,9 @@ func (q *Queries) StockReads(ctx context.Context) ([]StockRead, error) {
 
 	list := make([]StockRead, 0, len(rows))
 	for _, row := range rows {
-		list = append(list, StockRead{AccountID: row.AccountID, Own: row.Own == 1, Warehouse: row.Warehouse, ReadAt: moment(row.ReadAt)})
+		list = append(list, StockRead{
+			AccountID: row.AccountID, Own: row.Own == 1, Warehouse: row.Warehouse, ReadAt: moment(row.ReadAt), NotGiven: row.NotGiven == 1,
+		})
 	}
 
 	return list, nil

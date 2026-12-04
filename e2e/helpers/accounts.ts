@@ -14,52 +14,57 @@ export interface IAddedAccount {
     keyLast4: string;
 }
 
-/** Adds a Wildberries account with `token` (`POST /api/v1/accounts`); throws with the wyo server's answer when it refuses. */
+/**
+ * Adds an account of `marketplace` with its key's fields as the marketplace names them (`POST /api/v1/accounts`); throws with the wyo
+ * server's answer when it refuses. The one function every marketplace's account is added by.
+ */
+export async function addMarketplaceAccountThroughApi(
+    context: BrowserContext,
+    server: IWyoServer,
+    marketplace: string,
+    name: string,
+    key: Record<string, string>
+): Promise<IAddedAccount> {
+    const response = await context.request.post(`${server.origin}/api/v1/accounts`, {
+        data: { marketplace, name, key }
+    });
+    if (response.status() !== 201) {
+        throw new Error(`the account "${name}" was refused with status ${response.status()}: ${await response.text()}`);
+    }
+    return (await response.json()) as IAddedAccount;
+}
+
+/** Adds a Wildberries account with `token`. */
 export async function addAccountThroughApi(
     context: BrowserContext,
     server: IWyoServer,
     name: string,
     token: string
 ): Promise<IAddedAccount> {
-    const response = await context.request.post(`${server.origin}/api/v1/accounts`, {
-        data: { marketplace: 'wildberries', name, key: { token } }
-    });
-    if (response.status() !== 201) {
-        throw new Error(`the account "${name}" was refused with status ${response.status()}: ${await response.text()}`);
-    }
-    return (await response.json()) as IAddedAccount;
+    return addMarketplaceAccountThroughApi(context, server, 'wildberries', name, { token });
 }
 
-/** Adds an Ozon account with its Client ID and API key (`POST /api/v1/accounts`); throws with the wyo server's answer when it refuses. */
+/** Adds an Ozon account with its Client ID and API key. */
 export async function addOzonAccountThroughApi(
     context: BrowserContext,
     server: IWyoServer,
     name: string,
     key: { clientId: string; apiKey: string }
 ): Promise<IAddedAccount> {
-    const response = await context.request.post(`${server.origin}/api/v1/accounts`, {
-        data: { marketplace: 'ozon', name, key: { client_id: key.clientId, api_key: key.apiKey } }
+    return addMarketplaceAccountThroughApi(context, server, 'ozon', name, {
+        client_id: key.clientId,
+        api_key: key.apiKey
     });
-    if (response.status() !== 201) {
-        throw new Error(`the account "${name}" was refused with status ${response.status()}: ${await response.text()}`);
-    }
-    return (await response.json()) as IAddedAccount;
 }
 
-/** Adds a Яндекс Маркет account with its Api-Key (`POST /api/v1/accounts`); throws with the wyo server's answer when it refuses. */
+/** Adds a Яндекс Маркет account with its Api-Key. */
 export async function addYandexAccountThroughApi(
     context: BrowserContext,
     server: IWyoServer,
     name: string,
     apiKey: string
 ): Promise<IAddedAccount> {
-    const response = await context.request.post(`${server.origin}/api/v1/accounts`, {
-        data: { marketplace: 'yandex', name, key: { api_key: apiKey } }
-    });
-    if (response.status() !== 201) {
-        throw new Error(`the account "${name}" was refused with status ${response.status()}: ${await response.text()}`);
-    }
-    return (await response.json()) as IAddedAccount;
+    return addMarketplaceAccountThroughApi(context, server, 'yandex', name, { api_key: apiKey });
 }
 
 /**

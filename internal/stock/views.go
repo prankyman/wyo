@@ -46,6 +46,8 @@ type Place struct {
 	Products  int
 	Available *int64
 	ReadAt    time.Time
+	// NotGiven says the marketplace refused the place's stock at its last reading (Plan 15); ReadAt is then that moment.
+	NotGiven bool
 }
 
 // placeID names a place in the wyo server's own API: the account, o (the marketplace's own) or s (the seller's), the
@@ -186,7 +188,7 @@ func fill(list []Place, d Data) []Place {
 
 	for _, r := range d.Reads {
 		if i, ok := at[placeID(r.AccountID, r.Own, r.Warehouse)]; ok {
-			list[i].ReadAt = r.ReadAt
+			list[i].ReadAt, list[i].NotGiven = r.ReadAt, r.NotGiven
 		}
 	}
 

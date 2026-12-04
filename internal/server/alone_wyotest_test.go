@@ -24,6 +24,7 @@ type dayCase struct {
 	wildberries int
 	ozon        int
 	yandex      int
+	megamarket  int
 }
 
 // madeUpDay is what a made-up day left behind: the wyo server, the one address of the fakes, every address its outbound
@@ -109,6 +110,27 @@ func runAMadeUpDay(t *testing.T, tc dayCase) *madeUpDay {
 		}
 	}
 
+	for range tc.megamarket {
+		id, token := addMegamarketAccount(t, app, fake.URL, "south", clk.Now())
+		control := fakekit.NewControl(fake.URL+"/"+megamarketHost, token, nil)
+
+		left.accounts["megamarket"] = append(left.accounts["megamarket"], id)
+		left.controls["megamarket"] = append(left.controls["megamarket"], control)
+
+		// Shipments of the day, a DBS one and a C&C one, and the stock of their two places. The day's orders and stock jobs wake at
+		// the same moment and which of them goes first is not fixed, so the two places are learned (the writes the first reading of
+		// the orders makes) before the day starts: every reading of the stock then reads both.
+		seedMegamarketOrders(t, control, clk.Now())
+
+		if err := app.Store.Do(t.Context(), func(q *store.Queries) error {
+			return q.LearnWarehouses(t.Context(), id, []store.Warehouse{
+				{Number: "77", Name: "Север"}, {Number: "91", Name: "Магазин на Ленина", Shop: "STORE-1"},
+			}, clk.Now())
+		}); err != nil {
+			t.Fatalf("LearnWarehouses: %v", err)
+		}
+	}
+
 	// The accounts service reads an account's warehouses when it saves the account (internal/accounts), and the job of the
 	// warehouses comes only once a day: the day's readings of the seller's stock need them.
 	if err := app.Engine.RunWarehouses(t.Context()); err != nil {
@@ -168,6 +190,19 @@ var readings = map[string][]reading{
 		{"/v2/warehouses", 1},
 		{"/v2/businesses/7001/warehouses", 0},
 	},
+	"megamarket": {
+		// The new shipments are searched at each of the 47 readings of the orders (one page), and read by order/get once, at the first;
+		// their states are read by order/get at every reading, one request of at most 50.
+		{"/api/market/v1/orderService/order/search", 47},
+		{"/api/market/v2/orderService/order/get", 1 + 47},
+		// The catalogue's one page of cards and its one request of the names, every hour.
+		{"/api/merchantIntegration/assortment/v1/card/get", 24},
+		{"/api/merchantIntegration/assortment/v1/card/getAttributes", 24},
+		// The stock of the two places the shipments named, every 30 minutes.
+		{"/api/merchantIntegration/assortment/v1/stock/get", 2 * 47},
+		// The shops, active and switched off, are listed once in the day's start, with the warehouses.
+		{"/api/merchantIntegration/cc/v1/store/find", 2},
+	},
 }
 
 // Rule R3, alone by default (plan 3, section F; plan 5, section F; plan 9, section H): the wyo server's scheduler runs through
@@ -186,6 +221,7 @@ func TestAMadeUpDayReachesOnlyTheMarketplacesOfTheAccounts(t *testing.T) {
 		{name: "two Wildberries accounts of two sellers", wildberries: 2},
 		{name: "a Wildberries and an Ozon account", wildberries: 1, ozon: 1},
 		{name: "a Wildberries, an Ozon and a Яндекс Маркет account", wildberries: 1, ozon: 1, yandex: 1},
+		{name: "an account of each of the four marketplaces", wildberries: 1, ozon: 1, yandex: 1, megamarket: 1},
 	}
 
 	for _, tc := range cases {
@@ -197,7 +233,7 @@ func TestAMadeUpDayReachesOnlyTheMarketplacesOfTheAccounts(t *testing.T) {
 
 			onlyMarketplacesThroughTheFake(t, recorded, day.fakeURL)
 
-			if tc.wildberries+tc.ozon+tc.yandex == 0 {
+			if tc.wildberries+tc.ozon+tc.yandex+tc.megamarket == 0 {
 				if len(recorded) != 0 || len(rows) != 0 {
 					t.Fatalf("with no account the wyo server reached %v and journaled %d requests", recorded, len(rows))
 				}
@@ -222,6 +258,10 @@ func TestAMadeUpDayReachesOnlyTheMarketplacesOfTheAccounts(t *testing.T) {
 
 			if reached[yandexHost] != (tc.yandex > 0) {
 				t.Fatalf("Яндекс Маркет's host reached: %v, with %d accounts of it; hosts %v", reached[yandexHost], tc.yandex, reached)
+			}
+
+			if reached[megamarketHost] != (tc.megamarket > 0) {
+				t.Fatalf("Мегамаркет's host reached: %v, with %d accounts of it; hosts %v", reached[megamarketHost], tc.megamarket, reached)
 			}
 
 			// The catalogue and the report of Wildberries' own warehouses are other hosts of Wildberries: with an account of it they
@@ -262,6 +302,13 @@ func TestAMadeUpDayReachesOnlyTheMarketplacesOfTheAccounts(t *testing.T) {
 						t.Errorf("the %s account keeps %d products, %v; want its one", code, len(products), err)
 					}
 
+					if code == "megamarket" {
+						// Мегамаркет has no reading of sales; every call its fake logged is one of its six reading methods.
+						onlyTheSixReadingMethodsOfMegamarket(t, calls)
+
+						continue
+					}
+
 					for _, end := range salesReadings[code] {
 						if answered(calls, end) == 0 {
 							t.Errorf("the day's calls of a %s account never read %s", code, end)
@@ -275,6 +322,29 @@ func TestAMadeUpDayReachesOnlyTheMarketplacesOfTheAccounts(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// onlyTheSixReadingMethodsOfMegamarket fails for a call in the fake Мегамаркет's log that is not a POST of one of the six methods
+// the wyo server reads with (rule R3: with «Внешний API» empty it only reads): the two order methods, the shops, the catalogue's
+// two and the stock. It also fails unless every one of the six was asked in the day.
+func onlyTheSixReadingMethodsOfMegamarket(t *testing.T, calls []fakekit.Call) {
+	t.Helper()
+
+	seen := map[string]bool{}
+
+	for _, c := range calls {
+		if c.Method != http.MethodPost || (!slices.Contains(megamarketOrderPaths, c.Path) && !slices.Contains(megamarketHeaderPaths, c.Path)) {
+			t.Errorf("the wyo server called %s %s at the fake Мегамаркет: not one of its six reading methods", c.Method, c.Path)
+		}
+
+		seen[c.Path] = true
+	}
+
+	for _, path := range slices.Concat(megamarketOrderPaths, megamarketHeaderPaths) {
+		if !seen[path] {
+			t.Errorf("the day's calls of a Мегамаркет account never asked %s", path)
+		}
 	}
 }
 

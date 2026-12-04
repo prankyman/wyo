@@ -179,6 +179,10 @@ type Description struct {
 	// OnTheWayInStock says the marketplace gives the units on their way to its own warehouses as numbers of its stock (Plan 14):
 	// stock.read gives them in Amounts.OnTheWay and Amounts.Planned, and supplies.read reads no deliveries.
 	OnTheWayInStock bool
+	// WarehousesFromOrders (Plan 15) says the marketplace gives no list of the seller's warehouses and an order names its
+	// warehouse: the intake of orders adds a warehouse it does not know to the account's warehouses, with the moment of the
+	// first order that named it, and the daily reading of warehouses never drops it. Its stock is then read with the others.
+	WarehousesFromOrders bool
 	// OnTheWayCategory is the category of the key (KeyFacts.MissingCategories) without which the marketplace shows wyo nothing on
 	// its way to its own warehouses: an account whose key lacks it says «не видно» in place of a number, never 0.
 	OnTheWayCategory string
@@ -244,6 +248,10 @@ func (l LimitGroup) MetBy(status int) bool {
 // Key names the key of the account the route needs (Plan 12): KeyAccount, the account's own key, or KeySecond, the account's second
 // key, of which the caller puts into the request only what the adapter's AuthorizeSecond puts — never the account's own key.
 // KeyBody says the route carries the second key itself, in the body the adapter's SecondKeyBody makes (the request for a token).
+//
+// KeyField (Plan 15) names, as a path of names joined by dots, the field of the request's JSON body that carries the account's own
+// key in place of a header (Мегамаркет's order methods: data.token): the adapter makes the body without the key, and the caller
+// puts the value of the key's first field there just before the request leaves, and puts no key into its headers.
 type Route struct {
 	Method   string
 	Template string
@@ -254,6 +262,7 @@ type Route struct {
 	NoKey    bool
 	Key      string
 	KeyBody  bool
+	KeyField string
 }
 
 // Doer sends one request; the engine's caller is the only Doer an adapter is ever given.
@@ -275,6 +284,8 @@ type Conn struct {
 	Profile   string
 	Second    string
 	OnRefused func(ctx context.Context, method, host string)
+	// OnNoted, set by the caller, journals what the adapter left out of an answer it read (Noted).
+	OnNoted func(ctx context.Context, method, path, code, text string)
 }
 
 // Refused journals a request the adapter refused before anything left — a file link on a host it does not declare (Plan 11)
@@ -282,6 +293,15 @@ type Conn struct {
 func (c Conn) Refused(ctx context.Context, method, host string) {
 	if c.OnRefused != nil {
 		c.OnRefused(ctx, method, host)
+	}
+}
+
+// Noted journals what the adapter left out of an answer it read (Plan 15: a shipment of a scheme the connector does not read): a
+// row of the account and the job, done, by the method and the path of the route the answer came from, a code of the adapter's
+// own and the marketplace's word. text never holds a key or anything about the buyer.
+func (c Conn) Noted(ctx context.Context, method, path, code, text string) {
+	if c.OnNoted != nil {
+		c.OnNoted(ctx, method, path, code, text)
 	}
 }
 
@@ -324,6 +344,14 @@ type WarehouseReader interface {
 // NewOrderReader is the part orders.new.
 type NewOrderReader interface {
 	NewOrders(ctx context.Context, conn Conn) ([]Order, error)
+}
+
+// NewOrderSinceReader is the reading of new orders (orders.new) of a marketplace whose list is asked by the moment an order was
+// made (Plan 15: Мегамаркет's order/search has no list of new orders as such). The engine gives since: 10 minutes before the
+// start of the account's last good reading of new orders, and 30 days back the first time. An adapter that has it is read by it,
+// not by NewOrders.
+type NewOrderSinceReader interface {
+	NewOrdersSince(ctx context.Context, conn Conn, since time.Time) ([]Order, error)
 }
 
 // StateReader is the part orders.states: the present state of known orders, at most MaxStates numbers a call.
@@ -403,6 +431,18 @@ func (r *Refusal) Error() string {
 	}
 
 	return fmt.Sprintf("the marketplace refused: %s (status %d)", r.Code, r.Status)
+}
+
+// Words are the marketplace's own words of the refusal when the adapter gave them (its parameter message, else text), for the
+// account's card; empty otherwise.
+func (r *Refusal) Words() string {
+	for _, name := range []string{"message", "text"} {
+		if words, ok := r.Params[name].(string); ok {
+			return words
+		}
+	}
+
+	return ""
 }
 
 // CallError is a call that ended without an answer the adapter can read: no connection, a server error after the

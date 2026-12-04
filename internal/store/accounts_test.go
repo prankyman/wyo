@@ -62,7 +62,7 @@ func TestAnAccountKeepsEveryFieldAndItsKeyFactsChangeTogether(t *testing.T) {
 	}
 
 	err := s.Do(ctx, func(q *store.Queries) error {
-		if err := q.RecordAccountRefusal(ctx, added.ID, "key_refused", "key_refused", 401, noon()); err != nil {
+		if err := q.RecordAccountRefusal(ctx, added.ID, "key_refused", "key_refused", 401, "", noon()); err != nil {
 			return err
 		}
 
@@ -116,7 +116,7 @@ func TestTheStateOfAnAccountFollowsItsSuccessesFailuresAndRefusals(t *testing.T)
 			failures = append(failures, n)
 		}
 
-		if err := q.RecordAccountRefusal(ctx, id, "", "seller_warehouse_off", 403, noon()); err != nil {
+		if err := q.RecordAccountRefusal(ctx, id, "", "seller_warehouse_off", 403, "", noon()); err != nil {
 			return err
 		}
 
@@ -153,7 +153,7 @@ func TestTheStateOfAnAccountFollowsItsSuccessesFailuresAndRefusals(t *testing.T)
 			return err
 		}
 
-		if err := q.RecordAccountRefusal(ctx, id, "key_refused", "key_refused", 401, noon()); err != nil {
+		if err := q.RecordAccountRefusal(ctx, id, "key_refused", "key_refused", 401, "", noon()); err != nil {
 			return err
 		}
 
@@ -311,5 +311,75 @@ func TestAnAccountKeepsTheShownFieldsOfItsKeyAndTheWarehousesTheSellerDeliversFr
 		if w.LabelType != wantLabel || w.AutoAssembly != wantAuto {
 			t.Fatalf("warehouse %s: label type %q, automatic assembly %v; want %q and %v", w.Number, w.LabelType, w.AutoAssembly, wantLabel, wantAuto)
 		}
+	}
+}
+
+// TestAWarehouseLearnedFromAnOrderIsKeptThroughTheReadingOfTheListedOnes: a warehouse that the marketplace does not list but an
+// order names (Plan 15, section A.2) is kept with the moment of the first order that named it; the reading of the listed
+// warehouses never drops it, and a later list that names it makes it a listed one.
+func TestAWarehouseLearnedFromAnOrderIsKeptThroughTheReadingOfTheListedOnes(t *testing.T) {
+	t.Parallel()
+
+	s := storekit.Open(t)
+	ctx := t.Context()
+	id := insertAccount(t, s, anAccount("account.4.key")).ID
+	first, later := noon(), noon().Add(time.Hour)
+
+	learned := func(list []store.Warehouse) map[string]store.Warehouse {
+		out := map[string]store.Warehouse{}
+		for _, w := range list {
+			out[w.Number] = w
+		}
+
+		return out
+	}
+
+	err := s.Do(ctx, func(q *store.Queries) error {
+		if err := q.LearnWarehouses(ctx, id, []store.Warehouse{{Number: "7", Name: "Север"}}, first); err != nil {
+			return err
+		}
+
+		// The same warehouse named again, by a later order with a new name: the moment stays the first order's.
+		if err := q.LearnWarehouses(ctx, id, []store.Warehouse{{Number: "7", Name: "Север-2"}, {Number: "8", Name: "Юг", Shop: "STORE-8"}}, later); err != nil {
+			return err
+		}
+
+		return q.ReplaceWarehouses(ctx, id, []store.Warehouse{{Number: "1", Name: "Listed"}}, later)
+	})
+	if err != nil {
+		t.Fatalf("learn and replace: %v", err)
+	}
+
+	got, err := s.Read().Warehouses(ctx, id)
+	byNumber := learned(got)
+
+	if err != nil || len(got) != 3 || !byNumber["1"].FromOrder.IsZero() || !byNumber["7"].FromOrder.Equal(first) ||
+		byNumber["7"].Name != "Север-2" || !byNumber["8"].FromOrder.Equal(later) || byNumber["8"].Shop != "STORE-8" {
+		t.Fatalf("the listed warehouse and the two learned ones, each learned at its first order: %+v, %v", got, err)
+	}
+
+	// A list that now names a learned warehouse makes it a listed one, which the next list may drop.
+	if err := s.Do(ctx, func(q *store.Queries) error {
+		return q.ReplaceWarehouses(ctx, id, []store.Warehouse{{Number: "7", Name: "Север"}}, later)
+	}); err != nil {
+		t.Fatalf("replace: %v", err)
+	}
+
+	got, err = s.Read().Warehouses(ctx, id)
+	byNumber = learned(got)
+
+	if err != nil || len(got) != 2 || !byNumber["7"].FromOrder.IsZero() || byNumber["7"].Name != "Север" || byNumber["8"].FromOrder.IsZero() {
+		t.Fatalf("7 is listed now, 8 is still learned, 1 is dropped: %+v, %v", got, err)
+	}
+
+	// An order that names a listed warehouse leaves it listed.
+	if err := s.Do(ctx, func(q *store.Queries) error {
+		return q.LearnWarehouses(ctx, id, []store.Warehouse{{Number: "7", Name: "Другое имя"}}, later)
+	}); err != nil {
+		t.Fatalf("learn: %v", err)
+	}
+
+	if got, _ := s.Read().Warehouses(ctx, id); !learned(got)["7"].FromOrder.IsZero() || learned(got)["7"].Name != "Север" {
+		t.Fatalf("an order changed a listed warehouse: %+v", got)
 	}
 }

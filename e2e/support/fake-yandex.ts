@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { request } from '@playwright/test';
-import { FAKE_MARKETPLACES_ADDRESS } from './fakes.js';
+import { fakeCalls, fakeControl, type IFakeCall } from './fake-control.js';
 
 /**
  * The browser tests' side of the fake Яндекс Маркет (`internal/fakes/yandex`, `docs/development.md`, «The fakes»): made-up keys and
@@ -107,22 +106,9 @@ export const FAKE_YANDEX_CABINET: IFakeYandexSetup = {
     ]
 };
 
+/** One control call of the fake Яндекс Маркет for the state of `key` (`fakeControl`). */
 async function control(key: string, path: string, body: unknown): Promise<unknown> {
-    const fake = await request.newContext({ baseURL: `http://${FAKE_MARKETPLACES_ADDRESS}` });
-    try {
-        const response = await fake.post(`/${FAKE_YANDEX_HOST}/__control/${path}`, {
-            headers: { Authorization: key },
-            data: body
-        });
-        if (!response.ok()) {
-            throw new Error(
-                `the fake Яндекс Маркет refused /__control/${path} with ${response.status()}: ${await response.text()}`
-            );
-        }
-        return await response.json();
-    } finally {
-        await fake.dispose();
-    }
+    return fakeControl('the fake Яндекс Маркет', FAKE_YANDEX_HOST, key, path, body);
 }
 
 /** Sets the key up: the parts named replace what the fake keeps. */
@@ -210,23 +196,11 @@ export async function updateFakeYandexShipment(
 }
 
 /** A call the fake received: its method, path and the status it answered. */
-export interface IFakeYandexCall {
-    method: string;
-    path: string;
-    status: number;
-}
+export type IFakeYandexCall = IFakeCall;
 
 /** Every call the fake received for the state of `key`, oldest first, so a test can tell what the wyo server wrote and how often. */
 export async function fakeYandexCalls(key: string): Promise<IFakeYandexCall[]> {
-    const fake = await request.newContext({ baseURL: `http://${FAKE_MARKETPLACES_ADDRESS}` });
-    try {
-        const response = await fake.get(`/${FAKE_YANDEX_HOST}/__control/calls`, { headers: { Authorization: key } });
-        if (!response.ok())
-            throw new Error(`the fake Яндекс Маркет refused /__control/calls with ${response.status()}`);
-        return ((await response.json()) as { calls: IFakeYandexCall[] }).calls;
-    } finally {
-        await fake.dispose();
-    }
+    return fakeCalls('the fake Яндекс Маркет', FAKE_YANDEX_HOST, key);
 }
 
 /** The ends of the paths of Яндекс Маркет's methods that change something: the boxes, the status, the courier's code, the confirmation. */

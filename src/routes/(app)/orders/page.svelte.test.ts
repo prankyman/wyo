@@ -262,12 +262,20 @@ describe('«Заказы»', () => {
         expect(within(rows[3]).getByTestId('orders-list-warehouse')).toHaveTextContent('Склад на Ленина');
     });
 
-    it('offers the schemes Express and FBY and the filter «Только тестовые» / «Без тестовых», kept in the address with a chip that removes it', () => {
+    it('offers the schemes Express, FBY, DBS and C&C and the filter «Только тестовые» / «Без тестовых», kept in the address with a chip that removes it', () => {
         setPageUrl('/orders?test=only&scheme=express');
         renderPageWith(Page, pageData({ filter: { test: 'only', scheme: 'express' }, orders: [] }));
 
         const schemes = within(screen.getByTestId('orders-filter-scheme')).getAllByRole('option');
-        expect(schemes.map((option) => option.textContent)).toEqual(['Все', 'FBS', 'FBO', 'Экспресс', 'FBY']);
+        expect(schemes.map((option) => option.textContent)).toEqual([
+            'Все',
+            'FBS',
+            'FBO',
+            'Экспресс',
+            'FBY',
+            'Доставка продавцом (DBS)',
+            'Выдача из магазина (C&C)'
+        ]);
         const tests = within(screen.getByTestId('orders-filter-test')).getAllByRole('option');
         expect(tests.map((option) => option.textContent)).toEqual(['Все', 'Только тестовые', 'Без тестовых']);
         expect(screen.getByTestId('orders-filter-test')).toHaveValue('only');

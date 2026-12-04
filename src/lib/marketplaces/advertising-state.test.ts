@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountOf, MARKETPLACE_CODE } from '$test/support/marketplaces';
+import { accountOf, moneyReadingOf, MARKETPLACE_CODE } from '$test/support/marketplaces';
 import { advertisingReadingOf } from '$test/support/profit';
 import { advertisingCategoriesLacked, advertisingHelpKeys, advertisingStateOf } from './advertising-state';
 
@@ -37,6 +37,22 @@ describe('advertisingStateOf', () => {
         ['an account whose advertising and history are read', { historyBegun: true, historyDone: true }, {}, 'read']
     ])('says %s is «%s»', (_case, reading, change, expected) => {
         expect(advertisingStateOf(accountOf({ ...change, advertising: advertisingReadingOf(reading) }))).toBe(expected);
+    });
+
+    it.each([
+        ['money documents are not read either', 'noneAtAll', { reads: false }],
+        ['money documents are read', 'none', { reads: true }]
+    ])('says an account that reads no advertising, whose %s, is «%s»', (_case, expected, money) => {
+        const account = accountOf({
+            advertising: advertisingReadingOf({ reads: false }),
+            money: moneyReadingOf(money)
+        });
+
+        expect(advertisingStateOf(account)).toBe(expected);
+    });
+
+    it('keeps «none» for an account that reads no advertising and whose answer carries no reading of its money', () => {
+        expect(advertisingStateOf(accountOf({ advertising: advertisingReadingOf({ reads: false }) }))).toBe('none');
     });
 
     it('says nothing of an account whose answer carries no reading of its advertising', () => {

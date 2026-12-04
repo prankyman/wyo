@@ -52,7 +52,12 @@ func (e *Engine) changesPeriod(a store.Account) time.Duration {
 
 // lastChanges is when the last good safety read of an account started; zero when there was none.
 func (e *Engine) lastChanges(ctx context.Context, accountID int64) (time.Time, error) {
-	text, err := e.opts.Store.Read().Mark(ctx, accountID, changesMark)
+	return e.lastGood(ctx, accountID, changesMark)
+}
+
+// lastGood is when the last good reading of an account kept under the mark started; zero when there was none.
+func (e *Engine) lastGood(ctx context.Context, accountID int64, mark string) (time.Time, error) {
+	text, err := e.opts.Store.Read().Mark(ctx, accountID, mark)
 	if errors.Is(err, store.ErrNotFound) {
 		return time.Time{}, nil
 	}
@@ -106,14 +111,9 @@ func (e *Engine) takeChanges(ctx context.Context, a account) error {
 
 	started := e.opts.Clock.Now()
 
-	last, err := e.lastChanges(ctx, a.row.ID)
+	since, err := e.readingSince(ctx, a.row.ID, changesMark, started)
 	if err != nil {
 		return err
-	}
-
-	since := started.Add(-changesFirstWindow)
-	if !last.IsZero() {
-		since = last.Add(-changesOverlap)
 	}
 
 	list, err := reader.Changes(ctx, a.conn(changesMark), since)
@@ -139,11 +139,31 @@ func (e *Engine) takeChanges(ctx context.Context, a account) error {
 		})
 	}
 
-	changes = append(changes, func(ctx context.Context, q *store.Queries) error {
-		return q.PutMark(ctx, a.row.ID, changesMark, started.UTC().Format(time.RFC3339), started)
-	})
+	changes = append(changes, goodReading(a.row.ID, changesMark, started))
 
 	return e.apply(ctx, changes)
+}
+
+// readingSince is the moment a reading kept under the mark asks from: 10 minutes before the start of the account's last good
+// one, and 30 days back from started the first time.
+func (e *Engine) readingSince(ctx context.Context, accountID int64, mark string, started time.Time) (time.Time, error) {
+	last, err := e.lastGood(ctx, accountID, mark)
+	if err != nil {
+		return time.Time{}, err
+	}
+
+	if last.IsZero() {
+		return started.Add(-changesFirstWindow), nil
+	}
+
+	return last.Add(-changesOverlap), nil
+}
+
+// goodReading keeps the moment a good reading kept under the mark started.
+func goodReading(accountID int64, mark string, started time.Time) change {
+	return func(ctx context.Context, q *store.Queries) error {
+		return q.PutMark(ctx, accountID, mark, started.UTC().Format(time.RFC3339), started)
+	}
 }
 
 // notificationsLost says whether, of the orders a reading wrote, one changed more than 10 minutes ago and was named by

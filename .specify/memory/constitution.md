@@ -1,6 +1,13 @@
 <!--
 Sync Impact Report:
-- Version change: 1.15.0 → 1.16.0 (MINOR) — Plan 14
+- Version change: 1.16.0 → 1.17.0 (MINOR) — Plan 15
+  (`.agents/plans/wyo-megamarket-key-adapter-dbs-and-click-and-collect-orders-products-stock-fake-megamarket.md`). Principles
+  widened, nothing removed: VI gains Мегамаркет's three description files (`api/megamarket/`, saved from a browser when the site
+  refuses a program); X gains an account's key carried in the body field its route names, the warehouses learned from orders, and the
+  connector's schemes `dbs` and `pickup`, both packed by the seller; XI gains a marketplace whose limits are not written — the cautious
+  one request a second and one in flight, named in its adapter — and the new orders read from 10 minutes before the last good reading;
+  XIII gains a place whose stock the marketplace refuses, shown as not given, never as 0. Their tests named.
+- Earlier: 1.15.0 → 1.16.0 (MINOR) — Plan 14
   (`.agents/plans/wyo-goods-on-the-way-to-the-marketplaces-warehouses-read-from-wildberries-ozon-and-yandex-market-for-the-purchase-list.md`).
   A principle widened, nothing removed: XIII «Stock» gains the goods on their way to the marketplaces' own warehouses — read through
   the part `supplies.read` (Wildberries' deliveries, Яндекс Маркет's supply requests) or as numbers of the stock (Ozon's analytics),
@@ -409,6 +416,12 @@ code is never edited by hand, and `pnpm generate:check` fails when a committed g
   request for a token, which the file describes only in text, is written by hand in one function (`fetch`,
   `internal/marketplace/ozon/performance/token.go`); the secret never reaches it — the caller puts the second key's body into the
   request.
+- **Мегамаркет's files** (Plan 15) — `docs_dbs_openapi.yml`, `docs_cnc_openapi.yml` and `docs_assortment_openapi.yaml` — are
+  committed under `api/megamarket/` exactly as Мегамаркет publishes them, each generated into a package of its own because they share
+  type names; `api/megamarket/README.md` gives their addresses, the day and their checksums, and how a later version is taken: the
+  file of the day, saved from a browser when the site refuses a program (it did on 2026-12-04), is compared with the committed one
+  and every difference in a method the wyo server calls is read before it is accepted. Only six reading methods are generated
+  (`TestTheGeneratorsListsOfMegamarketNameExactlyTheSixMethodsThePlanReads`).
 
 ### VII. Language discipline of the code
 
@@ -501,13 +514,26 @@ adapter drops a buyer's name, phone, e-mail, address, comment and region at its 
   its wait header is seconds or a date, and whether a server error costs nothing; a description declares how many requests of
   an account may be in flight at once and a header of the marketplace's own that names the program. An account whose
   marketplace keeps several shops in one account keeps them (`marketplace_shops`), each with whether its API is off.
+- **A key in a body field, warehouses learned from orders, the schemes `dbs` and `pickup` (Plan 15).** A route may name a field
+  of the request's body that carries the account's key (`Route.KeyField`; Мегамаркет's order methods: `data.token`): the adapter
+  makes the body without it, and the one caller puts the key into that field just before the request leaves and into no header of
+  that route. A marketplace that gives no list of the seller's warehouses declares `WarehousesFromOrders`: a warehouse an order names
+  is added to its account by the order's intake, with the moment of the first order, kept by the daily reading of warehouses, and
+  its stock read with the others. The connector's schemes `dbs` («Доставка продавцом (DBS)»: the seller delivers itself or through a
+  delivery service it chose) and `pickup` («Выдача из магазина (C&C)»: the buyer collects from the seller's shop) are packed by the
+  seller (`Base()` = `fbs`), for any marketplace. What an adapter leaves out of an answer — a shipment of a scheme it does not read
+  — is journaled once a reading as a note (`Conn.Noted`), never silently dropped.
+  (`TestAKeyFieldRouteCarriesTheKeyInItsBodyFieldAndInNoHeader`, `TestEveryRequestNamesTheProgramAndCarriesTheKeyOnlyWhereItsRouteSays`,
+  `TestAWarehouseAnOrderNamesIsLearnedKeptThroughTheDailyReadingAndItsStockRead`,
+  `TestAMarketplaceThatListsItsWarehousesLearnsNoneFromItsOrders`, `TestASchemeOfAMarketplacesOwnNameIsReadAsTheSchemeOfWhoPacks`,
+  `TestWhatTheAdapterLeftOutOfAnAnswerIsJournaledAsANote`, `TestAMegamarketTokenStaysInItsHeaderOrBodyFieldAndTheBuyerIsNowhere`.)
 - **A test order is counted in no total.** An order the seller made in a marketplace's cabinet to try the connection is read,
   shown and passed on, marked everywhere it shows, and left out of every total, report and summary; it stays where the owner acts
   on an order (the order list, «Требуют внимания»). (`TestATestOrderIsCountedInNoTotal`, `internal/store`: every counting query
   over orders keeps `test = 0` or is on its allow-list with its reason.)
 - **Tests:** `RunAdapterContract` (`internal/marketplace/contracttest`) is written once and run for every adapter against its fake: an
-  adapter that claims a part passes that part's cases (`TestTheAdapterKeepsTheContractAgainstTheFake` for Wildberries, for Ozon and
-  for Яндекс Маркет);
+  adapter that claims a part passes that part's cases (`TestTheAdapterKeepsTheContractAgainstTheFake` for Wildberries, for Ozon,
+  for Яндекс Маркет and for Мегамаркет);
   `TestANewOrderIsReadWithoutTheBuyersAddressOrComment`, `TestANewPostingOfSeveralProductsIsOneOrderWithItsLinesAndWithoutTheBuyer`
   `TestAnOzonKeyStaysInTheApiKeyHeaderAndTheBuyerNowhere` and
   `TestAYandexMarketKeyStaysInTheApiKeyHeaderItsNotificationsBringOrdersAndTheBuyerIsNowhere`; the packed key's tests (`internal/marketplace`); the architecture
@@ -530,6 +556,12 @@ from one budget of the marketplace (`TestTwoAccountsOfOneSellerShareTheSellersBu
 `TestAGlobalGroupIsOneBudgetForEveryAccountOfEverySeller`). A reading writes an order only when something of it changed — its state,
 its deadline, its lines — so a reading that changed nothing writes nothing but its record of the reading
 (`TestAReadingThatChangedNothingWritesNothingButItsRecordOfTheReading`).
+
+**A marketplace whose limits are not written** (Мегамаркет, Plan 15) is read within a cautious limit its adapter names: one request
+a second and one in flight for an account, a 429 answer stopping the group as any other's
+(`TestAnHourAtFullLoadOf500MegamarketShipmentsNeverExceedsItsCautiousLimit`). An adapter that reads new orders from a moment
+(`NewOrdersSince`) is asked from 10 minutes before its account's last good reading, and 30 days back the first time
+(`TestNewOrdersAreAskedFromTenMinutesBeforeTheLastGoodReadingAndThirtyDaysBackTheFirstTime`).
 
 **One limiter of requests at once** keeps an account within the requests in flight its adapter declares, for the readings, the
 exchange and the hand-over alike: a request waits for a place within its 30-second deadline and never goes over. **The safety
@@ -651,7 +683,11 @@ a marketplace its stock.
   every 30 minutes), through the one caller, the one budget and the one journal. «Обновить» on «Остатки» is answered at most once
   in 5 minutes by the same rule as the orders' one.
 - **A number the marketplace does not give is empty, never worked out** from the others, and a product the marketplace's answer
-  leaves out has no number, never 0. A reading that changed nothing writes nothing but its record of the reading.
+  leaves out has no number, never 0. A reading that changed nothing writes nothing but its record of the reading. **A place whose
+  stock the marketplace refuses** (Plan 15: Мегамаркет's 403 for one location) holds no row and is shown as «не отдаёт остатки»
+  with the moment of the refusal, never as 0, until a reading gives it again
+  (`TestAPlaceWhoseStockIsNotGivenHoldsNoRowAndIsMarkedUntilItIsReadAgain`, `TestAPlaceNotGivenAndABlockedCardAreAnsweredSo`); a
+  product's card blocked by the marketplace keeps that state and is marked (`TestAProductKeepsItsCardsStateAndAChangeOfItAloneIsWritten`).
 - **One matching rule** (`internal/stock`, `Match`): products of any accounts that share a barcode are one product; a product with
   no barcode joins the one product of its article; products that both have barcodes and share none stay two.
 - **No writing method of stock or products is generated** for any marketplace, and none is called.
@@ -1142,4 +1178,4 @@ file records every amendment with its version change and the request that caused
 pull request's description. The version follows semantic versioning of the rules: a principle added or a rule tightened raises the
 second number, a wording change the third; the first number is raised only by the maintainer.
 
-**Version**: 1.16.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-12-03
+**Version**: 1.17.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-12-04

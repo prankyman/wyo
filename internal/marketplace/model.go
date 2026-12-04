@@ -42,13 +42,19 @@ const (
 	SchemeExpress Scheme = "express"
 	// SchemeFBY: the marketplace's own warehouse as Яндекс Маркет names it; read-only as an order of SchemeFBO.
 	SchemeFBY Scheme = "fby"
+	// SchemeDBS (Plan 15): the seller packs the order and delivers it to the buyer itself, or through a delivery service it
+	// chose; read as an order of SchemeFBS.
+	SchemeDBS Scheme = "dbs"
+	// SchemePickup (Plan 15): the seller packs the order and the buyer collects it from the seller's shop; read as an order
+	// of SchemeFBS.
+	SchemePickup Scheme = "pickup"
 )
 
 // Base is who packs an order of the scheme, the connector's own two schemes: every reading and the exchange go by it. A
 // scheme of a marketplace's own name is shown by that name.
 func (s Scheme) Base() Scheme {
 	switch s {
-	case SchemeExpress:
+	case SchemeExpress, SchemeDBS, SchemePickup:
 		return SchemeFBS
 	case SchemeFBY:
 		return SchemeFBO
@@ -123,6 +129,9 @@ type Order struct {
 	ChangedAt time.Time
 	// WarehouseText is the marketplace's own text of the order's warehouse when the warehouse cannot be told by number.
 	WarehouseText string
+	// Shop is the seller's own number of the shop the buyer collects the order from (SchemePickup), as the order names it;
+	// empty for any other order. A warehouse learned from the order (Description.WarehousesFromOrders) keeps it.
+	Shop string
 }
 
 // OrderStatus is the present state of one known order, and its deadline when the marketplace gives one (zero: unchanged).
@@ -177,12 +186,15 @@ type Warehouse struct {
 
 // Shop is one shop of an account whose marketplace keeps several shops in one account: the marketplace's own number and
 // name, its scheme in the marketplace's words, and whether the marketplace has switched its API off (its orders are not
-// read).
+// read). Inactive says the seller switched the shop off in the marketplace's cabinet, and Address is its address as the
+// marketplace gives it (Plan 15: Мегамаркет's shops the buyers collect orders from).
 type Shop struct {
-	Number string
-	Name   string
-	Scheme string
-	APIOff bool
+	Number   string
+	Name     string
+	Scheme   string
+	APIOff   bool
+	Inactive bool
+	Address  string
 }
 
 // KeyFacts is what a key says about itself: its type in the adapter's words, whether it is a test key, its end of life

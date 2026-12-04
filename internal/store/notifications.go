@@ -117,7 +117,8 @@ func (q *Queries) ReplaceShops(ctx context.Context, accountID int64, list []Shop
 
 	for _, s := range list {
 		if err := q.q.InsertShop(ctx, db.InsertShopParams{
-			AccountID: accountID, Number: s.Number, Name: s.Name, Scheme: s.Scheme, ApiOff: boolInt(s.APIOff), UpdatedAt: seconds(at),
+			AccountID: accountID, Number: s.Number, Name: s.Name, Scheme: s.Scheme, ApiOff: boolInt(s.APIOff), Inactive: boolInt(s.Inactive),
+			Address: s.Address, UpdatedAt: seconds(at),
 		}); err != nil {
 			return kind(err)
 		}
@@ -135,7 +136,7 @@ func (q *Queries) Shops(ctx context.Context, accountID int64) ([]Shop, error) {
 
 	var list []Shop // no shop is no list, as the store's other lists are
 	for _, r := range rows {
-		list = append(list, Shop{Number: r.Number, Name: r.Name, Scheme: r.Scheme, APIOff: r.ApiOff == 1})
+		list = append(list, Shop{Number: r.Number, Name: r.Name, Scheme: r.Scheme, APIOff: r.ApiOff == 1, Inactive: r.Inactive == 1, Address: r.Address})
 	}
 
 	return list, nil

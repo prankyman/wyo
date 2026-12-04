@@ -2,7 +2,6 @@
     import { goto, invalidateAll } from '$app/navigation';
     import { page } from '$app/state';
     import { refusalKey } from '$lib/api/refusal-key';
-    import ProductCell from '$lib/components/orders/ProductCell.svelte';
     import RefreshButton from '$lib/components/orders/RefreshButton.svelte';
     import RealWarehouseSection from '$lib/components/stock/RealWarehouseSection.svelte';
     import { realWarehousesShown } from '$lib/components/stock/real-warehouses';
@@ -10,7 +9,7 @@
     import StockPlaceCard from '$lib/components/stock/StockPlaceCard.svelte';
     import StockPlaceList from '$lib/components/stock/StockPlaceList.svelte';
     import StockProductTable from '$lib/components/stock/StockProductTable.svelte';
-    import { stockProductLine } from '$lib/components/stock/stock-numbers';
+    import StockProductCell from '$lib/components/stock/StockProductCell.svelte';
     import StockTable from '$lib/components/stock/StockTable.svelte';
     import type { TStockPlace, TStockPlaceRow } from '$lib/components/stock/types';
     import Button from '$lib/components/ui/Button.svelte';
@@ -210,7 +209,7 @@
                     mark={markOf(openPlace.marketplace)}
                     dataTest="stock-place-card"
                 />
-                {#if openPlace.readAt && data.placeProducts}
+                {#if openPlace.readAt && !openPlace.notGiven && data.placeProducts}
                     {@render searchBox()}
                     {#if rowCount === 0 && chips.length > 0}
                         <EmptyState
@@ -267,7 +266,7 @@
     >
         {#snippet children(row: TStockPlaceRow)}
             <Stack>
-                <ProductCell {lang} lines={[stockProductLine(row.product)]} testId="stock-details-product" />
+                <StockProductCell {lang} products={[row.product]} testId="stock-details-product" />
                 {#if openPlace}
                     <StockNumbers
                         {lang}

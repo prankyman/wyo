@@ -23,7 +23,8 @@
     const MARK_DOT_CLASS: Readonly<Record<string, string>> = {
         plum: 'bg-mark-plum',
         azure: 'bg-mark-azure',
-        yellow: 'bg-mark-yellow'
+        yellow: 'bg-mark-yellow',
+        rose: 'bg-mark-rose'
     };
 
     const dotClass = $derived((mark !== undefined && MARK_DOT_CLASS[mark]) || 'bg-ink-400');

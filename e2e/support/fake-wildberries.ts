@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { request } from '@playwright/test';
-import { FAKE_MARKETPLACES_ADDRESS } from './fakes.js';
+import { fakeControl } from './fake-control.js';
 
 /**
  * The browser tests' side of the fake Wildberries (`internal/fakes/wildberries`, `docs/development.md`, «The fakes»): made-up
@@ -88,24 +87,9 @@ export function daysFromNow(days: number): Date {
     return new Date(Date.now() + days * DAY_MS - 60 * 60 * 1000);
 }
 
-/**
- * One control call of the fake for the state of `token`, sent from the test's own process (never from the page, so the page's
- * requests stay the wyo server's only); throws with the fake's answer when it refuses.
- */
+/** One control call of the fake Wildberries for the state of `token` (`fakeControl`; the fake answers every path without a host). */
 async function control(token: string, path: string, body: unknown): Promise<unknown> {
-    const fake = await request.newContext({ baseURL: `http://${FAKE_MARKETPLACES_ADDRESS}` });
-    try {
-        const response = await fake.post(`/__control/${path}`, { headers: { Authorization: token }, data: body });
-        const answer: unknown = await response.json();
-        if (!response.ok()) {
-            throw new Error(
-                `the fake Wildberries refused /__control/${path} with ${response.status()}: ${JSON.stringify(answer)}`
-            );
-        }
-        return answer;
-    } finally {
-        await fake.dispose();
-    }
+    return fakeControl('the fake Wildberries', '', token, path, body);
 }
 
 /**

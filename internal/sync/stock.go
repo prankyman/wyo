@@ -136,7 +136,7 @@ func storeProducts(list []marketplace.Product) []store.Product {
 	out := make([]store.Product, 0, len(list))
 	for _, p := range list {
 		out = append(out, store.Product{
-			Number: p.Number, Card: p.Card, Article: p.Article, Name: p.Name, Size: p.Size, Barcodes: p.Barcodes, Archived: p.Archived,
+			Number: p.Number, Card: p.Card, Article: p.Article, Name: p.Name, Size: p.Size, Barcodes: p.Barcodes, Archived: p.Archived, State: p.State,
 		})
 	}
 
@@ -147,7 +147,7 @@ func marketplaceProducts(list []store.Product) []marketplace.Product {
 	out := make([]marketplace.Product, 0, len(list))
 	for _, p := range list {
 		out = append(out, marketplace.Product{
-			Number: p.Number, Card: p.Card, Article: p.Article, Name: p.Name, Size: p.Size, Barcodes: p.Barcodes, Archived: p.Archived,
+			Number: p.Number, Card: p.Card, Article: p.Article, Name: p.Name, Size: p.Size, Barcodes: p.Barcodes, Archived: p.Archived, State: p.State,
 		})
 	}
 
@@ -197,7 +197,7 @@ func (e *Engine) takeStock(ctx context.Context, a account) error {
 	return e.takeOwnStock(ctx, a, reader, conn, products)
 }
 
-// takeSellerStock reads each of the seller's warehouses the account keeps.
+// takeSellerStock reads each of the seller's warehouses the account keeps; a place the marketplace does not give is skipped.
 func (e *Engine) takeSellerStock(ctx context.Context, a account, reader marketplace.StockReader, conn marketplace.Conn, products []marketplace.Product) error {
 	warehouses, err := e.opts.Store.Read().Warehouses(ctx, a.row.ID)
 	if err != nil {
@@ -209,6 +209,17 @@ func (e *Engine) takeSellerStock(ctx context.Context, a account, reader marketpl
 			Number: w.Number, Name: w.Name, SellerDelivers: w.SellerDelivers, LabelType: w.LabelType, AutoAssembly: w.AutoAssembly,
 			Express: w.Express, Group: w.Group, GroupName: w.GroupName, Shop: w.Shop,
 		}, products)
+		if errors.Is(err, marketplace.ErrPlaceNotGiven) {
+			// The place holds no number, never 0, and is marked so; the caller's journal holds the refusal.
+			if err := e.opts.Store.Do(ctx, func(q *store.Queries) error {
+				return q.MarkPlaceNotGiven(ctx, a.row.ID, false, w.Number, e.opts.Clock.Now())
+			}); err != nil {
+				return err
+			}
+
+			continue
+		}
+
 		if err != nil {
 			return err
 		}

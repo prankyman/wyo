@@ -72,6 +72,9 @@ type Fixture struct {
 	// ProfileFromCheck says the key does not name the seller's profile itself (an opaque key): ReadKey leaves the profile
 	// empty and CheckKey finds it by asking the marketplace.
 	ProfileFromCheck bool
+	// NoProfile says the marketplace names no seller a key belongs to (Plan 15, Мегамаркет: MMC J3): the profile stays empty after
+	// the check as well, and each account draws from a budget of its own.
+	NoProfile bool
 	// NewTestOrder makes a new test order (one the seller makes in the cabinet to try the connection) and returns its number.
 	NewTestOrder func(t *testing.T, key map[string]string) string
 	// OrderNotification gives the body of the marketplace's notification that the order of the number appeared, and
@@ -375,6 +378,12 @@ func keyCheck(t *testing.T, f Fixture) {
 		"a working key: %+v, fields kept %v, %v; the key names its profile: %v", facts, len(kept) > 0, err, !f.ProfileFromCheck)
 
 	checked, err := c.CheckKey(t.Context(), f.Conn(t, key), facts)
+	if f.NoProfile {
+		expect(t, err == nil && checked.ProfileID == "", "CheckKey of a marketplace that names no seller: %+v, %v", checked, err)
+
+		return
+	}
+
 	expect(t, err == nil && checked.ProfileID != "" && (f.ProfileFromCheck || checked.ProfileID == facts.ProfileID), "CheckKey: %+v, %v", checked, err)
 }
 
@@ -382,6 +391,18 @@ func warehousesRead(t *testing.T, f Fixture) {
 	r := implements[marketplace.WarehouseReader](t, f.Adapter, marketplace.WarehousesRead)
 
 	list, err := r.Warehouses(t.Context(), f.Conn(t, f.Key(t)))
+
+	// A marketplace that gives no list of the seller's warehouses (Plan 15) learns them from its orders and may list none.
+	if f.Adapter.Describe().WarehousesFromOrders {
+		for _, w := range list {
+			expect(t, w.Number != "" && w.Name != "", "Warehouses: %+v", list)
+		}
+
+		expect(t, err == nil, "Warehouses: %v", err)
+
+		return
+	}
+
 	expect(t, err == nil && len(list) > 0 && list[0].Number != "" && list[0].Name != "", "Warehouses: %+v, %v", list, err)
 }
 
@@ -402,7 +423,7 @@ func ordersNew(t *testing.T, f Fixture) {
 			}
 		}
 
-		expect(t, len(found) == 1 && found[0].Scheme == marketplace.SchemeFBS && found[0].Status.State == marketplace.StateNew &&
+		expect(t, len(found) == 1 && found[0].Scheme.Base() == marketplace.SchemeFBS && found[0].Status.State == marketplace.StateNew &&
 			!found[0].CreatedAt.IsZero() && everyLineIsAProduct(found[0].Lines),
 			"reading %d: the new order %s once, new, of the seller-warehouse scheme, with its products; got %+v", reading+1, number, found)
 	}

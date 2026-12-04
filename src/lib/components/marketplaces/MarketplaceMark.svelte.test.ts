@@ -1,6 +1,9 @@
 import { render, screen } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
 import {
+    FOURTH_MARKETPLACE,
+    FOURTH_MARKETPLACE_CODE,
+    FOURTH_MARKETPLACE_NAME,
     MARKETPLACE_CODE,
     MARKETPLACE_NAME,
     SECOND_MARKETPLACE,
@@ -42,6 +45,15 @@ describe('MarketplaceMark', () => {
 
         expect(screen.getByTestId('mark')).toHaveTextContent(THIRD_MARKETPLACE_NAME);
         expect(screen.getByTestId('mark-dot')).toHaveClass('bg-mark-yellow');
+    });
+
+    it('draws the fourth adapter with its own mark and name', () => {
+        render(MarketplaceMark, {
+            props: { lang: 'ru', code: FOURTH_MARKETPLACE_CODE, mark: FOURTH_MARKETPLACE.mark, dataTest: 'mark' }
+        });
+
+        expect(screen.getByTestId('mark')).toHaveTextContent(FOURTH_MARKETPLACE_NAME);
+        expect(screen.getByTestId('mark-dot')).toHaveClass('bg-mark-rose');
     });
 
     it('shows the code itself for an adapter this interface has no name for', () => {

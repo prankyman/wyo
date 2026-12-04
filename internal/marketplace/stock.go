@@ -1,6 +1,9 @@
 package marketplace
 
-import "context"
+import (
+	"context"
+	"errors"
+)
 
 // Product is one marketplace product (the part products.read): the thing a marketplace keeps one stock number for — one
 // size of a card, one product or one offer, as each adapter says.
@@ -14,6 +17,9 @@ type Product struct {
 	Size     string
 	Barcodes []string
 	Archived bool
+	// State is the marketplace's own code of the card's state that the owner must see (Plan 15: Мегамаркет's BLOCKED, «карточка
+	// заблокирована»); empty for a card on sale.
+	State string
 }
 
 // ProductPage is one page of an account's catalogue, read on from a mark: an empty mark starts at the beginning, and Mark
@@ -55,6 +61,10 @@ type StockRow struct {
 	WarehouseName string
 	Amounts
 }
+
+// ErrPlaceNotGiven is what SellerStock answers for a place whose stock the marketplace does not give (Plan 15: Мегамаркет may
+// refuse a shop's location): the reading goes on with the other places, and that place stays not read, never 0.
+var ErrPlaceNotGiven = errors.New("the marketplace does not give this place's stock")
 
 // StockReader is the part stock.read. SellerStock reads one of the seller's warehouses at the marketplace (one that
 // warehouses.read gave); OwnStock reads every warehouse the marketplace itself runs, each row naming its warehouse; and

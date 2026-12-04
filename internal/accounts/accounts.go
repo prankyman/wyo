@@ -67,9 +67,11 @@ type View struct {
 	HasOrders      bool
 	SellerDelivers int
 	// Express is how many of the account's warehouses a courier takes orders from one by one within hours; Shops are the
-	// shops of an account whose marketplace keeps several in one account.
+	// shops of an account whose marketplace keeps several in one account; Learned are the warehouses learned from its orders,
+	// for a marketplace that gives no list of them (Plan 15).
 	Express int
 	Shops   []store.Shop
+	Learned []store.Warehouse
 	// SecondKey is the account's optional second key (Plan 12), nil when none was saved: what is kept of it outside the
 	// secret store, its secret field only by its last four characters.
 	SecondKey *store.SecondKeyRow
@@ -115,7 +117,14 @@ func (s *Service) view(ctx context.Context, row store.Account) (View, error) {
 	}
 
 	delivers, express := 0, 0
+
+	var learned []store.Warehouse
+
 	for _, w := range warehouses {
+		if !w.FromOrder.IsZero() {
+			learned = append(learned, w)
+		}
+
 		if w.SellerDelivers {
 			delivers++
 		}
@@ -135,7 +144,7 @@ func (s *Service) view(ctx context.Context, row store.Account) (View, error) {
 		return View{}, fmt.Errorf("read the account's second key: %w", err)
 	}
 
-	v := View{Account: row, HasOrders: n > 0, SellerDelivers: delivers, Express: express, Shops: shops}
+	v := View{Account: row, HasOrders: n > 0, SellerDelivers: delivers, Express: express, Shops: shops, Learned: learned}
 	if found {
 		v.SecondKey = &second
 	}
@@ -238,7 +247,7 @@ func (s *Service) Create(ctx context.Context, code, name string, key marketplace
 			return insertErr
 		}
 
-		return q.ReplaceShops(ctx, row.ID, storedShops(checked.Shops), now)
+		return q.ReplaceShops(ctx, row.ID, sync.StoredShops(checked.Shops), now)
 	})
 	if err != nil {
 		return View{}, errors.Join(fmt.Errorf("add the account: %w", err), s.opts.Keys.Delete(ctx, secretAt))
@@ -258,16 +267,6 @@ func (s *Service) hookTextOf(code string) string {
 	}
 
 	return rand.Text()
-}
-
-// storedShops turns the shops a check gave into the store's.
-func storedShops(list []marketplace.Shop) []store.Shop {
-	out := make([]store.Shop, 0, len(list))
-	for _, s := range list {
-		out = append(out, store.Shop{Number: s.Number, Name: s.Name, Scheme: s.Scheme, APIOff: s.APIOff})
-	}
-
-	return out
 }
 
 // readWarehouses reads an account's warehouses after a check; a failure leaves them for the daily reading.
@@ -358,7 +357,7 @@ func (s *Service) ReplaceKey(ctx context.Context, id int64, key marketplace.Key)
 			return err
 		}
 
-		return q.ReplaceShops(ctx, id, storedShops(checked.Shops), now)
+		return q.ReplaceShops(ctx, id, sync.StoredShops(checked.Shops), now)
 	})
 	if err != nil {
 		return View{}, err

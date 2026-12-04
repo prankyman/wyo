@@ -110,6 +110,11 @@ func snapshotMarketplaceRows(ctx context.Context, q *store.Queries, at time.Time
 		return err
 	}
 
+	// A warehouse the marketplace does not list but an order named (Plan 15).
+	if err := q.LearnWarehouses(ctx, account.ID, []store.Warehouse{{Number: "3", Name: "learned"}}, at); err != nil {
+		return err
+	}
+
 	if err := q.PutMark(ctx, account.ID, "orders.feed", "snapshot", at); err != nil {
 		return err
 	}
@@ -281,8 +286,10 @@ func assertSnapshotMarketplaceRows(t *testing.T, s *store.Store) {
 
 	id := accounts[0].ID
 
-	if w, err := q.Warehouses(ctx, id); err != nil || len(w) != 1 {
-		t.Fatalf("the warehouse did not survive: %+v, %v", w, err)
+	// The listed warehouse and, since Plan 15, the one an order named; sorted by name.
+	if w, err := q.Warehouses(ctx, id); err != nil || len(w) != 2 || w[0].Number != "3" || !w[0].FromOrder.Equal(snapshotMoment()) ||
+		w[1].Number != "1" || !w[1].FromOrder.IsZero() {
+		t.Fatalf("the warehouses did not survive: %+v, %v", w, err)
 	}
 
 	if mark, err := q.Mark(ctx, id, "orders.feed"); err != nil || mark != "snapshot" {
