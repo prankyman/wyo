@@ -263,6 +263,17 @@ the goods on their way to the marketplaces' own warehouses, only read — Wildbe
 request and answers»; the research is `.agents/research/marketplaces-supplies-on-the-way-official-documents-check-2026-12-03.md`; the
 checks on real accounts are register items 55 and 56.
 
+**Stage 6, written on 2026-12-04:** Мегамаркет in two plans (the maintainer: «2 plans»), each releasable alone. **Plan 15**,
+`.agents/plans/wyo-megamarket-key-adapter-fbs-and-fbo-orders-products-stock-goods-on-the-way-fake-megamarket.md`: the token, the adapter
+that only reads FBS and FBO orders (DBS and C&C wait for the next feature, which reads them for every marketplace — the maintainer:
+«Make sure the next feature in backlog is to add DBS && CC to all marketplaces», register item 19), the products, the stock in the
+seller's warehouses and in Мегамаркет's own, the deliveries to Мегамаркет's warehouses, and the fake Мегамаркет. **Plan 16**,
+`.agents/plans/wyo-megamarket-sales-the-financial-report-loaded-by-the-owner-advertising-and-profit.md`: the sales and prices from the
+orders; the financial report, which Мегамаркет gives only in its cabinet, loaded by the owner as a file — profit is «не посчитана» with
+the reason and the file to load until a report covers the sale (the maintainer: «(a), if the seller did not upload the report …, and
+(b), if the seller did upload it. It must be clear to the seller what to do»); the advertising report read through the API. The research
+is `.agents/research/megamarket-official-documents-check-2026-12-04.md`. Авито and Лемана ПРО stay last and on demand.
+
 ## Not in this plan
 
 - A cloud edition hosted for many sellers: Wildberries' Personal token may not be used in a cloud service (R4), so it would need

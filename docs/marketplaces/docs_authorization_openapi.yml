@@ -1,0 +1,175 @@
+openapi: 3.0.1
+info:
+  version: "1.0"
+  title: Методы API
+servers:
+  - url: "https://api.megamarket.tech"
+  - url: "https://api-test.megamarket.tech"
+paths:
+  /api/merchantIntegration/dictionary/v1/ipAddresses/get:
+    get:
+      tags:
+      - IP-адреса
+      summary: Получить список IP-адресов
+      description: 
+        Метод предназначен для получения списка IP-адресов МегаМаркета,
+        продавец может добавить их в список доверенных и убедиться,
+        что внешний запрос действительно исходит от нас, обеспечивая безопасность взаимодействия.
+      responses:
+        '200':
+          description: Список IP адресов
+          content:
+            application/json:
+              schema:
+                type: object
+                x-examples:
+                  Example 1:
+                    data:
+                      ipAddresses:
+                        - 1.1.1.1/32
+                        - 1.1.1.1/33
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      ipAddresses:
+                        type: array
+                        description: Список ip адресов
+                        items:
+                          type: string
+              examples:
+                Example 1:
+                  value:
+                    data:
+                      ipAddresses:
+                        - 1.1.1.1/32
+                        - 1.1.1.1/33
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                type: object
+                x-examples:
+                  Example 1:
+                    errors:
+                      - message: badRequest
+                        code: Некорректный запрос. Проверьте параметры или формат запроса
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code:
+                          type: string
+                          description: Код ошибки
+                        message:
+                          type: string
+                          description: Причина ошибки
+              examples:
+                Example 1:
+                  value:
+                    errors:
+                      - message: badRequest
+                        code: Некорректный запрос. Проверьте параметры или формат запроса
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                x-examples:
+                  Example 1:
+                    errors:
+                      - code: unauthorized
+                        message: Ошибка авторизации
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code:
+                          type: string
+                          description: Код ошибки
+                        message:
+                          type: string
+                          description: Причина ошибки
+              examples:
+                Example 1:
+                  value:
+                    errors:
+                      - code: unauthorized
+                        message: Ошибка авторизации
+        '408':
+          description: Request Timeout
+          content:
+            application/json:
+              schema:
+                type: object
+                x-examples:
+                  Example 1:
+                    errors:
+                      - code: requestTimeout
+                        message: Сервер прервал соединение из-за превышения времени ожидания запроса
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code:
+                          type: string
+                          description: Код ошибки
+                        message:
+                          type: string
+                          description: Причина ошибки
+              examples:
+                Example 1:
+                  value:
+                    errors:
+                      - code: requestTimeout
+                        message: Сервер прервал соединение из-за превышения времени ожидания запроса
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                type: object
+                x-examples:
+                  Example 1:
+                    errors:
+                      - code: internalServerError
+                        message: Внутренняя ошибка сервера. Запрос не был выполнен
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code:
+                          type: string
+                          description: Код ошибки
+                        message:
+                          type: string
+                          description: Причина ошибки
+              examples:
+                Example 1:
+                  value:
+                    errors:
+                      - code: internalServerError
+                        message: Внутренняя ошибка сервера. Запрос не был выполнен
+      operationId: get-api-merchantInternal-dictionary-v1-ip-addresses-get
+      x-stoplight:
+        id: rjwzsni2wc1xm
+      parameters:
+        - schema:
+            type: string
+          in: header
+          name: X-Merchant-Token
+          required: true
+          description: Токен авторизации продавца 
+    parameters: []
+components:
+  schemas: {}

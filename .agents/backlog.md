@@ -422,6 +422,13 @@ to 6 and 8 are the same checks. What they find becomes the next plan's premises.
 
 ### 19. Orders the seller delivers to the buyer itself; tokens «Базовый» and «Сервисный» (2026-11-18)
 
+**2026-12-04 — the next feature after the two Мегамаркет plans (Plans 15 and 16).** The maintainer: «Make sure the next feature in
+backlog is to add DBS && CC to all marketplaces». One plan reads the orders the seller delivers to the buyer itself (DBS, Ozon's
+rFBS) and the orders the buyer collects from the seller's own shop (C&C), in whichever of these schemes each marketplace has, for
+Wildberries, Ozon, Яндекс Маркет and Мегамаркет at once. The reason given below no longer holds: since 2026-11-29 wyo only reads and
+passes no order on, so it needs no buyer's address, and every adapter still drops the buyer's data at its edge. Until then Мегамаркет
+reads only FBS and FBO orders, like the other three (the maintainer, 2026-12-04: «Your recommendation for now»).
+
 Widened by Plan 7 (2026-11-19): Яндекс Маркет's DBS orders (and its cancellation requests, which only DBS has) are never read, a
 warehouse of DBS only is stored with the mark «доставляет продавец»; LaaS orders are not asked for either.
 
@@ -552,6 +559,15 @@ What a check finds becomes the next plan's premises; a fact is written only from
 for the FBS steps (`docs/marketplaces/` holds its API descriptions). Авито and Лемана ПРО last, and only on demand: no ready client
 exists, and Лемана ПРО issues keys only after an application; the advice given to the maintainer is to leave both out of the first
 stages. A plan of its own, written when Stage 5 is released.
+
+**2026-12-04 — Мегамаркет written as two plans** (the maintainer: «2 plans»; Stage 5 was dropped on 2026-11-29, so they did not wait
+for it), not started: **Plan 15**,
+`.agents/plans/wyo-megamarket-key-adapter-fbs-and-fbo-orders-products-stock-goods-on-the-way-fake-megamarket.md` — the token, FBS and
+FBO orders, products, stock, the deliveries to Мегамаркет's warehouses, the fake Мегамаркет; **Plan 16**,
+`.agents/plans/wyo-megamarket-sales-the-financial-report-loaded-by-the-owner-advertising-and-profit.md` — sales from the orders, the
+financial report the owner loads from the cabinet (Мегамаркет's API gives no money), the advertising report, profit. Research:
+`.agents/research/megamarket-official-documents-check-2026-12-04.md`. Plan 16 starts after Plan 15's release. Авито and Лемана ПРО stay
+on demand; this item closes for Мегамаркет when Plan 16 is merged.
 
 ## Closed
 
